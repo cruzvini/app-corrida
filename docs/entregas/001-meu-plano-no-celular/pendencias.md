@@ -25,10 +25,15 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-22 | 1 | desenvolvedor | design | baixa | Duas cores do protótipo não estão na tabela de tokens, e o progresso contraria a regra de `cor` e `traco` | aberta |
 | P-40 | 1 | desenvolvedor | desenvolvedor | baixa | Trocar só a data em "Mudar o plano" derruba a meta sugerida, e o motor entende como plano novo (RN-46) | corrigida, a conferir |
 | P-41 | 1 | desenvolvedor | desenvolvedor | média | A lista de "Fazer em outro dia" fica lenta no fim de planos longos: 0,5 s no computador, e mais que isso no celular | corrigida, a conferir |
-| P-42 | 1 | desenvolvedor | desenvolvedor | média | No Android, a cópia de segurança do sistema leva os dados para a nuvem, e o Perfil diz que nada sai do celular (RN-52) | corrigida, falta conferir |
+| P-42 | 1 | desenvolvedor | desenvolvedor | média | No Android, a cópia de segurança do sistema leva os dados para a nuvem, e o Perfil diz que nada sai do celular (RN-52) | corrigida, a conferir |
 | P-43 | 1 | desenvolvedor | ux | baixa | Sem pace, a intensidade inteira da RN-27 não cabe ao lado do nome do bloco | aberta |
 | P-44 | 1 | desenvolvedor | ux | baixa | Situações sem texto em 2-ux.md: recusas raras, data além do limite, semana do objetivo na lista e outras | aberta |
 | P-45 | 1 | desenvolvedor | ux | baixa | "Trocar" nos pendentes, aviso de volta depois de correr e marca do dia pela metade não têm regra | aberta |
+| P-60 | 1 | desenvolvedor | ux | baixa | 2-ux.md não diz o que o "Voltar" faz ao editar uma resposta pelo resumo | aberta |
+| P-61 | 1 | desenvolvedor | ux | baixa | S4 não diz como voltar à data sugerida depois de trocar, nem como fica um início fora dos seis botões | aberta |
+| P-62 | 1 | desenvolvedor | ux | baixa | A contagem do setup no plano novo não tem regra: ele pula dois passos | aberta |
+| P-63 | 1 | desenvolvedor | ux | baixa | "Mudar a data" sem data nova e os pontos de atenção em "Mudar o plano" não têm regra | aberta |
+| P-64 | 1 | desenvolvedor | desenvolvedor | baixa | `identificar()` e `NOME_DO_PACOTE` ficaram sem uso nos dois pacotes: o app já usa o motor de verdade (ADR 0134) | aberta |
 
 ## Detalhes
 
@@ -176,6 +181,27 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 - O aviso de volta conta os dias até hoje e some depois da primeira corrida marcada: a frase deixaria de ser verdade.
 - Dia com um treino feito e outro ainda previsto fica sem marca na faixa; a silhueta cheia já mostra a corrida feita.
 - "Seu plano está pronto" só aparece no primeiro plano. Nos outros, a confirmação da mudança diz o mesmo.
+
+### P-60: voltar ao editar pelo resumo
+
+- Leitura adotada: "Salvar" guarda, e "Voltar" devolve as respostas de antes, sem perguntar. Fechar o app no meio da edição reabre no mesmo passo, com o que já foi mudado, como em qualquer passo (RN-01).
+
+### P-61: datas no S4
+
+- Leitura adotada: trocada a data sugerida, aparece "Voltar à sugestão", o mesmo texto do S5. Início fora dos seis botões vira um sétimo botão, já marcado, com a data ("Segunda, 11 jan").
+- No S5, só a distância, sem o tempo, não fica salva: os dois só viram resposta juntos.
+
+### P-62: contagem no plano novo
+
+- Leitura adotada: "abre S1, passa por S4 (e S5) e vai ao resumo" vira "1 de 3", ou "1 de 4" em "Melhorar o tempo". Nível, corrida mais longa e semana aparecem no resumo, com "Editar".
+
+### P-63: mudar a data e o plano
+
+- Leitura adotada: a folha da data só mostra "Mudar para {17 jan}" depois de escolher outra data; antes, só "Cancelar". Em "Mudar o plano", os pontos de atenção só aparecem depois de mudar algo, porque avaliam o plano novo, e não o que está em curso.
+
+### P-64: teste de fumaça dos pacotes
+
+- O layout raiz deixou de chamar `identificar()`. Falta tirar as duas funções de `packages/` e os dois testes.
 
 <!--
 ### P-01: título
