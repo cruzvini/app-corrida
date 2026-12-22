@@ -18,7 +18,7 @@ import {
   passosDoSetup,
   passosQueFaltam,
 } from '../../../../apps/mobile/src/estado';
-import { comPlano, comum, contexto, PLANO_B } from './apoio';
+import { comPlano, comum, contexto, PLANO_B, viver } from './apoio';
 
 const HOJE = '2026-12-22';
 const INICIANTE: RespostasParciais = {
@@ -211,9 +211,15 @@ describe('riscos e resumo', () => {
     const igual = montarRespostasDoPlano(estado, contexto('2027-01-06'), respostas);
     expect(igual?.linhas.every(({ antes }) => antes === null)).toBe(true);
     expect(igual?.linhas.find(({ passo }) => passo === 'datas')).toMatchObject({ rotulo: 'Data' });
-    expect(comum(igual?.linhas.find(({ passo }) => passo === 'corrida')?.nota)).toBe(
-      'É a maior que você marcou nas últimas 4 semanas. Confira.',
-    );
+    const notaDe = (resumo: typeof igual) =>
+      comum(resumo?.linhas.find(({ passo }) => passo === 'corrida')?.nota);
+    // Os 8 km vieram do setup: ninguém marcou.
+    expect(notaDe(igual)).toBe('');
+    const depois = viver(estado, '2027-01-06', '2027-01-24');
+    const doDia = contexto('2027-01-25');
+    expect(
+      notaDe(montarRespostasDoPlano(depois, doDia, motor.respostasParaMudar(depois, doDia.hoje)!)),
+    ).toBe('É a maior que você marcou nas últimas 4 semanas. Confira.');
 
     const mudadas = motor.mudarRespostas(respostas, { corridasPorSemana: 3 });
     const semana = montarRespostasDoPlano(estado, contexto('2027-01-06'), mudadas)?.linhas.find(
