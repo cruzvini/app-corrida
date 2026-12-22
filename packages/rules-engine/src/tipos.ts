@@ -163,11 +163,8 @@ export type Risco =
       readonly semanas: number;
       readonly data: DataISO;
     }
-  | {
-      readonly codigo: 'RK-2';
-      readonly motivo: 'acimaDoNivel' | 'acimaDaMaratona';
-      readonly distanciaKm: number;
-    }
+  | { readonly codigo: 'RK-2'; readonly motivo: 'acimaDoNivel'; readonly distanciaKm: number }
+  | { readonly codigo: 'RK-2'; readonly motivo: 'acimaDaMaratona'; readonly distanciaKm: number }
   | {
       readonly codigo: 'RK-3';
       readonly motivo: 'poucasCorridas';
@@ -353,7 +350,10 @@ export interface Semana {
   readonly volumeKm: number;
   /** Nulo até a semana ganhar detalhe (RN-30). */
   readonly treinos: readonly Treino[] | null;
-  /** A pessoa mexeu nos dias: os itens 1 e 4 da RN-31 deixam de valer, e o RK-7 avisa. */
+  /**
+   * Os dias não são mais os da regra: a pessoa mexeu, ou o app só abriu no meio da semana. Os
+   * itens 1 e 4 da RN-31 deixam de valer, e o RK-7 avisa.
+   */
   readonly replanejada: boolean;
   readonly maisLeve: boolean;
   /** Só leves de 3 km ou a etapa 5, depois de 28 dias sem correr (RN-40). */
@@ -483,6 +483,8 @@ export interface Mudanca {
   readonly primeiroDia: DataISO;
   /** Treinos que ela mexeu. Marcar um deles também impede de desfazer. */
   readonly treinos: readonly string[];
+  /** O treino que ela deixou como não feito. Marcá-lo como feito a desfaz (RN-47). */
+  readonly naoFeito: string | null;
   readonly desfeitaEm: Instante | null;
 }
 
@@ -493,6 +495,7 @@ export interface PontoDeRetorno {
   readonly semanasIntactas: number;
   /** O plano antes da mudança, sem as semanas intactas. */
   readonly plano: Plano;
+  readonly emCurso: SemanaEmCurso | null;
 }
 
 /** Por que uma opção não vale agora. */
@@ -581,12 +584,23 @@ export interface OpcaoDeDia {
 export type PlanoAnterior = Plano;
 
 /** O que já foi decidido na semana em curso, para abrir o app duas vezes não mudar nada. */
+/** O que entra na conta da RN-39 e da RN-40. Enquanto não muda, a semana não é refeita. */
+export interface MedidaDaSemana {
+  /** Pausa: 0 nenhuma, 1 de 7 dias, 2 de 14, 3 de 28 ou mais. */
+  readonly faixa: number;
+  readonly maiorCorridaKm: number;
+  /** Só na faixa 2: a maior corrida marcada como feita. */
+  readonly maiorAntesDaPausaKm: number | null;
+  readonly etapa: number | null;
+}
+
 export interface SemanaEmCurso {
   readonly segunda: DataISO;
   /** Dia em que a semana virou: referência da RN-39. */
   readonly virada: DataISO;
   /** Dia em que a pausa mudou de faixa pela última vez: referência da RN-40. */
   readonly volta: DataISO | null;
+  readonly medida: MedidaDaSemana | null;
   /** O ajuste que a pessoa desfez. Só um mais protetor volta a valer. */
   readonly recusado: {
     readonly faixa: number;
