@@ -23,9 +23,9 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-20 | 1 | desenvolvedor | design | baixa | Entre 18 e 26 semanas, os números do gráfico de volume encostam uns nos outros se todos aparecem | aberta |
 | P-21 | 1 | desenvolvedor | ux | baixa | A folha do seletor de data no iPhone não tem título nem botões definidos | aberta |
 | P-22 | 1 | desenvolvedor | design | baixa | Duas cores do protótipo não estão na tabela de tokens, e o progresso contraria a regra de `cor` e `traco` | aberta |
-| P-40 | 1 | desenvolvedor | desenvolvedor | baixa | Trocar só a data em "Mudar o plano" derruba a meta sugerida, e o motor entende como plano novo (RN-46) | corrigida, a conferir |
-| P-41 | 1 | desenvolvedor | desenvolvedor | média | A lista de "Fazer em outro dia" fica lenta no fim de planos longos: 0,5 s no computador, e mais que isso no celular | corrigida, a conferir |
-| P-42 | 1 | desenvolvedor | desenvolvedor | média | No Android, a cópia de segurança do sistema leva os dados para a nuvem, e o Perfil diz que nada sai do celular (RN-52) | corrigida, a conferir |
+| P-40 | 1 | desenvolvedor | desenvolvedor | baixa | Trocar só a data em "Mudar o plano" derruba a meta sugerida, e o motor entende como plano novo (RN-46) | corrigida, conferida pelo QA |
+| P-41 | 1 | desenvolvedor | desenvolvedor | média | A lista de "Fazer em outro dia" fica lenta no fim de planos longos: 0,5 s no computador, e mais que isso no celular | corrigida, conferida pelo QA |
+| P-42 | 1 | desenvolvedor | desenvolvedor | média | No Android, a cópia de segurança do sistema leva os dados para a nuvem, e o Perfil diz que nada sai do celular (RN-52) | corrigida, falta um app instalado |
 | P-43 | 1 | desenvolvedor | ux | baixa | Sem pace, a intensidade inteira da RN-27 não cabe ao lado do nome do bloco | aberta |
 | P-44 | 1 | desenvolvedor | ux | baixa | Situações sem texto em 2-ux.md: recusas raras, data além do limite, semana do objetivo na lista e outras | aberta |
 | P-45 | 1 | desenvolvedor | ux | baixa | "Trocar" nos pendentes, aviso de volta depois de correr e marca do dia pela metade não têm regra | aberta |
@@ -34,6 +34,21 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-62 | 1 | desenvolvedor | ux | baixa | A contagem do setup no plano novo não tem regra: ele pula dois passos | aberta |
 | P-63 | 1 | desenvolvedor | ux | baixa | "Mudar a data" sem data nova e os pontos de atenção em "Mudar o plano" não têm regra | aberta |
 | P-64 | 1 | desenvolvedor | desenvolvedor | baixa | `identificar()` e `NOME_DO_PACOTE` ficaram sem uso nos dois pacotes: o app já usa o motor de verdade (ADR 0134) | aberta |
+| P-70 | 1 | qa | produto | alta | Depois de uma prova longa, o plano novo prescreve um longão do tamanho da prova toda semana: 42 km seis dias depois da maratona, sem aviso (RN-18, RN-41 e RN-46) | aberta |
+| P-71 | 1 | qa | desenvolvedor | alta | Com dois longões na semana, a proteção do longão não vale: 13 km previstos onde o limite é 8,5, sem ajuste e sem aviso (RN-39 e CA-17) | aberta |
+| P-72 | 1 | qa | desenvolvedor | média | "Mudar a data" diz "Esta semana: sem mudança" quando a semana muda inteira (RN-42.2) | aberta |
+| P-73 | 1 | qa | desenvolvedor | média | Depois de "Mudar o plano", as semanas anteriores somem do Plano, e o app diz que elas continuam no histórico (RN-46, RN-53 e CA-27) | aberta |
+| P-74 | 1 | qa | desenvolvedor | média | O aviso do ajuste da semana continua no Hoje depois que o plano mudou, com números que não valem mais (RN-39) | aberta |
+| P-75 | 1 | qa | desenvolvedor | média | Depois de uma parada, trocar o objetivo para perto de hoje traz de volta limiar e longão (RN-40 e CA-19) | aberta |
+| P-76 | 1 | qa | desenvolvedor | baixa | No dia da troca de plano, os conflitos não olham o plano anterior: dois longões em dias seguidos, sem aviso (RN-43 e RK-7) | aberta |
+| P-77 | 1 | qa | desenvolvedor | baixa | Abrir o app com o relógio um mês adiantado encolhe o plano, e corrigir o relógio não o devolve | aberta |
+| P-78 | 1 | qa | desenvolvedor | baixa | Em "Melhorar o tempo", a data sugerida no aviso de prazo curto pode não tirar o aviso (RN-32 e RN-33) | aberta |
+| P-79 | 1 | qa | desenvolvedor | baixa | Toque duplo em "Mudar treino" abre a folha e a fecha | aberta |
+| P-80 | 1 | qa | ux | baixa | Três textos que não batem com o caso: "Veio de amanhã", "você volta uma etapa" na etapa 1 e o objetivo contado em "2 treinos de 34 min" | aberta |
+| P-81 | 1 | qa | produto | baixa | "Semana mais leve" na etapa 7 dá um treino mais longo: 40 min no lugar de 38 (RN-45) | aberta |
+| P-82 | 1 | qa | desenvolvedor | baixa | "Trocar" de "Feito" para "Não feito" não oferece encaixar o treino puxado (P-45) | aberta |
+| P-83 | 1 | qa | produto | baixa | Quem já corre mais que o teto do nível recebe prazo curto e longão menor que o que faz hoje (RN-15 e RN-18) | aberta |
+| P-84 | 1 | qa | produto | baixa | "Corri e não marquei" não resolve quem ficou semanas sem abrir o app: essas semanas não têm o que marcar (RN-39 e RN-40) | aberta |
 
 ## Detalhes
 
@@ -158,6 +173,7 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 - Causa: `comTreinos` (`treinos.ts` do motor) calcula a segunda-feira de todos os treinos para cada semana. Calcular uma vez e agrupar resolve.
 - Do lado do app: o detalhe e "Mudar treino" já não montam a lista toda.
 - Correção (rodada 1): cerca de 10 ms no mesmo caso, com teste que falha acima de 150 ms.
+- QA (rodada 1): 9,7 ms no plano de 44 semanas, na 42ª.
 
 ### P-42: cópia de segurança do Android
 
@@ -202,6 +218,113 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 ### P-64: teste de fumaça dos pacotes
 
 - O layout raiz deixou de chamar `identificar()`. Falta tirar as duas funções de `packages/` e os dois testes.
+
+### P-70: longão do tamanho da prova depois do objetivo
+
+- Passos: Intermediário, 4 corridas, completar 42,2 km. Marcar tudo como feito, inclusive o objetivo. No dia seguinte, "Montar um plano novo", 10 km, aceitar as sugestões.
+- Obtido: "Sugerida: 4 semanas cheias para subir aos poucos a partir de 42 km", e o plano traz longão de 42 km no domingo seguinte e nas duas semanas depois dele. Nenhum aviso. Com a meia maratona, 21 km toda semana para um objetivo de 10 km. Com "Sem objetivo definido", 42 km sem fim.
+- Esperado: a RN-18 limita o longão a 32 km e a 2h30 ou 3h30, e ninguém treina 42 km seis dias depois de uma maratona. A causa está na regra: a RN-46 preenche com a maior corrida dos últimos 28 dias "sem o teto da RN-15", a prova entra nessa conta, e a RN-18 diz que longão inicial maior que o pico se mantém.
+- Também no meio do plano: quem fez um longão de 27,5 km no plano da maratona e muda para 10 km recebe 27,5 km toda semana.
+- Contorno: corrigir "Sua corrida hoje" no resumo.
+- Caminho: `pontoDePartida` em `partida.ts` e `respostasParaMudar` em `replanejar.ts`.
+- Sugestão a Produto: a prova não conta como corrida mais longa, o longão inicial respeita os tetos da RN-18 e o pico do objetivo novo, e a primeira semana depois do objetivo só tem leves.
+- Teste para a suíte depois da correção: nenhum plano novo com longão acima dos tetos da RN-18, para todo nível e objetivo concluído.
+
+### P-71: dois longões na semana
+
+- Passos: Intermediário, corrida mais longa de 10 km, 4 corridas, 21,1 km até 13/06/2027, início em 22/12/2026. Não fazer os longões de 31/01, 07/02 e 14/02. No domingo 21/02, passar o longão de 8 km para segunda. Abrir na segunda.
+- Obtido: segunda 8 km, quarta limiar 8 km e domingo **13 km**. Nenhum ajuste, nenhum aviso.
+- Esperado: a maior corrida feita em 28 dias foi de 8 km, então o limite é 8,5 (RN-39, CA-17). Sem mover o treino, o app faz certo: domingo 8,5 km, leves e limiar 5,5 km, com o aviso.
+- Causa: `longaoPorVir`, em `virada.ts`, olha só o primeiro longão da semana. O segundo passa sem conferência.
+- O RK-7 também não avisa: `longoesAcimaDoPasso`, em `conflitos.ts`, conta como referência o longão que a pessoa não fez.
+- Por que alta: passar o longão de domingo para segunda é uma mudança natural, e quem perde longões é quem mais precisa do limite.
+- Teste para a suíte: na virada, todo longão previsto da semana fica no limite da RN-39, e não só o primeiro.
+
+### P-72: data nova perto de hoje
+
+- Passos: na quarta 13/01, "Mudar o plano", "Mudar a data do objetivo", domingo 17/01.
+- Obtido: a folha diz "Esta semana: sem mudança". Ao confirmar, quarta passa de progressivo 5,5 para leve 3,5 km, quinta perde inferiores, sexta passa de 5,5 para 3,5 km, e o longão vira o objetivo. Em "Mudar outras respostas", a tela diz "A semana atual não muda." e, logo abaixo, lista os dias dela que mudam.
+- Esperado: RN-42.2, o antes e o depois de todos os dias afetados antes de confirmar. Pela P-15, a semana muda quando a data cai nela ou até 3 dias depois.
+- Também: se a data muda os dias já detalhados da semana que vem, a folha não os mostra. A prévia do motor já traz todos em `dias`.
+- Caminho: `linhasDaDataNova` em `textos/mudancas.ts` tem a frase fixa, e `ConteudoDaPrevia.tsx` esconde os dias quando há `linhasDaData`. O apoio fixo está em `montarPrevia` e em `montarMudarPlano`.
+- Teste para a suíte: se a prévia tem dia até domingo, nenhum texto diz que a semana não muda, e os dias aparecem.
+
+### P-73: histórico depois do plano novo
+
+- Passos: com três semanas feitas, "Mudar outras respostas", de 4 para 3 corridas, confirmar, abrir o Plano.
+- Obtido: "Semanas anteriores, 1 a 3" some. Só dá para ver a semana atual e os 3 dias da faixa. O mesmo vale para o plano concluído depois de montar outro.
+- Esperado: "O que você já fez continua no histórico", que o app promete na mesma tela, RN-46 ("passado e marcações ficam"), RN-53 (as semanas anteriores) e RN-36 (marcar sem limite de dias).
+- Os dados não se perdem: estão em `anteriores`, com as 19 marcações do teste. Falta mostrar.
+- Caminho: `anterioresDe`, em `estado/telas/plano.ts`, só lê `estado.plano`.
+- Teste para a suíte: depois do plano novo, todo treino marcado continua alcançável pelo Plano.
+
+### P-74: aviso de um plano que já mudou
+
+- Passos: perder longões até aparecer "O longão de domingo ficou menor. Passou de 13 para 12 km". Sem tocar em "Entendi", mudar de 4 para 3 corridas.
+- Obtido: o Hoje continua dizendo 12 km, e o longão do plano novo é de 11 km. O mesmo ocorre ao tirar o longão. Depois de "Recomeçar do meu ponto de hoje", sobra "O prazo ficou curto. Com isso, o prazo até 13 jun ficou curto.", sem o motivo. Depois de trocar a data, o aviso cita a data antiga.
+- Esperado: o aviso só vale enquanto o treino dele está como ele diz.
+- Caminho: `ajusteDaSemana`, em `consultas.ts`, procura qualquer ajuste automático da semana, mesmo com outra mudança por cima.
+- Teste para a suíte: a distância que o aviso diz é a do longão previsto no plano.
+
+### P-75: parada longa e data perto
+
+- Passos: parar em 14/02 num plano de 21,1 km e voltar em 23/03. A semana tem leves de 3 km, como manda a RN-40. Trocar a data do objetivo para 30/03.
+- Obtido: quarta limiar 5,5 km, sexta leve 5,5 km e domingo longão 8 km, com 37 dias sem correr. Com 15 a 23 dias parado, o limiar também volta.
+- Esperado: RN-40, sem qualidade a partir de 7 dias e só leves de 3 km a partir de 28.
+- Caminho: `comOObjetivoPerto`, em `replanejar.ts`, refaz a semana sem olhar a pausa.
+- Há aviso de prazo curto e de semana puxada, e "Desfazer" funciona.
+- Teste para a suíte: com 7 dias ou mais sem correr, nenhuma mudança de data traz qualidade para a semana de hoje.
+
+### P-76: conflito com o plano anterior
+
+- Passos: domingo com longão de 21 km previsto; na segunda, plano novo; em "Não vou fazer" no longão do domingo seguinte, o app oferece passar para hoje, segunda.
+- Obtido: longões em 21/02 e 22/02, sem aviso. Também com atividade de perna no domingo.
+- Caminho: `conflitosDosDias` recebe só os treinos do plano atual.
+- Achado em 7 de cerca de 6 mil sequências sorteadas.
+
+### P-77: relógio adiantado por engano
+
+- Passos: plano de 10 km em dia até 17/01, com tudo feito. Abrir uma vez com o relógio em 17/02, voltar a data e seguir marcando tudo.
+- Obtido: longões de 2,5 a 5 km no lugar de 5,5 a 9,5 até o fim do plano, com "Faz 31 dias desde a sua última corrida" no registro, sem desfazer. Acontece de 28 dias em diante. Até 21, o plano se recupera sozinho. Fuso e virada de dia não causam isso.
+- Contorno: "Mudar o plano".
+
+### P-78: data sugerida que não resolve
+
+- Passos: Iniciante, "Melhorar o tempo" em 42,2 km, 5 km em 25:00, data em 6 semanas. Tocar na alternativa com a data sugerida.
+- Obtido: o aviso continua, agora sem outra data.
+- Causa: a sugestão usa o pace do nível, e o aviso, o do tempo recente. Os tetos em horas dão picos diferentes.
+- Só acontece de 30 km em diante, com tempo bem mais rápido que o do nível.
+
+### P-79: toque duplo em "Mudar treino"
+
+- Obtido: o segundo toque, de 80 a 400 ms depois, cai no véu e fecha a folha. A pessoa vê a tela piscar.
+- Esperado: toque duplo vale um, como nos outros botões.
+- É também a explicação mais provável para a falha intermitente do roteiro do Desenvolvedor. Com intervalos de gente, 90 idas e voltas nas folhas passaram sem nenhuma falha. Só falhou com toques em menos de 60 ms, ou com duas mudanças em menos de 500 ms, que o app ignora de propósito.
+
+### P-80: textos
+
+- Treino movido de amanhã para sábado: o Plano diz "Veio de amanhã". Sugestão: o dia da semana ou a data.
+- Semana mais leve na etapa 1: "De hoje a domingo, você volta uma etapa." Não há etapa anterior: são 5 repetições no lugar de 8 (P-14).
+- Objetivo de até 4 km a partir da caminhada: a última semana diz "2 treinos de 34 min", e um deles é o objetivo de 1 km.
+
+### P-81: etapa 7 mais leve
+
+- A etapa 7 tem 38 min e a 6 tem 40, com os mesmos 24 min correndo. A folha mostra "38 min" virar "40 min" numa mudança que promete aliviar.
+
+### P-82: "Trocar" nos pendentes
+
+- Passos: progressivo de ontem sem resposta, "Fiz", "Trocar".
+- Obtido: vira "Não feito" direto. Pela P-45, se ainda dá para encaixar, abre a folha.
+
+### P-83: teto do nível e o que a pessoa já corre
+
+- Exemplo: Avançado com corrida de 30 km no mês, maratona em 11 semanas. O plano começa em 18 km, chega a 27,5 e avisa "não dá para chegar lá subindo aos poucos".
+- A RN-15 corta em 18, e a RN-18 diz que "o plano nunca reduz o que a pessoa já corre". O Desenvolvedor seguiu a RN-15. Decidir junto com a P-70, que é o mesmo teto pelo outro lado.
+
+### P-84: "Corri e não marquei"
+
+- Exemplo: 30 dias correndo sem abrir o app. O botão leva ao Plano, mas as semanas que passaram fechadas não têm treinos (RN-39). A pessoa não consegue contar o que fez, e o aviso não sai.
+- Contorno: "Recomeçar" e corrigir a corrida mais longa.
 
 <!--
 ### P-01: título
