@@ -1,9 +1,11 @@
 // O detalhe de um treino (2-ux.md, "Detalhe do treino").
 import {
-  opcoesDeDia,
+  diasDe,
   planoConcluido,
+  prever,
   rotuloDaSemana,
   situacaoDoTreino,
+  somarDias,
   voltarParaOPlano,
   type Contexto,
   type Estado,
@@ -50,6 +52,19 @@ export interface TelaDetalhe {
   readonly rotuloDeMudar: string;
 }
 
+const DIAS_PARA_ENCAIXAR = 7;
+
+/** Há algum dia daqui em diante que aceite o treino? Para no primeiro, sem montar a lista toda. */
+function aindaCabe(estado: Estado, treinoId: string, contexto: Contexto): boolean {
+  const { hoje } = contexto;
+  for (const para of diasDe(hoje, somarDias(hoje, DIAS_PARA_ENCAIXAR))) {
+    const previa = prever(estado, { tipo: 'mover', treinoId, para }, contexto);
+    if (previa.ok) return true;
+    if (previa.erro === 'foraDoPrazo' || previa.erro === 'planoConcluido') return false;
+  }
+  return false;
+}
+
 function acoesDo(
   estado: Estado,
   treino: Treino,
@@ -60,10 +75,10 @@ function acoesDo(
   switch (situacaoDoTreino(treino, hoje)) {
     case 'feito':
       return ['desmarcar'];
-    case 'pendente': {
-      const cabe = opcoesDeDia(estado, treino.id, contexto).some(({ recusa }) => recusa === null);
-      return cabe ? ['fiz', 'naoFiz', 'outroDia'] : ['fiz', 'naoFiz'];
-    }
+    case 'pendente':
+      return doPlanoAtual && aindaCabe(estado, treino.id, contexto)
+        ? ['fiz', 'naoFiz', 'outroDia']
+        : ['fiz', 'naoFiz'];
     case 'naoFeito': {
       const acoes: AcaoDoDetalhe[] = treino.data <= hoje ? ['marcar'] : [];
       return voltarParaOPlano(estado, treino.id, contexto).ok

@@ -79,16 +79,15 @@ export function montarMudarTreino(
   }
 
   const opcoes: LinhaDeOpcao[] = [];
-  const dias = opcoesDeDia(estado, id, contexto);
-  const deHoje = treino.data > hoje ? dias.find(({ data }) => data === hoje) : undefined;
-  if (deHoje) {
+  if (treino.data > hoje && hoje >= achado.plano.respostas.inicio) {
+    const previa = prever(estado, { tipo: 'mover', treinoId: id, para: hoje }, contexto);
     opcoes.push({
       opcao: 'fazerHoje',
       nome: 'Fazer hoje',
-      apoio: deHoje.recusa
-        ? textos.recusaDeFazerHoje(deHoje.recusa, treino)
-        : textos.apoioDeFazerHoje(deHoje, treino.data, hoje),
-      inativa: deHoje.recusa !== null,
+      apoio: previa.ok
+        ? textos.apoioDeFazerHoje(previa.valor.descricao, treino.data, hoje)
+        : textos.recusaDeFazerHoje(previa.erro, treino),
+      inativa: !previa.ok,
     });
   }
   opcoes.push({

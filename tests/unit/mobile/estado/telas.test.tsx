@@ -481,6 +481,8 @@ describe('Mudar treino', () => {
       'semanaMaisLeve: As corridas até domingo ficam 30% menores.',
     ]);
     expect(opcoes('2027-01-22')?.[0]).toBe('fazerHoje: Troca com progressivo 5,5 km de hoje.');
+    expect(opcoes('2027-01-24')?.[0]).toBe('fazerHoje: Troca com progressivo 5,5 km de hoje.');
+    expect(opcoes('2027-01-27')?.[0]).toMatch(/^fazerHoje: .*\(inativa\)$/);
     // Só na semana atual.
     expect(opcoes('2027-01-25')).not.toContainEqual(expect.stringMatching(/^semanaMaisLeve/));
 
@@ -553,6 +555,21 @@ describe('Mudar treino', () => {
     expect(comum(naoVou?.titulo)).toBe('Tirar leve 5,5 km de sexta?');
     expect(naoVou).toMatchObject({ encaixar: null, botao: 'Tirar este treino' });
     expect(montarNaoVouFazer(estado, contexto(HOJE), 'nao-existe')).toBeNull();
+  });
+
+  test('o próprio treino vira leve para caber: os dias mostram', async () => {
+    const estado = await preparar();
+    const pedido = {
+      tipo: 'mover',
+      treinoId: corridaDe(estado, HOJE).id,
+      para: '2027-01-23',
+    } as const;
+    const folha = montarPrevia(estado, certo(motor.prever(estado, pedido, contexto(HOJE))));
+    expect(folha.nadaMais).toBeNull();
+    expect(comum(folha.ajustes[0])).toBe(
+      'Progressivo de sábado vira leve, com a mesma distância, para não ter dois treinos puxados seguidos.',
+    );
+    expect(comum(folha.dias.at(-1)?.depois?.texto)).toBe('Leve 5,5 km');
   });
 
   test('CA-24: a qualidade de quarta pode passar para sexta', async () => {

@@ -115,6 +115,8 @@ export function montarPrevia(estado: Estado, previa: Previa): FolhaDaPrevia {
   const dia = textos.diaDeAgora(hoje);
   const novo = pedido.tipo === 'planoNovo' ? pedido.plano : null;
   const conhecidos = treinosConhecidos(estado, novo);
+  // Se o próprio treino virou leve para caber, os dias mostram isso.
+  const bastaConfirmar = previa.soOProprioTreino && previa.ajustes.length === 0;
   return {
     apoio: novo
       ? textos.apoioDoPlanoNovo(novo.respostas.inicio, hoje)
@@ -123,10 +125,10 @@ export function montarPrevia(estado: Estado, previa: Previa): FolhaDaPrevia {
         : null,
     titulo: textos.tituloDaMudanca(descricao, hoje),
     ajustes: previa.ajustes.map((ajuste) => textos.fraseDoAjuste(ajuste, dia)),
-    dias: previa.soOProprioTreino
+    dias: bastaConfirmar
       ? []
       : diasMudados(diasQueContam(previa.dias, descricao, hoje), hoje, conhecidos),
-    nadaMais: previa.soOProprioTreino ? textos.NADA_MAIS_MUDA : null,
+    nadaMais: bastaConfirmar ? textos.NADA_MAIS_MUDA : null,
     linhasDoPlano: plano ? textos.linhasDoPlano(plano, hoje) : [],
     linhasDaData: plano && descricao.tipo === 'mudarData' ? textos.linhasDaDataNova(plano) : [],
     riscos: textos.juntarRiscos(previa.riscos, hoje),

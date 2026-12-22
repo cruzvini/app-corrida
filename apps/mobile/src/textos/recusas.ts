@@ -2,6 +2,7 @@
 // "Fazer em outro dia" (2-ux.md, "Mudar treino").
 import type {
   DataISO,
+  Descricao,
   MotivoDeRecusa,
   OpcaoDeDia,
   ResumoDoTreino,
@@ -59,10 +60,16 @@ export function recusaDeFazerHoje(
 }
 
 /** "Vem de sexta para hoje." ou "Troca com leve 5 km de hoje." */
-export function apoioDeFazerHoje(opcao: OpcaoDeDia, dataDoTreino: DataISO, hoje: DataISO): string {
-  if (opcao.com === null) return `Vem de ${diaEmFrase(dataDoTreino, hoje)} para hoje.`;
-  const como = opcao.acao === 'noLugarDe' ? 'Entra no lugar de' : 'Troca com';
-  return `${como} ${treinoNaFrase(opcao.com)} de hoje.`;
+export function apoioDeFazerHoje(
+  descricao: Descricao,
+  dataDoTreino: DataISO,
+  hoje: DataISO,
+): string {
+  if (descricao.tipo === 'trocar') return `Troca com ${treinoNaFrase(descricao.com)} de hoje.`;
+  if (descricao.tipo === 'encaixar') {
+    return `Entra no lugar de ${treinoNaFrase(descricao.noLugarDe)} de hoje.`;
+  }
+  return `Vem de ${diaEmFrase(dataDoTreino, hoje)} para hoje.`;
 }
 
 /** O que acontece se o treino for para este dia: "Livre", "Tem superiores", "Troca com…". */

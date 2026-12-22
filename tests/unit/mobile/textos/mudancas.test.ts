@@ -302,13 +302,13 @@ describe('dias e recusas', () => {
   });
 
   test('fazer hoje', () => {
-    expect(apoioDeFazerHoje(opcao({ data: HOJE }), SEXTA, HOJE)).toBe('Vem de sexta para hoje.');
-    expect(
-      comum(apoioDeFazerHoje(opcao({ data: HOJE, acao: 'troca', com: leve }), SEXTA, HOJE)),
-    ).toBe('Troca com leve 5 km de hoje.');
-    expect(
-      comum(apoioDeFazerHoje(opcao({ data: HOJE, acao: 'noLugarDe', com: leve }), SEXTA, HOJE)),
-    ).toBe('Entra no lugar de leve 5 km de hoje.');
+    const base = { treino: limiar, de: SEXTA, para: HOJE };
+    const apoio = (descricao: Descricao) => comum(apoioDeFazerHoje(descricao, SEXTA, HOJE));
+    expect(apoio({ ...base, tipo: 'mover' })).toBe('Vem de sexta para hoje.');
+    expect(apoio({ ...base, tipo: 'trocar', com: leve })).toBe('Troca com leve 5 km de hoje.');
+    expect(apoio({ ...base, tipo: 'encaixar', noLugarDe: leve })).toBe(
+      'Entra no lugar de leve 5 km de hoje.',
+    );
     expect(recusaDeFazerHoje('temDuasAtividades', leve)).toBe('Hoje já tem duas atividades.');
     expect(recusaDeFazerHoje('temMesmaAtividade', resumo('natacao'))).toBe('Hoje já tem natação.');
     expect(recusaDeFazerHoje('soNoLugarDeLeve', leve)).toBe('Só no lugar de um leve.');
