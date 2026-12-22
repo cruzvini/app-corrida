@@ -6,3 +6,6 @@ export const NOME_DO_PACOTE = '@app-corrida/rules-engine';
 export function identificar(): string {
   return NOME_DO_PACOTE;
 }
+
+export type * from './tipos';
+export type { ApiDoMotor } from './api';

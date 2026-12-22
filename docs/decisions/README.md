@@ -250,6 +250,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0242 | [A linha do treino como identidade, com contorno para o previsto e cor cheia para o feito](0242-a-linha-do-treino.md) | Aceita |
 | 0243 | [Azul-pista como única cor e Barlow no lugar da DM Sans](0243-azul-pista-e-barlow.md) | Aceita |
 | 0244 | [Telas sem card, com borda a borda e componentes redesenhados](0244-telas-sem-card-e-componentes-novos.md) | Aceita |
+| 0245 | [Motor com estado serializável, prévia antes de aplicar e geração por peças](0245-motor-com-estado-serializavel-e-previa.md) | Aceita |
 
 ## Como criar um novo ADR
 
