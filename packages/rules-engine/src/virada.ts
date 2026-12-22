@@ -89,10 +89,9 @@ export function medirPausa(
 ): Pausa {
   const agora = diasSemCorrer(treinos, inicio, hoje, true);
   const antes = referencia ? diasSemCorrer(treinos, inicio, referencia, false) : 0;
-  if (faixaDaPausa(agora) > faixaDaPausa(antes)) {
-    return { faixa: faixaDaPausa(agora), dias: agora, referencia: hoje };
-  }
-  return { faixa: faixaDaPausa(antes), dias: antes, referencia };
+  const [faixa, faixaDeAntes] = [faixaDaPausa(agora), faixaDaPausa(antes)];
+  if (faixa > faixaDeAntes) return { faixa, dias: agora, referencia: hoje };
+  return { faixa: faixaDeAntes, dias: antes, referencia };
 }
 
 function contaComoFeita({ data, situacao }: Treino, virada: DataISO): boolean {
@@ -125,21 +124,31 @@ export function maiorCorrida(
 
 // --- Etapas da corrida e caminhada ---------------------------------------------------------------
 
-function feitasNaSemana(semana: Semana, virada: DataISO): { feitas: number; total: number } {
+function feitasNaSemana(
+  semana: Semana,
+  virada: DataISO,
+  comPendentes: boolean,
+): { feitas: number; total: number } {
   const corridas = (semana.treinos ?? []).filter(
     (treino) => ehDeCorrida(treino) && treino.passouPara === null,
   );
   return {
-    feitas: corridas.filter((treino) => contaComoFeita(treino, virada)).length,
+    feitas: corridas.filter((treino) =>
+      comPendentes ? contaComoFeita(treino, virada) : treino.situacao === 'feito',
+    ).length,
     total: semana.treinos ? corridas.length : semana.corridas,
   };
 }
 
-function semanasCumpridas(semanas: readonly Semana[], virada: DataISO): Map<number, number> {
+function semanasCumpridas(
+  semanas: readonly Semana[],
+  virada: DataISO,
+  comPendentes: boolean,
+): Map<number, number> {
   const cumpridas = new Map<number, number>();
   for (const semana of semanas) {
     if (semana.etapa === null || semana.tipo !== 'carga') continue;
-    const { feitas, total } = feitasNaSemana(semana, virada);
+    const { feitas, total } = feitasNaSemana(semana, virada, comPendentes);
     if (total > 0 && feitas / total >= DIA_A_DIA.fracaoParaPassarDeEtapa) {
       cumpridas.set(semana.etapa, (cumpridas.get(semana.etapa) ?? 0) + 1);
     }
@@ -154,12 +163,14 @@ function semanasCumpridas(semanas: readonly Semana[], virada: DataISO): Map<numb
 export function etapaAtual(
   { respostas, semanas }: Pick<Plano, 'respostas' | 'semanas'>,
   virada: DataISO,
+  { comPendentes }: { comPendentes: boolean },
 ): number | null {
   const { etapa } = pontoDePartida(respostas);
   if (etapa === null) return null;
   const cumpridas = semanasCumpridas(
     semanas.filter(({ fim }) => fim < virada),
     virada,
+    comPendentes,
   );
   if (cumpridas.size === 0) return etapa;
   const ultima = Math.max(...cumpridas.keys());
@@ -392,7 +403,8 @@ export function medirSemana(
     maiorCorridaKm: maiorCorrida(treinos, respostas, virada, { comPendentes: true }),
     maiorAntesDaPausaKm:
       faixa === 2 ? maiorCorrida(treinos, respostas, referencia!, { comPendentes: false }) : null,
-    etapa: etapaAtual(plano, virada),
+    // Duas semanas sem nenhuma corrida marcada: pendente deixa de valer como feito (P-03).
+    etapa: etapaAtual(plano, virada, { comPendentes: faixa < 2 }),
   };
 }
 
@@ -466,7 +478,7 @@ function ajustarEtapa({ plano, medida, emCurso, pausa }: Medicao, indice: number
         : {
             tipo: 'etapaRepetida',
             ...(anterior
-              ? feitasNaSemana(anterior, emCurso.virada)
+              ? feitasNaSemana(anterior, emCurso.virada, true)
               : { feitas: 0, total: semana.corridas }),
           };
   return {

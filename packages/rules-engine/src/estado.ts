@@ -9,6 +9,8 @@ import { arquivar, comId } from './plano';
 import { mantendoMarcacoes, pontoDeRetorno, restaurar } from './retorno';
 import {
   calcularAjuste,
+  diasSemCorrer,
+  faixaDaPausa,
   garantirDetalhe,
   medirPausa,
   medirSemana,
@@ -419,15 +421,13 @@ export function desfazer(estado: Estado, contexto: Contexto): Resultado<Estado, 
   return sim(reavaliar(comMedidaDeHoje(desfeito, hoje), contexto));
 }
 
-/** Dias desde a última corrida feita e a faixa da RN-40, agora. Serve ao aviso de volta. */
+/**
+ * Dias desde a última corrida feita e a faixa da RN-40, agora: 1 a partir de 7 dias, 2 de 14 e 3
+ * de 28. Correr zera na hora, mesmo que a semana continue aliviada.
+ */
 export function pausaDeHoje(estado: Estado, hoje: DataISO): { dias: number; faixa: number } {
-  const { plano, emCurso } = estado;
-  if (!plano || hoje < plano.respostas.inicio) return { dias: 0, faixa: 0 };
-  const { dias, faixa } = medirPausa(
-    todosOsTreinos(estado),
-    plano.respostas.inicio,
-    hoje,
-    emCurso?.volta ?? null,
-  );
-  return { dias, faixa };
+  const inicio = estado.plano?.respostas.inicio;
+  if (inicio === undefined || hoje < inicio) return { dias: 0, faixa: 0 };
+  const dias = diasSemCorrer(todosOsTreinos(estado), inicio, hoje, true);
+  return { dias, faixa: faixaDaPausa(dias) };
 }

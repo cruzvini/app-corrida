@@ -73,6 +73,7 @@ function numero(min: number, max: number, inteiro = false): Leitor<number> {
 }
 
 const inteiro = (min: number, max: number) => numero(min, max, true);
+const revisao = inteiro(0, Number.MAX_SAFE_INTEGER);
 
 function umDe<const T extends string | number>(...opcoes: readonly T[]): Leitor<T> {
   return (valor) => opcoes.find((opcao) => opcao === valor) ?? recusar();
@@ -495,7 +496,7 @@ const rascunho = objeto<Rascunho>({ respostas: respostasParciais, passo: nulo(te
 
 const estado = objeto<Estado>({
   versao: umDe(1),
-  revisao: inteiro(0, Number.MAX_SAFE_INTEGER),
+  revisao,
   rascunho: nulo(rascunho),
   plano: nulo(planoAtivo),
   anteriores: lista(plano),
@@ -547,7 +548,7 @@ export function lerEstado(
     }
   }
   let atual = ler(registro, bruto);
-  let versao = atual && ler(inteiro(0, Number.MAX_SAFE_INTEGER), atual.versao);
+  let versao = ler((valor) => revisao(campo(registro(valor), 'versao')), atual);
   if (versao !== null && versao > VERSAO_ATUAL) return { ok: false, erro: 'versao' };
   while (atual && versao !== null && versao < VERSAO_ATUAL) {
     const migrar = Object.hasOwn(migracoes, versao) ? migracoes[versao]! : recusar;

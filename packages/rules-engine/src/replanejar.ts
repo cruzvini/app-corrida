@@ -514,7 +514,10 @@ export function respostasParaMudar(estado: Estado, hoje: DataISO): RespostasParc
     ...editaveis,
     ...(respostas.nivel === 'naoPraticante' ? {} : { corridaMaisLongaKm: maiorCorridaKm }),
     inicio: inicioDoPlanoNovo(estado, hoje),
-    historico: { maiorCorridaKm, etapa: parou ? null : etapaAtual(plano, amanha) },
+    historico: {
+      maiorCorridaKm,
+      etapa: parou ? null : etapaAtual(plano, amanha, { comPendentes: true }),
+    },
   };
   if (!planoConcluido(plano, hoje)) return novas;
   // Depois do objetivo, início, data e meta são escolhas novas (RN-41).
