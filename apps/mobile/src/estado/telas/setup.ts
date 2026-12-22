@@ -37,6 +37,12 @@ const CAMPOS: Readonly<Record<Passo, readonly CampoDoSetup[]>> = {
   resumo: [],
 };
 
+/** Em que passo se responde a cada campo. */
+export function passoDoCampo(campo: CampoDoSetup): Exclude<Passo, 'resumo'> {
+  const passos = ['objetivo', 'corrida', 'semana', 'datas', 'tempo'] as const;
+  return passos.find((passo) => CAMPOS[passo].includes(campo)) ?? 'objetivo';
+}
+
 /**
  * 5 passos, ou 6 em "Melhorar o tempo". Só depende do primeiro (UX-04). No plano novo depois do
  * concluído, quem corre e a semana já estão respondidos: vão direto para o resumo (RN-41).
@@ -445,8 +451,10 @@ export function montarRespostasDoPlano(
     return completas.ok ? completas.valor : { ...plano.respostas, ...respostas };
   };
   const antes = linhasDe(completar(respostasParaMudar(estado, hoje) ?? {}), hoje, naoComecou);
+  // A que a pessoa informou no setup também pode ser a maior: aí não foi ela que marcou.
   const corridaMudou =
     emEdicao.corridaMaisLongaKm !== undefined &&
+    emEdicao.corridaMaisLongaKm !== plano.respostas.corridaMaisLongaKm &&
     emEdicao.corridaMaisLongaKm > 0 &&
     emEdicao.corridaMaisLongaKm === emEdicao.historico?.maiorCorridaKm;
   return {
