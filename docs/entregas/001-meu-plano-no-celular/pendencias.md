@@ -20,6 +20,12 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-14 | 1 | desenvolvedor | produto | baixa | Semana mais leve na etapa 1 não tem etapa anterior (RN-45) | aberta |
 | P-15 | 1 | desenvolvedor | produto | baixa | Data nova dentro da semana de hoje, ou logo depois, não combina com "a semana atual não muda" (RN-46) | aberta |
 | P-16 | 1 | desenvolvedor | produto | baixa | Marcar como feito um treino que tinha sido tirado, com outra corrida já feita ou prevista no mesmo dia (RN-31 e RN-36) | aberta |
+| P-40 | 1 | desenvolvedor | desenvolvedor | baixa | Trocar só a data em "Mudar o plano" derruba a meta sugerida, e o motor entende como plano novo (RN-46) | aberta |
+| P-41 | 1 | desenvolvedor | desenvolvedor | média | A lista de "Fazer em outro dia" fica lenta no fim de planos longos: 0,5 s no computador, e mais que isso no celular | aberta |
+| P-42 | 1 | desenvolvedor | desenvolvedor | média | No Android, a cópia de segurança do sistema leva os dados para a nuvem, e o Perfil diz que nada sai do celular (RN-52) | aberta |
+| P-43 | 1 | desenvolvedor | ux | baixa | Sem pace, a intensidade inteira da RN-27 não cabe ao lado do nome do bloco | aberta |
+| P-44 | 1 | desenvolvedor | ux | baixa | Situações sem texto em 2-ux.md: recusas raras, data além do limite, semana do objetivo na lista e outras | aberta |
+| P-45 | 1 | desenvolvedor | ux | baixa | "Trocar" nos pendentes, aviso de volta depois de correr e marca do dia pela metade não têm regra | aberta |
 
 ## Detalhes
 
@@ -113,6 +119,38 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 
 - Exemplo: o leve de quarta foi tirado, o longão foi para quarta, e na quinta a pessoa marca o leve como feito. Seriam duas corridas no dia.
 - Leitura adotada: recusa, com "O lugar deste treino já foi ocupado".
+
+### P-40: só a data mudou, com meta sugerida
+
+- Passos: "Melhorar o tempo" com a meta sugerida; em "Mudar outras respostas", trocar só a data. `mudarRespostas` apaga a meta, e `classificarMudanca` responde `plano`, em vez de `data`.
+- Leitura adotada: a loja devolve a meta antiga antes de perguntar, e o plano continua de onde está. O certo é `classificarMudanca` ignorar a meta que era sugerida; aí `oQueMudou`, em `estado/loja.ts`, sai.
+
+### P-41: lista de dias lenta
+
+- Medida: plano de 44 semanas na 42ª, com 4 corridas e 8 outras atividades: `opcoesDeDia` leva 500 ms no Node. No começo de um plano, 5 a 15 ms.
+- Causa: `comTreinos` (`treinos.ts` do motor) calcula a segunda-feira de todos os treinos para cada semana. Calcular uma vez e agrupar resolve.
+- Do lado do app: o detalhe e "Mudar treino" já não montam a lista toda.
+
+### P-42: cópia de segurança do Android
+
+- Causa: sem `android.allowBackup: false` em `app.json`, o Android copia o banco do AsyncStorage para a conta Google. No iPhone, a biblioteca já fica fora do iCloud.
+- Hoje, no Expo Go, não acontece. Vale para o primeiro app instalado de verdade.
+
+### P-43: intensidade no bloco
+
+- Leitura adotada: como no protótipo, só o nome ("6 × 400 m", "Forte"). No bloco único vai inteira ("Leve, dá para conversar"), e no que já se chama "Leve 4 km", o que se sente ("Dá para conversar"). O leitor de tela diz sempre a frase inteira.
+
+### P-44: textos que faltavam
+
+- Leitura adotada, em `src/textos`: recusas em `recusas.ts` ("Já tem corrida feita", "Perto demais do objetivo", "As corridas que faltam já são curtas"); data além de 52 semanas; "25 km, contando o objetivo" na semana dele; "sem corrida nas últimas 4 semanas", no lugar de "corrida mais longa de 0 km"; "As corridas até domingo voltam uma etapa"; qualidade que vira leve "para não ser puxado com as pernas cansadas"; "Semana anterior, 1".
+- No plano concluído que teve corrida e caminhada, o resumo não diz os km, porque parte seria estimada.
+
+### P-45: pequenas regras do Hoje
+
+- "Trocar" passa para a outra resposta. Se "Não fiz" ainda dá para encaixar, abre a folha.
+- O aviso de volta conta os dias até hoje e some depois da primeira corrida marcada: a frase deixaria de ser verdade.
+- Dia com um treino feito e outro ainda previsto fica sem marca na faixa; a silhueta cheia já mostra a corrida feita.
+- "Seu plano está pronto" só aparece no primeiro plano. Nos outros, a confirmação da mudança diz o mesmo.
 
 <!--
 ### P-01: título
