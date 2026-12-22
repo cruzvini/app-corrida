@@ -9,7 +9,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-03 | 1 | ux | produto | baixa | RN-40 não diz de onde contar quando não há nenhuma corrida marcada como feita | leitura confirmada na RN-40 (rodada 2), fecha após a rodada |
 | P-04 | 1 | ux | produto | baixa | Não há como voltar atrás de um "Não vou fazer" depois que outra mudança aconteceu | leitura confirmada na RN-43 (rodada 2), fecha após a rodada |
 | P-05 | 1 | ux | produto | baixa | "Uma atividade a menos" (RK-4 e RK-6) não diz qual, e RN-33 pede alternativa aplicável direto | leitura confirmada na RN-33 (rodada 2), fecha após a rodada |
-| P-06 | 1 | design | design | baixa | O design system Live Run (artifact) e `docs/telas/index.html` mostram a identidade anterior aos ADRs 0242 a 0244 | aberta |
+| P-06 | 1 | design | design | baixa | O design system Live Run (artifact) e `docs/telas/index.html` mostram a identidade anterior aos ADRs 0242 a 0244 | adiada para depois da validação do usuário no aparelho (rodada 2) |
 | P-07 | 1 | desenvolvedor | produto | baixa | Mudar o plano no meio da corrida e caminhada recomeça da etapa 1 (RN-22 e RN-46) | leitura confirmada na RN-46 (rodada 2), fecha após a rodada |
 | P-08 | 1 | desenvolvedor | produto | baixa | Com tempo recente lento, a faixa de pace passa de 15:00/km, que a RN-31 proíbe (RN-10 e RN-27) | leitura confirmada na RN-10 e na RN-27 (rodada 2), fecha após a rodada |
 | P-09 | 1 | desenvolvedor | produto | baixa | Início na véspera do objetivo: uma regra exige corrida, a outra exige o dia livre (RN-14 e RN-20) | leitura confirmada na RN-14 e na RN-20 (rodada 2), fecha após a rodada |
@@ -20,9 +20,9 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-14 | 1 | desenvolvedor | produto | baixa | Semana mais leve na etapa 1 não tem etapa anterior (RN-45) | leitura confirmada na RN-45 (rodada 2), fecha após a rodada |
 | P-15 | 1 | desenvolvedor | produto | baixa | Data nova dentro da semana de hoje, ou logo depois, não combina com "a semana atual não muda" (RN-46) | leitura confirmada na RN-46 (rodada 2), fecha após a rodada, com a P-72 |
 | P-16 | 1 | desenvolvedor | produto | baixa | Marcar como feito um treino que tinha sido tirado, com outra corrida já feita ou prevista no mesmo dia (RN-31 e RN-36) | leitura confirmada na RN-36 (rodada 2), fecha após a rodada |
-| P-20 | 1 | desenvolvedor | design | baixa | Entre 18 e 26 semanas, os números do gráfico de volume encostam uns nos outros se todos aparecem | aberta |
+| P-20 | 1 | desenvolvedor | design | baixa | Entre 18 e 26 semanas, os números do gráfico de volume encostam uns nos outros se todos aparecem | leitura confirmada em 3-design.md, Plano, gráfico (rodada 2), fecha após a rodada |
 | P-21 | 1 | desenvolvedor | ux | baixa | A folha do seletor de data no iPhone não tem título nem botões definidos | leitura confirmada em 2-ux.md, regras do Setup (rodada 2), fecha após a rodada |
-| P-22 | 1 | desenvolvedor | design | baixa | Duas cores do protótipo não estão na tabela de tokens, e o progresso contraria a regra de `cor` e `traco` | aberta |
+| P-22 | 1 | desenvolvedor | design | baixa | Duas cores do protótipo não estão na tabela de tokens, e o progresso contraria a regra de `cor` e `traco` | leitura confirmada, com contraste calculado, e tokens na tabela de 3-design.md (rodada 2), fecha após a rodada |
 | P-40 | 1 | desenvolvedor | desenvolvedor | baixa | Trocar só a data em "Mudar o plano" derruba a meta sugerida, e o motor entende como plano novo (RN-46) | corrigida, conferida pelo QA |
 | P-41 | 1 | desenvolvedor | desenvolvedor | média | A lista de "Fazer em outro dia" fica lenta no fim de planos longos: 0,5 s no computador, e mais que isso no celular | corrigida, conferida pelo QA |
 | P-42 | 1 | desenvolvedor | desenvolvedor | média | No Android, a cópia de segurança do sistema leva os dados para a nuvem, e o Perfil diz que nada sai do celular (RN-52) | corrigida, falta um app instalado |
@@ -60,6 +60,12 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-98 | 1 | seguranca | tech-lead | baixa | Agentes que leem a web e têm terminal não levam a regra contra instrução de página no próprio arquivo, e o "nada de push" é só texto | aberta |
 | P-99 | 2 | ux | desenvolvedor | baixa | "O que muda" compara o plano antigo inteiro com o que falta do novo: "10 semanas" vira "2 semanas" com a mesma data | texto e conta em 2-ux.md, Mudar o plano (rodada 2), com o desenvolvedor |
 | P-100 | 2 | ux | desenvolvedor | baixa | O aviso de volta fala de treinos fortes que não existiam, e o de 28 dias oferece "Mudar a data", que não muda os treinos | textos em 2-ux.md, Avisos (rodada 2), com o desenvolvedor |
+| P-110 | 2 | design | ux | baixa | Com dois motivos num aviso só, a segunda frase fica sem sujeito: "Semana para voltar aos poucos. (…) Passou de 9 para 8,5 km." | aberta, com leitura adotada para o desenvolvedor |
+| P-111 | 2 | design | desenvolvedor | baixa | No detalhe de outra atividade, "Previsto" encosta no chão cinza | com o desenvolvedor |
+| P-112 | 2 | design | desenvolvedor | baixa | Em lista, a silhueta fica até 8 pt abaixo do centro da linha e parece desalinhada do nome | com o desenvolvedor |
+| P-113 | 2 | design | desenvolvedor | baixa | Antes do início, o título ocupa 4 linhas de 72 pt e nada domina | com o desenvolvedor |
+| P-114 | 2 | design | desenvolvedor | baixa | O rodapé do setup, do resumo e de "Mudar o plano" corta o conteúdo sem fio: em 375 × 667, uma linha do resumo some sem sinal | com o desenvolvedor |
+| P-115 | 2 | design | desenvolvedor | baixa | No dia do objetivo, a seta quebra a frase: "É hoje: >" | com o desenvolvedor |
 
 ## Detalhes
 
@@ -421,6 +427,37 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 - Obtido: na semana 9 de 25, de recuperação, "Os treinos fortes viraram leves", e não havia nenhum (`volta16.png`). Na corrida e caminhada, de 14 a 27 dias, a frase é a mesma, e só a etapa mudou: `ajustarEtapa` devolve `voltaAosPoucos` sem longão (lido no código, não executado).
 - Também: com 28 dias ou mais, "Mudar a data" muda o objetivo, e os treinos continuam em 3 km (RN-40).
 - Esperado: "Esta semana fica sem treino forte", que vale nos dois casos, uma frase própria para a corrida e caminhada, e o botão fora do aviso de 28 dias.
+
+### P-110: dois motivos no mesmo aviso
+
+- Passos: não fazer os longões de 10, 17 e 24/01 e ficar 7 dias sem correr. Na segunda ou depois, o Hoje mostra: "Semana para voltar aos poucos" / "Faz 7 dias desde a sua última corrida. (…) Passou de 9 para 8,5 km. A sua maior corrida…".
+- Problema: o sujeito da segunda frase estava no título, que não aparece. Não dá para saber o que passou de 9 para 8,5. O texto novo de 2-ux.md mantém o caso ("o título do primeiro e as duas frases").
+- Leitura adotada: quando não é o primeiro motivo, a frase começa com o treino: "O longão de {domingo} passou de {9} para {8,5} km." Com dois longões, a frase já traz os dias.
+
+### P-111: chão no detalhe de outra atividade
+
+- Obtido: 4 pt entre a última linha de texto e o chão, em `TelaDetalhe.tsx`. No Hoje são 22 (`cabecaSemMedida`).
+- Esperado: 22, também quando há texto de apoio da situação.
+
+### P-112: silhueta nas listas
+
+- Obtido: o desenho é apoiado embaixo de uma caixa fixa de 28 (Plano), 26 (antes e depois) ou 32 (próximo treino). Medido no Plano: um leve fica 8,3 pt abaixo do centro da linha, e um limiar, 4,2.
+- Esperado: nesses três lugares, a caixa tem a altura do desenho e fica centrada. Na `FaixaDeSeteDias`, a base fixa continua, porque os dias estão lado a lado.
+- Origem: o protótipo era assim. Corrigido nele.
+
+### P-113: título antes do início
+
+- Obtido: "Seu plano começa segunda, 4 jan 2027" inteiro em `grande`.
+- Esperado: "Seu plano começa" em `tipo` e a data em `grande`, 6 pt abaixo. O texto não muda, e o leitor de tela lê um cabeçalho só.
+
+### P-114: fio do rodapé
+
+- Obtido: só o detalhe usa `<Rodape comDivisoria>`. No resumo de "Melhorar o tempo" em 375 × 667, a tela termina depois de "Datas", e "Tempo de hoje" fica escondido. Em "O que muda", 10 pt do aviso de risco aparecem cortados.
+- Esperado: o fio em todo rodapé de tela, e `comDivisoria` deixa de ser opção. Na `Folha`, só quando o conteúdo rola.
+
+### P-115: seta no dia do objetivo
+
+- Esperado: `TituloComSeta` sem a seta quando o card é o do objetivo. O toque e o rótulo do leitor de tela não mudam.
 
 <!--
 ### P-01: título
