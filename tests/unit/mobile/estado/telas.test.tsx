@@ -88,7 +88,8 @@ describe('Hoje', () => {
   test('feito: a semana e o próximo treino', async () => {
     const inicial = await comPlano(PLANO_B, '2027-01-06');
     const feito = cardDe(viver(inicial, '2027-01-06', '2027-01-06'), '2027-01-06');
-    expect(feito).toMatchObject({ situacao: 'feito', blocos: [], apoio: null });
+    // Os blocos ficam: a tela só os troca pelo campo de feito quando a linha acaba de encher.
+    expect(feito).toMatchObject({ situacao: 'feito', blocos: [{ nome: 'Ritmo' }], apoio: null });
     expect(comum(feito.texto)).toBe('Na semana: 1 de 3 corridas, 5 de 15 km.');
     expect(comum(feito.proximo)).toBe('Próximo treino: sexta, leve 5 km');
     expect(feito.rotuloDeAcessibilidade).toBe('Leve, 5 quilômetros, feito. Abre o detalhe');

@@ -23,12 +23,15 @@ type Props = {
 export function Medida({ numero, unidade, apoio }: Props) {
   const { escala, grande } = useEscalaDaLetra();
   return (
-    // A unidade e o apoio passam um pouco da base do número; a linha do treino começa depois deles.
+    // A unidade, o apoio e a vírgula passam da base do número; a linha do treino começa depois deles.
     <View
       style={[
         estilos.medida,
         grande && estilos.medidaEmpilhada,
-        { paddingBottom: sobraAbaixoDaBase('apoio', escala) },
+        {
+          paddingBottom:
+            sobraAbaixoDaBase('apoio', escala) + (numero.includes(',') ? espaco[2] : 0),
+        },
       ]}
     >
       <View style={estilos.numero}>
