@@ -23,14 +23,15 @@ A conversa principal conduz: chama cada agente com a ferramenta de subagentes, e
 
 1. **Abrir.** Criar a branch e a pasta `docs/entregas/<NNN-nome>/` a partir de `docs/entregas/_modelo/`. Escrever `pedido.md` com o pedido do usuário e as decisões que ele já tomou. Se faltar uma decisão que só ele pode tomar, perguntar antes, uma por vez.
 2. **Rodar as etapas 1 a 7 em sequência.** O prompt de cada agente leva só: a pasta da entrega, o número da rodada e a branch. O resto está nos arquivos.
-3. **Conferir cada parecer** antes de seguir: existe, tem veredito e cobre o que a etapa pede. Parecer incompleto volta para o mesmo agente.
-4. **Fechar.** Com a entrega liberada: ADRs e índice em dia, `CLAUDE.md` em dia se um comando mudou, e o app pronto para o usuário abrir. Mostrar o resultado e pedir confirmação para o push e o PR.
+3. **Esperar o agente terminar, conferir o parecer e fazer o commit da etapa** antes de seguir: existe, tem veredito e cobre o que a etapa pede. Parecer incompleto volta para o mesmo agente.
+4. **Dividir o desenvolvimento quando a entrega for grande.** O Desenvolvedor pode rodar em partes (motor, componentes, estado, telas), em paralelo só quando os arquivos não se cruzam, com o contrato de tipos commitado primeiro. As partes contam como uma etapa e terminam num parecer só.
+5. **Fechar.** Com a entrega liberada: ADRs e índice em dia, `CLAUDE.md` em dia se um comando mudou, e o app pronto para o usuário abrir. Mostrar o resultado e pedir confirmação para o push e o PR.
 
 ## Quando algo muda
 
 Se qualquer etapa encontrar algo que exija alteração (bug, vulnerabilidade, regra que falta, fluxo inviável):
 
-1. A etapa registra tudo em `pendencias.md` e **termina a própria análise**, para sair uma rodada só com todos os achados.
+1. A etapa registra tudo em `pendencias.md` e **termina a própria análise**. Se foi o QA que devolveu, Segurança ainda roda, para sair uma rodada só com todos os achados. O Tech Lead entra na rodada em que ninguém devolveu.
 2. A rodada seguinte **recomeça em Produto e passa pelos sete**, sem pular ninguém.
 3. A partir da rodada 2, cada agente analisa só o que mudou e o impacto disso na sua área. Se não houver impacto, o parecer é uma linha com o motivo.
 4. Pendência de severidade **baixa** não abre rodada: vai para "Depois desta entrega" ou entra na próxima rodada que abrir por outro motivo.
