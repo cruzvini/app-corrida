@@ -14,8 +14,9 @@ App Corrida: app para reunir dados de treinos de corrida e interagir com eles pa
 - Ao propor ou executar algo, dizer a etapa do SDLC a que a ação pertence (concepção, design, desenvolvimento, segurança, banco de dados, testes, etc.).
 - Não usar a skill `treinador-corrida` como base do projeto.
 - Antes de implementar uma decisão, registrá-la como ADR em `docs/decisions/` e atualizar o índice em `docs/decisions/README.md`.
-- Perguntar as decisões em aberto uma por vez, até que cada ramo esteja resolvido.
-- Não criar papéis rotulados (como product owner). O usuário atua em todo o projeto e é dono dos critérios de aceitação.
+- Perguntar as decisões em aberto uma por vez, até que cada ramo esteja resolvido. Dentro de uma entrega, os agentes decidem e registram, e vai para o usuário só o que o ADR 0230 reserva a ele.
+- **Toda mudança no app passa pela esteira de agentes** (ADR 0230): `produto`, `ux`, `design`, `desenvolvedor`, `qa`, `seguranca` e `tech-lead`, em sequência, conduzidos pela skill `entrega`. Se uma etapa pedir alteração, a entrega volta a Produto e passa por todos de novo. Vale mesmo quando o usuário não citar os agentes.
+- O usuário atua em todo o projeto e é dono dos critérios de aceitação e da decisão final.
 - Fazer commits pequenos, no padrão Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`...), com mensagens claras para que o usuário consiga ler cada entrega.
 - Descrever nos PRs o que mudou e por quê.
 - Acompanhar o andamento no GitHub Project "App Corrida" (https://github.com/users/cruzvini/projects/1), que é a fonte da verdade (ADR 0175). Toda entrega tem issue e branch e entra por PR com `Closes #n`, inclusive lotes de ADRs. Nada de commit direto na `main`. Ao abrir o PR que fecha a issue, movê-la para "Revisão" (ADR 0176).
@@ -46,6 +47,8 @@ packages/ai-provider/   Interface e implementações de IA
 supabase/               Migrations e configuração
 tests/                  Testes (pasta dedicada)
 docs/decisions/         ADRs
+docs/entregas/          Pedido, pareceres e pendências de cada entrega
+.claude/agents/         Os sete agentes da esteira
 ```
 
 ## Comandos

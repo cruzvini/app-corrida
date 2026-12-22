@@ -17,10 +17,13 @@ Também é um projeto de aprendizado do ciclo completo de desenvolvimento de sof
 7. Integração Strava
 8. Caixa de entrada de feedback
 
+Antes da etapa 5 entra uma entrega antecipada, **Meu plano no celular**: setup, plano, Hoje e detalhe do treino, com os dados só no aparelho (ADR 0231).
+
 A partir da etapa 5, cada épico entrega também as próprias telas do app e o fluxo E2E correspondente (ADR 0127).
 
 ## Documentação
 
 - Regras de trabalho: [`CLAUDE.md`](CLAUDE.md)
 - Decisões de arquitetura (ADRs): [`docs/decisions/`](docs/decisions/README.md)
+- Entregas: [`docs/entregas/`](docs/entregas/README.md), feitas pela esteira de agentes (ADR 0230)
 - Andamento: [board no GitHub](https://github.com/users/cruzvini/projects/1) e [painel do projeto](docs/painel.md)

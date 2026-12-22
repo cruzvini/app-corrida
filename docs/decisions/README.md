@@ -123,7 +123,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0115 | [Marca do Strava no app](0115-marca-do-strava-no-app.md) | Aceita |
 | 0116 | [Desconectar o Strava deixa o app no estado de falha de sincronização](0116-desconectar-o-strava.md) | Aceita |
 | 0117 | [Conversa sobre um ajuste disparado pelo Strava leva só o antes e o depois do plano](0117-piu-sem-o-motivo-dos-ajustes-do-strava.md) | Aceita |
-| 0118 | [Planejamento de testes e CI antes do setup do monorepo](0118-planejamento-de-testes-e-ci-antes-do-setup.md) | Aceita |
+| 0118 | [Planejamento de testes e CI antes do setup do monorepo](0118-planejamento-de-testes-e-ci-antes-do-setup.md) | Aceita (revisada pelo ADR 0231) |
 | 0119 | [Jest como runner de testes unitários e de integração](0119-runner-jest.md) | Aceita |
 | 0120 | [E2E com Maestro no Android](0120-e2e-com-maestro.md) | Aceita |
 | 0121 | [CI no GitHub Actions](0121-ci-no-github-actions.md) | Aceita |
@@ -132,7 +132,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0124 | [Cobertura mínima de testes por pacote](0124-cobertura-minima-por-pacote.md) | Aceita |
 | 0125 | [Fluxos cobertos pelo E2E do MVP](0125-fluxos-cobertos-pelo-e2e.md) | Aceita (revisada pelo ADR 0219) |
 | 0126 | [Gitleaks na CI e push protection do GitHub](0126-scanner-de-segredos.md) | Aceita |
-| 0127 | [App mobile entregue em fatias verticais](0127-app-mobile-em-fatias-verticais.md) | Aceita (revisada pelo ADR 0220) |
+| 0127 | [App mobile entregue em fatias verticais](0127-app-mobile-em-fatias-verticais.md) | Aceita (revisada pelos ADRs 0220 e 0231) |
 | 0128 | [Provedor de IA construído no épico do motor de regras](0128-ai-provider-no-epico-do-motor-de-regras.md) | Aceita |
 | 0129 | [npm workspaces como gerenciador do monorepo](0129-npm-workspaces.md) | Aceita |
 | 0130 | [Node 24 LTS fixado no projeto](0130-node-24-lts.md) | Aceita |
@@ -235,6 +235,9 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0227 | [Supabase CLI como devDependency fixada na raiz](0227-supabase-cli-como-devdependency.md) | Aceita |
 | 0228 | [Teste de fumaça da integração passa pela API com o supabase-js](0228-fumaca-da-integracao-pelo-supabase-js.md) | Aceita |
 | 0229 | [Variáveis do Supabase nos testes, com fallback no `supabase status`](0229-variaveis-do-supabase-com-fallback-no-status.md) | Aceita |
+| 0230 | [Esteira de sete agentes em toda entrega](0230-esteira-de-sete-agentes.md) | Aceita |
+| 0231 | [Primeira entrega usável antes do backend, com os dados no aparelho](0231-primeira-entrega-no-aparelho.md) | Aceita |
+| 0232 | [Versão web do app só para validação](0232-versao-web-para-validacao.md) | Aceita |
 
 ## Como criar um novo ADR
 
