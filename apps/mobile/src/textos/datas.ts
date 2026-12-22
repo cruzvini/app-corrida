@@ -2,9 +2,9 @@
 //
 // - Data: "terça, 22 dez". O ano só aparece quando não é o de hoje.
 // - Dia em frase: "hoje", "ontem", "amanhã"; até 6 dias de distância, só "quarta".
-import type { DataISO, Instante } from '@app-corrida/rules-engine';
+import { diaDaSemana, diasEntre, type DataISO, type Instante } from '@app-corrida/rules-engine';
 
-import { diasEntre, indiceDoDia, partesDaData } from './calendario';
+import { partesDaData } from './calendario';
 import { NBSP } from './formatos';
 
 export const DIAS_DA_SEMANA = [
@@ -32,13 +32,13 @@ export const MESES_CURTOS = [
   'dez',
 ] as const;
 
-export function diaDaSemana(data: DataISO): string {
-  return DIAS_DA_SEMANA[indiceDoDia(data)]!;
+export function nomeDoDia(data: DataISO): string {
+  return DIAS_DA_SEMANA[diaDaSemana(data) - 1]!;
 }
 
 /** "qua". Na coluna do dia, com maiúscula: `maiuscula(diaCurto(data))`. */
 export function diaCurto(data: DataISO): string {
-  return DIAS_CURTOS[indiceDoDia(data)]!;
+  return DIAS_CURTOS[diaDaSemana(data) - 1]!;
 }
 
 export function numeroDoDia(data: DataISO): number {
@@ -54,7 +54,7 @@ export function dataCurta(data: DataISO, hoje: DataISO): string {
 
 /** "terça, 22 dez". */
 export function dataCompleta(data: DataISO, hoje: DataISO): string {
-  return `${diaDaSemana(data)}, ${dataCurta(data, hoje)}`;
+  return `${nomeDoDia(data)}, ${dataCurta(data, hoje)}`;
 }
 
 /** "ter, 22 dez", para espaço curto. */
@@ -70,7 +70,7 @@ export function diaEmFrase(data: DataISO, hoje: DataISO): string {
   const distancia = diasEntre(hoje, data);
   const proximo = PROXIMOS[distancia];
   if (proximo) return proximo;
-  return Math.abs(distancia) <= DIAS_SO_COM_O_NOME ? diaDaSemana(data) : dataCompleta(data, hoje);
+  return Math.abs(distancia) <= DIAS_SO_COM_O_NOME ? nomeDoDia(data) : dataCompleta(data, hoje);
 }
 
 /** `{na sexta}`: "hoje", "na sexta", "no domingo", "na quarta, 6 jan". */
@@ -78,13 +78,13 @@ export function noDia(data: DataISO, hoje: DataISO): string {
   const dia = diaEmFrase(data, hoje);
   if (PROXIMOS[diasEntre(hoje, data)]) return dia;
   // Sábado e domingo são masculinos.
-  return `${indiceDoDia(data) >= 5 ? 'no' : 'na'} ${dia}`;
+  return `${diaDaSemana(data) >= 6 ? 'no' : 'na'} ${dia}`;
 }
 
 /** Hoje e amanhã com a data junto: "hoje, 22 dez". Os outros dias, "quarta, 6 jan". */
 export function diaComData(data: DataISO, hoje: DataISO): string {
   const distancia = diasEntre(hoje, data);
-  const nome = distancia === 0 || distancia === 1 ? PROXIMOS[distancia] : diaDaSemana(data);
+  const nome = distancia === 0 || distancia === 1 ? PROXIMOS[distancia] : nomeDoDia(data);
   return `${nome}, ${dataCurta(data, hoje)}`;
 }
 

@@ -18,7 +18,6 @@ import {
   linhasDoPlano,
   marcarComoFeitoFalado,
   metaDoDia,
-  primeiroTreino,
   proximoTreino,
   recusaDeFazerHoje,
   resumoDoConcluido,
@@ -318,17 +317,19 @@ describe('dias e recusas', () => {
 });
 
 describe('Hoje e detalhe', () => {
-  const conta = { previstoKm: 23, feitoKm: 12, corridas: 4, feitas: 2, porTempo: false };
+  const conta = { previstoKm: 23, feitoKm: 12, corridas: 4, corridasFeitas: 2, porTempo: false };
   const proximo = treino({ data: SEXTA });
 
   test('feito', () => {
     expect(comum(semanaNoFeito(conta))).toBe('Na semana: 2 de 4 corridas, 12 de 23 km.');
-    expect(comum(semanaNoFeito({ ...conta, feitas: 4, feitoKm: 23 }))).toBe(
+    expect(comum(semanaNoFeito({ ...conta, corridasFeitas: 4, feitoKm: 23 }))).toBe(
       'Semana completa: 4 corridas e 23 km.',
     );
     const caminhada = { ...conta, corridas: 3, porTempo: true };
     expect(comum(semanaNoFeito(caminhada))).toBe('Na semana: 2 de 3 corridas.');
-    expect(comum(semanaNoFeito({ ...caminhada, feitas: 3 }))).toBe('Semana completa: 3 corridas.');
+    expect(comum(semanaNoFeito({ ...caminhada, corridasFeitas: 3 }))).toBe(
+      'Semana completa: 3 corridas.',
+    );
     expect(comum(proximoTreino(proximo, HOJE))).toBe('Próximo treino: sexta, leve 5 km');
     expect(comum(treinoComDia(proximo, HOJE))).toBe('Sexta, leve 5 km');
     expect(comum(chegouAoObjetivo(10))).toBe('Você chegou aos 10 km.');
@@ -349,14 +350,13 @@ describe('Hoje e detalhe', () => {
     );
     expect(metaDoDia({ metaSegundos: null, distanciaKm: 10 })).toBeNull();
     expect(comum(comecoDoPlano('2027-01-11', HOJE))).toBe('Seu plano começa segunda, 11 jan');
-    expect(comum(primeiroTreino(leve))).toBe('Primeiro treino: leve 5 km');
     expect(comum(faltam(HOJE, '2027-01-07'))).toBe('Falta 1 dia');
     expect(comum(faltam(HOJE, '2027-01-09'))).toBe('Faltam 3 dias');
-    const plano = { semanas: 13, feitos: 38, treinos: 46, feitoKm: 214, porTempo: false };
-    expect(comum(resumoDoConcluido(plano, 10))).toBe(
+    const balanco = { semanas: 13, treinosFeitos: 38, treinos: 46, km: 214 };
+    expect(comum(resumoDoConcluido(balanco, 10, false))).toBe(
       'Foram 13 semanas até os 10 km, com 38 de 46 treinos e 214 km.',
     );
-    expect(comum(resumoDoConcluido({ ...plano, semanas: 1, porTempo: true }, 1))).toBe(
+    expect(comum(resumoDoConcluido({ ...balanco, semanas: 1 }, 1, true))).toBe(
       'Foi 1 semana até o 1 km, com 38 de 46 treinos.',
     );
   });

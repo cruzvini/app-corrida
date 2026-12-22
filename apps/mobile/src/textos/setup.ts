@@ -1,19 +1,22 @@
 // Textos do setup que dependem das respostas: erros, sugestões, notas e o resumo (2-ux.md, "Setup").
-import type {
-  AtividadesPorSemana,
-  CampoDoSetup,
-  DataISO,
-  ErroDeResposta,
-  MetaSugerida,
-  PrazoSugerido,
-  Respostas,
-  TempoRecente,
+import {
+  ATIVIDADES,
+  diaDaSemana,
+  somarDias,
+  type AtividadesPorSemana,
+  type CampoDoSetup,
+  type DataISO,
+  type ErroDeResposta,
+  type MetaSugerida,
+  type PrazoSugerido,
+  type Respostas,
+  type TempoRecente,
 } from '@app-corrida/rules-engine';
 
-import { indiceDoDia, semanasAte, somarDias } from './calendario';
-import { dataComDiaCurto, dataCompleta, dataCurta, diaComData, diaDaSemana } from './datas';
+import { semanasAte } from './calendario';
+import { dataComDiaCurto, dataCompleta, dataCurta, diaComData, nomeDoDia } from './datas';
 import { contar, distancia, lista, maiuscula, NBSP, numero, pace, tempo, vezes } from './formatos';
-import { ATIVIDADES, NOME_DA_ATIVIDADE, NOME_DO_NIVEL, tipoNaFrase } from './treinos';
+import { NOME_DA_ATIVIDADE, NOME_DO_NIVEL, tipoNaFrase } from './treinos';
 
 // --- Erros ---------------------------------------------------------------------------------------
 
@@ -103,11 +106,11 @@ export function notaDasAtividades(total: number): string | null {
 
 /** S4: a semana de entrada (RN-14). Nula com início na segunda. */
 export function notaDoInicio(inicio: DataISO): string | null {
-  const dia = indiceDoDia(inicio);
-  if (dia === 0) return null;
-  return dia === 6
+  const dia = diaDaSemana(inicio);
+  if (dia === 1) return null;
+  return dia === 7
     ? 'Sua primeira semana tem só o domingo, com um treino leve.'
-    : `Sua primeira semana é curta: vai de ${diaDaSemana(inicio)} a domingo, só com treinos leves.`;
+    : `Sua primeira semana é curta: vai de ${nomeDoDia(inicio)} a domingo, só com treinos leves.`;
 }
 
 export interface BotaoDeInicio {
@@ -125,7 +128,7 @@ export function botoesDeInicio(hoje: DataISO): BotaoDeInicio[] {
     const nome = ['Hoje', 'Amanhã'][i];
     return nome
       ? { data, titulo: nome, apoio: dataComDiaCurto(data, hoje) }
-      : { data, titulo: maiuscula(diaDaSemana(data)), apoio: dataCurta(data, hoje) };
+      : { data, titulo: maiuscula(nomeDoDia(data)), apoio: dataCurta(data, hoje) };
   });
 }
 
@@ -193,7 +196,7 @@ export function datasEmTexto(
   if (dataDoObjetivo === null) return `A partir de ${comeco}, sem data final`;
   const total = semanasAte(inicio, dataDoObjetivo);
   const semanas = `${total === 1 ? 'É' : 'São'} ${contar(total, 'semana')}`;
-  const curta = indiceDoDia(inicio) > 0 && total > 1 ? ', contando a primeira, que é curta' : '';
+  const curta = diaDaSemana(inicio) > 1 && total > 1 ? ', contando a primeira, que é curta' : '';
   return `De ${comeco}, a ${dataCompleta(dataDoObjetivo, hoje)}. ${semanas}${curta}.`;
 }
 

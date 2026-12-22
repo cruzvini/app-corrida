@@ -1,14 +1,15 @@
 // O Hoje e o detalhe em palavras: treino feito, próximo treino, descanso, começo e fim do plano,
 // pendentes e situação (2-ux.md, "Hoje" e "Detalhe do treino").
-import type {
-  DataISO,
-  Respostas,
-  ResumoDoTreino,
-  Situacao,
-  Treino,
+import {
+  diasEntre,
+  type BalancoDoPlano,
+  type DataISO,
+  type Respostas,
+  type ResumoDoTreino,
+  type Situacao,
+  type Treino,
 } from '@app-corrida/rules-engine';
 
-import { diasEntre } from './calendario';
 import { dataCompleta, diaEmFrase } from './datas';
 import { falar } from './falar';
 import { contar, distancia, maiuscula, NBSP, numero, pace, tempo } from './formatos';
@@ -51,7 +52,7 @@ export function treinoComDia(treino: NoDia, hoje: DataISO): string {
 
 /** No treino feito: "Na semana: 2 de 4 corridas, 12 de 23 km." */
 export function semanaNoFeito(conta: ContaDaSemana): string {
-  const { feitas, corridas, feitoKm, previstoKm, porTempo } = conta;
+  const { corridasFeitas: feitas, corridas, feitoKm, previstoKm, porTempo } = conta;
   if (feitas >= corridas) {
     const total = contar(corridas, 'corrida');
     return `Semana completa: ${total}${porTempo ? '' : ` e ${distancia(previstoKm)}`}.`;
@@ -92,33 +93,25 @@ export function comecoDoPlano(inicio: DataISO, hoje: DataISO): string {
   return `Seu plano começa ${dataCompleta(inicio, hoje)}`;
 }
 
-/** "Primeiro treino: leve 5 km". */
-export function primeiroTreino(treino: ResumoDoTreino): string {
-  return `Primeiro treino: ${treinoNaFrase(treino)}`;
-}
-
 /** "Falta 1 dia" ou "Faltam 3 dias". */
 export function faltam(hoje: DataISO, data: DataISO): string {
   const dias = diasEntre(hoje, data);
   return `${dias === 1 ? 'Falta' : 'Faltam'} ${contar(dias, 'dia')}`;
 }
 
-export interface ContaDoPlano {
-  readonly semanas: number;
-  readonly feitos: number;
-  readonly treinos: number;
-  readonly feitoKm: number;
-  /** Teve corrida e caminhada: a distância seria em parte estimada, e não entra. */
-  readonly porTempo: boolean;
-}
-
-/** "Foram 13 semanas até os 10 km, com 38 de 46 treinos e 214 km." */
-export function resumoDoConcluido(conta: ContaDoPlano, distanciaKm: number): string {
-  const { semanas, feitos, treinos, feitoKm, porTempo } = conta;
+/**
+ * "Foram 13 semanas até os 10 km, com 38 de 46 treinos e 214 km." Se houve corrida e caminhada, a
+ * distância seria em parte estimada, e não entra.
+ */
+export function resumoDoConcluido(
+  { semanas, treinos, treinosFeitos, km }: BalancoDoPlano,
+  distanciaKm: number,
+  comCaminhada: boolean,
+): string {
   const verbo = semanas === 1 ? 'Foi' : 'Foram';
-  const dosTreinos = `${feitos} de${NBSP}${contar(treinos, 'treino')}`;
-  const km = porTempo ? '' : ` e ${distancia(feitoKm)}`;
-  return `${verbo} ${contar(semanas, 'semana')} até ${osKm(distanciaKm)}, com ${dosTreinos}${km}.`;
+  const dosTreinos = `${treinosFeitos} de${NBSP}${contar(treinos, 'treino')}`;
+  const total = comCaminhada ? '' : ` e ${distancia(km)}`;
+  return `${verbo} ${contar(semanas, 'semana')} até ${osKm(distanciaKm)}, com ${dosTreinos}${total}.`;
 }
 
 // --- Pendentes -----------------------------------------------------------------------------------

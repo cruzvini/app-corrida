@@ -11,7 +11,7 @@ import {
   previstoDaSemana,
   progressoDaSemana,
   resumoDaSemanaQueVem,
-  rotuloDaSemana,
+  rotuloEmTexto,
   tituloDaFase,
   tituloDasAnteriores,
   tituloDaSemana,
@@ -155,7 +155,7 @@ describe('semanas', () => {
     [{ fase: null }, null, 'Semana 3'],
     [{ numero: 4, tipo: 'descarga', fase: null }, null, 'Semana 4, de recuperação'],
   ] as const)('rótulo %#', (mudancas, total, esperado) => {
-    expect(comum(rotuloDaSemana(semana(mudancas), total))).toBe(esperado);
+    expect(comum(rotuloEmTexto({ ...semana(mudancas), total }))).toBe(esperado);
   });
 
   test('fases com uma, duas e várias semanas', () => {
@@ -170,16 +170,22 @@ describe('semanas', () => {
   });
 
   test('lista do plano inteiro', () => {
-    const conta = { previstoKm: 27.5, feitoKm: 18, corridas: 4, feitas: 2, porTempo: false };
+    const conta = {
+      previstoKm: 27.5,
+      feitoKm: 18,
+      corridas: 4,
+      corridasFeitas: 2,
+      porTempo: false,
+    };
     expect(comum(tituloDaSemana(semana(), 'atual'))).toBe('Semana 3, 18 a 24 jan, esta semana');
     expect(comum(tituloDaSemana(semana(), 'futura'))).toBe('Semana 3, 18 a 24 jan');
     expect(comum(progressoDaSemana(conta))).toBe('18 de 27,5 km feitos');
     expect(comum(progressoDaSemana({ ...conta, corridas: 3, porTempo: true }))).toBe(
       '2 de 3 treinos feitos',
     );
-    expect(comum(progressoDaSemana({ ...conta, corridas: 1, feitas: 0, porTempo: true }))).toBe(
-      '0 de 1 treino feito',
-    );
+    expect(
+      comum(progressoDaSemana({ ...conta, corridas: 1, corridasFeitas: 0, porTempo: true })),
+    ).toBe('0 de 1 treino feito');
     expect(comum(previstoDaSemana(semana({ longaoKm: 9.5 }), conta, null))).toBe(
       '27,5 km, longão de 9,5 km',
     );

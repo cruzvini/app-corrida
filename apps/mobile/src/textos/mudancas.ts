@@ -172,6 +172,14 @@ export function linhasDaDataNova({ antes, depois }: NonNullable<Mudanca['plano']
 
 // --- Folhas --------------------------------------------------------------------------------------
 
+export const SEMANA_ATUAL_NAO_MUDA = 'A semana atual não muda.';
+
+/** "Vale a partir de amanhã. O que você já fez continua no histórico." */
+export function apoioDoPlanoNovo(inicio: DataISO, hoje: DataISO): string {
+  return `Vale a partir de ${diaEmFrase(inicio, hoje)}. O que você já fez continua no histórico.`;
+}
+
+export const NAO_SALVOU = 'Não consegui salvar. Tente de novo.';
 export const NADA_MAIS_MUDA = 'Nenhum outro treino muda.';
 export const O_DIA_VIROU = 'O dia virou. Confira antes de confirmar.';
 export const FEITO_E_DESFEITA = 'Feito. A mudança que ele tinha causado foi desfeita.';

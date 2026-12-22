@@ -7,7 +7,6 @@ import {
   dataComDiaCurto,
   dataCurta,
   diaEmFrase,
-  diasDe,
   distancia,
   distanciaDeRepeticao,
   distanciaEstimada,
@@ -22,7 +21,6 @@ import {
   numero,
   quando,
   semanasAte,
-  somarDias,
   tempo,
 } from '../../../../apps/mobile/src/textos';
 import { comum, NB } from './fabrica';
@@ -132,17 +130,9 @@ describe('datas', () => {
     expect(comum(quando('2026-12-14T00:05:00+09:00', HOJE))).toBe('segunda, 14 dez às 0:05');
   });
 
-  test('contas de calendário passam por fim de mês, de ano e ano bissexto', () => {
-    expect(somarDias('2028-02-28', 1)).toBe('2028-02-29');
-    expect(somarDias('2027-01-01', -1)).toBe('2026-12-31');
-    expect(diasDe('2026-12-30', '2027-01-02')).toEqual([
-      '2026-12-30',
-      '2026-12-31',
-      '2027-01-01',
-      '2027-01-02',
-    ]);
-    expect(diasDe('2027-01-02', '2027-01-01')).toEqual([]);
+  test('semanas contam a de entrada', () => {
     expect(semanasAte('2027-01-06', '2027-03-14')).toBe(10);
+    expect(semanasAte('2027-01-04', '2027-01-10')).toBe(1);
   });
 
   test('botões de início: hoje, amanhã e os quatro dias seguintes', () => {

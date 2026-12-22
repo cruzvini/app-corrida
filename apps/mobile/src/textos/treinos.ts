@@ -37,9 +37,6 @@ export const NOME_DA_ATIVIDADE: Readonly<Record<TipoDeAtividade, string>> = {
   iogaOuPilates: 'Ioga ou pilates',
 };
 
-/** Na ordem da lista da RN-06. */
-export const ATIVIDADES = Object.keys(NOME_DA_ATIVIDADE) as readonly TipoDeAtividade[];
-
 export const NOME_DO_TIPO: Readonly<Record<TipoDeTreino, string>> = {
   leve: 'Leve',
   longao: 'Longão',

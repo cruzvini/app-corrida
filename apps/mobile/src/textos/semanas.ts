@@ -1,6 +1,6 @@
 // As semanas em palavras: rótulo, fases e a lista do plano inteiro (2-ux.md, "Rótulo da semana" e
 // "Plano").
-import type { Fase, Semana } from '@app-corrida/rules-engine';
+import type { Fase, RotuloDaSemana, Semana, VolumeDaSemana } from '@app-corrida/rules-engine';
 
 import { intervalo } from './datas';
 import { contar, distancia, minutos, NBSP, numero } from './formatos';
@@ -13,10 +13,7 @@ const FASE_NO_ROTULO: Readonly<Record<Fase, string>> = {
 };
 
 /** "Semana 3 de 10, fase de base". Sem objetivo não há total: "Semana 3". */
-export function rotuloDaSemana(
-  { numero: qual, tipo, fase }: Pick<Semana, 'numero' | 'tipo' | 'fase'>,
-  total: number | null,
-): string {
+export function rotuloEmTexto({ numero: qual, total, tipo, fase }: RotuloDaSemana): string {
   const semana = `Semana${NBSP}${qual}${total === null ? '' : ` de${NBSP}${total}`}`;
   if (tipo === 'descarga') return `${semana}, de recuperação`;
   if (tipo === 'objetivo') return `${semana}, a do objetivo`;
@@ -53,12 +50,7 @@ export function tituloDasAnteriores(primeira: number, ultima: number): string {
   return `${nome}, ${numerosDasSemanas(primeira, ultima)}`;
 }
 
-/** O que uma semana tem de previsto e de feito. */
-export interface ContaDaSemana {
-  readonly previstoKm: number;
-  readonly feitoKm: number;
-  readonly corridas: number;
-  readonly feitas: number;
+export interface ContaDaSemana extends VolumeDaSemana {
   /** Corrida e caminhada: a semana conta em treinos, porque a distância é estimada. */
   readonly porTempo: boolean;
 }
@@ -67,7 +59,7 @@ export interface ContaDaSemana {
 export function progressoDaSemana(conta: ContaDaSemana): string {
   if (conta.porTempo) {
     const treinos = contar(conta.corridas, 'treino');
-    return `${conta.feitas} de${NBSP}${treinos} ${conta.corridas === 1 ? 'feito' : 'feitos'}`;
+    return `${conta.corridasFeitas} de${NBSP}${treinos} ${conta.corridas === 1 ? 'feito' : 'feitos'}`;
   }
   return `${numero(conta.feitoKm)} de${NBSP}${distancia(conta.previstoKm)} feitos`;
 }
