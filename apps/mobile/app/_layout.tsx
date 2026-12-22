@@ -1,4 +1,4 @@
-// Layout raiz: carrega a DM Sans, segura a splash até a fonte carregar e aplica o tema.
+// Layout raiz: carrega a Barlow, segura a abertura até a fonte carregar e aplica o tema.
 import { identificar as identificarAiProvider } from '@app-corrida/ai-provider';
 import { identificar as identificarRulesEngine } from '@app-corrida/rules-engine';
 import { useFonts } from 'expo-font';

@@ -1,5 +1,13 @@
-import { Tela } from '../../src/componentes';
+import { Margem, Tela, Texto } from '../../src/componentes';
 
 export default function TelaHoje() {
-  return <Tela titulo="Hoje" testID="tela-hoje" />;
+  return (
+    <Tela testID="tela-hoje">
+      <Margem>
+        <Texto estilo="titulo" cabecalho>
+          Hoje
+        </Texto>
+      </Margem>
+    </Tela>
+  );
 }

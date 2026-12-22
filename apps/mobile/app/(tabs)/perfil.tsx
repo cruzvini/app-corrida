@@ -1,5 +1,13 @@
-import { Tela } from '../../src/componentes';
+import { Margem, Tela, Texto } from '../../src/componentes';
 
 export default function TelaPerfil() {
-  return <Tela titulo="Perfil" testID="tela-perfil" />;
+  return (
+    <Tela testID="tela-perfil">
+      <Margem>
+        <Texto estilo="titulo" cabecalho>
+          Perfil
+        </Texto>
+      </Margem>
+    </Tela>
+  );
 }

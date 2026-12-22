@@ -1,32 +1,24 @@
-// Barra de abas do Live Run: Plano · Piu · [Hoje] · Notificações · Perfil (ADRs 0034, 0138 e 0147).
-//
-// O Android só entrega um toque a uma view se ele cair dentro dos limites de todos os pais dela.
-// Por isso a barra fica sobreposta à tela, com uma faixa transparente em cima do tamanho da
-// elevação do Hoje, e o círculo do Hoje é um Pressable próprio dentro dessa faixa, e não um filho
-// que transborda da aba. A faixa deixa os toques passarem para a tela (pointerEvents="box-none").
+// Barra de abas do Live Run: Plano, Hoje e Perfil (ADRs 0238 e 0244). O Hoje é um círculo com o
+// dia do mês, no mesmo nível dos outros ícones.
 import type { Tabs } from 'expo-router';
-import { Bell, CalendarBlank, ChatCircle, User, type IconProps } from 'phosphor-react-native';
-import type { ComponentProps, ComponentType } from 'react';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import type { ComponentProps } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import {
-  alturaDaBarraDeAbas,
-  barraDeAbas,
-  espaco,
-  raio,
-  tipografia,
-  useTheme,
-  type Cores,
-} from '../tema';
-import { useRespiroInferiorDaBarra } from './useEspacoDaBarraDeAbas';
+import { medidas, useTheme } from '../tema';
+import { Icone, type NomeDoIcone } from './Icone';
+import { Texto } from './Texto';
 
-type PropsDaBarra = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0];
+type PropsDaBarra = Parameters<NonNullable<ComponentProps<typeof Tabs>['tabBar']>>[0] & {
+  /** Dia do mês no círculo do Hoje. Vem de quem sabe que dia é e se refaz quando o dia vira. */
+  diaDoMes: number;
+};
 
 type Aba = {
   readonly rotulo: string;
   readonly testID: string;
-  /** Ícone Phosphor. O Hoje não tem ícone: ele é o círculo com o número do dia. */
-  readonly Icone: ComponentType<IconProps> | null;
+  /** Ícones parado e atual. O Hoje não tem: ele é o círculo com o número do dia. */
+  readonly icones: { readonly parado: NomeDoIcone; readonly atual: NomeDoIcone } | null;
 };
 
 /** Rota do Hoje, a aba central. */
@@ -34,17 +26,24 @@ export const ROTA_DO_HOJE = 'index';
 
 /** Abas por nome de rota. A ordem na barra é a ordem das telas no layout das abas. */
 const abas: Readonly<Record<string, Aba>> = {
-  plano: { rotulo: 'Plano', testID: 'aba-plano', Icone: CalendarBlank },
-  piu: { rotulo: 'Piu', testID: 'aba-piu', Icone: ChatCircle },
-  [ROTA_DO_HOJE]: { rotulo: 'Hoje', testID: 'aba-hoje', Icone: null },
-  notificacoes: { rotulo: 'Notificações', testID: 'aba-notificacoes', Icone: Bell },
-  perfil: { rotulo: 'Perfil', testID: 'aba-perfil', Icone: User },
+  plano: {
+    rotulo: 'Plano',
+    testID: 'aba-plano',
+    icones: { parado: 'plano', atual: 'planoAtual' },
+  },
+  [ROTA_DO_HOJE]: { rotulo: 'Hoje', testID: 'aba-hoje', icones: null },
+  perfil: {
+    rotulo: 'Perfil',
+    testID: 'aba-perfil',
+    icones: { parado: 'perfil', atual: 'perfilAtual' },
+  },
 };
 
-export function BarraDeAbas({ state, emitter, navigateToTab }: PropsDaBarra) {
+export function BarraDeAbas({ state, emitter, navigateToTab, diaDoMes }: PropsDaBarra) {
   const { cores } = useTheme();
-  const respiroInferior = useRespiroInferiorDaBarra();
-  const diaDoMes = new Date().getDate();
+  const { bottom } = useSafeAreaInsets();
+  const alturaTotal =
+    medidas.barraDeAbas.altura + Math.max(bottom, medidas.barraDeAbas.respiroMinimo);
 
   const tocarNaAba = (indice: number) => {
     const rota = state.routes[indice];
@@ -57,151 +56,81 @@ export function BarraDeAbas({ state, emitter, navigateToTab }: PropsDaBarra) {
     }
   };
 
-  const indiceDoHoje = state.routes.findIndex((rota) => rota.name === ROTA_DO_HOJE);
-  const hojeSelecionado = state.index === indiceDoHoje;
-
   return (
-    <View style={estilos.raiz} pointerEvents="box-none">
-      <View
-        style={[
-          estilos.barra,
-          {
-            backgroundColor: cores.superficie,
-            borderTopColor: cores.borda,
-            paddingBottom: respiroInferior,
-          },
-        ]}
-      >
-        {state.routes.map((rota, indice) => {
-          const aba = abas[rota.name];
-          if (!aba) return null;
-          const selecionada = state.index === indice;
+    <View
+      accessibilityRole="tablist"
+      style={[
+        estilos.barra,
+        { backgroundColor: cores.fundo, borderTopColor: cores.linha, minHeight: alturaTotal },
+      ]}
+    >
+      {state.routes.map((rota, indice) => {
+        const aba = abas[rota.name];
+        if (!aba) return null;
+        const atual = state.index === indice;
+        const cor = atual ? 'traco' : 'textoSecundario';
 
-          return (
-            <Pressable
-              key={rota.key}
-              testID={aba.testID}
-              accessibilityRole="tab"
-              accessibilityLabel={aba.rotulo}
-              accessibilityState={{ selected: selecionada }}
-              onPress={() => tocarNaAba(indice)}
-              style={estilos.aba}
-            >
-              {aba.Icone ? (
-                <IconeDaAba Icone={aba.Icone} selecionada={selecionada} cores={cores} />
-              ) : (
-                // Vaga do tamanho da pílula, para o rótulo do Hoje alinhar com os outros.
-                <View style={estilos.vagaDoHoje} />
-              )}
-              <Text
-                style={[
-                  selecionada ? tipografia.abaSelecionada : tipografia.aba,
-                  { color: selecionada ? cores.primaria : cores.textoSecundario },
-                ]}
-                numberOfLines={1}
-              >
-                {aba.rotulo}
-              </Text>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {indiceDoHoje >= 0 && (
-        <View style={estilos.posicaoDoHoje} pointerEvents="box-none">
+        return (
           <Pressable
-            onPress={() => tocarNaAba(indiceDoHoje)}
-            // A aba Hoje da barra já é o elemento acessível; o círculo é só um alvo de toque maior.
-            accessible={false}
-            importantForAccessibility="no-hide-descendants"
-            accessibilityElementsHidden
-            style={[
-              estilos.circuloDoHoje,
-              {
-                backgroundColor: hojeSelecionado ? cores.primaria : cores.primariaSuave,
-                borderColor: cores.fundo,
-              },
-            ]}
+            key={rota.key}
+            testID={aba.testID}
+            accessibilityRole="tab"
+            accessibilityLabel={aba.icones ? aba.rotulo : `${aba.rotulo}, dia ${diaDoMes}`}
+            aria-selected={atual}
+            onPress={() => tocarNaAba(indice)}
+            style={estilos.aba}
           >
-            <Text
-              style={[
-                tipografia.numeroDoHoje,
-                { color: hojeSelecionado ? cores.sobrePrimaria : cores.primaria },
-              ]}
-            >
-              {diaDoMes}
-            </Text>
+            {aba.icones ? (
+              <View style={estilos.figura}>
+                <Icone
+                  nome={atual ? aba.icones.atual : aba.icones.parado}
+                  tamanho={medidas.barraDeAbas.icone}
+                  cor={cor}
+                  fixo
+                />
+              </View>
+            ) : (
+              <View
+                style={[
+                  estilos.figura,
+                  estilos.circulo,
+                  { borderColor: cores[atual ? 'cor' : 'textoSecundario'] },
+                  atual && { backgroundColor: cores.cor },
+                ]}
+              >
+                <Texto estilo="abaDia" cor={atual ? 'sobreCor' : 'textoSecundario'}>
+                  {diaDoMes}
+                </Texto>
+              </View>
+            )}
+            <Texto estilo="aba" cor={cor}>
+              {aba.rotulo}
+            </Texto>
           </Pressable>
-        </View>
-      )}
+        );
+      })}
     </View>
   );
 }
 
-type PropsDoIcone = {
-  Icone: ComponentType<IconProps>;
-  selecionada: boolean;
-  cores: Cores;
-};
-
-function IconeDaAba({ Icone, selecionada, cores }: PropsDoIcone) {
-  return (
-    <View style={[estilos.pilula, selecionada && { backgroundColor: cores.primariaSuave }]}>
-      <Icone
-        size={barraDeAbas.icone}
-        weight={selecionada ? 'fill' : 'regular'}
-        color={selecionada ? cores.primaria : cores.textoSecundario}
-      />
-    </View>
-  );
-}
-
-const diametroComAnel = barraDeAbas.hojeDiametro + 2 * barraDeAbas.hojeAnel;
+const { barraDeAbas } = medidas;
 
 const estilos = StyleSheet.create({
-  raiz: {
-    position: 'absolute',
-    left: 0,
-    right: 0,
-    bottom: 0,
-    paddingTop: barraDeAbas.hojeElevacao,
-  },
   barra: {
     flexDirection: 'row',
-    borderTopWidth: barraDeAbas.divisor,
-    paddingTop: espaco[2],
-    minHeight: alturaDaBarraDeAbas,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: barraDeAbas.recuo,
   },
-  aba: {
-    flex: 1,
-    alignItems: 'center',
-    gap: espaco[1],
-  },
-  pilula: {
-    height: barraDeAbas.pilulaAltura,
-    minWidth: barraDeAbas.pilulaLarguraMinima,
-    borderRadius: raio.pilula,
+  // A aba vai até o fim da barra, com a área segura: alvo maior sem mudar o desenho.
+  aba: { flex: 1, alignItems: 'center', gap: barraDeAbas.vao, paddingTop: barraDeAbas.topo },
+  figura: {
+    width: barraDeAbas.circulo,
+    height: barraDeAbas.circulo,
     alignItems: 'center',
     justifyContent: 'center',
   },
-  vagaDoHoje: {
-    height: barraDeAbas.pilulaAltura,
-  },
-  posicaoDoHoje: {
-    position: 'absolute',
-    // O círculo (sem o anel) começa hojeElevacao acima da borda de cima da barra, ou seja,
-    // no topo da raiz. O anel fica de fora, como o box-shadow do design system.
-    top: -barraDeAbas.hojeAnel,
-    left: 0,
-    right: 0,
-    alignItems: 'center',
-  },
-  circuloDoHoje: {
-    width: diametroComAnel,
-    height: diametroComAnel,
-    borderRadius: diametroComAnel / 2,
-    borderWidth: barraDeAbas.hojeAnel,
-    alignItems: 'center',
-    justifyContent: 'center',
+  circulo: {
+    borderRadius: barraDeAbas.circulo / 2,
+    borderWidth: barraDeAbas.bordaDoCirculo,
   },
 });

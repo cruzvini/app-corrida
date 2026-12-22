@@ -40,6 +40,12 @@ const config = {
       rootDir: import.meta.dirname,
       preset: 'jest-expo',
       testMatch: ['<rootDir>/tests/unit/mobile/**/*.test.{ts,tsx}'],
+      // O app importa o fonte de cada ícone, para o pacote inteiro não entrar no bundle. O Jest não
+      // compila esse fonte: usa a versão já compilada do mesmo ícone.
+      moduleNameMapper: {
+        '^phosphor-react-native/src/icons/(.*)$':
+          '<rootDir>/node_modules/phosphor-react-native/lib/commonjs/icons/$1',
+      },
     },
     {
       ...noNode,

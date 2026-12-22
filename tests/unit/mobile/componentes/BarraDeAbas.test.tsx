@@ -1,5 +1,5 @@
-// Barra de abas do Live Run (ADRs 0034, 0138 e 0147): rótulos, aba selecionada e o protocolo
-// de toque igual ao da barra padrão do Expo Router.
+// Barra de abas do Live Run (ADRs 0238 e 0244): três abas, a aba atual e o protocolo de toque igual
+// ao da barra padrão do Expo Router.
 import { beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 import type { ComponentProps } from 'react';
@@ -9,12 +9,11 @@ import { BarraDeAbas } from '../../../../apps/mobile/src/componentes';
 
 type Props = ComponentProps<typeof BarraDeAbas>;
 
-const ROTAS = ['plano', 'piu', 'index', 'notificacoes', 'perfil'];
-const INDICE_DO_HOJE = 2;
+const ROTAS = ['plano', 'index', 'perfil'];
+const INDICE_DO_HOJE = 1;
 
-const DIA_DO_MES = String(new Date().getDate());
-/** O círculo do Hoje é escondido da acessibilidade; a aba Hoje da barra é o elemento acessível. */
-const INCLUIR_OCULTOS = { includeHiddenElements: true };
+/** Os ícones ficam fora do leitor de tela. */
+const OCULTOS = { includeHiddenElements: true };
 
 const emit = jest.fn<(evento: object) => { defaultPrevented: boolean }>();
 const navigateToTab = jest.fn();
@@ -27,6 +26,7 @@ async function renderizarBarra(indiceSelecionado = INDICE_DO_HOJE) {
     },
     emitter: { emit },
     navigateToTab,
+    diaDoMes: 22,
   } as unknown as Props;
 
   await render(
@@ -48,25 +48,21 @@ beforeEach(() => {
 });
 
 describe('BarraDeAbas', () => {
-  it('mostra as 5 abas na ordem Plano · Piu · Hoje · Notificações · Perfil', async () => {
+  it('mostra Plano, Hoje e Perfil, nesta ordem, com o dia no rótulo do Hoje', async () => {
     await renderizarBarra();
 
     const rotulos = screen.getAllByRole('tab').map((aba) => aba.props.accessibilityLabel);
-    expect(rotulos).toEqual(['Plano', 'Piu', 'Hoje', 'Notificações', 'Perfil']);
+    expect(rotulos).toEqual(['Plano', 'Hoje, dia 22', 'Perfil']);
+    expect(screen.getByText('22')).toBeOnTheScreen();
   });
 
-  it('marca como selecionada só a aba aberta', async () => {
+  it('marca como atual só a aba aberta, com o ícone cheio', async () => {
     await renderizarBarra(0);
 
     expect(screen.getByRole('tab', { name: 'Plano' })).toBeSelected();
-    expect(screen.getByRole('tab', { name: 'Hoje' })).not.toBeSelected();
-  });
-
-  it('mostra o dia do mês no círculo do Hoje, fora da árvore de acessibilidade', async () => {
-    await renderizarBarra();
-
-    expect(screen.getByText(DIA_DO_MES, INCLUIR_OCULTOS)).toBeOnTheScreen();
-    expect(screen.queryByText(DIA_DO_MES)).toBeNull();
+    expect(screen.getByRole('tab', { name: 'Hoje, dia 22' })).not.toBeSelected();
+    expect(screen.getByTestId('icone-planoAtual', OCULTOS)).toBeOnTheScreen();
+    expect(screen.getByTestId('icone-perfil', OCULTOS)).toBeOnTheScreen();
   });
 
   it('avisa o tabPress e navega ao tocar numa aba fechada', async () => {
@@ -85,7 +81,7 @@ describe('BarraDeAbas', () => {
   it('não navega ao tocar na aba que já está aberta', async () => {
     await renderizarBarra();
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Hoje' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Hoje, dia 22' }));
 
     expect(emit).toHaveBeenCalledTimes(1);
     expect(navigateToTab).not.toHaveBeenCalled();
@@ -95,16 +91,16 @@ describe('BarraDeAbas', () => {
     emit.mockImplementation(() => ({ defaultPrevented: true }));
     await renderizarBarra();
 
-    await fireEvent.press(screen.getByRole('tab', { name: 'Piu' }));
+    await fireEvent.press(screen.getByRole('tab', { name: 'Plano' }));
 
     expect(navigateToTab).not.toHaveBeenCalled();
   });
 
-  it('navega para o Hoje ao tocar no círculo do dia', async () => {
-    await renderizarBarra(0);
+  it('ignora rota que não é aba', async () => {
+    ROTAS.push('outra');
+    await renderizarBarra();
+    ROTAS.pop();
 
-    await fireEvent.press(screen.getByText(DIA_DO_MES, INCLUIR_OCULTOS));
-
-    expect(navigateToTab).toHaveBeenCalledWith('index-chave');
+    expect(screen.getAllByRole('tab')).toHaveLength(3);
   });
 });

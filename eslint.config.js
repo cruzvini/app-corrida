@@ -32,6 +32,31 @@ export default defineConfig([
     extends: [expoConfig],
   },
   {
+    // Todo texto passa pelo componente Texto, que aplica o estilo, a cor e o limite de aumento da
+    // letra; e o índice do Phosphor traz os mais de 1.500 ícones para dentro do app.
+    files: ['apps/mobile/**/*.{ts,tsx}'],
+    ignores: ['apps/mobile/src/componentes/Texto.tsx'],
+    rules: {
+      '@typescript-eslint/no-restricted-imports': [
+        'error',
+        {
+          paths: [
+            {
+              name: 'react-native',
+              importNames: ['Text'],
+              message: 'Use o componente Texto (src/componentes).',
+            },
+            {
+              name: 'phosphor-react-native',
+              allowTypeImports: true,
+              message: 'Use o componente Icone, que importa cada ícone do próprio arquivo.',
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
     // Cada arquivo só importa o que o package.json mais próximo declara (ADR 0131).
     rules: {
       'import/no-extraneous-dependencies': 'error',
