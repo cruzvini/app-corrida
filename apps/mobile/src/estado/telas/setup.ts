@@ -441,6 +441,8 @@ export function montarRespostasDoPlano(
   estado: Estado,
   { hoje }: Contexto,
   emEdicao: RespostasParciais,
+  /** Sem mudança não há plano novo, e o prazo dele não é um risco. */
+  haPlanoNovo = true,
 ): Resumo | null {
   const { plano } = estado;
   if (!plano) return null;
@@ -466,6 +468,6 @@ export function montarRespostasDoPlano(
         nota: linha.passo === 'corrida' && corridaMudou ? E_A_MAIOR_MARCADA : null,
       };
     }),
-    atencao: avisosDasRespostas(emEdicao, hoje),
+    atencao: haPlanoNovo ? avisosDasRespostas(emEdicao, hoje) : [],
   };
 }

@@ -74,7 +74,7 @@ export function SeletorDeDistancia({ nome, campos, rotulo, atalhos, valor, aoMud
               aoMudar(lerNumero(novo));
             }}
             erro={erro}
-            testID={`${nome}-outra`}
+            testID={`${nome}-outra-campo`}
           />
         </View>
       )}

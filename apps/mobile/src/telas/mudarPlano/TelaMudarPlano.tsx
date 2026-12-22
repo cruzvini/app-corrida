@@ -191,7 +191,7 @@ type PropsDasRespostas = {
 };
 
 function Respostas({
-  edicao: { respostas },
+  edicao: { respostas, mudou, recomecar },
   aviso,
   montando,
   voltarPara,
@@ -202,8 +202,8 @@ function Respostas({
   const { estado, contexto } = useRetrato();
   const demorou = useDemora(montando);
   const resumo = useMemo(
-    () => montarRespostasDoPlano(estado, contexto, respostas),
-    [estado, contexto, respostas],
+    () => montarRespostasDoPlano(estado, contexto, respostas, mudou || recomecar),
+    [estado, contexto, respostas, mudou, recomecar],
   );
   return (
     <Tela
