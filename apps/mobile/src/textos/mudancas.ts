@@ -136,7 +136,7 @@ export function linhasDoPlano(
   const semanas = ({ semanas: total }: MedidaDoPlano) =>
     total === null ? 'Sem fim marcado' : contar(total, 'semana');
   const longao = ({ maiorLongaoKm }: MedidaDoPlano) =>
-    maiorLongaoKm === null ? 'Só corrida e caminhada' : distancia(maiorLongaoKm);
+    maiorLongaoKm === null ? 'Sem longão' : distancia(maiorLongaoKm);
 
   const linha = (rotulo: string, dizer: (medida: MedidaDoPlano) => string): LinhaDoPlano => {
     const [de, para] = [dizer(antes), dizer(depois)];

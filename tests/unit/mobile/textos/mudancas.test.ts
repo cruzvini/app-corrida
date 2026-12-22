@@ -196,7 +196,7 @@ describe('antes e depois', () => {
     expect(linhasDoPlano({ antes, depois: semData }, HOJE).map((l) => l.depois)).toEqual([
       'Sem data final',
       'Sem fim marcado',
-      'Só corrida e caminhada',
+      'Sem longão',
     ]);
   });
 });
