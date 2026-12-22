@@ -237,17 +237,6 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
     return resultado;
   }
 
-  /**
-   * Trocar a data derruba a meta sugerida, que o motor refaria com o prazo novo. Isso não conta como
-   * outra resposta mudada: o plano continua, com a meta que tinha (RN-46, P-40).
-   */
-  function oQueMudou(estado: Estado, respostas: RespostasParciais, hoje: string) {
-    const antes = motor.respostasParaMudar(estado, hoje);
-    const metaCaiu = antes?.metaSugerida === true && respostas.metaSegundos === undefined;
-    const comMeta = metaCaiu ? { ...respostas, metaSegundos: antes.metaSegundos! } : respostas;
-    return motor.classificarMudanca(estado, comMeta, hoje);
-  }
-
   function prever(pedido: Pedido): Resultado<Previa, MotivoDeRecusa> {
     const contexto = conferirODia();
     return motor.prever(retrato.estado, pedido, contexto);
@@ -449,7 +438,7 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
     trocarEdicao(respostas: RespostasParciais): void {
       const { edicao, estado, contexto } = retrato;
       if (!edicao) return;
-      const mudou = oQueMudou(estado, respostas, contexto.hoje) !== 'nada';
+      const mudou = motor.classificarMudanca(estado, respostas, contexto.hoje) !== 'nada';
       mostrar({ edicao: { ...edicao, respostas, mudou } });
     },
 
@@ -466,7 +455,7 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
         const { edicao, estado } = retrato;
         if (!edicao) return recusar(nao('nadaMudou'));
         const { respostas, recomecar } = edicao;
-        const tipo = oQueMudou(estado, respostas, hoje);
+        const tipo = motor.classificarMudanca(estado, respostas, hoje);
         if (tipo === 'nada' && !recomecar) return recusar(nao('nadaMudou'));
         if (tipo === 'data') {
           const completas = motor.completarRespostas(respostas, hoje);
