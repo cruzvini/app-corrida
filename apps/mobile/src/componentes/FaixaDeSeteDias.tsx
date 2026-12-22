@@ -85,6 +85,9 @@ function Dia({
   escala,
 }: DiaDaFaixa & { escala: Escala }) {
   const { cores } = useTheme();
+  const { doIcone } = useEscalaDaLetra();
+  // O ícone cresce com a letra; a mesma altura em todos os dias mantém as marcas alinhadas.
+  const alturaDaFigura = Math.max(medidas.faixa.alturaDaFigura, medidas.faixa.icone * doIcone);
   const corDeApoio = hoje ? 'texto' : 'textoSecundario';
   return (
     <Pressable
@@ -104,7 +107,9 @@ function Dia({
         {dia}
       </Texto>
       <Texto estilo="valor">{numero}</Texto>
-      <View style={estilos.figura}>{figura && <Figura figura={figura} escala={escala} />}</View>
+      <View style={[estilos.figura, { minHeight: alturaDaFigura }]}>
+        {figura && <Figura figura={figura} escala={escala} />}
+      </View>
       <Texto estilo="legenda" cor={corDeApoio}>
         {medida || ' '}
       </Texto>
@@ -125,7 +130,6 @@ const estilos = StyleSheet.create({
     minHeight: medidas.faixa.alturaDoDia,
   },
   figura: {
-    minHeight: medidas.faixa.alturaDaFigura,
     justifyContent: 'flex-end',
     marginVertical: espaco[1],
   },

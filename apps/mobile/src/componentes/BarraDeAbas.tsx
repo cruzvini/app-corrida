@@ -5,7 +5,7 @@ import type { ComponentProps } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { medidas, useTheme } from '../tema';
+import { medidas, tipografia, useTheme } from '../tema';
 import { Icone, type NomeDoIcone } from './Icone';
 import { Texto } from './Texto';
 
@@ -45,6 +45,9 @@ export function BarraDeAbas({ state, emitter, navigateToTab, diaDoMes }: PropsDa
   const alturaTotal =
     medidas.barraDeAbas.altura + Math.max(bottom, medidas.barraDeAbas.respiroMinimo);
 
+  // O rótulo entra um pouco no respiro de baixo; com letra grande, a barra cresce em vez de cortar.
+  const respiroInferior = alturaTotal - ALTURA_DO_CONTEUDO;
+
   const tocarNaAba = (indice: number) => {
     const rota = state.routes[indice];
     if (!rota) return;
@@ -78,7 +81,7 @@ export function BarraDeAbas({ state, emitter, navigateToTab, diaDoMes }: PropsDa
             accessibilityLabel={aba.icones ? aba.rotulo : `${aba.rotulo}, dia ${diaDoMes}`}
             aria-selected={atual}
             onPress={() => tocarNaAba(indice)}
-            style={estilos.aba}
+            style={[estilos.aba, { paddingBottom: respiroInferior }]}
           >
             {aba.icones ? (
               <View style={estilos.figura}>
@@ -114,6 +117,9 @@ export function BarraDeAbas({ state, emitter, navigateToTab, diaDoMes }: PropsDa
 }
 
 const { barraDeAbas } = medidas;
+
+const ALTURA_DO_CONTEUDO =
+  barraDeAbas.topo + barraDeAbas.circulo + barraDeAbas.vao + tipografia.aba.lineHeight;
 
 const estilos = StyleSheet.create({
   barra: {
