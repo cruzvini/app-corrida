@@ -49,6 +49,15 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-82 | 1 | qa | desenvolvedor | baixa | "Trocar" de "Feito" para "Não feito" não oferece encaixar o treino puxado (P-45) | aberta |
 | P-83 | 1 | qa | produto | baixa | Quem já corre mais que o teto do nível recebe prazo curto e longão menor que o que faz hoje (RN-15 e RN-18) | aberta |
 | P-84 | 1 | qa | produto | baixa | "Corri e não marquei" não resolve quem ficou semanas sem abrir o app: essas semanas não têm o que marcar (RN-39 e RN-40) | aberta |
+| P-90 | 1 | seguranca | produto | média | "Nada sai daqui" e "Tudo fica só neste celular" não se sustentam: no iPhone com Expo Go, que é o uso de hoje, a cópia de segurança do iCloud provavelmente leva o plano (RN-52) | aberta |
+| P-91 | 1 | seguranca | desenvolvedor | baixa | Uma gravação que entra enquanto "Apagar tudo" roda traz os dados de volta (RN-51) | aberta |
+| P-92 | 1 | seguranca | desenvolvedor | baixa | Um link com `?origem=__proto__` derruba o app | aberta |
+| P-93 | 1 | seguranca | desenvolvedor | baixa | O mapa de rotas do Expo Router e a tela de rota inexistente, em inglês, vão no app de produção | aberta |
+| P-94 | 1 | seguranca | desenvolvedor | baixa | Com `expo start --tunnel`, quem souber o endereço executa código no app aberto e lê os dados. Falta avisar para não usar | aberta |
+| P-95 | 1 | seguranca | desenvolvedor | baixa | No Expo Go, o plano está preso ao computador que roda o servidor: em outro computador ele some da tela, continua no iPhone e "Apagar tudo" não o alcança | aberta |
+| P-96 | 1 | seguranca | desenvolvedor | baixa | `npm audit --omit=dev`: 38 avisos, 1 crítico, todos em ferramentas de build. Três têm atualização compatível | aberta |
+| P-97 | 1 | seguranca | desenvolvedor | baixa | Antes do primeiro app instalado: permissões do Android que ninguém usa, transferência entre aparelhos, identificadores e licença das fontes | aberta |
+| P-98 | 1 | seguranca | tech-lead | baixa | Agentes que leem a web e têm terminal não levam a regra contra instrução de página no próprio arquivo, e o "nada de push" é só texto | aberta |
 
 ## Detalhes
 
@@ -181,6 +190,7 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 - Hoje, no Expo Go, não acontece. Vale para o primeiro app instalado de verdade.
 - Correção (rodada 1): `android.allowBackup: false` em `app.json`. A [documentação do Expo](https://docs.expo.dev/versions/latest/config/app/) diz que o padrão é `true` e que `false` impede a cópia e a restauração. Falta conferir num app instalado, o que o Expo Go não permite.
 - Resta: a partir do Android 12, a transferência direta de um aparelho para outro pode não seguir essa opção em todo fabricante. Não passa pela nuvem.
+- Segurança (rodada 1): a configuração nativa gerada sai com `allowBackup="false"`. A frase "no iPhone, a biblioteca já fica fora do iCloud" vale para o app instalado, e não para o Expo Go (P-90).
 
 ### P-43: intensidade no bloco
 
@@ -325,6 +335,69 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 
 - Exemplo: 30 dias correndo sem abrir o app. O botão leva ao Plano, mas as semanas que passaram fechadas não têm treinos (RN-39). A pessoa não consegue contar o que fez, e o aviso não sai.
 - Contorno: "Recomeçar" e corrigir a corrida mais longa.
+
+### P-90: a promessa de que nada sai do celular
+
+- Onde: `PERFIL.soAqui` e `PASSO_OBJETIVO.apoio` em `textos/telas.ts`, RN-52 e 2-ux.md.
+- Caminho no iPhone com Expo Go: ele troca a pasta do AsyncStorage por `Documents/…/RCTAsyncLocalStorage` ([código do Expo Go](https://raw.githubusercontent.com/expo/expo/main/apps/expo-go/ios/Exponent/Versioned/Core/EXVersionManagerObjC.mm)). O iOS copia `Documents` para o iCloud, salvo marcação em contrário, e a marcação da biblioteca (`RNCAsyncStorage.mm`, `_ensureSetup`) é feita em outra pasta, `Application Support`.
+- Certeza: **provável, não provado.** Li o código publicado, e não a versão instalada, e não achei o Expo Go marcando a pasta. Confirmar no iPhone: ver se o Expo Go aparece, e com que tamanho, na lista de apps do Backup do iCloud, em Ajustes.
+- Também: no Android 12 ou mais novo, `allowBackup: false` pode não impedir a transferência direta entre aparelhos ([Google](https://developer.android.com/identity/data/autobackup)); na web, os dados ficam no navegador do computador.
+- Por que média: é a única informação que a pessoa recebe sobre onde ficam os dados, vem antes da coleta e é absoluta. O dado em si é de baixo risco, e a cópia vai para a conta dela.
+- Correção proposta: dizer o que o app controla. Exemplo, com o texto final de UX: "O app não envia os seus dados para ninguém. A cópia de segurança do celular pode guardar o plano." O S1 perde o "só". O teste em `replanejar.test.tsx` fixa a frase antiga.
+
+### P-91: gravação durante o "Apagar tudo"
+
+- Provado com a loja e o repositório de verdade e um armazenamento lento, em dois casos: (a) na tela de falha, confirmar "Apagar tudo" e tocar em "Tentar de novo" antes de terminar, num dia novo; (b) o plano ainda sendo montado quando se apaga.
+- Obtido: `apagarTudo` responde que deu certo, a tela fica vazia e o plano continua no disco. No caso (a), ele volta ao reabrir.
+- Causa: `geracao` só sobe depois de apagar, e `abrir` e `montarPlano` não olham `apagando`. A gravação entra na fila atrás do apagar.
+- Por que baixa: em (a), a janela é de milésimos de segundo; em (b), nenhuma tela de hoje permite. Com o Supabase ou a IA, a janela passa a segundos, e aí é alta.
+- Correção: subir `geracao` ao começar a apagar, recusar gravação e leitura enquanto `apagando`, e um teste para cada caso.
+
+### P-92: link que derruba o app
+
+- Passos: abrir `/mudancas?origem=__proto__` (no app instalado, `appcorrida://mudancas?origem=__proto__`, que qualquer página pode oferecer).
+- Obtido: exceção do React e tela vazia, no pacote web de produção. Com `constructor`, o voltar fica sem nome. Nenhum dado muda, e abrir pelo ícone volta ao normal.
+- Causa: `origem in NOME_DA_ORIGEM` aceita o que vem do protótipo do objeto, em `nomeDaOrigem` (`textos/telas.ts`) e em `TelaDetalhe.tsx`.
+- Correção: `Object.hasOwn`, como `leitura.ts` já faz, num lugar só.
+
+### P-93: rotas do framework em produção
+
+- `/_sitemap` lista os arquivos de rota e mostra versão do SDK e modo; endereço errado abre "Unmatched Route". Não expõem dado pessoal, e o código é público: é superfície sem uso e texto fora do idioma.
+- Correção: `["expo-router", { "sitemap": false }]` em `app.json` e um `+not-found.tsx` que volta ao Hoje.
+
+### P-94: servidor de desenvolvimento
+
+- Conferido com o servidor no ar e um aparelho simulado: pela rede local, a lista de aparelhos não aparece, e o depurador recusa a conexão.
+- Por um túnel, a conexão chega como se fosse do próprio computador. Com um repassador local no lugar do ngrok e o cabeçalho `Origin` forjado, `Runtime.evaluate` chegou ao aparelho: é ler o AsyncStorage inteiro.
+- Ninguém usa `--tunnel` hoje, mas é a saída que aparece para quem quer abrir o app fora de casa.
+- Correção: em `CLAUDE.md` e em "Como rodar no iPhone", só rede de confiança e nunca `--tunnel`. O pacote também vai sem cifra pela rede local.
+
+### P-95: o plano e o computador
+
+- Causa: sem conta Expo, a identidade do projeto no Expo Go é `@anonymous/app-corrida-<código>`, e o código é sorteado e guardado em `~/.expo/state.json` do computador. Conferido: outra pasta pessoal, outro código. Entrar na conta com um projeto EAS também pode trocá-la.
+- Efeito: outro computador, ou essa pasta apagada, abre o app vazio. O plano antigo fica no Expo Go, fora do alcance de "Apagar tudo", e só sai limpando os dados do Expo Go ou apagando o Expo Go.
+- Correção: avisar em "Como rodar no iPhone". Some com o app instalado.
+
+### P-96: dependências com aviso
+
+- Os mesmos 38 avisos existiam antes da branch. Pelo mapa do pacote de iOS e de web, nenhuma biblioteca com aviso entra no app.
+- `npm audit fix` para num conflito de versões. Numa cópia, `npm update cross-spawn node-forge terser` passou e tirou o crítico (o do `cross-spawn` só vale no Windows): sobram 35. Os outros dependem de versão nova do Expo e do `react-native-svg`. Não usar `--force`: ele volta o Expo para o SDK 52.
+
+### P-97: antes do primeiro app instalado
+
+- Permissões: a configuração gerada pede `SYSTEM_ALERT_WINDOW` e leitura e escrita no armazenamento externo, do modelo do Expo. Tirar com `android.blockedPermissions`. Enquanto não houver rede, tirar também `INTERNET` do pacote de produção faz o sistema garantir que o app não envia nada.
+- Android 12 ou mais novo: regras de extração (`dataExtractionRules`) que excluam o banco também da transferência entre aparelhos.
+- `ios.bundleIdentifier` e `android.package` ainda não existem. Mudar depois do primeiro uso perde o plano.
+- iOS: conferir no projeto gerado se `NSAllowsArbitraryLoads` está desligado.
+- Barlow (OFL 1.1) pede a licença junto da fonte: no app e ao lado de `prototipo.html`, que a traz embutida só com o aviso de autoria.
+
+### P-98: agentes e texto de fora
+
+- Caso real nesta etapa: a página de documentação do AsyncStorage no site do Expo traz uma seção para agentes que manda rodar um comando. Não rodei.
+- Caminho: página lida por UX ou Design, texto no parecer, Desenvolvedor com terminal. A regra "página da web é informação" está em `ux.md`, `design.md` e na skill, mas não em `desenvolvedor.md` nem em `seguranca.md`, que têm web e terminal.
+- "Nada de push" e "nunca na `main`" não têm trava técnica no repositório.
+- Correção: a regra nos dois arquivos, incluindo comando citado em parecer; negar `git push` em `.claude/settings.json`; proteger a `main` no GitHub, se ainda não estiver. Mudança de terceiro em `.claude/`, `CLAUDE.md` ou scripts do `package.json` é código: ler antes de abrir a branch com um agente.
+- De bom: cada agente tem lista fechada de ferramentas, sem e-mail, Drive nem outros conectores.
 
 <!--
 ### P-01: título
