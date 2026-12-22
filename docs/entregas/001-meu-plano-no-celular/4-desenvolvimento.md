@@ -76,6 +76,7 @@ Nenhuma nova nesta parte. As da etapa estão em 4b: Barlow, `expo-haptics` e `@r
 
 - **iPhone:** calendário do sistema, teclado sobre "Continuar", arrastar a folha, abrir uma tela com a folha descendo, gesto de voltar em "Mudar o plano" com o diálogo de descarte, vibração, VoiceOver e corte da letra grande.
 - **Android:** só o pacote compila; P-42 pede um app instalado.
+- **Uma falha sem explicação no navegador:** em 1 de 38 execuções do roteiro de mudanças, um toque não achou o botão em 5 s. Não guardei em qual passo, e não se repetiu, nem com dez navegadores ao mesmo tempo. Suspeito do relógio simulado do roteiro, mas não provei. Vale o QA insistir em toques rápidos nas folhas.
 - Uso em treinos de verdade, que é o que esta entrega existe para testar.
 
 VEREDITO: aprovado
