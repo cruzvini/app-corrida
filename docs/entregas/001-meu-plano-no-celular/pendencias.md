@@ -23,8 +23,8 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-20 | 1 | desenvolvedor | design | baixa | Entre 18 e 26 semanas, os números do gráfico de volume encostam uns nos outros se todos aparecem | aberta |
 | P-21 | 1 | desenvolvedor | ux | baixa | A folha do seletor de data no iPhone não tem título nem botões definidos | aberta |
 | P-22 | 1 | desenvolvedor | design | baixa | Duas cores do protótipo não estão na tabela de tokens, e o progresso contraria a regra de `cor` e `traco` | aberta |
-| P-40 | 1 | desenvolvedor | desenvolvedor | baixa | Trocar só a data em "Mudar o plano" derruba a meta sugerida, e o motor entende como plano novo (RN-46) | aberta |
-| P-41 | 1 | desenvolvedor | desenvolvedor | média | A lista de "Fazer em outro dia" fica lenta no fim de planos longos: 0,5 s no computador, e mais que isso no celular | aberta |
+| P-40 | 1 | desenvolvedor | desenvolvedor | baixa | Trocar só a data em "Mudar o plano" derruba a meta sugerida, e o motor entende como plano novo (RN-46) | corrigida, a conferir |
+| P-41 | 1 | desenvolvedor | desenvolvedor | média | A lista de "Fazer em outro dia" fica lenta no fim de planos longos: 0,5 s no computador, e mais que isso no celular | corrigida, a conferir |
 | P-42 | 1 | desenvolvedor | desenvolvedor | média | No Android, a cópia de segurança do sistema leva os dados para a nuvem, e o Perfil diz que nada sai do celular (RN-52) | aberta |
 | P-43 | 1 | desenvolvedor | ux | baixa | Sem pace, a intensidade inteira da RN-27 não cabe ao lado do nome do bloco | aberta |
 | P-44 | 1 | desenvolvedor | ux | baixa | Situações sem texto em 2-ux.md: recusas raras, data além do limite, semana do objetivo na lista e outras | aberta |
@@ -145,12 +145,14 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 
 - Passos: "Melhorar o tempo" com a meta sugerida; em "Mudar outras respostas", trocar só a data. `mudarRespostas` apaga a meta, e `classificarMudanca` responde `plano`, em vez de `data`.
 - Leitura adotada: a loja devolve a meta antiga antes de perguntar, e o plano continua de onde está. O certo é `classificarMudanca` ignorar a meta que era sugerida; aí `oQueMudou`, em `estado/loja.ts`, sai.
+- Correção (rodada 1): `classificarMudanca` ignora a meta sugerida que caiu com a data, e a data nova mantém a meta. `oQueMudou` continua funcionando e já pode sair.
 
 ### P-41: lista de dias lenta
 
 - Medida: plano de 44 semanas na 42ª, com 4 corridas e 8 outras atividades: `opcoesDeDia` leva 500 ms no Node. No começo de um plano, 5 a 15 ms.
 - Causa: `comTreinos` (`treinos.ts` do motor) calcula a segunda-feira de todos os treinos para cada semana. Calcular uma vez e agrupar resolve.
 - Do lado do app: o detalhe e "Mudar treino" já não montam a lista toda.
+- Correção (rodada 1): cerca de 10 ms no mesmo caso, com teste que falha acima de 150 ms.
 
 ### P-42: cópia de segurança do Android
 

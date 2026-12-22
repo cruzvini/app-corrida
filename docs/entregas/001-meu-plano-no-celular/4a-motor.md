@@ -1,0 +1,59 @@
+# 4a. Desenvolvimento: motor de regras e provedor local
+
+- **Rodada:** 1
+- **Data:** 2026-12-22
+- **Etapa do SDLC:** desenvolvimento (parte A). As telas estão na parte C.
+
+## Como está organizado
+
+`packages/rules-engine` tem as regras e os números (`parametros.ts`, um arquivo só). `packages/ai-provider` tem a interface de provedor, o provedor local, que só junta as peças do motor, e o falso, para testes. Motivos no [ADR 0245](../../decisions/0245-motor-com-estado-serializavel-e-previa.md). Nenhuma dependência nova.
+
+Toda função é pura: recebe o estado e `{ hoje, agora }` e devolve outro estado. Quando nada muda, devolve o mesmo objeto. O que pode não valer agora volta como `{ ok: false, erro }`, com um código que a tela traduz. Nada lança exceção.
+
+## API pública
+
+| Para | Funções |
+|---|---|
+| Setup | `validarResposta`, `validarSetup`, `mudarRespostas`, `completarRespostas`, `sugerirPrazo`, `sugerirMeta`, `avisosDoSetup`, `lerDistancia`, `limitesDaData`, `limitesDoInicio` |
+| Gerar | `gerarPlano(provedorLocal, respostas, contexto)`, do `ai-provider`; no motor, `montarPlano`, `estruturarPlano`, `detalharSemana` |
+| Estado | `estadoInicial`, `guardarRascunho`, `iniciarPlano`, `abrirODia`, `lerEstado`, `dispensarAviso` |
+| Marcar | `marcarFeito`, `desmarcar`, `marcarNaoFeito`, `voltarParaOPlano` |
+| Replanejar | `prever` e depois `aplicar`; `desfazer`, `recusaDeDesfazer`, `opcoesDeDia`, `recusaDaSemanaMaisLeve`, `limitesParaMudarAData`, `respostasParaMudar`, `classificarMudanca`, `inicioDoPlanoNovo` |
+| Consultar | `treinosDoDia`, `diasComTreinos`, `pendentesRecentes`, `proximoTreino`, `situacaoDoTreino`, `semanaDoDia`, `rotuloDaSemana`, `volumeDaSemana`, `volumeDaSemanaDoDia`, `fasesDoPlano`, `momentoDoPlano`, `balancoDoPlano`, `riscosEmVigor`, `ajusteDaSemana`, `pausaDeHoje` |
+
+**Cuidados para quem usa:**
+
+- Editar resposta é sempre por `mudarRespostas`: é ela que derruba a data ou a meta sugerida que deixou de valer.
+- `abrirODia` roda ao abrir, ao voltar do fundo e quando o dia vira.
+- "Não fiz" de um pendente é `marcarNaoFeito`; "Não vou fazer" de hoje em diante é o pedido `tirar`, que entra no registro. Com `encaixar: true`, ele serve aos dois.
+- `aplicar` recusa a prévia (`previaVencida`) se o dia virou ou o plano mudou: prever de novo e mostrar.
+- Fases podem se repetir depois de adiar o objetivo no polimento: agrupar por `fasesDoPlano`, e não pelo nome.
+
+## Decisões
+
+- **A conta da semana só roda de novo quando as marcações mudam.** Por isso o que a pessoa replaneja depois da virada fica, e abrir o app duas vezes não muda nada.
+- **Um ajuste automático por semana.** Responder a um pendente refaz a conta do plano sem o ajuste; se ele deixa de fazer sentido, sai e fica no registro como desfeito. Se a pessoa mudou algo à mão depois, a conta só pode baixar mais, e não devolver.
+- **A distribuição das outras atividades olha à frente** (nota de Produto na RN-24): a cada escolha, confere se as que faltam ainda cabem.
+- **Desfazer guarda só o trecho mudado**, e o estado de um ano de treinos fica abaixo de 700 KB.
+- **Migração:** a estrutura existe e está testada; só há a versão 1.
+
+## Desvios e leituras adotadas
+
+As lacunas das regras estão em [`pendencias.md`](pendencias.md), P-07 a P-16, cada uma com exemplo. Nenhuma tabela de Produto precisou mudar. Além delas:
+
+- Treino de um plano anterior só pode ser marcado, não movido.
+- Um longão trazido da semana seguinte para antes do desta pode passar do passo: avisa com o RK-7.
+- `identificar()` continua nos dois pacotes até o app deixar de usar o teste de fumaça do ADR 0134.
+
+## Testes
+
+- As tabelas de Produto (planos A e B, prazos e limites) e as regras que passam pelo motor, com o número da RN ou do CA no nome do teste.
+- **Propriedades, na CI:** 2.500 combinações de respostas e 100 pessoas mexendo ao acaso, em cerca de 18 s com cobertura. A RN-31 está escrita de novo nos testes, sem usar a conferência do motor.
+- **Varredura maior, à parte:** 350 mil combinações sem nenhum erro da RN-31, com todas as semanas detalhadas. No replanejamento, uma em 5.000 pessoas achou um defeito (treino tirado de um plano já trocado voltava para um dia ocupado). Corrigido, com teste, e outras 10.000 pessoas (350 mil ações) passaram.
+- Para repetir: `PLANOS=100000 VIDAS=3000 SEMENTE=7 npx jest --selectProjects unit:pacotes propriedades`.
+- Isso prova que os números são coerentes, não que o plano é ideal para uma pessoa real.
+
+## O que não foi feito
+
+- Provedor com IA e controle de custos: ficam para o épico do motor (ADR 0128).
+- Mudança de vários dias de uma vez e preferência de dia do longão: fora da entrega, por decisão de Produto.
