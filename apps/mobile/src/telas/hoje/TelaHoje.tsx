@@ -21,14 +21,15 @@ import {
   type TelaHoje as Conteudo,
 } from '../../estado';
 import { espaco } from '../../tema';
-import { HOJE, NOME_DA_SITUACAO, PLANO_PRONTO, type AcaoDoAviso } from '../../textos';
+import { HOJE, NOME_DA_SITUACAO, PLANO_PRONTO } from '../../textos';
+import { AvisoDaSemana } from '../comum/AvisoDaSemana';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
 import { AvisoNoTopo, useConfirmacao } from '../comum/AvisoNoTopo';
+import { useAcoesDoAviso } from '../comum/useAcoesDoAviso';
 import { useDesfazer } from '../comum/useDesfazer';
 import { useMarcar } from '../comum/useMarcar';
 import { FolhaDeMudanca, useFolhaDeMudanca } from '../folhas/FolhaDeMudanca';
 import { useNavegar } from '../navegacao';
-import { AvisoDaSemana } from './AvisoDaSemana';
 import { FolhaDoDia } from './FolhaDoDia';
 import { DiaDeDescanso, PlanoConcluido, PlanoPorComecar, TreinoDeHoje } from './partes';
 import { TreinosSemResposta } from './Pendentes';
@@ -78,16 +79,7 @@ function Hoje({ tela }: { tela: Conteudo }) {
       marcarNaoFeito(id);
     }
   };
-  const doAviso = (aviso: NonNullable<Conteudo['volta']>): Record<AcaoDoAviso, () => void> => ({
-    recomecar: () => {
-      acoes.comecarEdicao({ recomecar: true });
-      navegar.abrirMudarOPlano('hoje');
-    },
-    corriENaoMarquei: () => navegar.abrirPlano({ anteriores: true }),
-    verAntesEDepois: () => navegar.abrirMudancas('hoje', aviso.mudancaId),
-    entendi: () => acoes.dispensarAviso(aviso.chave),
-    mudarData: () => folha.abrir({ tipo: 'mudarData' }),
-  });
+  const doAviso = useAcoesDoAviso('hoje', folha.abrir);
 
   const { principal, volta, mudou, pendentes, outras, faixa, planoPronto } = tela;
   const temAvisoNoTopo = confirmacao !== null || recado !== null || volta !== null;

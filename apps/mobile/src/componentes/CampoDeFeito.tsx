@@ -106,7 +106,7 @@ type PropsDaLinha = {
   /** Tocar no desenho abre o treino. O leitor de tela usa o título, que faz o mesmo. */
   aoTocar?: () => void;
   /** O que fica embaixo da linha enquanto o treino não está feito: blocos e botões. */
-  children: ReactNode;
+  children?: ReactNode;
 };
 
 /**

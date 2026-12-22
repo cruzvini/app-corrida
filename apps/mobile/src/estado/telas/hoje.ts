@@ -186,8 +186,10 @@ export function cardDoTreino(estado: Estado, treino: Treino, contexto: Contexto)
   const ehObjetivo = treino.tipo === 'objetivo';
   const previsto = situacao === 'previsto';
   const proximo = proximoTreino(estado, hoje);
+  // Os blocos continuam no feito: ficam na tela até a linha encher, e só então dão lugar ao campo.
+  const comBlocos = situacao !== 'naoFeito';
   const objetivo =
-    ehObjetivo && previsto
+    ehObjetivo && comBlocos
       ? {
           meta: textos.metaDoDia(acharTreino(estado, treino.id)!.plano.respostas),
           conselho: textos.CONSELHO_DO_OBJETIVO,
@@ -213,7 +215,7 @@ export function cardDoTreino(estado: Estado, treino: Treino, contexto: Contexto)
     medida: textos.medidaDoTreino(treino),
     apoio: previsto && !ehObjetivo ? textos.apoioDaMedida(treino) : null,
     corrida: corridaDoTreino(treino),
-    blocos: previsto && !ehObjetivo ? textos.linhasDosBlocos(treino) : [],
+    blocos: comBlocos && !ehObjetivo ? textos.linhasDosBlocos(treino) : [],
     nota: textos.notaDoQueEra(treino),
     objetivo,
     texto,
