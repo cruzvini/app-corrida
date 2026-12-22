@@ -1,6 +1,6 @@
 # ADR 0086: Mensagem de Notificações abre em tela própria
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0238)
 - **Data:** 2026-11-10
 
 ## Contexto

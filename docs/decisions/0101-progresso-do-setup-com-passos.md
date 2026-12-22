@@ -1,6 +1,6 @@
 # ADR 0101: Progresso do setup com barra e contagem de passos
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0239)
 - **Data:** 2026-11-10
 
 ## Contexto

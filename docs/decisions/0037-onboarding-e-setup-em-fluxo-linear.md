@@ -1,6 +1,6 @@
 # ADR 0037: Onboarding e setup em fluxo linear, sem a barra de abas
 
-- **Status:** Aceita (revisada pelos ADRs 0095, 0097, 0099 e 0102)
+- **Status:** Aceita (revisada pelos ADRs 0095, 0097, 0099, 0102 e 0239)
 - **Data:** 2026-10-20
 
 ## Contexto

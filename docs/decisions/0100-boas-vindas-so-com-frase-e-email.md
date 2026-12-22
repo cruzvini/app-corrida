@@ -1,6 +1,6 @@
 # ADR 0100: Boas-vindas só com uma frase e o campo de e-mail
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0239)
 - **Data:** 2026-11-10
 
 ## Contexto

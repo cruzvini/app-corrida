@@ -1,6 +1,6 @@
 # ADR 0168: Faixa de fases com contorno na fase atual
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0241)
 - **Data:** 2026-11-12
 - **Complementa:** [ADR 0082](0082-fases-em-faixa-com-rolagem.md), [ADR 0083](0083-detalhe-do-plano.md) e [ADR 0165](0165-secoes-em-grupo-sem-contorno.md)
 

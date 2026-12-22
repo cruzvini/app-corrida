@@ -1,6 +1,6 @@
 # ADR 0066: Card do Hoje sem ações rápidas, com as ações só no detalhe do treino
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0240)
 - **Data:** 2026-11-09
 
 ## Contexto

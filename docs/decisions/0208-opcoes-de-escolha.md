@@ -1,6 +1,6 @@
 # ADR 0208: Opções de escolha do setup em cards com contorno e botão de rádio, com a marcada em primaria-suave
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0239)
 - **Data:** 2026-11-13
 - **Complementa:** [ADR 0015](0015-nivel-de-corrida-sugerido-e-confirmado.md), [ADR 0103](0103-objetivo-em-tres-opcoes.md), [ADR 0165](0165-secoes-em-grupo-sem-contorno.md) e [ADR 0204](0204-descricao-dos-niveis-com-referencias.md)
 

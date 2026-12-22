@@ -1,6 +1,6 @@
 # ADR 0170: Linhas de semana e volume da semana em texto
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0241)
 - **Data:** 2026-11-12
 - **Complementa:** [ADR 0081](0081-tela-inicial-do-plano.md), [ADR 0165](0165-secoes-em-grupo-sem-contorno.md) e [ADR 0169](0169-dias-da-semana-em-grupo.md)
 

@@ -1,6 +1,6 @@
 # ADR 0080: Treino feito mostra só o previsto × feito
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0240)
 - **Data:** 2026-11-10
 
 ## Contexto

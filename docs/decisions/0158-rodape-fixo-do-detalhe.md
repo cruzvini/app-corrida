@@ -1,6 +1,6 @@
 # ADR 0158: Rodapé fixo do detalhe do treino
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0238)
 - **Data:** 2026-11-12
 - **Complementa:** [ADR 0076](0076-acoes-e-feedback-no-rodape-do-detalhe.md), [ADR 0078](0078-replanejar-treino-com-o-piu.md) e [ADR 0157](0157-acoes-diretas-no-detalhe.md)
 

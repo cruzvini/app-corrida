@@ -1,6 +1,6 @@
 # ADR 0068: Dia de descanso no Hoje mostra só "Dia de descanso"
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0240)
 - **Data:** 2026-11-09
 
 ## Contexto

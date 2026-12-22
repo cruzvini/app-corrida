@@ -1,6 +1,6 @@
 # ADR 0083: Detalhe do plano com o volume semanal previsto × feito
 
-- **Status:** Aceita (revisada pelos ADRs 0094 e 0098)
+- **Status:** Aceita (revisada pelos ADRs 0094, 0098 e 0241)
 - **Data:** 2026-11-10
 
 ## Contexto

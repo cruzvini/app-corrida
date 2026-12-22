@@ -1,6 +1,6 @@
 # ADR 0081: Tela inicial do Plano com objetivo, fases e semanas
 
-- **Status:** Aceita (revisada pelos ADRs 0094 e 0169)
+- **Status:** Aceita (revisada pelos ADRs 0094, 0169 e 0241)
 - **Data:** 2026-11-10
 
 ## Contexto

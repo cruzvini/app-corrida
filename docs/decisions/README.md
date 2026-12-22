@@ -39,10 +39,10 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0031 | [Controle de custos da IA com teto mensal e limite por usuário](0031-controle-de-custos-da-ia.md) | Aceita |
 | 0032 | [Nome do app: Live Run](0032-nome-do-app-live-run.md) | Aceita |
 | 0033 | [Tom de voz: parceiro de treino](0033-tom-de-voz-parceiro-de-treino.md) | Aceita |
-| 0034 | [Navegação por barra de abas inferior com Hoje no centro](0034-navegacao-por-abas-com-hoje-no-centro.md) | Aceita (revisada pelos ADRs 0065 e 0138) |
+| 0034 | [Navegação por barra de abas inferior com Hoje no centro](0034-navegacao-por-abas-com-hoje-no-centro.md) | Aceita (revisada pelos ADRs 0065, 0138 e 0238) |
 | 0035 | [Assistente de conversa chamado Piu](0035-assistente-de-conversa-piu.md) | Aceita |
 | 0036 | [Tela de detalhe do treino como ponto central das ações](0036-tela-de-detalhe-do-treino.md) | Aceita (revisada pelos ADRs 0078 e 0084) |
-| 0037 | [Onboarding e setup em fluxo linear, sem a barra de abas](0037-onboarding-e-setup-em-fluxo-linear.md) | Aceita (revisada pelos ADRs 0095, 0097, 0099 e 0102) |
+| 0037 | [Onboarding e setup em fluxo linear, sem a barra de abas](0037-onboarding-e-setup-em-fluxo-linear.md) | Aceita (revisada pelos ADRs 0095, 0097, 0099, 0102 e 0239) |
 | 0038 | [Conteúdo da aba Perfil, com o histórico de replanejamentos](0038-conteudo-da-aba-perfil.md) | Aceita (revisada pelos ADRs 0094 e 0116) |
 | 0039 | [Lesões e limitações como campo opcional no setup](0039-lesoes-e-limitacoes-no-setup.md) | Aceita (revisada pelo ADR 0234) |
 | 0040 | [Falha na importação do histórico do Strava não bloqueia o setup](0040-falha-na-importacao-do-strava.md) | Aceita |
@@ -70,28 +70,28 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0062 | [Proposta da conversa com o Piu aparece na conversa e vai para Notificações se ficar pendente](0062-proposta-do-piu-na-conversa.md) | Aceita |
 | 0063 | [Wireframes em artifact HTML de baixa fidelidade](0063-wireframes-em-artifact-html.md) | Aceita |
 | 0064 | [Atualização manual do Strava por gesto de puxar e por botão](0064-atualizacao-manual-puxar-e-botao.md) | Aceita |
-| 0065 | [Faixa de 7 dias no Hoje, centrada no dia atual, no lugar do lembrete do treino anterior](0065-faixa-de-7-dias-centrada-no-hoje.md) | Aceita (revisada pelo ADR 0070) |
-| 0066 | [Card do Hoje sem ações rápidas, com as ações só no detalhe do treino](0066-card-do-hoje-sem-acoes-rapidas.md) | Aceita |
+| 0065 | [Faixa de 7 dias no Hoje, centrada no dia atual, no lugar do lembrete do treino anterior](0065-faixa-de-7-dias-centrada-no-hoje.md) | Aceita (revisada pelos ADRs 0070 e 0240) |
+| 0066 | [Card do Hoje sem ações rápidas, com as ações só no detalhe do treino](0066-card-do-hoje-sem-acoes-rapidas.md) | Aceita (revisada pelo ADR 0240) |
 | 0067 | [Corrida e musculação no mesmo dia: card principal da corrida e card resumido da musculação](0067-corrida-e-musculacao-no-mesmo-dia.md) | Aceita |
-| 0068 | [Dia de descanso no Hoje mostra só "Dia de descanso"](0068-dia-de-descanso-no-hoje.md) | Aceita |
+| 0068 | [Dia de descanso no Hoje mostra só "Dia de descanso"](0068-dia-de-descanso-no-hoje.md) | Aceita (revisada pelo ADR 0240) |
 | 0069 | [Tocar em um dia com dois treinos na faixa abre a escolha do treino](0069-dia-com-dois-treinos-abre-escolha.md) | Aceita |
 | 0070 | [Ícone da modalidade e cor de status no contorno do dia na faixa de 7 dias](0070-icones-e-cores-de-status-na-faixa.md) | Aceita |
 | 0071 | [Dia com um treino feito e outro não fica verde com selo "!" na faixa](0071-dia-misto-verde-com-selo.md) | Aceita |
 | 0072 | [Dia atual com treino ainda por fazer fica com o contorno padrão](0072-dia-atual-parcial-fica-no-padrao.md) | Aceita |
-| 0073 | [Selos ✓ e ✕ reforçam a cor do contorno na faixa de 7 dias](0073-selos-de-status-na-faixa.md) | Aceita |
+| 0073 | [Selos ✓ e ✕ reforçam a cor do contorno na faixa de 7 dias](0073-selos-de-status-na-faixa.md) | Aceita (revisada pelo ADR 0240) |
 | 0074 | [Dia atual na faixa se destaca pelo fundo preenchido](0074-destaque-do-dia-atual-na-faixa.md) | Substituída pelo ADR 0144 |
 | 0075 | [Detalhe do treino mostra os paces em lista e compara previsto e feito só no geral](0075-paces-sem-barras-e-comparacao-geral.md) | Aceita (revisada pelo ADR 0080) |
-| 0076 | [Ações, feedback e Piu ficam numa área fixa no rodapé do detalhe do treino](0076-acoes-e-feedback-no-rodape-do-detalhe.md) | Aceita (revisada pelo ADR 0157) |
+| 0076 | [Ações, feedback e Piu ficam numa área fixa no rodapé do detalhe do treino](0076-acoes-e-feedback-no-rodape-do-detalhe.md) | Aceita (revisada pelos ADRs 0157 e 0240) |
 | 0077 | [Apagar um feedback pede confirmação](0077-apagar-feedback-pede-confirmacao.md) | Aceita |
 | 0078 | [Mudar um treino é replanejar com o Piu, no lugar de "Pular" e "Trocar dia"](0078-replanejar-treino-com-o-piu.md) | Aceita (revisada pelos ADRs 0084, 0106 e 0236) |
 | 0079 | [O executado no detalhe do treino usa só o resumo do Strava](0079-executado-so-com-o-resumo-do-strava.md) | Aceita |
-| 0080 | [Treino feito mostra só o previsto × feito](0080-treino-feito-mostra-so-previsto-x-feito.md) | Aceita |
-| 0081 | [Tela inicial do Plano com objetivo, fases e semanas](0081-tela-inicial-do-plano.md) | Aceita (revisada pelo ADR 0094) |
-| 0082 | [Fases do plano em retângulos de mesma largura, com rolagem horizontal](0082-fases-em-faixa-com-rolagem.md) | Aceita |
-| 0083 | [Detalhe do plano com o volume semanal previsto × feito](0083-detalhe-do-plano.md) | Aceita (revisada pelos ADRs 0094 e 0098) |
+| 0080 | [Treino feito mostra só o previsto × feito](0080-treino-feito-mostra-so-previsto-x-feito.md) | Aceita (revisada pelo ADR 0240) |
+| 0081 | [Tela inicial do Plano com objetivo, fases e semanas](0081-tela-inicial-do-plano.md) | Aceita (revisada pelos ADRs 0094 e 0241) |
+| 0082 | [Fases do plano em retângulos de mesma largura, com rolagem horizontal](0082-fases-em-faixa-com-rolagem.md) | Aceita (revisada pelo ADR 0241) |
+| 0083 | [Detalhe do plano com o volume semanal previsto × feito](0083-detalhe-do-plano.md) | Aceita (revisada pelos ADRs 0094, 0098 e 0241) |
 | 0084 | ["Semana mais leve" e "Adiar objetivo" viram sugestões de pedido ao Piu](0084-acoes-da-semana-viram-sugestoes-do-piu.md) | Aceita (revisada pelo ADR 0085) |
 | 0085 | [Sugestões de pedido no Piu geram uma proposta do Piu](0085-sugestoes-do-piu-geram-proposta.md) | Aceita (revisada pelo ADR 0236) |
-| 0086 | [Mensagem de Notificações abre em tela própria](0086-mensagem-abre-em-tela-propria.md) | Aceita |
+| 0086 | [Mensagem de Notificações abre em tela própria](0086-mensagem-abre-em-tela-propria.md) | Aceita (revisada pelo ADR 0238) |
 | 0087 | [Lista de Notificações em ordem cronológica, com dia e hora em cada mensagem](0087-lista-de-notificacoes-cronologica.md) | Aceita |
 | 0088 | [Antes e depois em uma linha por dia, com o antes riscado](0088-antes-e-depois-em-linhas.md) | Aceita |
 | 0089 | [Mensagens lidas são excluídas 30 dias depois da leitura](0089-notificacoes-lidas-excluidas-apos-30-dias.md) | Aceita (revisada pelo ADR 0094) |
@@ -105,8 +105,8 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0097 | [Frequência semanal no lugar de dias fixos](0097-frequencia-semanal-sem-dias-fixos.md) | Aceita (revisada pelos ADRs 0098 e 0137) |
 | 0098 | [Frequência semanal fica no Perfil, em Meus dados](0098-frequencia-semanal-no-perfil.md) | Aceita (revisada pelo ADR 0137) |
 | 0099 | [Nome no Perfil, sugerido pelo Strava](0099-nome-no-perfil.md) | Aceita (revisada pelo ADR 0234) |
-| 0100 | [Boas-vindas só com uma frase e o campo de e-mail](0100-boas-vindas-so-com-frase-e-email.md) | Aceita |
-| 0101 | [Progresso do setup com barra e contagem de passos](0101-progresso-do-setup-com-passos.md) | Aceita |
+| 0100 | [Boas-vindas só com uma frase e o campo de e-mail](0100-boas-vindas-so-com-frase-e-email.md) | Aceita (revisada pelo ADR 0239) |
+| 0101 | [Progresso do setup com barra e contagem de passos](0101-progresso-do-setup-com-passos.md) | Aceita (revisada pelo ADR 0239) |
 | 0102 | [Plano fica ativo direto depois de gerar, sem tela de revisão e aceite](0102-plano-ativo-direto-apos-gerar.md) | Aceita |
 | 0103 | [Objetivo em três opções: completar uma distância, melhorar o tempo ou sem objetivo definido](0103-objetivo-em-tres-opcoes.md) | Aceita (revisada pelo ADR 0214) |
 | 0104 | [Prazo sugerido em "Completar uma distância" é calculado pelas regras](0104-prazo-sugerido-pelas-regras.md) | Aceita |
@@ -152,7 +152,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0144 | [Dia atual na faixa se destaca por uma barra embaixo](0144-dia-atual-com-barra-embaixo.md) | Aceita |
 | 0145 | [Antes e depois com o antes riscado e uma seta no depois](0145-antes-e-depois-com-riscado-e-seta.md) | Aceita |
 | 0146 | [Ícones dos tipos de atividade em figuras](0146-icones-de-atividade-em-figuras.md) | Aceita |
-| 0147 | [Ícone da aba Hoje elevado, com o número do dia](0147-icone-do-hoje-elevado.md) | Aceita |
+| 0147 | [Ícone da aba Hoje elevado, com o número do dia](0147-icone-do-hoje-elevado.md) | Aceita (revisada pelo ADR 0238) |
 | 0148 | [Telas de alta fidelidade em artifact próprio, com o código no repositório](0148-telas-de-alta-fidelidade-em-artifact.md) | Aceita |
 | 0149 | [Chips de status do treino](0149-chips-de-status-do-treino.md) | Aceita |
 | 0150 | [Aviso neutro de falha do Strava](0150-aviso-neutro-de-falha-do-strava.md) | Aceita |
@@ -162,8 +162,8 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0154 | [Cabeçalho e seções do detalhe do treino](0154-cabecalho-e-secoes-do-detalhe.md) | Aceita (revisada pelo ADR 0157) |
 | 0155 | [Chip de não feito](0155-chip-de-nao-feito.md) | Aceita |
 | 0156 | [Previsto × feito e origem no Strava](0156-previsto-feito-e-origem-no-strava.md) | Aceita |
-| 0157 | [Ações diretas no detalhe do treino](0157-acoes-diretas-no-detalhe.md) | Aceita |
-| 0158 | [Rodapé fixo do detalhe do treino](0158-rodape-fixo-do-detalhe.md) | Aceita |
+| 0157 | [Ações diretas no detalhe do treino](0157-acoes-diretas-no-detalhe.md) | Aceita (revisada pelo ADR 0240) |
+| 0158 | [Rodapé fixo do detalhe do treino](0158-rodape-fixo-do-detalhe.md) | Aceita (revisada pelo ADR 0238) |
 | 0159 | [Balões de mensagem do feedback e do Piu](0159-baloes-de-mensagem.md) | Aceita |
 | 0160 | ["Feedback salvo" na própria mensagem](0160-feedback-salvo-na-propria-mensagem.md) | Aceita |
 | 0161 | [Aviso neutro com link](0161-aviso-neutro-com-link.md) | Aceita |
@@ -172,13 +172,13 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0164 | [Título de seção sem caixa alta](0164-titulo-de-secao-sem-caixa-alta.md) | Aceita |
 | 0165 | [Seções em grupo sem contorno](0165-secoes-em-grupo-sem-contorno.md) | Aceita |
 | 0166 | [Linhas de apoio em frases, sem pontos médios](0166-linhas-de-apoio-em-frases.md) | Aceita |
-| 0167 | [Card do objetivo com a distância em destaque](0167-card-do-objetivo.md) | Aceita |
-| 0168 | [Faixa de fases com contorno na fase atual](0168-faixa-de-fases.md) | Aceita |
+| 0167 | [Card do objetivo com a distância em destaque](0167-card-do-objetivo.md) | Aceita (revisada pelo ADR 0241) |
+| 0168 | [Faixa de fases com contorno na fase atual](0168-faixa-de-fases.md) | Aceita (revisada pelo ADR 0241) |
 | 0169 | [Dias da semana num grupo, com o dia em miniatura](0169-dias-da-semana-em-grupo.md) | Aceita |
-| 0170 | [Linhas de semana e volume da semana em texto](0170-linhas-de-semana.md) | Aceita |
+| 0170 | [Linhas de semana e volume da semana em texto](0170-linhas-de-semana.md) | Aceita (revisada pelo ADR 0241) |
 | 0171 | [Gráfico de volume semanal com a semana atual em faixa](0171-grafico-de-volume-semanal.md) | Aceita |
 | 0172 | [Adiar objetivo com o seletor de data do sistema](0172-adiar-objetivo-com-seletor-nativo.md) | Aceita |
-| 0173 | [Cabeçalho do detalhe do plano igual ao card do objetivo](0173-cabecalho-do-detalhe-do-plano.md) | Aceita |
+| 0173 | [Cabeçalho do detalhe do plano igual ao card do objetivo](0173-cabecalho-do-detalhe-do-plano.md) | Aceita (revisada pelo ADR 0241) |
 | 0174 | [Contexto do plano no Piu com o ícone da aba Plano](0174-contexto-do-plano-no-piu.md) | Aceita |
 | 0175 | [Acompanhamento do projeto no board do GitHub, com painel em artifact](0175-acompanhamento-no-board-com-painel.md) | Aceita |
 | 0176 | [Coluna Revisão para issue com PR aguardando merge](0176-coluna-revisao-para-pr-aberto.md) | Aceita |
@@ -198,12 +198,12 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0190 | [Aviso de risco dentro do card da proposta, em `risco-suave` com contorno](0190-aviso-de-risco-na-proposta.md) | Aceita |
 | 0191 | [Limite diário atingido troca o campo de mensagem por um aviso no rodapé](0191-limite-diario-no-rodape.md) | Aceita |
 | 0192 | [IA indisponível vira um aviso neutro no lugar da resposta do Piu](0192-ia-indisponivel-na-conversa.md) | Aceita |
-| 0193 | [Cabeçalho do Perfil com avatar, nome e e-mail, e Conta só com "Sair"](0193-cabecalho-do-perfil.md) | Aceita |
+| 0193 | [Cabeçalho do Perfil com avatar, nome e e-mail, e Conta só com "Sair"](0193-cabecalho-do-perfil.md) | Aceita (revisada pelo ADR 0238) |
 | 0194 | [Linhas de dados do Perfil com o rótulo em cima e o valor embaixo](0194-linhas-de-dados-do-perfil.md) | Aceita |
 | 0195 | ["Desconectar o Strava" e "Sair" como linhas de ação em ardósia, sem vermelho](0195-linhas-de-acao-do-perfil.md) | Aceita |
 | 0196 | [Status do Strava no Perfil em chip neutro, com a marca abaixo do grupo](0196-status-do-strava-em-chip.md) | Aceita |
 | 0197 | ["Editar perfil" em botão secundário, com o formulário em tela própria e "Salvar" no rodapé fixo](0197-editar-perfil.md) | Aceita |
-| 0198 | [Contador com − e + para a frequência semanal, com aviso quando passa de 7 atividades](0198-contador-da-frequencia.md) | Aceita (revisada pelo ADR 0235) |
+| 0198 | [Contador com − e + para a frequência semanal, com aviso quando passa de 7 atividades](0198-contador-da-frequencia.md) | Aceita (revisada pelos ADRs 0235 e 0239) |
 | 0199 | [No "Editar perfil", o campo que mudou ganha contorno em ardósia e a legenda com o valor de antes](0199-campo-que-mudou.md) | Aceita |
 | 0200 | [Mensagem pronta do perfil no campo do Piu, que cresce para mostrar o texto todo](0200-mensagem-pronta-no-piu.md) | Aceita |
 | 0201 | [Strava desconectado no Perfil sem aviso à parte, com a seção Strava no topo e o botão oficial](0201-strava-desconectado-no-perfil.md) | Aceita |
@@ -213,14 +213,14 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0205 | ["Verifique seu e-mail" alinhada à esquerda, com o envelope em círculo e sem ação principal](0205-verifique-o-email-a-esquerda.md) | Aceita |
 | 0206 | [Explicação do Strava no onboarding com as garantias em lista, num grupo sem contorno](0206-explicacao-do-strava-com-garantias.md) | Aceita |
 | 0207 | [Progresso do setup com o voltar e a contagem na mesma linha e uma barra fina embaixo](0207-progresso-do-setup.md) | Aceita |
-| 0208 | [Opções de escolha do setup em cards com contorno e botão de rádio, com a marcada em primaria-suave](0208-opcoes-de-escolha.md) | Aceita |
+| 0208 | [Opções de escolha do setup em cards com contorno e botão de rádio, com a marcada em primaria-suave](0208-opcoes-de-escolha.md) | Aceita (revisada pelo ADR 0239) |
 | 0209 | [Sugestão das regras no setup numa nota com info, sem caixa, com o porquê e o link "Ajustar"](0209-sugestao-das-regras-em-nota.md) | Aceita |
-| 0210 | [Risco no setup com o AvisoDeRisco abaixo dos campos e as alternativas em botões secundários](0210-risco-no-setup.md) | Aceita |
+| 0210 | [Risco no setup com o AvisoDeRisco abaixo dos campos e as alternativas em botões secundários](0210-risco-no-setup.md) | Aceita (revisada pelo ADR 0239) |
 | 0211 | [Resumo do setup com a LinhaDeDado e um botão de lápis em cada linha](0211-resumo-do-setup.md) | Aceita |
-| 0212 | [Montando o plano com o ícone Ritmo, o objetivo numa frase e a barra de progresso; falha no AvisoNeutro](0212-montando-o-plano.md) | Aceita |
+| 0212 | [Montando o plano com o ícone Ritmo, o objetivo numa frase e a barra de progresso; falha no AvisoNeutro](0212-montando-o-plano.md) | Aceita (revisada pelo ADR 0239) |
 | 0213 | ["Agora não" na conexão com o Strava, com o app em modo manual até conectar](0213-strava-opcional-com-agora-nao.md) | Aceita (revisada pelos ADRs 0234 e 0237) |
 | 0214 | ["Outro" em "Qual é o seu objetivo?", com o texto levado ao Piu para virar proposta](0214-outro-objetivo-combinado-com-o-piu.md) | Aceita (revisada pelo ADR 0234) |
-| 0215 | [Passos do setup completos, com o pace alvo na tela da distância e da data](0215-passos-do-setup-com-pace-na-tela-da-distancia.md) | Aceita (revisada pelo ADR 0234) |
+| 0215 | [Passos do setup completos, com o pace alvo na tela da distância e da data](0215-passos-do-setup-com-pace-na-tela-da-distancia.md) | Aceita (revisada pelos ADRs 0234 e 0239) |
 | 0216 | [Treino sem meta de pace com faixa de intensidade em palavras](0216-treino-sem-meta-de-pace.md) | Aceita |
 | 0217 | [Atividade fora do plano numa linha do Hoje e como ícone secundário na faixa](0217-atividade-fora-do-plano.md) | Aceita |
 | 0218 | [Confirmação de desconectar o Strava com o diálogo do "Sair"](0218-confirmacao-de-desconectar-o-strava.md) | Aceita |
@@ -243,6 +243,10 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0235 | [Regras de geração do plano, com o longão como eixo](0235-regras-de-geracao-do-plano.md) | Aceita |
 | 0236 | [Replanejar por regras enquanto o Piu não existe](0236-replanejar-por-regras-sem-ia.md) | Aceita |
 | 0237 | [Treino sem resposta fica pendente, e a semana vira ao abrir o app](0237-pendente-e-virada-da-semana.md) | Aceita |
+| 0238 | [Três abas até o Piu e a caixa de entrada existirem](0238-tres-abas-ate-o-piu-e-a-caixa-de-entrada.md) | Aceita |
+| 0239 | [Setup em cinco passos, com o objetivo primeiro](0239-setup-em-cinco-passos-com-o-objetivo-primeiro.md) | Aceita |
+| 0240 | [Marcar e mudar o treino onde ele aparece](0240-marcar-e-mudar-o-treino-onde-ele-aparece.md) | Aceita |
+| 0241 | [Plano em uma tela só, com a semana atual primeiro](0241-plano-em-uma-tela-com-a-semana-primeiro.md) | Aceita |
 
 ## Como criar um novo ADR
 
