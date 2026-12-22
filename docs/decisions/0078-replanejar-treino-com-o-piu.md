@@ -1,6 +1,6 @@
 # ADR 0078: Mudar um treino é replanejar com o Piu, no lugar de "Pular" e "Trocar dia"
 
-- **Status:** Aceita (revisada pelos ADRs 0084 e 0106)
+- **Status:** Aceita (revisada pelos ADRs 0084, 0106 e 0236)
 - **Data:** 2026-11-10
 
 ## Contexto

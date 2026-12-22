@@ -1,6 +1,6 @@
 # ADR 0039: Lesões e limitações como campo opcional no setup
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0234)
 - **Data:** 2026-10-20
 
 ## Contexto

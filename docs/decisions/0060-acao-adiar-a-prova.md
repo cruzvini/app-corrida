@@ -1,6 +1,6 @@
 # ADR 0060: Ação pronta "adiar a prova" recalcula a estrutura pelas regras
 
-- **Status:** Aceita (revisada pelo ADR 0084)
+- **Status:** Aceita (revisada pelos ADRs 0084 e 0236)
 - **Data:** 2026-10-20
 
 ## Contexto

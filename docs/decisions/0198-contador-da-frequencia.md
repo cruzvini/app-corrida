@@ -1,6 +1,6 @@
 # ADR 0198: Contador com − e + para a frequência semanal, com aviso quando passa de 7 atividades
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0235)
 - **Data:** 2026-11-13
 - **Complementa:** [ADR 0097](0097-frequencia-semanal-sem-dias-fixos.md), [ADR 0098](0098-frequencia-semanal-no-perfil.md), [ADR 0137](0137-outras-atividades-como-registro-de-carga.md) e [ADR 0197](0197-editar-perfil.md)
 

@@ -1,6 +1,6 @@
 # ADR 0204: Cada nível de corrida descrito com duas referências concretas, frequência e maior distância
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0233)
 - **Data:** 2026-11-13
 - **Complementa:** [ADR 0015](0015-nivel-de-corrida-sugerido-e-confirmado.md) e [ADR 0101](0101-progresso-do-setup-com-passos.md)
 
