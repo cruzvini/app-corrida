@@ -1,0 +1,223 @@
+// Textos do setup que dependem das respostas: erros, sugestões, notas e o resumo (2-ux.md, "Setup").
+import type {
+  AtividadesPorSemana,
+  CampoDoSetup,
+  DataISO,
+  ErroDeResposta,
+  MetaSugerida,
+  PrazoSugerido,
+  Respostas,
+  TempoRecente,
+} from '@app-corrida/rules-engine';
+
+import { indiceDoDia, semanasAte, somarDias } from './calendario';
+import { dataComDiaCurto, dataCompleta, dataCurta, diaComData, diaDaSemana } from './datas';
+import { contar, distancia, lista, maiuscula, NBSP, numero, pace, tempo, vezes } from './formatos';
+import { ATIVIDADES, NOME_DA_ATIVIDADE, NOME_DO_NIVEL, tipoNaFrase } from './treinos';
+
+// --- Erros ---------------------------------------------------------------------------------------
+
+/** O erro mais provável de cada campo, quando o código não pede outro texto. */
+const ERRO: Readonly<Record<CampoDoSetup, string>> = {
+  objetivo: 'Escolha um objetivo.',
+  distanciaKm: `Use uma distância de 1 a 100${NBSP}km.`,
+  nivel: 'Escolha um nível.',
+  corridaMaisLongaKm: `Use um número de 0 a 100${NBSP}km.`,
+  idade: `Use uma idade de 10 a 100${NBSP}anos.`,
+  corridasPorSemana: 'Escolha de 1 a 7 corridas por semana.',
+  atividades: `Use de 0 a 7${NBSP}vezes em cada atividade.`,
+  inicio: `Escolha um começo nos próximos 60${NBSP}dias.`,
+  dataDoObjetivo: 'Escolha a data do objetivo.',
+  tempoRecente: `Use uma distância de 1,5 a 42,2${NBSP}km.`,
+  metaSegundos: 'Confira a meta.',
+};
+
+export const ERROS_DO_TEMPO = {
+  semDistancia: 'Escolha a distância do seu tempo.',
+  semTempo: 'Informe o tempo ou siga sem ele.',
+} as const;
+
+export function erroDoSetup({ campo, codigo, excesso, paceSegKm }: ErroDeResposta): string {
+  if (codigo === 'paceImpossivel' && paceSegKm !== undefined) {
+    const oque = campo === 'metaSegundos' ? 'a meta' : 'o tempo';
+    return `Confira ${oque}: daria um pace de ${pace(paceSegKm)}/km.`;
+  }
+  if (codigo === 'somaAcimaDoLimite') {
+    return `O limite é de 14${NBSP}atividades por semana. Tire ${excesso ?? 1} para continuar.`;
+  }
+  if (codigo === 'obrigatorio') {
+    if (campo === 'distanciaKm') return 'Escolha a distância.';
+    if (campo === 'corridaMaisLongaKm') return 'Informe a distância, mesmo que seja 0.';
+    if (campo === 'idade') return 'Informe a sua idade.';
+    if (campo === 'tempoRecente') return ERROS_DO_TEMPO.semTempo;
+  }
+  if (campo === 'dataDoObjetivo') {
+    if (codigo === 'antesDoInicio') {
+      return 'A data do objetivo ficou antes do início. Escolha outra.';
+    }
+    if (codigo === 'longeDemais') {
+      return `A data do objetivo fica a mais de 52${NBSP}semanas do início. Escolha outra.`;
+    }
+  }
+  if (campo === 'tempoRecente' && codigo === 'invalido') return ERROS_DO_TEMPO.semTempo;
+  return ERRO[campo];
+}
+
+// --- Sugestões e notas ---------------------------------------------------------------------------
+
+/** S4: de onde saiu a data sugerida (RN-09). */
+export function motivoDoPrazo(
+  prazo: PrazoSugerido,
+  {
+    distanciaKm,
+    corridasPorSemana,
+    nivel,
+  }: Pick<Respostas, 'distanciaKm' | 'corridasPorSemana' | 'nivel'>,
+): string {
+  const semanas = contar(prazo.semanasCheias, 'semana cheia', 'semanas cheias');
+  const corridas = `com ${contar(corridasPorSemana, 'corrida')} por semana`;
+  return prazo.daCaminhada || prazo.aPartirDeKm === null
+    ? `Sugerida: ${semanas} para ir da caminhada até ${distancia(distanciaKm ?? 0)}, ${corridas}.`
+    : `Sugerida: ${semanas} para subir aos poucos a partir de ${distancia(prazo.aPartirDeKm)}, ${corridas}, no nível ${NOME_DO_NIVEL[nivel]}.`;
+}
+
+/** S5, abaixo da meta. */
+export function notaDaMeta({ previstoSegundos }: Pick<MetaSugerida, 'previstoSegundos'>): string {
+  return `Sugestão: hoje você faria em cerca de ${tempo(previstoSegundos)}.`;
+}
+
+export const NOTA_DA_PREVISAO_LONGE =
+  'O seu objetivo é bem mais longo que esse tempo, então a previsão é menos precisa.';
+
+export function rotuloDaMeta(distanciaKm: number): string {
+  return `Sua meta para ${distancia(distanciaKm)}`;
+}
+
+const NOTA_A_PARTIR_DE = 7;
+
+/** S3: corridas e outras atividades, somadas. Nula com menos de 7. */
+export function notaDasAtividades(total: number): string | null {
+  if (total < NOTA_A_PARTIR_DE) return null;
+  return `São ${contar(total, 'atividade')} por semana, então algum dia pode ter duas. O plano escolhe qual.`;
+}
+
+/** S4: a semana de entrada (RN-14). Nula com início na segunda. */
+export function notaDoInicio(inicio: DataISO): string | null {
+  const dia = indiceDoDia(inicio);
+  if (dia === 0) return null;
+  return dia === 6
+    ? 'Sua primeira semana tem só o domingo, com um treino leve.'
+    : `Sua primeira semana é curta: vai de ${diaDaSemana(inicio)} a domingo, só com treinos leves.`;
+}
+
+export interface BotaoDeInicio {
+  readonly data: DataISO;
+  readonly titulo: string;
+  readonly apoio: string;
+}
+
+const DIAS_COM_BOTAO = 6;
+
+/** S4: "Hoje", "Amanhã" e os 4 dias seguintes, com a data embaixo. */
+export function botoesDeInicio(hoje: DataISO): BotaoDeInicio[] {
+  return Array.from({ length: DIAS_COM_BOTAO }, (_, i) => {
+    const data = somarDias(hoje, i);
+    const nome = ['Hoje', 'Amanhã'][i];
+    return nome
+      ? { data, titulo: nome, apoio: dataComDiaCurto(data, hoje) }
+      : { data, titulo: maiuscula(diaDaSemana(data)), apoio: dataCurta(data, hoje) };
+  });
+}
+
+// --- Resumo --------------------------------------------------------------------------------------
+
+/** "Completar 10 km", "10 km em 56:50", "10 km em menos tempo" ou "Correr com regularidade". */
+export function objetivoEmTexto({
+  objetivo,
+  distanciaKm,
+  metaSegundos,
+}: Pick<Respostas, 'objetivo' | 'distanciaKm' | 'metaSegundos'>): string {
+  if (objetivo === 'semObjetivo' || distanciaKm === null) return 'Correr com regularidade';
+  if (objetivo === 'completar') return `Completar ${distancia(distanciaKm)}`;
+  return `${distancia(distanciaKm)} em ${metaSegundos === null ? 'menos tempo' : tempo(metaSegundos)}`;
+}
+
+/** "Iniciante, corrida mais longa de 5 km, 34 anos". */
+export function corridaDeHoje({
+  nivel,
+  corridaMaisLongaKm,
+  idade,
+}: Pick<Respostas, 'nivel' | 'corridaMaisLongaKm' | 'idade'>): string {
+  const partes = [NOME_DO_NIVEL[nivel]];
+  if (corridaMaisLongaKm !== null) {
+    partes.push(
+      corridaMaisLongaKm > 0
+        ? `corrida mais longa de ${distancia(corridaMaisLongaKm)}`
+        : `sem corrida nas últimas 4${NBSP}semanas`,
+    );
+  }
+  return [...partes, contar(idade, 'ano')].join(', ');
+}
+
+const comVezes = (atividades: AtividadesPorSemana) =>
+  ATIVIDADES.flatMap((tipo) => {
+    const quantas = atividades[tipo] ?? 0;
+    return quantas > 0 ? [{ tipo, quantas }] : [];
+  });
+
+/** "3 corridas, superiores 2 vezes, inferiores 1 vez e natação 1 vez". */
+export function semanaEmTexto({
+  corridasPorSemana,
+  atividades,
+}: Pick<Respostas, 'corridasPorSemana' | 'atividades'>): string {
+  return lista([
+    contar(corridasPorSemana, 'corrida'),
+    ...comVezes(atividades).map(({ tipo, quantas }) => `${tipoNaFrase(tipo)} ${vezes(quantas)}`),
+  ]);
+}
+
+/** Perfil: "Superiores 2, inferiores 1" ou "Nenhuma". */
+export function atividadesEmTexto(atividades: AtividadesPorSemana): string {
+  const partes = comVezes(atividades).map(
+    ({ tipo, quantas }) => `${NOME_DA_ATIVIDADE[tipo].toLocaleLowerCase('pt-BR')}${NBSP}${quantas}`,
+  );
+  return partes.length === 0 ? 'Nenhuma' : maiuscula(partes.join(', '));
+}
+
+/** "De hoje, 22 dez, a domingo, 28 mar 2027. São 14 semanas, contando a primeira, que é curta." */
+export function datasEmTexto(
+  { inicio, dataDoObjetivo }: Pick<Respostas, 'inicio' | 'dataDoObjetivo'>,
+  hoje: DataISO,
+): string {
+  const comeco = diaComData(inicio, hoje);
+  if (dataDoObjetivo === null) return `A partir de ${comeco}, sem data final`;
+  const total = semanasAte(inicio, dataDoObjetivo);
+  const semanas = `${total === 1 ? 'É' : 'São'} ${contar(total, 'semana')}`;
+  const curta = indiceDoDia(inicio) > 0 && total > 1 ? ', contando a primeira, que é curta' : '';
+  return `De ${comeco}, a ${dataCompleta(dataDoObjetivo, hoje)}. ${semanas}${curta}.`;
+}
+
+/** Em "Mudar o plano", sem o início: "Até domingo, 28 mar 2027". */
+export function dataFinalEmTexto(dataDoObjetivo: DataISO | null, hoje: DataISO): string {
+  return dataDoObjetivo === null ? 'Sem data final' : `Até ${dataCompleta(dataDoObjetivo, hoje)}`;
+}
+
+/** "5 km em 28:00". */
+export function tempoEmTexto({ distanciaKm, segundos }: TempoRecente): string {
+  return `${distancia(distanciaKm)} em ${tempo(segundos)}`;
+}
+
+export function tempoDeHoje(tempoRecente: TempoRecente | null): string {
+  return tempoRecente ? tempoEmTexto(tempoRecente) : 'Sem tempo recente, treinos por esforço';
+}
+
+export const FALHA_AO_MONTAR = {
+  titulo: 'Não consegui montar o plano',
+  texto: 'As suas respostas estão salvas. Tente de novo ou mude alguma delas.',
+  botao: 'Tentar de novo',
+} as const;
+
+/** "3 corridas por semana", para o leitor de tela nos botões de 1 a 7. */
+export function corridasFaladas(quantas: number): string {
+  return `${numero(quantas)} ${quantas === 1 ? 'corrida' : 'corridas'} por semana`;
+}
