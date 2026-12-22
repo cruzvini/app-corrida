@@ -16,10 +16,10 @@ Regras: [`1-produto.md`](1-produto.md) (RN, RK e CA). Decisões desta etapa: ADR
 | No Runna, só se move um treino por vez, para um dia sem corrida. Trocar dois de lugar custa três movimentos | [Ajuda do Runna, calendário](https://support.runna.com/en/articles/18483746-runna-labs-how-to-use-your-training-calendar) | A troca é um passo só, e a lista de dias já diz o que acontece em cada um |
 | O realinhamento do Runna só aparece depois de mais de três treinos perdidos ou de uma semana, e a escolha não tem volta | [Ajuda do Runna, realinhamento](https://support.runna.com/en/articles/18514748-runna-labs-how-to-use-the-plan-realignment-feature) | Pergunta já no dia seguinte, e "Desfazer" ao lado de toda mudança confirmada |
 | Para registrar sem relógio, a ajuda do Runna manda criar uma atividade com distância e tempo e depois ligar ao treino | [Ajuda do Runna, registro manual](https://support.runna.com/en/articles/18483769-runna-labs-how-to-log-link-or-manually-add-an-activity) | "Marcar como feito" com um toque, no Hoje, sem digitar nada |
-| Entre as notas baixas do Runna, repetem-se volume que sobe rápido demais e pouca opção de ajuste | [Trustpilot](https://ie.trustpilot.com/review/runna.com) | O app diz de onde saiu o prazo, por que o longão mudou e o que dá para mudar |
+| Entre as notas de 1 a 3 do Runna, repetem-se volume que sobe rápido demais e pouca opção de ajuste | [Trustpilot](https://ie.trustpilot.com/review/runna.com) | O app diz de onde saiu o prazo, por que o longão mudou e o que dá para mudar |
 | Quem começa pergunta se pode pular treino perdido. A resposta comum é que a semana do plano não precisa coincidir com a do calendário e que repetir é normal | [Couch to 5K, HealthUnlocked](https://healthunlocked.com/couchto5k/posts/141393225/missed-a-run-should-i-skip-over-it) | Semana repetida é dita como parte do caminho, sem tom de falha |
 | Pedir no começo só o que faz falta para começar, com o motivo, e evitar tutorial | [NN/g, onboarding](https://www.nngroup.com/articles/mobile-app-onboarding/) | Sem boas-vindas nem tour. Cada campo diz para que serve |
-| Confirmação em ação de rotina vira toque automático. Botão deve dizer a ação | [NN/g, confirmação](https://www.nngroup.com/articles/confirmation-dialog/) | Só dois diálogos no uso normal: desfazer e apagar. O antes e o depois confirma o resto |
+| Confirmação em ação de rotina vira toque automático. Botão deve dizer a ação | [NN/g, confirmação](https://www.nngroup.com/articles/confirmation-dialog/) | Só três diálogos no app (desfazer, apagar e descartar). O antes e o depois confirma o resto |
 | Menos abas são mais fáceis de navegar, e aba não some nem é desativada conforme o conteúdo | [Apple HIG, tab bars](https://developer.apple.com/design/human-interface-guidelines/tab-bars) | Três abas que sempre têm conteúdo. As outras entram com a função e ficam |
 
 **Limites:** as buscas não trouxeram tópicos do Reddit, e a voz do usuário aqui vem do Trustpilot, da Garmin e do HealthUnlocked. Não usei os apps concorrentes; li a ajuda deles. Nada disto substitui o uso do app nos treinos de verdade.
@@ -67,9 +67,9 @@ Regras: [`1-produto.md`](1-produto.md) (RN, RK e CA). Decisões desta etapa: ADR
 | Duração estimada | "cerca de 50 min", "cerca de 1 h 20 min", arredondada para 5 min |
 | Duração da corrida e caminhada | "34 min", inteira (34,5 vira 35) |
 | Data | "terça, 22 dez"; em espaço curto, "ter, 22 dez"; com o ano só se não for o atual |
-| Dia em frase `{dia}` | "hoje", "ontem", "amanhã"; até 6 dias de distância, só "quarta"; além disso, "quarta, 6 jan" |
+| Dia em frase `{dia}` | "hoje", "ontem", "amanhã"; até 6 dias de distância, só "quarta"; além disso, "quarta, 6 jan". Com preposição: "na sexta", "no domingo", "hoje", "amanhã" |
 | Intervalo | "18 a 24 jan", "28 dez a 3 jan" |
-| Treino em lista `{Treino}` | tipo e medida: "Leve 5 km", "Corrida e caminhada 34 min", "Superiores" |
+| Treino `{Treino}` | tipo e medida: "Leve 5 km", "Corrida e caminhada 34 min", "Superiores". No meio da frase, em minúscula |
 
 Singular e plural sempre certos ("1 corrida", "2 corridas"). Sem "~", sem "·" e sem emoji.
 
@@ -131,7 +131,7 @@ Singular e plural sempre certos ("1 corrida", "2 corridas"). Sem "~", sem "·" e
 |---|---|
 | Marca | "Live Run" |
 | Título | "Qual é o seu objetivo?" |
-| Apoio | "Cinco passos e você vê o seu primeiro treino. Tudo fica só neste celular." |
+| Apoio | "Poucas perguntas e você já vê o seu primeiro treino. Tudo fica só neste celular." |
 | Opção 1 | "Completar uma distância" / "Os primeiros 5 km, uma meia maratona." |
 | Opção 2 | "Melhorar o tempo numa distância" / "Com data marcada, para uma prova ou um teste." |
 | Opção 3 | "Sem objetivo definido" / "Só correr com regularidade." |
@@ -175,7 +175,7 @@ Trocar entre as opções 1 e 2 mantém a distância. Num plano novo ou em "Mudar
 | Início | seis botões: "Hoje", "Amanhã" e os 4 dias seguintes ("Quinta"), cada um com a data curta embaixo; e "Outra data", que abre o seletor do sistema, até 60 dias. Começa em "Hoje" |
 | Nota, se não for segunda | "Sua primeira semana é curta: vai de {quarta} a domingo, só com treinos leves." Se for domingo: "Sua primeira semana tem só o domingo, com um treino leve." |
 | Seção, só em Completar | "Até quando?" |
-| Data sugerida, já marcada | "{Domingo, 28 mar 2027}" / "Sugerida: {13} semanas para subir aos poucos a partir de {5} km, com {3} corridas por semana, no nível {Iniciante}." Começando do zero: "Sugerida: {13} semanas para ir da caminhada até {5} km, com {3} corridas por semana." |
+| Data sugerida, já marcada | "{Domingo, 28 mar 2027}" / "Sugerida: {13} semanas cheias para subir aos poucos a partir de {5} km, com {3} corridas por semana, no nível {Iniciante}." Começando do zero: "Sugerida: {13} semanas cheias para ir da caminhada até {5} km, com {3} corridas por semana." |
 | Outra data | "Escolher outra data", abre o seletor no mês da sugerida, com o mínimo e o máximo da RN-08 |
 | Seção, em Melhorar o tempo | "Data do objetivo", campo "Escolher data". Ajuda: "O dia da prova ou do teste." |
 | Erros | "Escolha a data do objetivo." / "A data do objetivo ficou antes do início. Escolha outra." |
@@ -206,13 +206,13 @@ Mudar o início recalcula a data sugerida, se ela estiver em uso. "Sem objetivo 
 | Linhas, cada uma com "Editar" | "Objetivo": "Completar 10 km", "10 km em 56:50", "10 km em menos tempo" (sem meta) ou "Correr com regularidade" |
 | | "Sua corrida hoje": "Iniciante, corrida mais longa de 5 km, 34 anos" |
 | | "Semana": "3 corridas, superiores 2 vezes, inferiores 1 vez e natação 1 vez" |
-| | "Datas": "De hoje, 22 dez, a domingo, 28 mar 2027. São 14 semanas." Sem objetivo: "A partir de hoje, 22 dez, sem data final" |
+| | "Datas": "De hoje, 22 dez, a domingo, 28 mar 2027. São 14 semanas, contando a primeira, que é curta." Início na segunda: "São {13} semanas." Sem objetivo: "A partir de hoje, 22 dez, sem data final" |
 | | "Tempo de hoje", só em Melhorar o tempo: "5 km em 28:00" ou "Sem tempo recente, treinos por esforço" |
 | Aviso | "Este plano não substitui orientação médica ou profissional." |
 | Botão | "Montar meu plano". Se passar de 0,4 s, vira "Montando seu plano" e não aceita outro toque |
 | Falha (RN-13) | acima do botão: "Não consegui montar o plano" / "As suas respostas estão salvas. Tente de novo ou mude alguma delas." O botão vira "Tentar de novo" |
 
-"São 14 semanas" conta a de entrada, como no rótulo da semana.
+Fora da sugestão de data, o total de semanas sempre conta a de entrada, para bater com "Semana 1 de 14".
 
 ### Avisos de risco
 
@@ -248,7 +248,7 @@ Data, treino e "Marcar como feito" cabem sem rolar em 375 × 667 com quatro bloc
 | Estado | Conteúdo | Ações |
 |---|---|---|
 | Corrida prevista | tipo; distância em destaque e duração estimada ao lado (corrida e caminhada: o contrário); blocos | "Marcar como feito" (principal), "Mudar treino" |
-| Feito | tipo e medida, "Feito". "Na semana: {2} de {4} corridas, {12} de {23} km." Última da semana: "Semana completa: {4} corridas e {23} km." Corrida e caminhada: sem km. "Próximo treino: {sexta}, {leve 5 km}" | "Desmarcar" |
+| Feito | tipo e medida, "Feito". "Na semana: {2} de {4} corridas, {12} de {23} km." Última da semana: "Semana completa: {4} corridas e {23} km." Corrida e caminhada: sem km. "Próximo treino: {sexta}, {leve 5 km}", se houver. No objetivo, só: "Você chegou aos {10 km}." | "Desmarcar" |
 | Não feito | tipo e medida, "Não feito". "Tudo bem. O próximo é {sexta}, {leve 5 km}." | "Voltar para o plano" (P-04) |
 | Só outra atividade | nome dela no lugar da corrida, sem medida nem blocos | as mesmas da corrida |
 | Descanso | "Dia de descanso" / "Próximo treino: {quinta}, {limiar 8 km}", que abre o detalhe | – |
@@ -258,7 +258,7 @@ Data, treino e "Marcar como feito" cabem sem rolar em 375 × 667 com quatro bloc
 
 - Tocar no conteúdo do card abre o detalhe. Os botões ficam fora dessa área.
 - "Marcar como feito" vale na hora, sem confirmação. O card muda no lugar e o leitor de tela anuncia "Feito".
-- Outra atividade junto com corrida: uma linha, "Superiores", com "Marcar" ou "Feito" à direita. Tocar no nome abre o detalhe.
+- Outra atividade junto com corrida: uma linha, "Superiores", com "Marcar" ou "Feito" à direita. Tocar no nome abre o detalhe. Rótulo do leitor de tela: "Marcar {superiores} como feito".
 - "Montar um plano novo" abre S1 com as respostas preenchidas, passa por S4 (e S5) e vai ao resumo. A corrida mais longa vem como na RN-46.
 
 ### Avisos
@@ -272,7 +272,7 @@ Data, treino e "Marcar como feito" cabem sem rolar em 375 × 667 com quatro bloc
 | Longão menor (RN-39) | "O longão de {domingo} ficou menor" / "Passou de {12} para {8,5} km. A sua maior corrida das últimas 4 semanas foi de {8} km, e um salto grande aumenta o risco de lesão." | as mesmas |
 | Etapa repetida | "Esta semana repete a anterior" / "Você fez {1} de {3} treinos. Repetir ajuda mais do que pular uma etapa." | as mesmas |
 | Prazo ficou curto junto | soma ao aviso: "Com isso, o prazo até {14 mar} ficou curto." | mais "Mudar a data" |
-| Plano pronto | "Seu plano está pronto" / "{13} semanas, até {domingo, 28 mar 2027}." Sem objetivo: "As próximas 4 semanas já estão no Plano." | "Ver o plano inteiro". Some ao abrir o Plano, ao marcar o primeiro treino ou no dia seguinte |
+| Plano pronto | "Seu plano está pronto" / "{14} semanas, até {domingo, 28 mar 2027}." Sem objetivo: "As próximas 4 semanas já estão no Plano." | "Ver o plano inteiro". Some ao abrir o Plano, ao marcar o primeiro treino ou no dia seguinte |
 
 - Dois motivos juntos: um aviso só, com o título do primeiro e as duas frases.
 - "Entendi" dispensa de vez. O registro continua em Mudanças no plano.
@@ -300,9 +300,9 @@ Data, treino e "Marcar como feito" cabem sem rolar em 375 × 667 com quatro bloc
 
 | Opção | Apoio | Quando não vale: a linha fica, sem toque, com o motivo |
 |---|---|---|
-| "Fazer hoje", só em treino futuro | "Vem de {sexta} para hoje." | "Hoje já tem duas atividades." |
-| "Fazer em outro dia" | "Você escolhe o dia e vê o que muda." | "Passou do limite de 7 dias." |
-| "Não vou fazer"; no pendente, "Não fiz" | "Não precisa compensar depois." | – |
+| "Fazer hoje", só em treino futuro | "Vem de {sexta} para hoje." Se hoje tem corrida: "Troca com {leve 5 km} de hoje." | "Hoje já tem duas atividades." |
+| "Fazer em outro dia" | "Você escolhe o dia e vê o que muda." | – |
+| "Não vou fazer" | "Não precisa compensar depois." | – |
 | "Deixar a semana mais leve", só em corrida da semana atual | "As corridas até domingo ficam 30% menores." | "Esta semana já está mais leve." / "Não falta nenhuma corrida até domingo." / "Não vale na semana do objetivo." |
 
 No treino do objetivo, só: "Mudar a data do objetivo" / "O plano é refeito até a data nova."
@@ -313,16 +313,16 @@ No treino do objetivo, só: "Mudar a data do objetivo" / "O plano é refeito at�
 |---|---|
 | Sem corrida | "Livre" ou "Tem {superiores}" |
 | Com corrida | "Troca com {leve 5 km}" |
-| Com corrida, e o dia original já passou | "Entra no lugar de {leve 5 km}" |
+| Com leve, e o dia original já passou ou o destino é na outra semana | "Entra no lugar de {leve 5 km}" |
 | Gera conflito | o texto acima e "Mexe em outros treinos" |
-| Não pode | sem toque: "Já tem treino puxado", "Já tem duas atividades" ou "Não há leve para trocar nesta semana" |
+| Não pode | sem toque: "Já tem treino puxado", "Já tem duas atividades", "Já tem {superiores}" (mesmo tipo) ou, para corrida em outra semana, "Só no lugar de um leve" |
 
 **Antes e depois** (mesma folha, com voltar para a lista):
 
 1. Título: a frase da mudança, sem o ponto.
 2. Uma frase por ajuste que o plano fez: "{Inferiores} vai para {segunda}, para não pesar antes do {longão}." / "{Limiar} de {quarta} vira leve, com a mesma distância, para não ter dois treinos puxados seguidos."
 3. Uma linha por dia afetado: dia, antes e depois. Se só o próprio treino muda, no lugar das linhas: "Nenhum outro treino muda."
-4. Risco, se sobrar (RK-7): "Semana puxada" / "{Quarta} e {quinta} ficam com treinos puxados seguidos." ou "{Inferiores} fica na véspera do {longão}." ou "O longão fica {2} km maior que a sua maior corrida das últimas 4 semanas." Botão, se houver dia melhor: "Fazer {sexta}".
+4. Risco, se sobrar (RK-7): "Semana puxada" / "{Quarta} e {quinta} ficam com treinos puxados seguidos." ou "{Inferiores} fica na véspera do {longão}." ou "O longão fica {2} km maior que a sua maior corrida das últimas 4 semanas." Botão, se houver dia melhor: "Fazer {na sexta}".
 5. Botão principal com a ação ("Mudar para {sexta}") e "Cancelar".
 
 **Não vou fazer.**
@@ -330,7 +330,7 @@ No treino do objetivo, só: "Mudar a data do objetivo" / "O plano é refeito at�
 | Caso | Folha |
 |---|---|
 | Nada mais muda | "Tirar {leve 5 km} de {hoje}?" / "Tudo bem. Nenhum outro treino muda, e não precisa compensar." Botões "Tirar este treino" e "Cancelar" |
-| Dá para encaixar | "Dá para encaixar {sexta}" / "{Limiar 8 km} entra no lugar de {leve 5 km}. Nenhuma corrida cresce para compensar." As linhas de antes e depois. Botões "Passar para {sexta}" e "Seguir sem esse treino" |
+| Dá para encaixar | "Dá para encaixar {na sexta}" / "{Limiar 8 km} entra no lugar de {leve 5 km}. Nenhuma corrida cresce para compensar." As linhas de antes e depois. Botões "Passar para {sexta}" e "Seguir sem esse treino" |
 
 **Semana mais leve.** "Deixar a semana mais leve?" / "De hoje a domingo, as corridas ficam 30% menores e sem treino forte. Os dias não mudam." Corrida e caminhada: "De hoje a domingo, você volta uma etapa. Os dias não mudam." As linhas de antes e depois. Botões "Deixar mais leve" e "Cancelar".
 
@@ -338,7 +338,7 @@ Se o dia virar com a folha aberta, a confirmação refaz a conta e mostra de nov
 
 ### Frases das mudanças
 
-Servem ao antes e depois, à confirmação no Hoje, ao detalhe e ao registro.
+Servem ao antes e depois, à confirmação no Hoje, ao detalhe e ao registro. No registro, o dia vai com a data ("quarta, 6 jan"), nunca "hoje" ou "ontem", que mudam de sentido depois.
 
 | Mudança | Frase |
 |---|---|
