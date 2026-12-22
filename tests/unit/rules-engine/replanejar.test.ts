@@ -701,6 +701,16 @@ describe('mudar o plano (RN-46)', () => {
     expect(recusa(estado, { tipo: 'planoNovo', plano: passado }, hoje)).toBe('dataInvalida');
   });
 
+  it('P-04: treino tirado hoje, de um plano já trocado, não volta para um lugar ocupado', () => {
+    const estado = naSemana3();
+    const { id } = treinoEm(estado, SEG);
+    const semLeve = mudar(estado, tirar(estado, SEG), SEG);
+    const ocupado = mudar(semLeve, mover(semLeve, SEX, SEG), SEG);
+    const trocado = mudar(ocupado, novo(ocupado, { idade: 40 }, SEG), SEG);
+    expect(trocado.plano!.respostas.inicio).toBe(TER);
+    expect(voltarParaOPlano(trocado, id, em(SEG))).toEqual({ ok: false, erro: 'lugarOcupado' });
+  });
+
   it('RN-46: distingue nada, só a data e outra coisa', () => {
     const estado = naSemana3();
     const atuais = respostasParaMudar(estado, SEG)!;

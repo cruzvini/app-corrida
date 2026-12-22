@@ -340,7 +340,8 @@ export function voltarParaOPlano(
   const antes = treinosDoPlano(estado.plano!);
   const depois = treinosDoPlano(devolvido.plano!);
   const conflitos = conflitosDosDias(depois, hoje).length > conflitosDosDias(antes, hoje).length;
-  if (diaCheioDemais(depois) || conflitos) return nao('lugarOcupado');
+  // O dia de hoje pode estar num trecho de plano anterior.
+  if (diaCheioDemais(todosOsTreinos(devolvido)) || conflitos) return nao('lugarOcupado');
   const mudancas = estado.mudancas.map((mudanca) =>
     mudanca.naoFeito === id && !mudanca.desfeitaEm ? { ...mudanca, desfeitaEm: agora } : mudanca,
   );
