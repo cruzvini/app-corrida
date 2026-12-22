@@ -2,19 +2,23 @@
 // repositório injetados. Só o que é do aparelho (fonte e abertura) é de mentira.
 import type { Estado } from '@app-corrida/rules-engine';
 import { jest } from '@jest/globals';
-import { act, fireEvent, screen, within } from '@testing-library/react-native';
-import { renderRouter } from 'expo-router/testing-library';
+import { act, fireEvent, screen } from '@testing-library/react-native';
 
 import * as motorDoApp from '../../../../apps/mobile/src/estado/motor';
 import type { Dependencias } from '../../../../apps/mobile/src/estado/loja';
 import { usarAparelho } from '../aparelho';
-import { comum, NB, relogioParado, repositorioNaMemoria } from '../estado/apoio';
+import { comum, relogioParado, repositorioNaMemoria } from '../estado/apoio';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null], isLoaded: () => true }));
 jest.mock('expo-splash-screen', () => ({
   preventAutoHideAsync: async () => true,
   hideAsync: async () => undefined,
 }));
+
+// Os tipos deste módulo trocam os matchers do Testing Library pelos dele: aqui entra só a função.
+const { renderRouter } = jest.requireActual<{
+  renderRouter: (rotas: string) => Promise<{ getPathname: () => string }>;
+}>('expo-router/testing-library');
 
 const ROTAS = './apps/mobile/app';
 
@@ -56,12 +60,16 @@ export async function passar(ms = 1200): Promise<void> {
   });
 }
 
+/**
+ * O que está na tela de cima. Só na falta dele, o que o leitor de tela pula: o desenho do treino, o
+ * véu da folha.
+ */
+const achar = (testID: string) =>
+  screen.queryByTestId(testID) ?? screen.getByTestId(testID, { includeHiddenElements: true });
+
 /** Toca e espera a tela assentar. */
 export async function tocar(testID: string, ms = 1200): Promise<void> {
-  // O véu fica fora do leitor de tela, que já tem o "Fechar" e o gesto dele.
-  const alvo =
-    screen.queryByTestId(testID) ?? screen.getByTestId(testID, { includeHiddenElements: true });
-  await fireEvent.press(alvo);
+  await fireEvent.press(achar(testID));
   await passar(ms);
 }
 
@@ -84,14 +92,10 @@ export function textoDe(testID: string): string {
     else if (Array.isArray(no)) no.forEach(andar);
     else if (no && typeof no === 'object' && 'children' in no) andar(no.children);
   };
-  andar(screen.getByTestId(testID, { includeHiddenElements: true }).toJSON());
+  andar(achar(testID).toJSON());
   return comum(partes.join(' | '));
 }
 
-/** O texto como a tela o escreve, com espaço inseparável onde ele existe. */
-export const escrito = (texto: string) =>
-  new RegExp(`^${texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/ /g, `[ ${NB}]`)}$`);
-
 export const existe = (testID: string) => screen.queryByTestId(testID) !== null;
 
-export { act, fireEvent, screen, within };
+export { act, fireEvent, screen };

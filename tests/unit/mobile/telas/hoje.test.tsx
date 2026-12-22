@@ -256,18 +256,18 @@ describe('sistema', () => {
   });
 
   test('voltar do Android: passo anterior no setup, e o sistema decide fora dele', async () => {
-    const ouvintes: (() => boolean | null | undefined)[] = [];
+    const ouvintes: Parameters<typeof BackHandler.addEventListener>[1][] = [];
     jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, ouvir) => {
       ouvintes.push(ouvir);
       return { remove: () => void ouvintes.splice(ouvintes.indexOf(ouvir), 1) };
     });
     await abrirApp(as7('2027-01-06'));
-    expect(ouvintes.at(-1)!()).toBe(false);
+    expect(ouvintes.at(-1)!({} as never)).toBe(false);
     await tocar('objetivo-semObjetivo');
     await tocar('seguir');
     expect(existe('passo-corrida')).toBe(true);
     await act(async () => {
-      expect(ouvintes.at(-1)!()).toBe(true);
+      expect(ouvintes.at(-1)!({} as never)).toBe(true);
     });
     expect(existe('passo-objetivo')).toBe(true);
   });
