@@ -20,6 +20,9 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-14 | 1 | desenvolvedor | produto | baixa | Semana mais leve na etapa 1 não tem etapa anterior (RN-45) | aberta |
 | P-15 | 1 | desenvolvedor | produto | baixa | Data nova dentro da semana de hoje, ou logo depois, não combina com "a semana atual não muda" (RN-46) | aberta |
 | P-16 | 1 | desenvolvedor | produto | baixa | Marcar como feito um treino que tinha sido tirado, com outra corrida já feita ou prevista no mesmo dia (RN-31 e RN-36) | aberta |
+| P-20 | 1 | desenvolvedor | design | baixa | Entre 18 e 26 semanas, os números do gráfico de volume encostam uns nos outros se todos aparecem | aberta |
+| P-21 | 1 | desenvolvedor | ux | baixa | A folha do seletor de data no iPhone não tem título nem botões definidos | aberta |
+| P-22 | 1 | desenvolvedor | design | baixa | Duas cores do protótipo não estão na tabela de tokens, e o progresso contraria a regra de `cor` e `traco` | aberta |
 | P-40 | 1 | desenvolvedor | desenvolvedor | baixa | Trocar só a data em "Mudar o plano" derruba a meta sugerida, e o motor entende como plano novo (RN-46) | aberta |
 | P-41 | 1 | desenvolvedor | desenvolvedor | média | A lista de "Fazer em outro dia" fica lenta no fim de planos longos: 0,5 s no computador, e mais que isso no celular | aberta |
 | P-42 | 1 | desenvolvedor | desenvolvedor | média | No Android, a cópia de segurança do sistema leva os dados para a nuvem, e o Perfil diz que nada sai do celular (RN-52) | aberta |
@@ -76,7 +79,7 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 
 ### P-08: pace fora de 2:30 a 15:00/km
 
-- Exemplo: 5 km em 70 min (14:00/km) é aceito pela RN-10. O leve daria 16:00 a 18:05/km, e a RN-31.6 rejeita o plano.
+- Exemplo: 5 km em 70 min (14:00/km) é aceito pela RN-10. O leve daria perto de 16:00 a 18:00/km, e a RN-31.6 rejeita o plano.
 - Leitura adotada: a faixa é cortada no limite. Se passa inteira, o bloco fica com a intensidade em palavras: limitar a 15:00 mandaria correr mais rápido que o leve da pessoa. Meta sugerida fora da faixa também não aparece.
 
 ### P-09: início na véspera do objetivo
@@ -119,6 +122,24 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 
 - Exemplo: o leve de quarta foi tirado, o longão foi para quarta, e na quinta a pessoa marca o leve como feito. Seriam duas corridas no dia.
 - Leitura adotada: recusa, com "O lugar deste treino já foi ocupado".
+
+### P-20: números das semanas no gráfico
+
+- Origem: 3-design.md, "Plano, gráfico" ("acima de 26 semanas, um número a cada 4").
+- Problema: com 26 semanas em 350 de largura, cada degrau tem 13, e um número de dois algarismos em 13 pt ocupa 15.
+- Leitura adotada: até 26 semanas aparecem todos os números se couberem; se não, um a cada 2 ou a cada 4. A semana atual sempre aparece, e as vizinhas dela dão lugar.
+
+### P-21: folha do seletor de data
+
+- Origem: 2-ux.md, S4 ("abre o seletor do sistema").
+- Problema: no iPhone, o seletor do sistema é um calendário que precisa de uma folha em volta, e ela não tem texto definido. No Android é um diálogo pronto do sistema.
+- Leitura adotada: título com o nome da data ("Data do objetivo"), botões "Usar esta data" e "Cancelar". A data só muda com o primeiro.
+
+### P-22: cores que só estão no protótipo
+
+- Origem: 3-design.md, "Cor", e o CSS do protótipo.
+- Problema: a alça da folha no escuro (`#4A4E58`) e o trilho do progresso sobre o azul (`rgba(255,255,255,0.3)`) não estão na tabela. A barra de progresso é um preenchimento em `traco`, e a regra diz que preenchimento é `cor`.
+- Leitura adotada: segui o protótipo, com os tokens `alca` e `sobreCorTrilho` e o progresso em `traco`.
 
 ### P-40: só a data mudou, com meta sugerida
 
