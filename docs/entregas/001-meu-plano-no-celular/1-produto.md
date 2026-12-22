@@ -1,16 +1,88 @@
 # 1. Produto: Meu plano no celular
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-22
 - **Etapa do SDLC:** concepção e requisitos
 
+## Rodada 2
+
+Rodada de correção. As regras mudaram no próprio texto; aqui ficam o que mudou, o que entra e o que o QA prova.
+
+- **RN alteradas:** 05, 09, 10, 14, 15, 17, 18, 20, 21, 25, 27, 31, 32, 33, 36, 39 a 43, 45, 46, 48, 49 e 51 a 53.
+- **CA alterados:** 17, 26, 30 e 31. **CA novos:** 34 a 41.
+- **Não mudam:** a tabela de prazos e os planos A e B, que são primeiros planos. Nenhum ADR: são precisões do que os ADRs 0235 a 0238 já decidem.
+
+**As que abriram a rodada**
+
+| Pendência | Decisão | Onde | O QA prova |
+|---|---|---|---|
+| P-70 | O treino do objetivo não conta como corrida mais longa. O longão inicial tem teto: o do nível ou, com corrida marcada no app, o pico do objetivo novo. Depois do objetivo feito, 1 a 3 semanas só de leves curtas | RN-15, 18, 41, 46; CA-34 | o exemplo da RN-41; e, para todo nível, objetivo concluído e objetivo novo, nenhum longão inicial acima do teto da RN-15 e nenhum longão ou qualidade na recuperação |
+| P-71 | A proteção vale para todos os longões previstos da semana. Não feito não serve de referência no RK-7 | RN-39, RK-7; CA-17, CA-35 | 8 km na segunda e 13 no domingo, com 8 de maior feita: domingo em 8,5, leves e qualidade em 5,5, com aviso |
+| P-72 | A prévia mostra todo dia detalhado que muda, nesta semana e na próxima | RN-42.2, RN-46; CA-36 | se a prévia tem um dia até domingo, nenhum texto diz que a semana não muda, e o dia aparece |
+| P-73 | As semanas anteriores incluem as de planos trocados e concluídos | RN-46, RN-53; CA-37 | depois do plano novo, todo treino marcado é alcançável pelo Plano e pode ser desmarcado |
+| P-74 | O aviso vale enquanto o plano está como ele diz, e some inteiro | RN-39; CA-38 | todo dia e distância que o aviso cita estão no plano; mover, tirar, data nova e plano novo o tiram |
+| P-75 | Nenhuma mudança devolve o que a pausa tirou | RN-40; CA-39 | com 7 dias ou mais sem correr, data nova não traz qualidade; com 28, só leves de 3 km; plano novo com 15 dias parado parte de 70% |
+| P-90 | O app diz que não envia os dados e que a cópia de segurança do aparelho pode incluí-los. Não diz "só" nem "nada sai" | RN-51, RN-52; CA-40 | nenhuma tela traz as duas frases antigas nem outra promessa absoluta |
+
+Ao precisar as regras, achei no código duas brechas da mesma família. Li, não executei:
+
+- **P-70:** em "Mudar o plano" nos primeiros 28 dias, o número informado no setup levanta o teto do nível. Um Avançado que informou 30 km parte de 18 no primeiro plano e de 30 ao mudar só a idade (`respostasParaMudar`).
+- **P-75:** um plano novo zera a pausa, porque os dias sem correr contam do início dele. Com 20 dias parado, o longão volta inteiro.
+
+**Baixas de Produto**
+
+| Pendência | Decisão | Onde | O QA prova |
+|---|---|---|---|
+| P-01 | confirmada | RN-48, 49; CA-30, 31 | três abas, nada sobre o Piu, registro aberto pelo Plano |
+| P-02 | confirmada | RN-46 | mudar a idade antes do início não antecipa o plano |
+| P-03 | confirmada | RN-40 | sem nada marcado, a pausa conta do início do plano |
+| P-04 | confirmada | RN-43 | leve tirada na segunda volta na terça, mesmo depois de outra mudança |
+| P-05 | confirmada | RN-33 | o botão tira 1 da mais frequente; no empate, a última da lista |
+| P-07 | confirmada | RN-46 | na etapa 6, de 3 para 4 corridas, o plano novo começa na 6 |
+| P-08 | confirmada | RN-10, 27 | 5 km em 70 min gera plano, com o leve em palavras |
+| P-09 | confirmada | RN-14, 20 | início no sábado e objetivo no domingo: 2 km leves e nada mais |
+| P-10 | confirmada | RN-20, 31 | objetivo em 15/03/2027: domingo, 14/03, livre |
+| P-11 | confirmada | RN-20, 40 | parou na etapa 2 por 28 dias: volta na 2, não na 5 |
+| P-12 | confirmada | RN-09 | Não praticante, 2 corridas, 42,2 km: último domingo dentro de 52 semanas, com RK-1 |
+| P-13 | confirmada | RK-5 | Intermediário, 3 semanas, meta 5% melhor: avisa |
+| P-14 | confirmada | RN-45 | etapa 1 mais leve: 5 repetições |
+| P-15 | confirmada, com a P-72 | RN-46; CA-26, 36 | objetivo que entra, sai ou chega a 3 dias desta semana |
+| P-16 | confirmada | RN-36 | marcar como feito um treino cujo dia já tem outra corrida é recusado |
+| P-81 | **mudou:** a etapa mais leve tem menos minutos correndo e não dura mais | RN-45 | nas 9 etapas, nenhum treino aliviado corre mais nem dura mais que antes |
+| P-83 | confirmada: vale o teto do nível, e a RN-18 deixa de prometer o contrário | RN-15, 18 | Avançado com 30 km informados parte de 18, no primeiro plano e ao mudar a idade |
+| P-84 | **mudou:** sem o que marcar, "Corri e não marquei" leva a informar a corrida mais longa | RN-40; CA-41 | 30 dias com o app fechado, 10 km informados: o plano novo parte de 10, e o aviso sai |
+| Idade (Segurança) | continua exata: o app não envia nada hoje, e trocar agora mexe no setup, no Perfil e nos dados guardados. Vira faixa antes do login | RN-05 | nada nesta rodada |
+
+**Baixas do Desenvolvedor**
+
+| Pendência | Quando | Por quê | O QA prova |
+|---|---|---|---|
+| P-76 | **entra** | dá dois longões em dias seguidos (RN-42.3) | longão no domingo do plano antigo, feito ou sem resposta: levar outro longão para a segunda do plano novo avisa (RK-7), e o encaixe automático não a oferece |
+| P-79 | **entra** | é o gesto principal de replanejar | dois toques de 80 a 400 ms deixam a folha aberta |
+| P-91 | **entra** | "Apagar tudo" tem de apagar | os dois casos da pendência: nada no disco, nada ao reabrir |
+| P-92 | **entra** | derruba o app | `__proto__`, `constructor` e origem inexistente abrem a tela |
+| P-93 | **entra** | uma linha e uma tela, na mesma área da P-92 | endereço errado volta ao Hoje, e `/_sitemap` não lista nada |
+| P-94, P-95 | **entram**, só em "Como rodar no iPhone" | evitam expor o plano e achar que ele sumiu | o texto diz: rede de confiança, nunca `--tunnel`, sempre o mesmo computador |
+| P-97, licença da Barlow | **entra** | a fonte já vai no repositório público | a licença está junto da fonte e do protótipo |
+| P-77 | depois | só com o relógio 28 dias ou mais adiantado. **Quem for testar mudando o relógio do iPhone não deve usar o plano de verdade** | – |
+| P-78 | depois | raro, e o aviso não bloqueia | – |
+| P-82 | depois | há caminho: desmarcar no detalhe e responder "Não fiz" | – |
+| P-64, P-96 | depois, num `chore` | não chegam a quem usa | – |
+| P-97, o resto | antes do primeiro app instalado | hoje não há app instalado | – |
+
+**Para UX:** o texto da RN-52; "A semana atual não muda", que só vale às vezes (P-72); como separar as semanas por plano (P-73); o caminho da P-84; "você volta uma etapa", que pode ser mais de uma (P-81, junto da P-80); e o nome da semana de recuperação depois do objetivo.
+
+### Decisões para o usuário
+
+- **O plano pode ir para o seu iCloud?** Com o Expo Go, provavelmente já vai (P-90). Recomendo deixar, como Segurança: enquanto o app for só seu, pode ser a única cópia. Para impedir, desligue o Expo Go em Ajustes, no Backup do iCloud. O texto novo vale nos dois casos.
+
 ## Escopo
 
-A pessoa responde o setup, recebe um plano, vê o treino de hoje, o plano inteiro e o detalhe de cada treino, marca o que fez e **muda o plano quando a vida muda**. Tudo por regra determinística, com os dados só no aparelho.
+A pessoa responde o setup, recebe um plano, vê o treino de hoje, o plano inteiro e o detalhe de cada treino, marca o que fez e **muda o plano quando a vida muda**. Tudo por regra determinística, com os dados guardados no aparelho.
 
 **Origem das regras:** ADR ou critério (`crit.`), **prática** (treinamento de corrida, fontes no fim) ou **nova** (escolha desta etapa, com o motivo). Número marcado com **(e)** é escolha minha: vale como ponto de partida, pode mudar com o uso e deve ficar num só lugar do motor de regras.
 
-**Vocabulário:** *puxado* = longão, treino de qualidade ou dia do objetivo. *Qualidade* = progressivo, limiar, intervalado ou ritmo do objetivo. *Perna* = atividade que pesa nas pernas (RN-06). *Semana de carga* = semana normal, que não é de entrada, descarga nem polimento.
+**Vocabulário:** *puxado* = longão, treino de qualidade ou dia do objetivo. *Qualidade* = progressivo, limiar, intervalado ou ritmo do objetivo. *Perna* = atividade que pesa nas pernas (RN-06). *Semana de carga* = semana normal, que não é de entrada, recuperação (RN-41), descarga nem polimento.
 
 ## Dados do setup
 
@@ -45,13 +117,13 @@ Só entra o que uma regra usa agora.
   | Avançado | corre 3 ou mais vezes por semana há meses | corre 10 km com conforto e já fez treino de ritmo |
 
 - **RN-04.** Iniciante, Intermediário e Avançado informam a corrida mais longa sem parar das últimas 4 semanas, de 0 a 100 km. (**nova**, ADR 0233: é o que o ADR 0104 tiraria do Strava e o dado que mais protege, porque o risco está no salto em relação à maior corrida recente)
-- **RN-05.** Idade de 10 a 100 anos, com erro no campo fora disso. Menos de 18 ou 60 ou mais: **ciclo curto** (RN-17) e no máximo 1 qualidade por semana. (ADR 0042; efeito **(e)**)
+- **RN-05.** Idade de 10 a 100 anos, com erro no campo fora disso. Menos de 18 ou 60 ou mais: **ciclo curto** (RN-17) e no máximo 1 qualidade por semana. A regra só usa a faixa; trocar a idade exata por ela fica para antes do login. (ADR 0042; efeito **(e)**)
 - **RN-06.** Corridas por semana: 1 a 7. Outras atividades, de 0 a 7 cada, de uma lista fixa: musculação (dividida em superiores e inferiores, cuja soma é o total), natação, ciclismo, funcional, esporte com bola, ioga ou pilates. Contam como **perna**: inferiores, ciclismo, funcional e esporte com bola. Treino de força que inclui perna conta como inferiores. Soma máxima de 14 por semana. (ADRs 0097, 0137, 0198; lista, classe e teto são **novos**: sem o peso de cada tipo, o dado não teria uso)
 - **RN-07.** Três objetivos: **completar uma distância**, **melhorar o tempo numa distância** e **sem objetivo definido**. "Outro" não aparece, porque depende da conversa com o Piu. (ADRs 0103 e 0214, ADR 0234)
 - **RN-08.** Distância de 1 a 100 km, com uma casa decimal (vírgula ou ponto). Data do objetivo: do dia seguinte ao início até 52 semanas depois. Em "Melhorar o tempo", a data é obrigatória. (ADRs 0016, 0043; limites **(e)**)
-- **RN-09.** Em "Completar", sem data, o app sugere o prazo e a pessoa aceita ou troca. Conta: semanas cheias até o longão de pico (RN-18) no passo máximo (RN-16), com descargas e polimento, **mínimo de 4**. A data é o **domingo** da última semana. O texto diz de onde saiu (nível, corrida mais longa e corridas por semana). (ADR 0104)
+- **RN-09.** Em "Completar", sem data, o app sugere o prazo e a pessoa aceita ou troca. Conta: semanas cheias até o longão de pico (RN-18) no passo máximo (RN-16), com descargas e polimento, **mínimo de 4**, mais as semanas cheias de recuperação, se houver (RN-41). A data é o **domingo** da última semana. Se passar do limite da RN-08, é o último domingo dentro dele, com o RK-1 e a distância que cabe. O texto diz de onde saiu (nível, longão inicial da RN-15 e corridas por semana). (ADR 0104)
 - **RN-10.** Em "Melhorar o tempo", a pessoa pode informar um **tempo recente** (últimos 3 meses): distância de 1,5 a 42,2 km e tempo, com pace entre 2:30 e 15:00/km. (**nova**, ADR 0234: sem Strava, é a única forma de o treino ter pace)
-  - Com ele, o app calcula o tempo previsto na distância do objetivo, `T × (D / d)^1,06`, e sugere a **meta**: ganho de 0,4% (Não praticante e Iniciante), 0,3% (Intermediário) ou 0,2% (Avançado) por semana cheia, até 8%, 6% e 4% **(e)**, arredondada para 10 s. A pessoa aceita ou troca. Se o objetivo tem mais de 3 vezes a distância do tempo recente, o app diz que a previsão é menos precisa.
+  - Com ele, o app calcula o tempo previsto na distância do objetivo, `T × (D / d)^1,06`, e sugere a **meta**: ganho de 0,4% (Não praticante e Iniciante), 0,3% (Intermediário) ou 0,2% (Avançado) por semana cheia, até 8%, 6% e 4% **(e)**, arredondada para 10 s. A pessoa aceita ou troca. Se o objetivo tem mais de 3 vezes a distância do tempo recente, o app diz que a previsão é menos precisa. Meta sugerida fora de 2:30 a 15:00/km não aparece.
   - Sem ele, não há meta nem pace: o plano usa intensidade em palavras. (ADRs 0021, 0216)
 - **RN-11.** Início: hoje, um dos próximos 5 dias ou outra data até 60 dias à frente **(e)**. Se a data já passou quando o plano é gerado, começa hoje. (ADRs 0043, 0102)
 - **RN-12.** Antes de gerar, a pessoa vê o resumo e edita qualquer item. Editar um item refaz as sugestões não alteradas à mão e os riscos. O resumo diz, uma vez, que o plano **não substitui orientação médica ou profissional**. (crit. 2.9, ADRs 0013 e 0017)
@@ -62,23 +134,28 @@ Só entra o que uma regra usa agora.
 As decisões estão no ADR 0235. Distâncias em passos de 0,5 km: o cálculo de `M` vai ao mais próximo (meio para cima), e toda redução e todo limite vão para baixo. Nas fórmulas, `arredonda` é ao inteiro mais próximo (meio para cima) e `i` conta de 0.
 
 - **RN-14. Semana.** Segunda a domingo. A primeira pode ser parcial, a **semana de entrada**, e conta como semana 1. (ADR 0043; ver contradição C2)
-  - O **dia de início sempre tem corrida**. (**nova**: quem escolhe "hoje" espera um treino hoje)
+  - O **dia de início sempre tem corrida**. Se ele é a véspera do objetivo, são 2 km leves, e nada mais no dia. (**nova**: quem escolhe "hoje" espera um treino hoje)
   - Entrada com `d` dias: `k = arredonda(corridas × d / 7)`, mínimo 1, nas posições `arredonda(i × (d − 1) / (k − 1))` a partir do início (com `k` = 1, só o dia de início). Só leves, na distância leve inicial. Outras atividades na mesma proporção.
   - Início na segunda: a semana 1 já é de carga, com os dias da mesma fórmula, e o domingo é o longão. Com 1 corrida, ela fica no dia de início.
-- **RN-15. Ponto de partida.** Longão inicial `L0` = corrida mais longa recente, no mínimo 3 km e no máximo 6 (Iniciante), 12 (Intermediário) ou 18 km (Avançado). Corrida leve `M` = 65% do longão da semana, mínimo 2 km, máximo 5, 8 ou 11 km. Volume da semana = longão + (corridas − 1) × `M`. **(e)** Exemplos de primeira semana cheia: Iniciante com 4 km e 3 corridas, 9 km; Intermediário com 8 km e 4 corridas, 23 km; Avançado com 12 km e 5 corridas, 44 km.
+- **RN-15. Ponto de partida.** Longão inicial `L0` = corrida mais longa recente, no mínimo 3 km e no máximo o **teto do nível**: 6 (Não praticante e Iniciante), 12 (Intermediário) ou 18 km (Avançado). Corrida leve `M` = 65% do longão da semana, mínimo 2 km, máximo 5, 8 ou 11 km. Volume da semana = longão + (corridas − 1) × `M`. **(e)** Exemplos de primeira semana cheia: Iniciante com 4 km e 3 corridas, 9 km; Intermediário com 8 km e 4 corridas, 23 km; Avançado com 12 km e 5 corridas, 44 km.
+  - **O número informado nunca passa do teto do nível**, no primeiro plano nem ao mudar o plano. Uma corrida de 30 km no mês não é base para 30 km toda semana. O Avançado que informa 30 km parte de 18.
+  - **Corrida marcada no app levanta o teto, até o pico do objetivo novo** (RN-18) ou, sem objetivo definido, até o teto da RN-29. Vale no plano que vem depois de outro (RN-41 e RN-46): `L0 = min(informada, max(teto do nível, min(maior marcada, pico novo)))`. Intermediário com 30 km marcados: completar 10 km, 12; completar 21,1 km, 17; sem objetivo, 14.
+  - **O treino do objetivo não conta como corrida mais longa** em nenhuma regra (RN-39, 40 e 46). Conta no volume feito e nos dias sem correr. (**nova**: a prova é a exceção, não a base)
 - **RN-16. Progressão.** A cada semana de carga, o longão sobe no máximo **10%** sobre o maior até ali, arredondado para baixo, ou 0,5 km quando 10% for menos que isso. `M` acompanha e sobe no máximo 0,5 km por semana de carga. (prática: o risco sobe quando uma corrida passa em mais de 10% a maior dos últimos 30 dias)
-- **RN-17. Descarga.** Toda 4ª semana (a 3ª no ciclo curto): longão a 70% e leves a 80% da semana anterior, sem qualidade. A semana seguinte retoma de onde a carga parou. Descarga que cairia logo antes do polimento vira semana de carga. A contagem começa na primeira semana cheia de corrida contínua. (prática; percentuais **(e)**)
+- **RN-17. Descarga.** Toda 4ª semana (a 3ª no ciclo curto): longão a 70% e leves a 80% da semana anterior, sem qualidade. A semana seguinte retoma de onde a carga parou. Descarga que cairia logo antes do polimento vira semana de carga. A contagem começa na primeira semana cheia de corrida contínua, depois das de recuperação (RN-41). (prática; percentuais **(e)**)
 - **RN-18. Longão de pico.** (prática; fórmulas **(e)**)
   - Completar: a própria distância até 8 km; acima, 8 km + 70% do que passar de 8.
   - Melhorar o tempo: distância + 5 km até 10 km; acima, 15 km + 50% do que passar de 10; nunca menos que o de completar.
   - Tetos: 32 km; 2h30 para objetivo até 30 km e 3h30 acima, pelo pace estimado (RN-28).
-  - Se o longão inicial já é maior que o pico, ele se mantém. O plano nunca reduz o que a pessoa já corre.
+  - Se o longão inicial da RN-15 já é maior que o pico, ele se mantém. O plano não baixa do ponto de partida, que pode ser menor que a maior corrida da pessoa.
 - **RN-19. Prazo com folga.** Se há mais semanas de carga que passos, a sequência é esticada repetindo distâncias: na semana de carga `i` de `n`, usa-se o passo `arredonda(i × (passos − 1) / (n − 1))`. O pico cai sempre na última semana de carga. Se há menos semanas, a sequência para onde der (RK-1). (**nova**; também atende ao ADR 0060)
 - **RN-20. Polimento.** Objetivo até 10 km: 1 semana; até 30 km: 2; acima: 3, contando a do objetivo. Se ele cai de segunda a quarta, soma mais uma. (prática: 2 semanas com corte de cerca de metade do volume, sem baixar intensidade nem frequência; adaptado à distância **(e)**)
   - Semanas antes da do objetivo, em % da última semana de carga (longão / leves): 1 semana, 70/80; 2 semanas, 70/80 e 55/70; 3 semanas, 75/85, 65/80 e 50/70.
-  - Semana do objetivo: só leves a 70%, máximo 8 km, nos dias da RN-23 antes do objetivo. **Véspera sempre livre**: o que cairia nela não acontece. Sem perna nos 3 dias anteriores.
+  - Semana do objetivo: só leves a 70%, máximo 8 km, nos dias da RN-23 antes do objetivo. **Véspera sempre livre**: o que cairia nela não acontece, fora a corrida do dia de início (RN-14). Sem perna nos 3 dias anteriores.
+  - Objetivo na segunda: o longão do domingo antes não acontece; com 1 corrida por semana, ela passa para o sábado. De segunda a quarta, a semana anterior também perde perna nos 3 dias antes.
+  - Quem ainda está na corrida e caminhada volta uma etapa no polimento, no lugar das porcentagens.
   - O dia do objetivo é um treino do tipo **Objetivo**, com a distância e a meta, se houver. O plano termina nele. (crit. 3.5)
-- **RN-21. Fases.** Nas `r` semanas antes do polimento: específica = `arredonda(0,25 r)`, máximo 6; construção = `arredonda(0,35 r)`, máximo 8; base = o resto. Com `r` menor que 4, tudo é base. Com corrida e caminhada, essas semanas são a base e o resto é construção. Sem objetivo definido não há fases. (nomes: telas do Plano, ADR 0168; proporção **(e)**)
+- **RN-21. Fases.** Nas `r` semanas antes do polimento: específica = `arredonda(0,25 r)`, máximo 6; construção = `arredonda(0,35 r)`, máximo 8; base = o resto. Com `r` menor que 4, tudo é base. Com corrida e caminhada, essas semanas são a base e o resto é construção. As de recuperação (RN-41) são base, e a conta vale para as que vêm depois. Sem objetivo definido não há fases. (nomes: telas do Plano, ADR 0168; proporção **(e)**)
 - **RN-22. Corrida e caminhada.** Não praticante começa na etapa 1. Iniciante com corrida mais longa abaixo de 3 km começa na 5. (ADRs 0103, 0216; prática: progressão no formato do Couch to 5K)
 
   | Etapa | Corrida × caminhada | Correndo | Total |
@@ -120,7 +197,7 @@ As decisões estão no ADR 0235. Distâncias em passos de 0,5 km: o cálculo de 
   5. Os itens 1 e 4 sempre têm solução. Se nenhuma combinação cumprir também o 2, a qualidade vira leve, uma por vez, a primeira da semana antes. Se nem assim, vale o plano com aviso (RK-6).
 
   Exemplo: 4 corridas, 2 superiores e 1 inferiores: seg leve e superiores, ter superiores, qua Q, qui inferiores, sex leve, sáb livre, dom longão.
-- **RN-25. Qualidade por nível.** Nunca nas 2 primeiras semanas do plano, em descarga, em corrida e caminhada nem com menos de 3 corridas. O resto é leve. (ADR 0024, prática; combinação **(e)**)
+- **RN-25. Qualidade por nível.** Nunca nas 2 primeiras semanas do plano, em descarga, em recuperação (RN-41), em corrida e caminhada nem com menos de 3 corridas. O resto é leve. (ADR 0024, prática; combinação **(e)**)
 
   | Nível | Por semana | Base | Construção | Específica |
   |---|---|---|---|---|
@@ -150,6 +227,8 @@ As decisões estão no ADR 0235. Distâncias em passos de 0,5 km: o cálculo de 
   | Corrida e caminhada | Leve nos dois trechos | não tem |
 
   Os paces vêm do **tempo de hoje**, não da meta: treinar no ritmo desejado antes da hora é o erro comum. Pace só existe em "Melhorar o tempo" (ADR 0103). O trecho corrido de quem está começando é **leve**; o "moderado" da tela desenhada não vale.
+
+  A faixa é cortada em 2:30 e 15:00/km. Se passa inteira do limite, o bloco fica com a intensidade em palavras: limitar a 15:00 mandaria correr mais rápido que o leve da pessoa.
 - **RN-28. Estimativas.** Duração e distância estimadas aparecem como aproximadas. Pace leve estimado: 8:00 (Não praticante e Iniciante), 7:00, 6:15/km; moderado × 0,92; limiar × 0,87; forte × 0,82. Com tempo recente, o meio da faixa. Na corrida e caminhada: 8:30/km correndo e 11:00/km caminhando. **(e)**
 - **RN-29. Sem objetivo definido.** Sem data final e sem polimento. O longão sobe um passo a cada 2 semanas de carga até 1,4 vez o inicial (teto de 8, 14 ou 18 km) e depois se mantém, com as descargas. A qualidade começa na 3ª semana: Não praticante e Iniciante, progressivo a cada 2 semanas de carga; os outros, progressivo, limiar e intervalado em rodízio. O app mostra as próximas 4 semanas. (ADRs 0023, 0103; números **(e)**)
 - **RN-30. Detalhe progressivo.** A semana atual e a próxima têm treinos detalhados; as outras têm fase, volume e longão previstos. A próxima ganha detalhe quando a semana vira (RN-39). Nenhum texto promete detalhamento "às 22h". (ADRs 0023, 0044)
@@ -157,13 +236,14 @@ As decisões estão no ADR 0235. Distâncias em passos de 0,5 km: o cálculo de 
 ### Validação
 
 - **RN-31. Erro de coerência.** Plano com qualquer item abaixo **nunca é salvo nem mostrado** e cai na falha da RN-13. Com o provedor local, isso é defeito. (ADR 0022)
-  1. Número de corridas ou de outras atividades diferente do informado, fora das semanas de entrada, do objetivo e das que a pessoa replanejou.
+  1. Número de corridas ou de outras atividades diferente do informado, fora das semanas de entrada, do objetivo, da anterior a um objetivo de segunda a quarta (RN-20) e das que a pessoa replanejou.
   2. Semana sem corrida; treino antes do início ou depois do objetivo; plano com data sem o treino do objetivo nela.
   3. Duas corridas no dia, mais de 2 atividades no dia ou o mesmo tipo repetido no dia.
   4. Puxados em dias seguidos; perna na véspera de puxado sem o aviso RK-6.
   5. Longão acima do passo da RN-16; corrida mais longa que o longão da semana, sem contar o objetivo.
   6. Corrida sem bloco, bloco sem distância nem duração, ou sem pace nem intensidade; soma dos blocos diferente do total; pace fora de 2:30 a 15:00/km.
   7. Replanejamento que mexe em dia passado ou em treino já feito.
+  8. Longão inicial acima do teto da RN-15; longão ou qualidade em semana de recuperação (RN-41).
 - **RN-32. Risco.** Avisa e **nunca bloqueia**. (ADRs 0017, 0104; limites **(e)**)
 
   | Risco | Quando | Alternativas |
@@ -172,28 +252,39 @@ As decisões estão no ADR 0235. Distâncias em passos de 0,5 km: o cálculo de 
   | RK-2 Distância grande para o nível | Não praticante ou Iniciante acima de 25 km; qualquer nível acima de 42,2 km | 21,1 km, ou 42,2 km |
   | RK-3 Poucas corridas para a distância | até 2 por semana e mais de 10 km; até 3 e mais de 25 km | uma corrida a mais por semana |
   | RK-4 Pouca recuperação | 6 ou 7 corridas para Não praticante ou Iniciante; semana sem dia livre (RN-24) | uma atividade a menos |
-  | RK-5 Meta de tempo agressiva | ganho acima do máximo da RN-10 | a meta sugerida |
+  | RK-5 Meta de tempo agressiva | meta mais rápida que a sugerida para o prazo (RN-10), e não só que o teto do nível | a meta sugerida |
   | RK-6 Perna na véspera do longão | não há dia que evite | uma atividade de perna a menos |
   | RK-7 Mudança que pesa | depois de replanejar ou desfazer, sobra puxado seguido, perna na véspera ou longão acima do passo | outro dia da mesma semana |
 
-- **RN-33.** Cada aviso diz o que é, por que importa e traz as alternativas, aplicáveis direto. Dá para seguir; a escolha fica registrada e visível no Plano. O aviso some quando o risco deixa de existir. Mais de um risco: todos aparecem, na ordem da tabela. (ADRs 0017, 0210)
+  No RK-7, o passo é medido pela maior corrida feita, sem resposta há até 7 dias ou ainda prevista nos 28 dias antes do longão. **Não feita não conta.**
+
+- **RN-33.** Cada aviso diz o que é, por que importa e traz as alternativas, aplicáveis direto. Dá para seguir; a escolha fica registrada e visível no Plano. O aviso some quando o risco deixa de existir. Mais de um risco: todos aparecem, na ordem da tabela. "Uma atividade a menos" tira 1 da mais frequente na semana (no RK-6, só entre as de perna); no empate, a última da lista da RN-06; só com corridas, 1 corrida. Com 6 ou 7 corridas em Não praticante ou Iniciante, vai direto a 5. (ADRs 0017, 0210)
 
 ### Dia a dia
 
 - **RN-34. Hoje.** Mostra o treino do dia com os blocos (corrida em primeiro, outra atividade resumida) e os 3 dias antes e depois. Dia livre: "Dia de descanso". Antes do início: quando começa e o primeiro treino. O dia vira à meia-noite do aparelho, inclusive com o app aberto. (ADRs 0043, 0065, 0067, 0068)
 - **RN-35. Situações do treino.** Previsto (hoje e futuro), feito, não feito e **pendente** (o dia passou sem resposta). **Pendente nunca vira "não feito" sozinho.** (ADRs 0049, 0213, ADR 0237)
-- **RN-36. Marcar.** Treino de hoje ou passado pode ser marcado como feito e desmarcado, sem limite de dias. Treino futuro não: para adiantar, traz-se para hoje (RN-44). "Feito" é só a situação, sem distância, tempo nem pace. (ADR 0025)
+- **RN-36. Marcar.** Treino de hoje ou passado pode ser marcado como feito e desmarcado, sem limite de dias. Treino futuro não: para adiantar, traz-se para hoje (RN-44). "Feito" é só a situação, sem distância, tempo nem pace. Treino de um plano anterior também se marca, mas não muda de dia. Se o dia de um treino tirado já tem outra corrida, feita ou prevista, marcar é recusado, com o motivo. (ADR 0025)
 - **RN-37. Pendentes.** O Hoje oferece resolver os pendentes dos **últimos 7 dias** com "feito" ou "não feito", num lugar só, sem bloquear o treino de hoje e sem janela que interrompe. Mais antigos ficam no detalhe. Pendente com mais de 7 dias **conta como não feito nos cálculos**, sem mudar de situação. (ADRs 0049, 0111; ADR 0237)
 - **RN-38. Volume feito.** Soma da distância **prevista** dos treinos marcados como feitos. O app não finge saber o que foi corrido. (**nova**; o ADR 0083 usaria o Strava)
-- **RN-39. Virada da semana.** Na primeira abertura da semana nova, o app oferece os pendentes e detalha a próxima. Então vale **uma regra de proteção**: o longão da semana não passa em mais de 10% (ou 0,5 km) a maior corrida feita nos **últimos 28 dias**. (prática; ADR 0237)
+- **RN-39. Virada da semana.** Na primeira abertura da semana nova, o app oferece os pendentes e detalha a próxima. Então vale **uma regra de proteção**: **nenhum longão previsto da semana** passa em mais de 10% (ou 0,5 km) a maior corrida feita nos **últimos 28 dias**, contados na virada. (prática; ADR 0237)
+  - Vale para todos os que ainda não aconteceram, inclusive o que veio de outra semana. Um longão só previsto não aumenta o limite do seguinte. Exemplo: maior feita de 8 km, longão de 8 km passado para segunda e outro de 13 km no domingo. Segunda fica em 8, domingo baixa para 8,5, e leves e qualidade, para 5,5.
   - Conta como feita a corrida marcada e a pendente de até 7 dias. Nos primeiros 28 dias do plano, conta também o longão inicial da RN-15.
-  - Se o longão previsto passar, ele baixa ao limite, `M` acompanha, e o resto do plano é esticado de novo até a data (RN-19). Se surgir RK-1, avisa.
+  - Se algum passar, ele baixa ao limite, `M` acompanha, e o resto do plano é esticado de novo até a data (RN-19). Se surgir RK-1, avisa.
   - Corrida e caminhada: com menos da metade das corridas da semana feitas, a etapa se repete.
   - Tudo feito: nada muda e nada é avisado. Se mudou: o app mostra o antes, o depois e o motivo, registra (RN-49) e permite desfazer.
-  - Mudar uma marcação da semana anterior refaz a conta, se o longão desta semana ainda não aconteceu.
+  - **O aviso vale enquanto o plano está como ele diz.** Some inteiro, nunca pela metade: com "Entendi", ao desfazer, quando um treino que ele cita muda de dia, de distância ou sai, e com data nova ou plano novo. O registro fica. Exemplo: "de 13 para 12 km" some quando a pessoa passa de 4 para 3 corridas e o longão vira 11.
+  - Mudar uma marcação da semana anterior refaz a conta para os longões desta semana que ainda não aconteceram.
   - Semanas que passaram inteiras com o app fechado, sem detalhe, não ganham treinos depois; aparecem com 0 feito.
-- **RN-40. Volta depois de parar.** Pelos dias desde a última corrida feita: 7 a 13, a semana fica sem qualidade; 14 a 27, sem qualidade e longão a 70% da maior dos últimos 28 dias; 28 ou mais, o app propõe **Mudar o plano** com corrida mais longa igual a 0 e, até lá, só mostra leves de 3 km ou a etapa 5. (prática de retorno gradual; faixas **(e)**)
-- **RN-41. Fim do plano.** No dia seguinte ao objetivo, o plano fica **concluído**: o app não prescreve mais nada, mantém o histórico e oferece um plano novo com as respostas preenchidas. (**nova**)
+- **RN-40. Volta depois de parar.** Pelos dias desde a última corrida feita (sem nenhuma, desde o início do plano; sem resposta não conta como feita): 7 a 13, a semana fica sem qualidade; 14 a 27, sem qualidade e longão a 70% da maior dos últimos 28 dias; 28 ou mais, o app propõe **Mudar o plano** com corrida mais longa igual a 0 e, até lá, só mostra leves de 3 km ou a etapa 5. (prática de retorno gradual; faixas **(e)**)
+  - Corrida e caminhada: de 14 a 27 dias, volta uma etapa; com 28 ou mais, a menor entre a etapa 5 e a da pessoa.
+  - **Nenhuma mudança devolve o que a pausa tirou.** Com data nova, cada treino da semana fica com o menor entre o plano refeito e o da pausa, sem qualidade, nem o ritmo do objetivo. Exemplo: 37 dias parado, terça 23/03/2027, objetivo de 21,1 km trocado para terça 30/03. Quarta, sexta e domingo são leves de 3 km, a segunda é livre, e o RK-1 avisa.
+  - **Plano novo com 14 a 27 dias de pausa** parte de 70% da maior corrida marcada, antes dos tetos da RN-15; na corrida e caminhada, uma etapa antes. Exemplo: maior de 9 km, 15 dias parado, de 4 para 3 corridas: `L0` de 6 km. Valor corrigido à mão vale como informado. A pausa conta de novo do início dele.
+  - **"Corri e não marquei"** leva às semanas anteriores, para marcar. Se alguma semana dos últimos 28 dias passou com o app fechado, sem treinos, leva a "Mudar o plano" para informar a corrida mais longa. Com o plano novo, o aviso sai. (**nova**: sem isso, a pessoa fica presa aos 3 km)
+- **RN-41. Fim do plano.** No dia seguinte ao objetivo, o plano fica **concluído**: o app não prescreve mais nada, mantém o histórico e oferece um plano novo com as respostas preenchidas. Início, data e meta são escolhas novas. (**nova**)
+  - **Recuperação.** Com o objetivo feito ou sem resposta, são de recuperação as semanas do plano novo que começam até **7 dias** depois dele (objetivo até 10 km), **14** (até 30 km) ou **21** (acima). Elas só têm leves, na distância leve inicial e no máximo 5 km, nos dias de sempre, sem longão nem qualidade. Quem ainda corre e caminha usa a etapa em que está. (**nova**: o mesmo número de semanas do polimento, RN-20; **(e)**)
+  - Como a de entrada, a semana de recuperação não conta como carga. Vale também se a pessoa mudar o plano de novo nesse prazo. Se for a do objetivo novo ou do polimento, a véspera livre e o objetivo continuam.
+  - Exemplo: Intermediário, 42,2 km feitos no domingo 13/06/2027, com 30 km de maior corrida antes dele. Plano novo na segunda, 14/06, 4 corridas, completar 10 km, sugestões aceitas: 7 semanas cheias, até domingo 01/08. Semanas 1 a 3, quatro leves de 5 km. Semanas 4 a 6, longão de 12 e as outras de 8. Semana 7, leves de 5,5 e o objetivo.
 
 ### Replanejar
 
@@ -201,32 +292,40 @@ Replanejar é o foco do app e não pode esperar a IA. Quatro mudanças, com a me
 
 - **RN-42. Regras comuns.**
   1. Muda só de hoje em diante. Dia passado e treino feito não mudam. (crit. 6.6)
-  2. **Nada muda antes de a pessoa ver o antes e o depois de todos os dias afetados e confirmar.** Se só o próprio treino muda, basta confirmar.
-  3. O plano se reorganiza mexendo no menor número de treinos: valem as RN-23 e RN-24. Conflito resolve-se nesta ordem: muda a atividade de perna de dia; a qualidade vira leve com a mesma distância; o longão fica.
+  2. **Nada muda antes de a pessoa ver o antes e o depois de todos os dias afetados e confirmar.** Se só o próprio treino muda, basta confirmar. Aparecem todos os dias já detalhados que mudam, nesta semana e na próxima, e "sem mudança" só quando nenhum deles muda.
+  3. O plano se reorganiza mexendo no menor número de treinos: valem as RN-23 e RN-24. Conflito resolve-se nesta ordem: muda a atividade de perna de dia; a qualidade vira leve com a mesma distância; o longão fica. Treino do plano anterior, feito ou sem resposta, também conta como vizinho.
   4. **Treino perdido não é compensado.** Nenhuma corrida cresce para repor outra.
   5. As semanas seguintes só mudam pela RN-39.
 - **RN-43. "Não vou fazer"** (hoje ou futuro) ou **"não fiz"** (pendente). O treino fica não feito.
   - Leve, corrida e caminhada ou outra atividade: nada mais muda.
   - Longão ou qualidade: se ainda houver uma leve na semana num dia que respeite as regras, o app oferece passar o treino para o primeiro desses dias, no lugar da leve. A pessoa escolhe entre passar e só tirar.
+  - Treino de hoje ou futuro que foi só tirado, sem mudar nenhum outro, **volta para o plano** a qualquer momento, mesmo depois de outra mudança, se o dia ainda tiver lugar. Se mudou outros, só pela RN-47.
 - **RN-44. "Fazer em outro dia".** De hoje até 7 dias depois da data original, dentro das semanas detalhadas. Dias que geram conflito aparecem como tais antes da escolha.
   - Dia sem corrida: o treino muda. Dia com corrida: os dois trocam de lugar; se o dia original já passou, a leve do destino sai, e puxado não pode ser destino.
   - Para outra semana: o treino entra no lugar de uma leve de lá, e o número de corridas daquela semana não aumenta.
   - Pendente pode ser refeito assim; o dia original fica não feito.
   - O treino do objetivo não muda por aqui, só pela RN-46.
-- **RN-45. "Semana mais leve".** Corridas de hoje até domingo a 70% (mínimo 2 km); qualidade vira leve; na corrida e caminhada, usa a etapa anterior. Dias e outras atividades não mudam. Uma vez por semana. Indisponível se não resta corrida ou na semana do objetivo. (parte do ADR 0059; 70% **(e)**)
-- **RN-46. "Mudar o plano".** Abre as respostas do setup preenchidas, e a pessoa muda o que quiser. Antes de confirmar, vê o que muda em data, semanas, pico e semana atual. Vale de hoje; se já há treino de hoje marcado, de amanhã. Passado e marcações ficam.
-  - **Só a data do objetivo mudou:** o plano continua de onde está. A semana atual não muda, e o resto é esticado ou encurtado (RN-19), com RK-1 se for o caso. (ADR 0060)
-  - **Mudou outra coisa:** plano novo, semana 1 a partir daí. A corrida mais longa vem preenchida com a maior marcada como feita nos últimos 28 dias, sem o teto da RN-15, e pode ser corrigida.
+- **RN-45. "Semana mais leve".** Corridas de hoje até domingo a 70% (mínimo 2 km); qualidade vira leve. Na corrida e caminhada, usa a etapa mais alta que tem **menos minutos correndo e não dura mais** no total: da 9 para a 8; da 8 para a 4; da 7 e da 6 para a 5; da 5 para a 4; da 4 para a 3; da 3 e da 2 para a 1; na 1, 5 repetições no lugar de 8. Dias e outras atividades não mudam. Uma vez por semana. Indisponível se não resta corrida ou na semana do objetivo. (parte do ADR 0059; 70% **(e)**)
+- **RN-46. "Mudar o plano".** Abre as respostas do setup preenchidas, e a pessoa muda o que quiser. Antes de confirmar, vê o que muda em data, semanas, pico e semana atual. Vale de hoje; se já há treino de hoje marcado, de amanhã. Antes do início do plano, mostra também a data de início, e o plano novo parte dela. Passado e marcações ficam, **e continuam à vista** (RN-53).
+  - **Só a data do objetivo mudou:** o plano continua de onde está. A semana atual não muda, e o resto é esticado ou encurtado (RN-19), com RK-1 se for o caso. (ADR 0060) Duas exceções:
+    - o objetivo passa a cair nesta semana ou até 3 dias depois dela: os dias que faltam viram polimento, com a véspera livre. Exemplo: na quarta 13/01/2027, data nova no domingo 17/01. A quarta passa de progressivo de 5,5 para leve de 3,5 km, a quinta perde inferiores, a sexta passa de 5,5 para 3,5, o sábado é livre, e o domingo é o objetivo. A prévia mostra cada um;
+    - o objetivo sai desta semana: no dia dele fica uma corrida leve.
+  - Com o objetivo já feito, a data não muda mais.
+  - **Mudou outra coisa:** plano novo, semana 1 a partir daí. A corrida mais longa vem preenchida com a maior marcada como feita nos últimos 28 dias, sem contar o objetivo, ou, nos primeiros 28 dias do plano, com a informada no setup, se for maior. Pode ser corrigida. O longão inicial segue os tetos da RN-15. Na corrida e caminhada, parte da etapa em que a pessoa está; sem nenhuma corrida em 28 dias, da primeira do nível.
 - **RN-47. Desfazer.** Só a mudança mais recente, inclusive a automática da RN-39, com confirmação e sem refazer. Deixa de valer quando um treino afetado é marcado ou um dia afetado passa. Marcar feito um treino cujo "não feito" gerou a mudança mais recente a desfaz junto. (ADRs 0026, 0047, 0182; limite **novo**)
 
 ### Abas e dados
 
-- **RN-48. Piu.** Diz com clareza que a conversa ainda não existe e leva ao que já funciona: semana mais leve, mudar o plano e mudar um treino. **Sem campo de mensagem, sem resposta simulada e sem data prometida.** (ADR 0231)
-- **RN-49. Notificações.** É o registro do que mudou no plano: o quê, quando, por quê, antes e depois, do mais novo ao mais antigo, e o desfazer da mais recente. Sem não lidas, porque a própria pessoa fez ou viu a mudança. Vazia, diz o que vai aparecer ali. Sem mensagem de semana nova, feedback ou proposta. (crit. 6.7, ADRs 0007, 0047)
+- **RN-48. Piu.** Até a conversa existir, não há aba nem texto do Piu. **Sem campo de mensagem, sem resposta simulada e sem data prometida.** Semana mais leve, mudar o plano e mudar um treino ficam no Hoje, no detalhe e no Plano. (ADRs 0231 e 0238)
+- **RN-49. Mudanças no plano.** Tela aberta pela aba Plano, no lugar da aba Notificações (ADR 0238). É o registro do que mudou no plano: o quê, quando, por quê, antes e depois, do mais novo ao mais antigo, e o desfazer da mais recente. Sem não lidas, porque a própria pessoa fez ou viu a mudança. Vazia, diz o que vai aparecer ali. Sem mensagem de semana nova, feedback ou proposta. (crit. 6.7, ADRs 0007, 0047)
 - **RN-50. Perfil.** Mostra nível, idade, corridas e outras atividades por semana e tempo recente, com o caminho para "Mudar o plano"; o aviso de que não substitui orientação profissional; e a RN-51. Sem nome, e-mail, Strava nem "Sair". O objetivo fica no Plano. (ADRs 0094, 0098, 0220)
-- **RN-51. Apagar.** A pessoa apaga tudo pelo Perfil, com confirmação que diz que não tem volta. O app volta ao setup vazio. (requisito 8 de Segurança; adianta parte do ADR 0030)
-- **RN-52. Só no aparelho.** Nenhum dado sai do celular. O Perfil diz isso e que desinstalar ou trocar de aparelho apaga o plano. (ADR 0231)
+- **RN-51. Apagar.** A pessoa apaga tudo pelo Perfil, com confirmação que diz que não tem volta. O app volta ao setup vazio, e nada gravado antes volta, nem ao reabrir. Vale para o que está no app: cópia de segurança já feita pelo aparelho não é alcançada, e o texto não promete isso. (requisito 8 de Segurança; adianta parte do ADR 0030)
+- **RN-52. Dados no aparelho, sem envio.** O app não tem conta nem servidor e não envia os dados para ninguém. (ADR 0231)
+  - **Pode dizer**, no Expo Go e no app instalado: que não envia os dados; que eles ficam guardados neste celular; que a cópia de segurança do aparelho pode incluí-los; e que, ao desinstalar ou trocar de celular, não dá para contar com o plano de volta.
+  - **Não pode dizer:** "só neste celular", "nada sai daqui" nem que ninguém mais alcança os dados.
+  - **Por quê:** no iPhone com Expo Go, a cópia do iCloud provavelmente leva o plano. No app instalado, pelo código, a do iCloud e a da nuvem do Android não levam, mas a transferência direta entre aparelhos Android pode levar. Nada disso foi conferido em aparelho. Um texto só, verdadeiro no pior caso, serve aos dois usos.
 - **RN-53. Plano.** Mostra o objetivo com data e meta, as fases, a semana atual por dia, as anteriores e as próximas, com volume previsto e feito, e dá acesso à semana mais leve e a mudar o plano. (ADRs 0081, 0083)
+  - As anteriores incluem as de planos trocados ou concluídos, separadas por plano, com o volume feito. Todo treino que passou continua alcançável por ali, para marcar e desmarcar (RN-36). Exemplo: três semanas feitas a partir de 04/01/2027 e, na segunda 25/01, de 4 para 3 corridas. As semanas de 04, 11 e 18/01 continuam no Plano, com as 12 corridas; desmarcar uma delas deixa 11.
 
 ## Critérios de aceitação
 
@@ -251,7 +350,7 @@ Replanejar é o foco do app e não pode esperar a IA. Quatro mudanças, com a me
 - **CA-14.** Dado o treino de hoje, quando marco como feito, então a situação e o volume feito da semana mudam na hora e continuam assim depois de fechar o app; ao desmarcar, tudo volta.
 - **CA-15.** Dado um treino de amanhã, quando abro o detalhe, então não consigo marcá-lo como feito e consigo trazê-lo para hoje.
 - **CA-16.** Dado que ontem passou sem marcação, quando abro o app, então o treino está pendente, o plano não mudou e respondo "feito" ou "não feito" sem sair do Hoje.
-- **CA-17.** Dado que perdi dois longões seguidos e respondi "não fiz", quando a semana vira, então o próximo longão não passa em mais de 10% (ou 0,5 km) a maior corrida feita em 28 dias, e vejo o antes, o depois e o motivo.
+- **CA-17.** Dado que perdi dois longões seguidos e respondi "não fiz", quando a semana vira, então nenhum longão da semana passa em mais de 10% (ou 0,5 km) a maior corrida feita em 28 dias, e vejo o antes, o depois e o motivo.
 - **CA-18.** Dado que fiz tudo, quando a semana vira, então a próxima ganha detalhe e nenhum aviso de mudança aparece.
 - **CA-19.** Dado que fiquei 30 dias sem abrir o app, quando volto, então ele propõe recomeçar do meu ponto atual e não mostra o longão que estava previsto.
 - **CA-20.** Dado o app aberto à meia-noite, quando o dia vira, então o Hoje mostra o dia novo.
@@ -263,17 +362,28 @@ Replanejar é o foco do app e não pode esperar a IA. Quatro mudanças, com a me
 - **CA-23.** Dado que digo "não vou fazer" numa leve, quando confirmo, então ela fica não feita e nenhum outro treino muda.
 - **CA-24.** Dado que digo "não vou fazer" na qualidade de quarta com uma leve na sexta e o longão no domingo, quando vejo a proposta, então posso passar a qualidade para sexta ou só tirá-la.
 - **CA-25.** Dado que peço semana mais leve na quarta, quando confirmo, então as corridas de quarta a domingo ficam a 70%, sem qualidade, segunda e terça não mudam e não consigo pedir de novo nesta semana.
-- **CA-26.** Dado um plano com data, quando adio só o objetivo, então a semana atual não muda e o pico passa para perto da nova data.
+- **CA-26.** Dado um plano com o objetivo fora desta semana, quando adio só o objetivo, então a semana atual não muda e o pico passa para perto da nova data.
 - **CA-27.** Dado que mudo de 4 para 3 corridas, quando confirmo, então o plano novo começa hoje (ou amanhã, se hoje já tem marcação) e os dias passados continuam com as marcações.
 - **CA-28.** Dada uma mudança confirmada, quando desfaço e confirmo, então o plano volta exatamente ao que era; se um treino afetado já foi marcado, desfazer não está disponível.
 - **CA-29.** Dado que cancelo na tela do antes e depois, quando volto, então nada mudou e nada foi registrado.
 
 **Abas e dados**
 
-- **CA-30.** Dada a aba Piu, quando abro, então entendo que a conversa ainda não existe e chego a uma mudança de plano que funciona, sem campo de mensagem.
-- **CA-31.** Dada a aba Notificações, quando mudei o plano, então vejo o registro com antes e depois; sem mudança, vejo o que vai aparecer ali.
+- **CA-30.** Dado o app inteiro, quando percorro as abas, então nada fala do Piu nem pede mensagem, e chego a uma mudança de plano pelo Hoje, pelo detalhe e pelo Plano.
+- **CA-31.** Dada a tela "Mudanças no plano", quando mudei o plano, então vejo o registro com antes e depois; sem mudança, vejo o que vai aparecer ali.
 - **CA-32.** Dado o Perfil, quando apago meus dados e confirmo, então o app volta ao setup sem nenhuma resposta, inclusive depois de fechar e reabrir.
 - **CA-33.** Dado o celular em modo avião, quando uso qualquer fluxo desta entrega, então tudo funciona.
+
+**Rodada 2**
+
+- **CA-34.** Dado um Intermediário que fez 42,2 km no domingo e tinha 30 km de maior corrida antes, quando monta no dia seguinte um plano de 4 corridas para completar 10 km com as sugestões, então o plano tem 7 semanas cheias, as três primeiras só com leves de 5 km, e nenhum longão passa de 12 km.
+- **CA-35.** Dado que a maior corrida feita em 28 dias foi de 8 km e que passei um longão de 8 km para segunda, quando a semana vira com outro de 13 km no domingo, então o de domingo baixa para 8,5 km e vejo o aviso.
+- **CA-36.** Dado que é quarta, quando mudo a data do objetivo para o domingo desta semana, então vejo o antes e o depois de cada dia que muda antes de confirmar, e nada diz que a semana não muda.
+- **CA-37.** Dado que fiz três semanas e montei um plano novo, quando abro o Plano, então vejo as três semanas com as marcações e consigo mudar uma delas.
+- **CA-38.** Dado um aviso de que o longão ficou menor, quando mudo o plano, a data ou esse treino, então o aviso some inteiro e o registro continua em "Mudanças no plano".
+- **CA-39.** Dado que fiquei 37 dias sem correr, quando troco a data do objetivo para daqui a uma semana, então as corridas até lá são leves de 3 km, sem longão nem treino forte.
+- **CA-40.** Dado o setup ou o Perfil, quando leio onde ficam os meus dados, então entendo que o app não os envia e que a cópia de segurança do celular pode incluí-los.
+- **CA-41.** Dado que corri por 30 dias com o app fechado, quando digo que corri e não marquei, então consigo informar a corrida mais longa, e o plano novo parte dela, até o teto do nível.
 
 ## Valores de referência para os testes
 
@@ -323,7 +433,7 @@ As regras de progressão foram conferidas num protótipo descartável com cerca 
 
 | O que | O que a pessoa vê no lugar |
 |---|---|
-| Conversa com o Piu, texto livre, "Outro" objetivo | aba honesta com as mudanças que funcionam |
+| Conversa com o Piu, texto livre, "Outro" objetivo | nada: a aba entra junto com a função (ADR 0238), e as mudanças que funcionam ficam no Hoje, no detalhe e no Plano |
 | Mudar distância ou tipo de um treino; pedido com motivo ("vou viajar quinta e sexta") | mover ou tirar um treino por vez; semana mais leve |
 | Propostas, sugestões e feedback "Como foi?" (texto que nada usaria hoje) | nada; o campo não aparece |
 | Strava, ajuste por carga extra, distância e tempo realizados | marcação à mão |
@@ -337,7 +447,10 @@ As regras de progressão foram conferidas num protótipo descartável com cerca 
 - **Preferência de dia do longão** e de dias sem treino. É a primeira que eu traria: quem prefere sábado vai mover o longão toda semana.
 - Vários dias sem treinar de uma vez (viagem).
 - Piu: motivo em texto livre, mudança de treino sob medida, objetivo "Outro", lesões e feedback como contexto.
-- Recuperação guiada depois do objetivo.
+- Recuperação guiada depois do objetivo, com dias sem correr e volta por sensação. A RN-41 só garante semanas leves.
+- Faixa de idade no lugar da idade exata, antes do login (RN-05).
+- RK-1 que considere a corrida informada acima do teto do nível (P-83).
+- Avançado: ritmo do objetivo antes da última semana e menos repetição dos mesmos treinos (observação do QA).
 - Pace também em "Completar" e "Sem objetivo", se o uso pedir.
 
 ## Para as próximas etapas

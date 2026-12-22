@@ -4,22 +4,22 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 
 | ID | Rodada | Aberta por | Responsável | Severidade | O que é | Estado |
 |----|--------|------------|-------------|------------|---------|--------|
-| P-01 | 1 | ux | produto | baixa | RN-48, RN-49, CA-30 e CA-31 falam das abas Piu e Notificações, que saem até a função existir (ADR 0238) | aberta |
-| P-02 | 1 | ux | produto | baixa | RN-46 não diz o que vale quando o plano ainda não começou | aberta |
-| P-03 | 1 | ux | produto | baixa | RN-40 não diz de onde contar quando não há nenhuma corrida marcada como feita | aberta |
-| P-04 | 1 | ux | produto | baixa | Não há como voltar atrás de um "Não vou fazer" depois que outra mudança aconteceu | aberta |
-| P-05 | 1 | ux | produto | baixa | "Uma atividade a menos" (RK-4 e RK-6) não diz qual, e RN-33 pede alternativa aplicável direto | aberta |
+| P-01 | 1 | ux | produto | baixa | RN-48, RN-49, CA-30 e CA-31 falam das abas Piu e Notificações, que saem até a função existir (ADR 0238) | leitura confirmada na RN-48 e na RN-49 (rodada 2), fecha após a rodada |
+| P-02 | 1 | ux | produto | baixa | RN-46 não diz o que vale quando o plano ainda não começou | leitura confirmada na RN-46 (rodada 2), fecha após a rodada |
+| P-03 | 1 | ux | produto | baixa | RN-40 não diz de onde contar quando não há nenhuma corrida marcada como feita | leitura confirmada na RN-40 (rodada 2), fecha após a rodada |
+| P-04 | 1 | ux | produto | baixa | Não há como voltar atrás de um "Não vou fazer" depois que outra mudança aconteceu | leitura confirmada na RN-43 (rodada 2), fecha após a rodada |
+| P-05 | 1 | ux | produto | baixa | "Uma atividade a menos" (RK-4 e RK-6) não diz qual, e RN-33 pede alternativa aplicável direto | leitura confirmada na RN-33 (rodada 2), fecha após a rodada |
 | P-06 | 1 | design | design | baixa | O design system Live Run (artifact) e `docs/telas/index.html` mostram a identidade anterior aos ADRs 0242 a 0244 | aberta |
-| P-07 | 1 | desenvolvedor | produto | baixa | Mudar o plano no meio da corrida e caminhada recomeça da etapa 1 (RN-22 e RN-46) | aberta |
-| P-08 | 1 | desenvolvedor | produto | baixa | Com tempo recente lento, a faixa de pace passa de 15:00/km, que a RN-31 proíbe (RN-10 e RN-27) | aberta |
-| P-09 | 1 | desenvolvedor | produto | baixa | Início na véspera do objetivo: uma regra exige corrida, a outra exige o dia livre (RN-14 e RN-20) | aberta |
-| P-10 | 1 | desenvolvedor | produto | baixa | Objetivo numa segunda deixa o longão da semana anterior na véspera (RN-20, RN-23 e RN-31) | aberta |
-| P-11 | 1 | desenvolvedor | produto | baixa | Polimento, pausa e retomada não dizem o que vale para quem ainda corre e caminha (RN-20 e RN-40) | aberta |
-| P-12 | 1 | desenvolvedor | produto | baixa | O prazo sugerido pode passar das 52 semanas permitidas (RN-08 e RN-09) | aberta |
-| P-13 | 1 | desenvolvedor | produto | baixa | "Ganho acima do máximo" do RK-5 não diz se é o do prazo ou o do nível (RN-10 e RN-32) | aberta |
-| P-14 | 1 | desenvolvedor | produto | baixa | Semana mais leve na etapa 1 não tem etapa anterior (RN-45) | aberta |
-| P-15 | 1 | desenvolvedor | produto | baixa | Data nova dentro da semana de hoje, ou logo depois, não combina com "a semana atual não muda" (RN-46) | aberta |
-| P-16 | 1 | desenvolvedor | produto | baixa | Marcar como feito um treino que tinha sido tirado, com outra corrida já feita ou prevista no mesmo dia (RN-31 e RN-36) | aberta |
+| P-07 | 1 | desenvolvedor | produto | baixa | Mudar o plano no meio da corrida e caminhada recomeça da etapa 1 (RN-22 e RN-46) | leitura confirmada na RN-46 (rodada 2), fecha após a rodada |
+| P-08 | 1 | desenvolvedor | produto | baixa | Com tempo recente lento, a faixa de pace passa de 15:00/km, que a RN-31 proíbe (RN-10 e RN-27) | leitura confirmada na RN-10 e na RN-27 (rodada 2), fecha após a rodada |
+| P-09 | 1 | desenvolvedor | produto | baixa | Início na véspera do objetivo: uma regra exige corrida, a outra exige o dia livre (RN-14 e RN-20) | leitura confirmada na RN-14 e na RN-20 (rodada 2), fecha após a rodada |
+| P-10 | 1 | desenvolvedor | produto | baixa | Objetivo numa segunda deixa o longão da semana anterior na véspera (RN-20, RN-23 e RN-31) | leitura confirmada na RN-20 e na RN-31 (rodada 2), fecha após a rodada |
+| P-11 | 1 | desenvolvedor | produto | baixa | Polimento, pausa e retomada não dizem o que vale para quem ainda corre e caminha (RN-20 e RN-40) | leitura confirmada na RN-20 e na RN-40 (rodada 2), fecha após a rodada |
+| P-12 | 1 | desenvolvedor | produto | baixa | O prazo sugerido pode passar das 52 semanas permitidas (RN-08 e RN-09) | leitura confirmada na RN-09 (rodada 2), fecha após a rodada |
+| P-13 | 1 | desenvolvedor | produto | baixa | "Ganho acima do máximo" do RK-5 não diz se é o do prazo ou o do nível (RN-10 e RN-32) | leitura confirmada no RK-5 (rodada 2), fecha após a rodada |
+| P-14 | 1 | desenvolvedor | produto | baixa | Semana mais leve na etapa 1 não tem etapa anterior (RN-45) | leitura confirmada na RN-45 (rodada 2), fecha após a rodada |
+| P-15 | 1 | desenvolvedor | produto | baixa | Data nova dentro da semana de hoje, ou logo depois, não combina com "a semana atual não muda" (RN-46) | leitura confirmada na RN-46 (rodada 2), fecha após a rodada, com a P-72 |
+| P-16 | 1 | desenvolvedor | produto | baixa | Marcar como feito um treino que tinha sido tirado, com outra corrida já feita ou prevista no mesmo dia (RN-31 e RN-36) | leitura confirmada na RN-36 (rodada 2), fecha após a rodada |
 | P-20 | 1 | desenvolvedor | design | baixa | Entre 18 e 26 semanas, os números do gráfico de volume encostam uns nos outros se todos aparecem | aberta |
 | P-21 | 1 | desenvolvedor | ux | baixa | A folha do seletor de data no iPhone não tem título nem botões definidos | aberta |
 | P-22 | 1 | desenvolvedor | design | baixa | Duas cores do protótipo não estão na tabela de tokens, e o progresso contraria a regra de `cor` e `traco` | aberta |
@@ -33,30 +33,30 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-61 | 1 | desenvolvedor | ux | baixa | S4 não diz como voltar à data sugerida depois de trocar, nem como fica um início fora dos seis botões | aberta |
 | P-62 | 1 | desenvolvedor | ux | baixa | A contagem do setup no plano novo não tem regra: ele pula dois passos | aberta |
 | P-63 | 1 | desenvolvedor | ux | baixa | "Mudar a data" sem data nova e os pontos de atenção em "Mudar o plano" não têm regra | aberta |
-| P-64 | 1 | desenvolvedor | desenvolvedor | baixa | `identificar()` e `NOME_DO_PACOTE` ficaram sem uso nos dois pacotes: o app já usa o motor de verdade (ADR 0134) | aberta |
-| P-70 | 1 | qa | produto | alta | Depois de uma prova longa, o plano novo prescreve um longão do tamanho da prova toda semana: 42 km seis dias depois da maratona, sem aviso (RN-18, RN-41 e RN-46) | aberta |
-| P-71 | 1 | qa | desenvolvedor | alta | Com dois longões na semana, a proteção do longão não vale: 13 km previstos onde o limite é 8,5, sem ajuste e sem aviso (RN-39 e CA-17) | aberta |
-| P-72 | 1 | qa | desenvolvedor | média | "Mudar a data" diz "Esta semana: sem mudança" quando a semana muda inteira (RN-42.2) | aberta |
-| P-73 | 1 | qa | desenvolvedor | média | Depois de "Mudar o plano", as semanas anteriores somem do Plano, e o app diz que elas continuam no histórico (RN-46, RN-53 e CA-27) | aberta |
-| P-74 | 1 | qa | desenvolvedor | média | O aviso do ajuste da semana continua no Hoje depois que o plano mudou, com números que não valem mais (RN-39) | aberta |
-| P-75 | 1 | qa | desenvolvedor | média | Depois de uma parada, trocar o objetivo para perto de hoje traz de volta limiar e longão (RN-40 e CA-19) | aberta |
-| P-76 | 1 | qa | desenvolvedor | baixa | No dia da troca de plano, os conflitos não olham o plano anterior: dois longões em dias seguidos, sem aviso (RN-43 e RK-7) | aberta |
-| P-77 | 1 | qa | desenvolvedor | baixa | Abrir o app com o relógio um mês adiantado encolhe o plano, e corrigir o relógio não o devolve | aberta |
-| P-78 | 1 | qa | desenvolvedor | baixa | Em "Melhorar o tempo", a data sugerida no aviso de prazo curto pode não tirar o aviso (RN-32 e RN-33) | aberta |
-| P-79 | 1 | qa | desenvolvedor | baixa | Toque duplo em "Mudar treino" abre a folha e a fecha | aberta |
+| P-64 | 1 | desenvolvedor | desenvolvedor | baixa | `identificar()` e `NOME_DO_PACOTE` ficaram sem uso nos dois pacotes: o app já usa o motor de verdade (ADR 0134) | adiada na rodada 2, para um `chore` |
+| P-70 | 1 | qa | produto | alta | Depois de uma prova longa, o plano novo prescreve um longão do tamanho da prova toda semana: 42 km seis dias depois da maratona, sem aviso (RN-18, RN-41 e RN-46) | regra definida na RN-15 e na RN-41 (rodada 2), com o desenvolvedor |
+| P-71 | 1 | qa | desenvolvedor | alta | Com dois longões na semana, a proteção do longão não vale: 13 km previstos onde o limite é 8,5, sem ajuste e sem aviso (RN-39 e CA-17) | regra precisada na RN-39 e no RK-7 (rodada 2), com o desenvolvedor |
+| P-72 | 1 | qa | desenvolvedor | média | "Mudar a data" diz "Esta semana: sem mudança" quando a semana muda inteira (RN-42.2) | regra precisada na RN-42.2 e na RN-46 (rodada 2), com UX e o desenvolvedor |
+| P-73 | 1 | qa | desenvolvedor | média | Depois de "Mudar o plano", as semanas anteriores somem do Plano, e o app diz que elas continuam no histórico (RN-46, RN-53 e CA-27) | regra precisada na RN-53 (rodada 2), com UX e o desenvolvedor |
+| P-74 | 1 | qa | desenvolvedor | média | O aviso do ajuste da semana continua no Hoje depois que o plano mudou, com números que não valem mais (RN-39) | regra precisada na RN-39 (rodada 2), com o desenvolvedor |
+| P-75 | 1 | qa | desenvolvedor | média | Depois de uma parada, trocar o objetivo para perto de hoje traz de volta limiar e longão (RN-40 e CA-19) | regra precisada na RN-40 (rodada 2), com o desenvolvedor |
+| P-76 | 1 | qa | desenvolvedor | baixa | No dia da troca de plano, os conflitos não olham o plano anterior: dois longões em dias seguidos, sem aviso (RN-43 e RK-7) | entra na rodada 2 (RN-42.3), com o desenvolvedor |
+| P-77 | 1 | qa | desenvolvedor | baixa | Abrir o app com o relógio um mês adiantado encolhe o plano, e corrigir o relógio não o devolve | adiada na rodada 2 |
+| P-78 | 1 | qa | desenvolvedor | baixa | Em "Melhorar o tempo", a data sugerida no aviso de prazo curto pode não tirar o aviso (RN-32 e RN-33) | adiada na rodada 2 |
+| P-79 | 1 | qa | desenvolvedor | baixa | Toque duplo em "Mudar treino" abre a folha e a fecha | entra na rodada 2, com o desenvolvedor |
 | P-80 | 1 | qa | ux | baixa | Três textos que não batem com o caso: "Veio de amanhã", "você volta uma etapa" na etapa 1 e o objetivo contado em "2 treinos de 34 min" | aberta |
-| P-81 | 1 | qa | produto | baixa | "Semana mais leve" na etapa 7 dá um treino mais longo: 40 min no lugar de 38 (RN-45) | aberta |
-| P-82 | 1 | qa | desenvolvedor | baixa | "Trocar" de "Feito" para "Não feito" não oferece encaixar o treino puxado (P-45) | aberta |
-| P-83 | 1 | qa | produto | baixa | Quem já corre mais que o teto do nível recebe prazo curto e longão menor que o que faz hoje (RN-15 e RN-18) | aberta |
-| P-84 | 1 | qa | produto | baixa | "Corri e não marquei" não resolve quem ficou semanas sem abrir o app: essas semanas não têm o que marcar (RN-39 e RN-40) | aberta |
-| P-90 | 1 | seguranca | produto | média | "Nada sai daqui" e "Tudo fica só neste celular" não se sustentam: no iPhone com Expo Go, que é o uso de hoje, a cópia de segurança do iCloud provavelmente leva o plano (RN-52) | aberta |
-| P-91 | 1 | seguranca | desenvolvedor | baixa | Uma gravação que entra enquanto "Apagar tudo" roda traz os dados de volta (RN-51) | aberta |
-| P-92 | 1 | seguranca | desenvolvedor | baixa | Um link com `?origem=__proto__` derruba o app | aberta |
-| P-93 | 1 | seguranca | desenvolvedor | baixa | O mapa de rotas do Expo Router e a tela de rota inexistente, em inglês, vão no app de produção | aberta |
-| P-94 | 1 | seguranca | desenvolvedor | baixa | Com `expo start --tunnel`, quem souber o endereço executa código no app aberto e lê os dados. Falta avisar para não usar | aberta |
-| P-95 | 1 | seguranca | desenvolvedor | baixa | No Expo Go, o plano está preso ao computador que roda o servidor: em outro computador ele some da tela, continua no iPhone e "Apagar tudo" não o alcança | aberta |
-| P-96 | 1 | seguranca | desenvolvedor | baixa | `npm audit --omit=dev`: 38 avisos, 1 crítico, todos em ferramentas de build. Três têm atualização compatível | aberta |
-| P-97 | 1 | seguranca | desenvolvedor | baixa | Antes do primeiro app instalado: permissões do Android que ninguém usa, transferência entre aparelhos, identificadores e licença das fontes | aberta |
+| P-81 | 1 | qa | produto | baixa | "Semana mais leve" na etapa 7 dá um treino mais longo: 40 min no lugar de 38 (RN-45) | regra mudada na RN-45 (rodada 2), com o desenvolvedor |
+| P-82 | 1 | qa | desenvolvedor | baixa | "Trocar" de "Feito" para "Não feito" não oferece encaixar o treino puxado (P-45) | adiada na rodada 2 |
+| P-83 | 1 | qa | produto | baixa | Quem já corre mais que o teto do nível recebe prazo curto e longão menor que o que faz hoje (RN-15 e RN-18) | leitura confirmada na RN-15, texto da RN-18 corrigido (rodada 2), fecha após a rodada, com a P-70 |
+| P-84 | 1 | qa | produto | baixa | "Corri e não marquei" não resolve quem ficou semanas sem abrir o app: essas semanas não têm o que marcar (RN-39 e RN-40) | regra mudada na RN-40 (rodada 2), com UX e o desenvolvedor |
+| P-90 | 1 | seguranca | produto | média | "Nada sai daqui" e "Tudo fica só neste celular" não se sustentam: no iPhone com Expo Go, que é o uso de hoje, a cópia de segurança do iCloud provavelmente leva o plano (RN-52) | regra definida na RN-52 (rodada 2), texto com UX |
+| P-91 | 1 | seguranca | desenvolvedor | baixa | Uma gravação que entra enquanto "Apagar tudo" roda traz os dados de volta (RN-51) | entra na rodada 2 (RN-51), com o desenvolvedor |
+| P-92 | 1 | seguranca | desenvolvedor | baixa | Um link com `?origem=__proto__` derruba o app | entra na rodada 2, com o desenvolvedor |
+| P-93 | 1 | seguranca | desenvolvedor | baixa | O mapa de rotas do Expo Router e a tela de rota inexistente, em inglês, vão no app de produção | entra na rodada 2, com o desenvolvedor |
+| P-94 | 1 | seguranca | desenvolvedor | baixa | Com `expo start --tunnel`, quem souber o endereço executa código no app aberto e lê os dados. Falta avisar para não usar | entra na rodada 2, só em "Como rodar no iPhone" |
+| P-95 | 1 | seguranca | desenvolvedor | baixa | No Expo Go, o plano está preso ao computador que roda o servidor: em outro computador ele some da tela, continua no iPhone e "Apagar tudo" não o alcança | entra na rodada 2, só em "Como rodar no iPhone" |
+| P-96 | 1 | seguranca | desenvolvedor | baixa | `npm audit --omit=dev`: 38 avisos, 1 crítico, todos em ferramentas de build. Três têm atualização compatível | adiada na rodada 2, para um `chore` |
+| P-97 | 1 | seguranca | desenvolvedor | baixa | Antes do primeiro app instalado: permissões do Android que ninguém usa, transferência entre aparelhos, identificadores e licença das fontes | licença da fonte entra na rodada 2; o resto adiado para antes do primeiro app instalado |
 | P-98 | 1 | seguranca | tech-lead | baixa | Agentes que leem a web e têm terminal não levam a regra contra instrução de página no próprio arquivo, e o "nada de push" é só texto | aberta |
 
 ## Detalhes
@@ -239,6 +239,7 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 - Caminho: `pontoDePartida` em `partida.ts` e `respostasParaMudar` em `replanejar.ts`.
 - Sugestão a Produto: a prova não conta como corrida mais longa, o longão inicial respeita os tetos da RN-18 e o pico do objetivo novo, e a primeira semana depois do objetivo só tem leves.
 - Teste para a suíte depois da correção: nenhum plano novo com longão acima dos tetos da RN-18, para todo nível e objetivo concluído.
+- Produto (rodada 2): sugestão aceita, com três precisões. O teto é o maior entre o do nível e o pico do objetivo novo (RN-15); a recuperação dura 1, 2 ou 3 semanas, conforme o objetivo feito (RN-41); e o número informado no setup não levanta o teto, o que hoje acontece ao mudar o plano nos primeiros 28 dias (`doSetup`, em `respostasParaMudar`; lido no código, não executado). Exemplo com datas na RN-41.
 
 ### P-71: dois longões na semana
 
@@ -284,6 +285,7 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 - Caminho: `comOObjetivoPerto`, em `replanejar.ts`, refaz a semana sem olhar a pausa.
 - Há aviso de prazo curto e de semana puxada, e "Desfazer" funciona.
 - Teste para a suíte: com 7 dias ou mais sem correr, nenhuma mudança de data traz qualidade para a semana de hoje.
+- Produto (rodada 2): vale para toda mudança, e não só para a data. O plano novo também zera a pausa, porque `diasSemCorrer` conta do início dele (lido no código, não executado). Com 14 a 27 dias parado, ele parte de 70% da maior corrida (RN-40).
 
 ### P-76: conflito com o plano anterior
 
@@ -297,6 +299,7 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 - Passos: plano de 10 km em dia até 17/01, com tudo feito. Abrir uma vez com o relógio em 17/02, voltar a data e seguir marcando tudo.
 - Obtido: longões de 2,5 a 5 km no lugar de 5,5 a 9,5 até o fim do plano, com "Faz 31 dias desde a sua última corrida" no registro, sem desfazer. Acontece de 28 dias em diante. Até 21, o plano se recupera sozinho. Fuso e virada de dia não causam isso.
 - Contorno: "Mudar o plano".
+- Produto (rodada 2): adiada. Quem testar mudando o relógio do aparelho não deve usar o plano de verdade.
 
 ### P-78: data sugerida que não resolve
 
@@ -320,6 +323,7 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 ### P-81: etapa 7 mais leve
 
 - A etapa 7 tem 38 min e a 6 tem 40, com os mesmos 24 min correndo. A folha mostra "38 min" virar "40 min" numa mudança que promete aliviar.
+- Produto (rodada 2): a 8 tem o mesmo problema (de 35 para 38 min), e a 3 também, por meio minuto. A RN-45 passa a usar a etapa mais alta com menos minutos correndo e que não dura mais no total, com a lista das nove.
 
 ### P-82: "Trocar" nos pendentes
 
@@ -330,11 +334,13 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 
 - Exemplo: Avançado com corrida de 30 km no mês, maratona em 11 semanas. O plano começa em 18 km, chega a 27,5 e avisa "não dá para chegar lá subindo aos poucos".
 - A RN-15 corta em 18, e a RN-18 diz que "o plano nunca reduz o que a pessoa já corre". O Desenvolvedor seguiu a RN-15. Decidir junto com a P-70, que é o mesmo teto pelo outro lado.
+- Produto (rodada 2): vale a RN-15. Uma corrida longa no mês não é base para repeti-la toda semana. O aviso de prazo curto continua e não bloqueia; melhorá-lo fica para depois.
 
 ### P-84: "Corri e não marquei"
 
 - Exemplo: 30 dias correndo sem abrir o app. O botão leva ao Plano, mas as semanas que passaram fechadas não têm treinos (RN-39). A pessoa não consegue contar o que fez, e o aviso não sai.
 - Contorno: "Recomeçar" e corrigir a corrida mais longa.
+- Produto (rodada 2): o contorno vira o caminho do próprio botão quando alguma semana dos últimos 28 dias passou com o app fechado (RN-40).
 
 ### P-90: a promessa de que nada sai do celular
 
@@ -344,6 +350,7 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 - Também: no Android 12 ou mais novo, `allowBackup: false` pode não impedir a transferência direta entre aparelhos ([Google](https://developer.android.com/identity/data/autobackup)); na web, os dados ficam no navegador do computador.
 - Por que média: é a única informação que a pessoa recebe sobre onde ficam os dados, vem antes da coleta e é absoluta. O dado em si é de baixo risco, e a cópia vai para a conta dela.
 - Correção proposta: dizer o que o app controla. Exemplo, com o texto final de UX: "O app não envia os seus dados para ninguém. A cópia de segurança do celular pode guardar o plano." O S1 perde o "só". O teste em `replanejar.test.tsx` fixa a frase antiga.
+- Produto (rodada 2): a RN-52 lista o que o app pode e o que não pode dizer, num texto só para o Expo Go e o app instalado. As duas frases também estão na galeria (`galeria/pecas.tsx`).
 
 ### P-91: gravação durante o "Apagar tudo"
 
