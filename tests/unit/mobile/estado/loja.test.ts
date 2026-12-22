@@ -1,0 +1,451 @@
+// A loja com o motor de verdade: o que a pessoa faz, a virada do dia e o que acontece quando não
+// salva.
+import * as motor from '@app-corrida/rules-engine';
+import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+
+import { TOQUE_DUPLO_MS } from '../../../../apps/mobile/src/estado/loja';
+import { comPlano, corridaDe, montarLoja, PLANO_B, respirar, sem, treinosDe, viver } from './apoio';
+
+// Sem fuso: vale a hora do aparelho em qualquer lugar em que o teste rode.
+const MANHA = 'T07:42:00';
+
+/** Passa o tempo do toque duplo. */
+const depoisDoToque = () => jest.advanceTimersByTime(TOQUE_DUPLO_MS);
+
+beforeEach(() => jest.useFakeTimers({ doNotFake: ['setImmediate'] }) && undefined);
+afterEach(() => jest.useRealTimers() && undefined);
+
+async function aberta(...parametros: Parameters<typeof montarLoja>) {
+  const tudo = montarLoja(...parametros);
+  await tudo.acoes.abrir();
+  return tudo;
+}
+
+/** Plano B aberto na quarta, 06/01/2027, primeiro dia. */
+const comPlanoB = async (hoje = '2027-01-06', ate = hoje) =>
+  aberta(`${ate}${MANHA}`, { inicial: await comPlano(PLANO_B, hoje) });
+
+describe('abrir', () => {
+  test('na primeira vez, sem plano e sem gravar nada', async () => {
+    const { retrato, repositorio } = montarLoja(`2026-12-22${MANHA}`);
+    expect(retrato().carga).toBe('abrindo');
+    const { retrato: depois } = await aberta(`2026-12-22${MANHA}`);
+    expect(depois()).toMatchObject({ carga: 'pronto', estado: motor.estadoInicial(), erro: null });
+    expect(repositorio.controle.gravacoes).toBe(0);
+  });
+
+  test('falha de leitura, tentar de novo e apagar tudo', async () => {
+    const inicial = await comPlano(PLANO_B, '2027-01-06');
+    const { acoes, retrato, repositorio } = montarLoja(`2027-01-06${MANHA}`, { inicial });
+    repositorio.controle.falharAoLer = true;
+    await acoes.abrir();
+    expect(retrato().carga).toBe('falhou');
+    expect(acoes.marcarFeito(corridaDe(inicial, '2027-01-06').id)).toEqual({
+      ok: false,
+      erro: 'repetido',
+    });
+    // Nada é gravado por cima do que não foi lido.
+    expect(repositorio.guardado()).toEqual(inicial);
+
+    repositorio.controle.falharAoLer = false;
+    await acoes.abrir();
+    expect(retrato()).toMatchObject({ carga: 'pronto', estado: inicial });
+
+    repositorio.controle.falharAoLer = true;
+    await acoes.abrir();
+    await acoes.apagarTudo();
+    expect(retrato()).toMatchObject({ carga: 'pronto', estado: motor.estadoInicial() });
+    expect(repositorio.guardado()).toBeNull();
+  });
+
+  test('CA-19: 30 dias depois, a virada acontece ao abrir e é gravada', async () => {
+    const { retrato, repositorio } = await comPlanoB('2027-01-06', '2027-02-06');
+    await respirar();
+    expect(retrato().estado.mudancas[0]?.automatica).toBe(true);
+    expect(repositorio.guardado()).toEqual(retrato().estado);
+  });
+});
+
+describe('setup', () => {
+  test('CA-02: respostas e passo voltam depois de fechar o app', async () => {
+    const { acoes, repositorio } = await aberta(`2026-12-22${MANHA}`);
+    acoes.responder({ objetivo: 'completar' });
+    acoes.responder({ distanciaKm: 10 });
+    acoes.irParaOPasso('corrida');
+    acoes.irParaOPasso('corrida');
+    await respirar();
+
+    const reaberta = await aberta(`2026-12-23${MANHA}`, { inicial: repositorio.guardado() });
+    expect(reaberta.retrato().estado.rascunho).toEqual({
+      passo: 'corrida',
+      respostas: {
+        objetivo: 'completar',
+        distanciaKm: 10,
+        corridasPorSemana: 3,
+        inicio: '2026-12-22',
+      },
+    });
+  });
+
+  test('montar o plano: valida, ativa e apaga o rascunho', async () => {
+    const { acoes, retrato, repositorio } = await aberta(`2027-01-06${MANHA}`);
+    const semRespostas = await acoes.montarPlano();
+    if (semRespostas.ok || semRespostas.erro.tipo !== 'respostas')
+      throw new Error('Era para faltar.');
+    expect(semRespostas.erro.erros.map(({ campo }) => campo)).toEqual([
+      'objetivo',
+      'distanciaKm',
+      'nivel',
+      'corridaMaisLongaKm',
+      'idade',
+    ]);
+    acoes.trocarRespostas(PLANO_B);
+
+    const [primeira, segunda] = [acoes.montarPlano(), acoes.montarPlano()];
+    expect(retrato().montando).toBe(true);
+    expect(await segunda).toEqual({ ok: false, erro: { tipo: 'repetido' } });
+    expect(await primeira).toEqual({ ok: true, valor: null });
+    await respirar();
+
+    const { estado, montando } = retrato();
+    expect(montando).toBe(false);
+    expect(estado.rascunho).toBeNull();
+    expect(estado.plano?.semanas).toHaveLength(10);
+    expect(repositorio.guardado()).toEqual(estado);
+  });
+
+  test('setup sem mexer nas corridas nem no início: 3 por semana, de hoje (RN-11)', async () => {
+    const { acoes, retrato, relogio } = await aberta(`2026-12-22${MANHA}`);
+    const outras = sem(PLANO_B, 'corridasPorSemana', 'inicio', 'dataDoObjetivo', 'tempoRecente');
+    acoes.responder({ ...outras, objetivo: 'completar' });
+    relogio.irPara(`2026-12-24${MANHA}`);
+    expect(await acoes.montarPlano()).toEqual({ ok: true, valor: null });
+    expect(retrato().estado.plano?.respostas).toMatchObject({
+      corridasPorSemana: 3,
+      inicio: '2026-12-24',
+    });
+  });
+
+  test.each([
+    ['o provedor não responde', async () => ({ ok: false, erro: 'provedor' }) as const],
+    ['o provedor quebra', () => Promise.reject(new Error('5 km em 28:00'))],
+  ])('CA-13: %s, e as respostas continuam lá', async (_, gerarPlano) => {
+    const { acoes, retrato } = await aberta(`2027-01-06${MANHA}`, { gerarPlano });
+    acoes.trocarRespostas(PLANO_B);
+    expect(await acoes.montarPlano()).toEqual({ ok: false, erro: { tipo: 'falha' } });
+    expect(retrato()).toMatchObject({ montando: false, estado: { plano: null } });
+    expect(retrato().estado.rascunho?.respostas).toEqual(PLANO_B);
+  });
+
+  test('CA-21: plano novo depois do concluído, com as respostas preenchidas', async () => {
+    const { acoes, retrato } = await comPlanoB('2027-01-06', '2027-03-15');
+    acoes.comecarPlanoNovo('objetivo');
+    const { rascunho } = retrato().estado;
+    expect(rascunho).toMatchObject({ passo: 'objetivo', respostas: { distanciaKm: 10 } });
+    expect(rascunho?.respostas.dataDoObjetivo).toBeUndefined();
+    acoes.descartarRascunho();
+    acoes.descartarRascunho();
+    expect(retrato().estado.rascunho).toBeNull();
+  });
+});
+
+describe('marcar', () => {
+  test('CA-14: marca e desmarca na hora, e continua depois de fechar', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB();
+    const { id } = corridaDe(retrato().estado, '2027-01-06');
+    expect(acoes.marcarFeito(id)).toEqual({ ok: true, valor: { desfez: false } });
+    expect(corridaDe(retrato().estado, '2027-01-06').situacao).toBe('feito');
+    await respirar();
+    expect(corridaDe(repositorio.guardado()!, '2027-01-06').situacao).toBe('feito');
+
+    depoisDoToque();
+    expect(acoes.desmarcar(id).ok).toBe(true);
+    await respirar();
+    expect(corridaDe(repositorio.guardado()!, '2027-01-06').situacao).toBe('previsto');
+  });
+
+  test('CA-15: treino futuro é recusado, e nada muda', async () => {
+    const { acoes, retrato } = await comPlanoB();
+    const antes = retrato();
+    const { id } = corridaDe(antes.estado, '2027-01-08');
+    expect(acoes.marcarFeito(id)).toEqual({ ok: false, erro: 'treinoFuturo' });
+    expect(retrato()).toBe(antes);
+  });
+
+  test('toque duplo: o segundo não desmarca', async () => {
+    const { acoes, retrato } = await comPlanoB();
+    const { id } = corridaDe(retrato().estado, '2027-01-06');
+    acoes.marcarFeito(id);
+    expect(acoes.desmarcar(id)).toEqual({ ok: false, erro: 'repetido' });
+    expect(corridaDe(retrato().estado, '2027-01-06').situacao).toBe('feito');
+    // Outro treino pode ser marcado em seguida.
+    const outra = treinosDe(retrato().estado).find(
+      ({ data, blocos }) => data === '2027-01-06' && blocos.length === 0,
+    )!;
+    expect(acoes.marcarFeito(outra.id).ok).toBe(true);
+  });
+
+  test('pendente respondido fica na lista até sair da tela', async () => {
+    const { acoes, retrato } = await comPlanoB('2027-01-06', '2027-01-07');
+    const { id } = corridaDe(retrato().estado, '2027-01-06');
+    expect(acoes.marcarNaoFeito(id).ok).toBe(true);
+    expect(retrato().respondidos).toEqual([id]);
+    depoisDoToque();
+    acoes.marcarFeito(id);
+    expect(retrato().respondidos).toEqual([id]);
+    acoes.sairDaTela();
+    const saiu = retrato();
+    expect(saiu.respondidos).toEqual([]);
+    acoes.sairDaTela();
+    expect(retrato()).toBe(saiu);
+  });
+});
+
+describe('mudar', () => {
+  test('CA-29: prever não muda nem grava nada', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB();
+    const antes = retrato();
+    const treinoId = corridaDe(antes.estado, '2027-01-06').id;
+    expect(acoes.prever({ tipo: 'mover', treinoId, para: '2027-01-07' }).ok).toBe(true);
+    await respirar();
+    expect(retrato()).toBe(antes);
+    expect(repositorio.controle.gravacoes).toBe(0);
+  });
+
+  test('CA-28: aplicar mostra a confirmação, e desfazer volta ao que era', async () => {
+    const { acoes, retrato } = await comPlanoB();
+    const { plano } = retrato().estado;
+    const treinoId = corridaDe(retrato().estado, '2027-01-06').id;
+    const previa = acoes.prever({ tipo: 'mover', treinoId, para: '2027-01-07' });
+    if (!previa.ok) throw new Error(previa.erro);
+
+    const aplicada = acoes.aplicar(previa.valor);
+    expect(acoes.aplicar(previa.valor)).toEqual({ ok: false, erro: 'repetido' });
+    expect(aplicada).toEqual({ ok: true, valor: retrato().confirmacao });
+    expect(retrato().estado.mudancas).toHaveLength(1);
+
+    depoisDoToque();
+    expect(acoes.desfazer()).toEqual({ ok: true, valor: null });
+    expect(retrato().confirmacao).toBeNull();
+    expect(retrato().estado.plano).toEqual(plano);
+  });
+
+  test('CA-23: tirar um leve de hoje fica registrado; de ontem, é só a marcação', async () => {
+    const { acoes, retrato } = await comPlanoB('2027-01-06', '2027-01-08');
+    const { estado } = retrato();
+    const deHoje = acoes.naoFazer(corridaDe(estado, '2027-01-08').id);
+    expect(deHoje).toEqual({ ok: true, valor: retrato().estado.mudancas[0]?.id });
+    expect(acoes.naoFazer(corridaDe(estado, '2027-01-06').id)).toEqual({ ok: true, valor: null });
+    expect(retrato().estado.mudancas).toHaveLength(1);
+    expect(acoes.naoFazer('nao-existe')).toEqual({ ok: false, erro: 'treinoNaoExiste' });
+  });
+
+  test('marcar como feito o que tinha saído desfaz a mudança junto (RN-47)', async () => {
+    const { acoes, retrato } = await comPlanoB();
+    const { id } = corridaDe(retrato().estado, '2027-01-06');
+    acoes.naoFazer(id);
+    expect(acoes.marcarFeito(id)).toEqual({ ok: true, valor: { desfez: true } });
+    depoisDoToque();
+    acoes.desmarcar(id);
+    acoes.naoFazer(id);
+    depoisDoToque();
+    expect(acoes.voltarParaOPlano(id)).toEqual({ ok: true, valor: null });
+    expect(corridaDe(retrato().estado, '2027-01-06').situacao).toBe('previsto');
+  });
+
+  test('se o dia vira com a folha aberta, a prévia não vale mais', async () => {
+    const { acoes, retrato, relogio } = await comPlanoB();
+    const treinoId = corridaDe(retrato().estado, '2027-01-08').id;
+    const previa = acoes.prever({ tipo: 'mover', treinoId, para: '2027-01-07' });
+    if (!previa.ok) throw new Error(previa.erro);
+    relogio.irPara('2027-01-07T00:00:05');
+    expect(acoes.aplicar(previa.valor)).toEqual({ ok: false, erro: 'previaVencida' });
+    expect(retrato().contexto.hoje).toBe('2027-01-07');
+    expect(retrato().estado.mudancas).toHaveLength(0);
+  });
+});
+
+describe('mudar o plano', () => {
+  test('sem mudar nada, avisa; só a data mantém o plano; outra resposta monta um novo', async () => {
+    const { acoes, retrato } = await comPlanoB();
+    expect(await acoes.preverEdicao()).toEqual({
+      ok: false,
+      erro: { tipo: 'recusa', motivo: 'nadaMudou' },
+    });
+    acoes.comecarEdicao();
+    expect(retrato().edicao?.mudou).toBe(false);
+    expect(await acoes.preverEdicao()).toMatchObject({ erro: { motivo: 'nadaMudou' } });
+
+    acoes.editar({ dataDoObjetivo: '2027-03-28' });
+    expect(retrato().edicao?.mudou).toBe(true);
+    const soAData = await acoes.preverEdicao();
+    expect(soAData).toMatchObject({ ok: true, valor: { descricao: { tipo: 'mudarData' } } });
+
+    acoes.editar({ corridasPorSemana: 3 });
+    const planoNovo = await acoes.preverEdicao();
+    if (!planoNovo.ok) throw new Error(JSON.stringify(planoNovo.erro));
+    expect(planoNovo.valor.descricao.tipo).toBe('planoNovo');
+    // Até aqui, nada mudou.
+    expect(retrato().estado.mudancas).toHaveLength(0);
+
+    expect(acoes.aplicar(planoNovo.valor).ok).toBe(true);
+    expect(retrato().edicao).toBeNull();
+    expect(retrato().estado.plano?.respostas.corridasPorSemana).toBe(3);
+  });
+
+  test('resposta inválida volta como erro do campo', async () => {
+    const { acoes } = await comPlanoB();
+    acoes.comecarEdicao();
+    acoes.editar({ idade: 7 });
+    expect(await acoes.preverEdicao()).toMatchObject({
+      erro: { tipo: 'respostas', erros: [{ campo: 'idade', codigo: 'foraDaFaixa' }] },
+    });
+    acoes.editar({ idade: 34, dataDoObjetivo: '2028-12-31' });
+    expect(await acoes.preverEdicao()).toMatchObject({
+      erro: { tipo: 'respostas', erros: [{ campo: 'dataDoObjetivo', codigo: 'longeDemais' }] },
+    });
+  });
+
+  test('CA-19: recomeçar do ponto de hoje monta outro plano mesmo sem mudar resposta', async () => {
+    const { acoes, retrato } = await comPlanoB('2027-01-06', '2027-02-06');
+    acoes.comecarEdicao({ recomecar: true });
+    expect(retrato().edicao?.respostas.corridaMaisLongaKm).toBe(0);
+    expect(await acoes.preverEdicao()).toMatchObject({
+      ok: true,
+      valor: { descricao: { tipo: 'planoNovo' } },
+    });
+  });
+
+  test('o dia vira durante a edição: o plano novo começa no dia novo', async () => {
+    const { acoes, retrato, relogio } = await comPlanoB();
+    acoes.comecarEdicao();
+    acoes.editar({ corridasPorSemana: 3 });
+    relogio.irPara(`2027-01-07${MANHA}`);
+    acoes.conferirODia();
+    expect(retrato().edicao?.respostas).toMatchObject({
+      corridasPorSemana: 3,
+      inicio: '2027-01-07',
+    });
+    expect((await acoes.preverEdicao()).ok).toBe(true);
+    acoes.descartarEdicao();
+    acoes.descartarEdicao();
+    expect(retrato().edicao).toBeNull();
+    acoes.editar({ idade: 40 });
+    expect(retrato().edicao).toBeNull();
+  });
+});
+
+describe('quando não salva', () => {
+  test('a tela volta atrás e expõe o erro, que some na próxima ação', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB();
+    const { id } = corridaDe(retrato().estado, '2027-01-06');
+    repositorio.controle.falharAoGravar = true;
+    acoes.marcarFeito(id);
+    expect(corridaDe(retrato().estado, '2027-01-06').situacao).toBe('feito');
+    await respirar();
+    expect(corridaDe(retrato().estado, '2027-01-06').situacao).toBe('previsto');
+    expect(retrato()).toMatchObject({ erro: 'gravacao', respondidos: [] });
+
+    repositorio.controle.falharAoGravar = false;
+    depoisDoToque();
+    acoes.marcarFeito(id);
+    expect(retrato().erro).toBeNull();
+    await respirar();
+    expect(repositorio.guardado()).toEqual(retrato().estado);
+  });
+
+  test('uma mudança que falha some da confirmação e do registro', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB();
+    repositorio.controle.falharAoGravar = true;
+    acoes.naoFazer(corridaDe(retrato().estado, '2027-01-08').id);
+    expect(retrato().confirmacao).not.toBeNull();
+    await respirar();
+    expect(retrato()).toMatchObject({ confirmacao: null, erro: 'gravacao' });
+    expect(retrato().estado.mudancas).toHaveLength(0);
+    acoes.dispensarErro();
+    acoes.dispensarErro();
+    expect(retrato().erro).toBeNull();
+  });
+
+  test('só a gravação mais nova decide', async () => {
+    const { loja, acoes, retrato, repositorio } = await comPlanoB();
+    const { estado } = retrato();
+    repositorio.controle.falharAoGravar = true;
+    acoes.marcarFeito(corridaDe(estado, '2027-01-06').id);
+    repositorio.controle.falharAoGravar = false;
+    acoes.naoFazer(corridaDe(estado, '2027-01-08').id);
+    await respirar();
+    expect(loja.retrato().erro).toBeNull();
+    expect(corridaDe(repositorio.guardado()!, '2027-01-06').situacao).toBe('feito');
+  });
+
+  test('a virada do dia que não salva fica na tela, sem erro', async () => {
+    const { acoes, retrato, repositorio, relogio } = await comPlanoB();
+    repositorio.controle.falharAoGravar = true;
+    relogio.irPara(`2027-01-11${MANHA}`);
+    acoes.conferirODia();
+    const virado = retrato().estado;
+    await respirar();
+    expect(retrato()).toMatchObject({ erro: null, estado: virado });
+    expect(virado.emCurso?.segunda).toBe('2027-01-11');
+  });
+});
+
+describe('dia, avisos e apagar', () => {
+  test('CA-20: o dia vira, e a confirmação e os respondidos somem', async () => {
+    const { loja, acoes, retrato, relogio } = await comPlanoB();
+    const ouvinte = jest.fn();
+    const parar = loja.ouvir(ouvinte);
+    acoes.conferirODia();
+    expect(ouvinte).not.toHaveBeenCalled();
+    acoes.naoFazer(corridaDe(retrato().estado, '2027-01-06').id);
+    relogio.irPara('2027-01-07T00:00:00');
+    acoes.conferirODia();
+    expect(retrato()).toMatchObject({
+      contexto: { hoje: '2027-01-07' },
+      confirmacao: null,
+      respondidos: [],
+    });
+    parar();
+    ouvinte.mockClear();
+    acoes.dispensarAviso('aviso');
+    expect(ouvinte).not.toHaveBeenCalled();
+    expect(retrato().estado.dispensados).toEqual(['aviso']);
+  });
+
+  test('CA-32: apagar tira do aparelho e da tela, e continua assim ao reabrir', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB();
+    acoes.comecarEdicao();
+    expect(await acoes.apagarTudo()).toEqual({ ok: true, valor: null });
+    expect(retrato()).toMatchObject({ edicao: null, estado: motor.estadoInicial() });
+    await respirar();
+    expect(repositorio.guardado()).toBeNull();
+  });
+
+  test('uma ação feita enquanto apaga não traz nada de volta', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB();
+    const { id } = corridaDe(retrato().estado, '2027-01-06');
+    const apagar = acoes.apagarTudo();
+    expect(acoes.marcarFeito(id)).toEqual({ ok: false, erro: 'repetido' });
+    await apagar;
+    await respirar();
+    expect(repositorio.guardado()).toBeNull();
+  });
+
+  test('se não apagou, o plano continua e o erro aparece', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB();
+    repositorio.controle.falharAoApagar = true;
+    acoes.marcarFeito(corridaDe(retrato().estado, '2027-01-06').id);
+    expect((await acoes.apagarTudo()).ok).toBe(false);
+    await respirar();
+    expect(retrato().erro).toBe('gravacao');
+    expect(repositorio.guardado()).toEqual(retrato().estado);
+  });
+
+  test('um plano inteiro vivido cabe no caminho de gravar e ler', async () => {
+    const inicial = viver(await comPlano(PLANO_B, '2027-01-06'), '2027-01-06', '2027-03-14');
+    const { retrato } = await aberta(`2027-03-14${MANHA}`, { inicial });
+    expect(retrato().carga).toBe('pronto');
+    expect(retrato().estado).toEqual(inicial);
+  });
+});
