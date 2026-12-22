@@ -1,6 +1,7 @@
 export {
   anunciar,
   focarNoLeitor,
+  FORA_DO_LEITOR,
   useMovimentoReduzido,
   vibrar,
   type AlvoDeFoco,
@@ -26,6 +27,7 @@ export { escalaDasFiguras, Figura, Silhueta, type Escala } from './linha/Silhuet
 export { LinhaComAcoes, LinhaDeDado, LinhaDeLista, LinhaDeResposta } from './LinhaDeLista';
 export { Divisoria, ListaComDivisorias } from './ListaComDivisorias';
 export { LinhaDeBloco, Medida, TituloComSeta } from './Medida';
+export { MensagemDeErro } from './MensagemDeErro';
 export { GrupoDeOpcoes, OpcaoDeEscolha } from './OpcaoDeEscolha';
 export { Progresso } from './Progresso';
 export { Calendario } from './SeletorDeData';

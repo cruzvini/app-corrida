@@ -5,8 +5,8 @@ import { Platform, StyleSheet, TextInput, View, type TextInputProps } from 'reac
 import { espaco, medidas, tipografia, useEscalaDaLetra, useTheme } from '../tema';
 import { FORA_DO_LEITOR } from './acessibilidade';
 import { limparNumero, limparTempo, mostrarTempo } from './entradaDeNumero';
-import { Icone } from './Icone';
 import { sobraAbaixoDaBase } from './Medida';
+import { MensagemDeErro } from './MensagemDeErro';
 import { aumentoMaximoDo, letraDo, Texto } from './Texto';
 
 /** O campo aceita `focus()`, para o erro de validação levar a pessoa até ele. */
@@ -132,14 +132,7 @@ function CampoComFio({
           style={[letra, estilos.entrada, semContornoNaWeb, { color: cores.texto }]}
         />
       </View>
-      {erro && (
-        <View style={estilos.erro} testID={testID && `${testID}-erro`}>
-          <Icone nome="aviso" tamanho={medidas.campo.iconeDoErro} cor="risco" />
-          <Texto estilo="apoio" cor="risco" style={estilos.textoDoErro}>
-            {erro}
-          </Texto>
-        </View>
-      )}
+      {erro && <MensagemDeErro texto={erro} testID={testID && `${testID}-erro`} />}
       {typeof ajuda === 'string' ? (
         <View style={estilos.ajuda} {...FORA_DO_LEITOR}>
           <Texto estilo="legenda" cor="textoSecundario">
@@ -179,7 +172,5 @@ const estilos = StyleSheet.create({
     margin: 0,
     textAlignVertical: 'center',
   },
-  erro: { flexDirection: 'row', gap: 6, marginTop: espaco[2], alignItems: 'flex-start' },
-  textoDoErro: { flexShrink: 1 },
   ajuda: { marginTop: espaco[2] },
 });

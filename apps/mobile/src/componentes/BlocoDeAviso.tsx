@@ -3,6 +3,7 @@
 // - Mudança feita: só texto e o link "Desfazer".
 // - Volta, longão menor, plano pronto: título, texto e links.
 // - Risco: título em vermelho com ícone e botões. Avisa e não impede, então não parece erro.
+import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { espaco, medidas, raio, useTheme } from '../tema';
@@ -14,14 +15,23 @@ import type { Acao } from './tipos';
 
 type Props = {
   titulo?: string;
-  texto: string;
+  texto?: string;
   /** Links ou, no risco, botões com as alternativas. */
   acoes?: readonly Acao[];
   risco?: boolean;
+  /** Linhas no lugar do texto, como os pontos de atenção do resumo. */
+  children?: ReactNode;
   testID?: string;
 };
 
-export function BlocoDeAviso({ titulo, texto, acoes = [], risco = false, testID }: Props) {
+export function BlocoDeAviso({
+  titulo,
+  texto,
+  acoes = [],
+  risco = false,
+  children,
+  testID,
+}: Props) {
   const { cores } = useTheme();
   const naFolha = useSuperficie() === 'folha';
   return (
@@ -46,7 +56,8 @@ export function BlocoDeAviso({ titulo, texto, acoes = [], risco = false, testID 
             </Texto>
           </View>
         )}
-        <Texto estilo={titulo ? 'apoio' : 'texto'}>{texto}</Texto>
+        {texto && <Texto estilo={titulo ? 'apoio' : 'texto'}>{texto}</Texto>}
+        {children}
         {acoes.length > 0 && (
           <View style={risco ? estilos.botoes : estilos.links}>
             {acoes.map((acao) =>

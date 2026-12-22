@@ -37,17 +37,45 @@ const CAMPOS: Readonly<Record<Passo, readonly CampoDoSetup[]>> = {
   resumo: [],
 };
 
-/** 5 passos, ou 6 em "Melhorar o tempo". Só depende do primeiro (UX-04). */
-export function passosDoSetup(objetivo: TipoDeObjetivo | undefined): readonly Passo[] {
-  return objetivo === 'melhorarTempo'
-    ? ['objetivo', 'corrida', 'semana', 'datas', 'tempo', 'resumo']
-    : ['objetivo', 'corrida', 'semana', 'datas', 'resumo'];
+/**
+ * 5 passos, ou 6 em "Melhorar o tempo". Só depende do primeiro (UX-04). No plano novo depois do
+ * concluído, quem corre e a semana já estão respondidos: vão direto para o resumo (RN-41).
+ */
+export function passosDoSetup(
+  objetivo: TipoDeObjetivo | undefined,
+  planoNovo = false,
+): readonly Passo[] {
+  const jaRespondidos: readonly Passo[] = planoNovo ? [] : ['corrida', 'semana'];
+  const tempo: readonly Passo[] = objetivo === 'melhorarTempo' ? ['tempo'] : [];
+  return ['objetivo', ...jaRespondidos, 'datas', ...tempo, 'resumo'];
+}
+
+/** Sem plano, ou com um plano novo em construção depois do concluído. */
+export function precisaDoSetup({ plano, rascunho }: Estado): boolean {
+  return plano === null || rascunho !== null;
+}
+
+/** O setup em andamento é o de um plano novo, com as respostas do que terminou. */
+export function ehPlanoNovo({ plano, rascunho }: Estado): boolean {
+  return plano !== null && rascunho !== null;
 }
 
 /** O passo guardado, ou o primeiro se ele não existe mais neste objetivo. */
-export function passoAtual({ rascunho }: Estado): Passo {
-  const passos = passosDoSetup(rascunho?.respostas.objetivo);
+export function passoAtual(estado: Estado): Passo {
+  const { rascunho } = estado;
+  const passos = passosDoSetup(rascunho?.respostas.objetivo, ehPlanoNovo(estado));
   return passos.find((passo) => passo === rascunho?.passo) ?? 'objetivo';
+}
+
+/**
+ * O passo a mostrar. O resumo só existe com tudo respondido: se uma resposta deixou de valer, como a
+ * data do objetivo depois de dias com o app fechado, volta ao passo dela.
+ */
+export function passoNaTela(estado: Estado, hoje: DataISO): Passo {
+  const passo = passoAtual(estado);
+  if (passo !== 'resumo') return passo;
+  const respostas = respostasDoSetup(estado, hoje);
+  return passosQueFaltam(respostas, respostas, hoje)[0] ?? passo;
 }
 
 const CORRIDAS_NO_COMECO = 3;
@@ -163,6 +191,19 @@ export function avisosDasRespostas(respostas: RespostasParciais, hoje: DataISO):
   }));
 }
 
+// --- Distâncias ----------------------------------------------------------------------------------
+
+export interface AtalhoDeDistancia {
+  readonly km: number;
+  readonly rotulo: string;
+}
+
+const comRotulo = (km: number): AtalhoDeDistancia => ({ km, rotulo: textos.distancia(km) });
+
+/** As distâncias de prova mais comuns. Qualquer outra entra pelo campo. */
+export const DISTANCIAS_DO_OBJETIVO = [5, 10, 21.1, 42.2].map(comRotulo);
+export const DISTANCIAS_DO_TEMPO = [5, 10, 21.1].map(comRotulo);
+
 // --- S3: semana ----------------------------------------------------------------------------------
 
 type OutraAtividade = Exclude<TipoDeAtividade, 'superiores' | 'inferiores'>;
@@ -174,6 +215,12 @@ export interface ContadorDaSemana {
   /** "+" para em 7 por atividade e em 14 no total. */
   readonly maximo: number;
 }
+
+/** Os sete botões de corridas por semana (RN-06). */
+export const CORRIDAS_POSSIVEIS = Array.from(
+  { length: LIMITES.corridasPorSemana.max },
+  (_, i) => i + LIMITES.corridasPorSemana.min,
+);
 
 export interface PassoDaSemana {
   /** Atividades que ainda não estão na lista. Tocar põe `atividades` nas respostas. */
@@ -255,6 +302,7 @@ export interface PassoDasDatas {
       readonly data: DataISO;
       readonly escrita: string;
       readonly motivo: string;
+      /** É a data marcada, por não ter sido trocada ou por ser a mesma. */
       readonly emUso: boolean;
     } | null;
   } | null;
@@ -290,7 +338,7 @@ export function montarDatas(respostas: RespostasParciais, hoje: DataISO): PassoD
                 corridasPorSemana: respostas.corridasPorSemana!,
                 nivel: respostas.nivel!,
               }),
-              emUso,
+              emUso: emUso || data === prazo.data,
             },
           },
   };

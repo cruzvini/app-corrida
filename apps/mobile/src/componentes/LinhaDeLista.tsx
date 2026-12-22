@@ -212,6 +212,8 @@ type PropsDaResposta = {
   aoEditar?: Acao['aoTocar'];
   /** O que valia antes, riscado em cima do valor novo, em "Mudar o plano". */
   antes?: string;
+  /** Observação embaixo do valor. */
+  nota?: string;
   testID?: string;
 };
 
@@ -222,6 +224,7 @@ export function LinhaDeResposta({
   destaque = false,
   aoEditar,
   antes,
+  nota,
   testID,
 }: PropsDaResposta) {
   return (
@@ -259,6 +262,11 @@ export function LinhaDeResposta({
           {valor}
         </Texto>
       </View>
+      {nota && (
+        <Texto estilo="apoio" cor="textoSecundario">
+          {nota}
+        </Texto>
+      )}
     </View>
   );
 }

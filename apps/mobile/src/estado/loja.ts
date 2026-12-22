@@ -256,6 +256,9 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
   // --- Ações -------------------------------------------------------------------------------------
 
   const acoes = {
+    /** O estado de agora, logo depois de uma ação e antes de a tela se redesenhar. */
+    lerRetrato: (): Retrato => retrato,
+
     /** Lê o disco. Serve também a "Tentar de novo". */
     async abrir(): Promise<void> {
       const daGeracao = ++geracao;

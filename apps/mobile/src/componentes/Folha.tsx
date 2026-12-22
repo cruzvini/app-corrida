@@ -134,6 +134,8 @@ export function Folha({
           </View>
           <ContextoDaSuperficie value="folha">
             <ScrollView
+              // Outro passo da folha começa do alto.
+              key={titulo}
               style={estilos.rolagem}
               scrollEnabled={rola}
               showsVerticalScrollIndicator={false}

@@ -1,10 +1,15 @@
 // O campo de cor embaixo da linha cheia, com "Feito" (ADR 0242), e a sequência de marcar: a linha
 // enche e só então a cor desce, no lugar dos blocos e dos botões.
 import { useEffect, useState, type ReactNode } from 'react';
-import { Animated, StyleSheet, View } from 'react-native';
+import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
 import { curva, duracao, espaco, margemDaTela, useTheme } from '../tema';
-import { DRIVER_NATIVO, useMovimentoReduzido, useValorAnimado } from './acessibilidade';
+import {
+  DRIVER_NATIVO,
+  FORA_DO_LEITOR,
+  useMovimentoReduzido,
+  useValorAnimado,
+} from './acessibilidade';
 import { Botao } from './Botao';
 import { Icone } from './Icone';
 import { LinhaDoTreino } from './linha/LinhaDoTreino';
@@ -15,7 +20,7 @@ import type { Acao, Situacao, Trecho } from './tipos';
 type ConteudoDoCampo = {
   /** Sem título, o campo é só o texto, como no plano concluído. */
   titulo?: string;
-  texto?: string;
+  texto?: string | undefined;
   apoio?: string | undefined;
   acao?: Acao | undefined;
 };
@@ -98,6 +103,8 @@ type PropsDaLinha = {
   altura?: number;
   /** O campo de feito. */
   feito: ConteudoDoCampo;
+  /** Tocar no desenho abre o treino. O leitor de tela usa o título, que faz o mesmo. */
+  aoTocar?: () => void;
   /** O que fica embaixo da linha enquanto o treino não está feito: blocos e botões. */
   children: ReactNode;
 };
@@ -106,7 +113,14 @@ type PropsDaLinha = {
  * A linha com o que vem embaixo dela. O estado muda no toque e é salvo na hora por quem usa; aqui
  * a troca dos blocos pelo campo espera a linha encher.
  */
-export function LinhaComFeito({ trechos, situacao, altura, feito, children }: PropsDaLinha) {
+export function LinhaComFeito({
+  trechos,
+  situacao,
+  altura,
+  feito,
+  aoTocar,
+  children,
+}: PropsDaLinha) {
   const estaFeito = situacao === 'feito';
   const [cheia, setCheia] = useState(estaFeito);
   const [abriuFeito, setAbriuFeito] = useState(estaFeito);
@@ -118,12 +132,14 @@ export function LinhaComFeito({ trechos, situacao, altura, feito, children }: Pr
 
   return (
     <View>
-      <LinhaDoTreino
-        trechos={trechos}
-        situacao={situacao}
-        aoEncher={() => setCheia(true)}
-        {...(altura === undefined ? null : { altura })}
-      />
+      <Pressable {...FORA_DO_LEITOR} focusable={false} disabled={!aoTocar} onPress={aoTocar}>
+        <LinhaDoTreino
+          trechos={trechos}
+          situacao={situacao}
+          aoEncher={() => setCheia(true)}
+          {...(altura === undefined ? null : { altura })}
+        />
+      </Pressable>
       {cheia ? <CampoDeFeito titulo="Feito" {...feito} animar={!abriuFeito} /> : children}
     </View>
   );

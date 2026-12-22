@@ -9,4 +9,5 @@ export * from './recusas';
 export * from './riscos';
 export * from './semanas';
 export * from './setup';
+export * from './telas';
 export * from './treinos';

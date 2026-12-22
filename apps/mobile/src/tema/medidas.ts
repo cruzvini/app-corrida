@@ -159,5 +159,7 @@ export const linhaDoTreino = {
 export const silhueta = {
   naFaixa: { altura: 24, porKm: 4, larguraMaxima: 46 },
   noPlano: { altura: 28, porKm: 11, larguraMaxima: 124 },
+  /** Uma só, ao lado do próximo treino. */
+  noProximo: { altura: 32, porKm: 7 },
   noAntesEDepois: { altura: 26, porKm: 11, larguraMaxima: 124 },
 } as const;

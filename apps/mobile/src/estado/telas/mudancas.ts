@@ -2,6 +2,7 @@
 // depois" e "Mudanças no plano").
 import {
   domingoDe,
+  prever,
   recusaDeDesfazer,
   type Ajuste,
   type Contexto,
@@ -10,6 +11,7 @@ import {
   type DiaMudado,
   type Estado,
   type Mudanca,
+  type Pedido,
   type Plano,
   type Previa,
   type Treino,
@@ -208,4 +210,16 @@ export function montarConfirmacao(
     texto: `Pronto. ${textos.fraseDaMudanca(mudanca.descricao, hoje)}`,
     podeDesfazer: estado.mudancas[0] === mudanca && recusaDeDesfazer(estado, hoje) === null,
   };
+}
+
+/** Uma mudança pedida, ainda sem valer: a prévia para confirmar e o que a folha mostra. */
+export type MudancaPrevista =
+  | { readonly ok: true; readonly previa: Previa; readonly folha: FolhaDaPrevia }
+  | { readonly ok: false; readonly recusa: string };
+
+export function preverMudanca(estado: Estado, contexto: Contexto, pedido: Pedido): MudancaPrevista {
+  const previa = prever(estado, pedido, contexto);
+  return previa.ok
+    ? { ok: true, previa: previa.valor, folha: montarPrevia(estado, previa.valor) }
+    : { ok: false, recusa: textos.textoDaRecusa(previa.erro) };
 }

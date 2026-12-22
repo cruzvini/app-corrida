@@ -1,0 +1,194 @@
+// Os textos fixos das telas: títulos, apoios, botões e diálogos (2-ux.md). As telas não escrevem
+// texto próprio: o que não depende do plano está aqui, e o que depende, nos outros módulos.
+
+export const NOME_DO_APP = 'Live Run';
+
+export const BOTOES = {
+  voltar: 'Voltar',
+  fechar: 'Fechar',
+  cancelar: 'Cancelar',
+  continuar: 'Continuar',
+  salvar: 'Salvar',
+  desfazer: 'Desfazer',
+  mudarOPlano: 'Mudar o plano',
+  tentarDeNovo: 'Tentar de novo',
+  apagarTudo: 'Apagar tudo',
+} as const;
+
+// --- Navegação -----------------------------------------------------------------------------------
+
+/** De onde a pessoa veio: é o nome do voltar nas telas que cobrem as abas. */
+export const NOME_DA_ORIGEM = { hoje: 'Hoje', plano: 'Plano', perfil: 'Perfil' } as const;
+export type Origem = keyof typeof NOME_DA_ORIGEM;
+
+export function nomeDaOrigem(origem: string | undefined): string {
+  return origem !== undefined && origem in NOME_DA_ORIGEM
+    ? NOME_DA_ORIGEM[origem as Origem]
+    : BOTOES.voltar;
+}
+
+// --- Setup ---------------------------------------------------------------------------------------
+
+/** "2 de 5". */
+export const contagemDePassos = (passo: number, total: number) => `${passo} de ${total}`;
+
+export const PASSO_OBJETIVO = {
+  titulo: 'Qual é o seu objetivo?',
+  apoio: 'Poucas perguntas e você já vê o seu primeiro treino. Tudo fica só neste celular.',
+  distancia: 'Distância',
+  outra: 'Outra',
+} as const;
+
+export const PASSO_CORRIDA = {
+  titulo: 'Como você corre hoje?',
+  apoio: 'Na dúvida entre dois, fique com o mais leve.',
+  maisLonga: 'Sua corrida mais longa nas últimas 4 semanas',
+  ajudaDaMaisLonga: 'Sem parar para caminhar. O plano começa daqui. Se não correu, coloque 0.',
+  idade: 'Sua idade',
+  ajudaDaIdade: 'Antes dos 18 e a partir dos 60, o plano descansa mais vezes.',
+} as const;
+
+export const UNIDADES = {
+  km: { unidade: 'km', unidadeFalada: 'quilômetros' },
+  anos: { unidade: 'anos', unidadeFalada: 'anos' },
+} as const;
+
+export const PASSO_SEMANA = {
+  titulo: 'Quantas corridas por semana?',
+  corridas: 'Corridas por semana',
+  apoio: 'O plano escolhe os dias. Depois, dá para mudar qualquer treino de dia.',
+  outras: 'Outras atividades, se você faz',
+  apoioDasOutras: 'Elas entram na semana para as pernas não chegarem cansadas nos treinos puxados.',
+  musculacao: 'Musculação',
+  ajudaDaMusculacao: 'Treino que inclui pernas conta em inferiores.',
+} as const;
+
+/** Leitor de tela, nos botões que põem a atividade na lista. */
+export const adicionarFalado = (atividade: string) => `Adicionar ${atividade}`;
+
+export const PASSO_DATAS = {
+  titulo: 'Quando você quer começar?',
+  inicio: 'Início do plano',
+  outraData: 'Outra data',
+  ateQuando: 'Até quando?',
+  dataDoObjetivo: 'Data do objetivo',
+  escolherData: 'Escolher data',
+  escolherOutra: 'Escolher outra data',
+  ajuda: 'O dia da prova ou do teste.',
+} as const;
+
+export const PASSO_TEMPO = {
+  titulo: 'Qual é o seu tempo hoje?',
+  apoio:
+    'Com um tempo dos últimos 3 meses, cada treino vem com o pace. Sem ele, o treino diz o esforço em palavras.',
+  distancia: 'Distância',
+  tempo: 'Tempo',
+  voltarASugestao: 'Voltar à sugestão',
+  semTempo: 'Não tenho um tempo recente',
+} as const;
+
+export const RESUMO = {
+  titulo: 'Confira o seu plano',
+  atencao: 'Pontos de atenção',
+  verOpcoes: 'Ver opções',
+  aviso: 'Este plano não substitui orientação médica ou profissional.',
+  montar: 'Montar meu plano',
+  montando: 'Montando seu plano',
+} as const;
+
+/** Leitor de tela: "Ver opções, prazo curto para 21,1 km". */
+export const verOpcoesFalado = (risco: string) =>
+  `${RESUMO.verOpcoes}, ${risco.charAt(0).toLocaleLowerCase('pt-BR')}${risco.slice(1)}`;
+
+// --- Hoje e detalhe ------------------------------------------------------------------------------
+
+export const HOJE = {
+  marcar: 'Marcar como feito',
+  mudar: 'Mudar treino',
+  voltarParaOPlano: 'Voltar para o plano',
+  desmarcar: 'Desmarcar',
+  marcarNaLinha: 'Marcar',
+  fiz: 'Fiz',
+  naoFiz: 'Não fiz',
+  trocar: 'Trocar',
+  planoNovo: 'Montar um plano novo',
+  verOQueTerminou: 'Ver o plano que terminou',
+} as const;
+
+/** Depois dos três primeiros pendentes: "Ver mais 2". */
+export const verMais = (quantos: number) => `Ver mais ${quantos}`;
+
+export const DETALHE = {
+  blocos: 'Blocos',
+  comoFazer: 'Como fazer',
+  verMudanca: 'Ver mudança',
+} as const;
+
+/** Lidos em voz alta quando a tela muda no lugar. */
+export const ANUNCIOS = {
+  feito: 'Feito',
+  desmarcado: 'Desmarcado',
+  naoFeito: 'Não feito',
+} as const;
+
+// --- Folhas --------------------------------------------------------------------------------------
+
+export const FAZER_EM_OUTRO_DIA = 'Fazer em outro dia';
+export const MUDAR_A_DATA = 'Mudar a data do objetivo';
+
+// --- Plano ---------------------------------------------------------------------------------------
+
+export const PLANO = {
+  estaSemana: 'Esta semana',
+  semanaQueVem: 'Semana que vem',
+  planoInteiro: 'Plano inteiro',
+  mudancas: 'Mudanças no plano',
+} as const;
+
+// --- Mudar o plano -------------------------------------------------------------------------------
+
+export const MUDAR_O_PLANO = {
+  titulo: 'Mudar o plano',
+  apoio: 'Toque no que mudou. O plano só muda depois que você confirmar.',
+  verOQueMuda: 'Ver o que muda',
+  oQueMuda: 'O que muda',
+} as const;
+
+// --- Perfil e falha ------------------------------------------------------------------------------
+
+export const PERFIL = {
+  titulo: 'Perfil',
+  dados: 'Seus dados',
+  nesteCelular: 'Neste celular',
+  soAqui: 'Nada sai daqui. Se você desinstalar o app ou trocar de celular, o plano se perde.',
+  aviso: 'O Live Run não substitui orientação médica ou profissional.',
+} as const;
+
+export const FALHA_AO_ABRIR = {
+  titulo: 'Não consegui abrir o seu plano',
+  texto: 'Tente de novo. Se continuar, dá para apagar tudo e recomeçar.',
+} as const;
+
+// --- Diálogos ------------------------------------------------------------------------------------
+
+/** Os três diálogos do app. Não existe outro. */
+export const DIALOGOS = {
+  desfazer: {
+    titulo: 'Desfazer esta mudança?',
+    texto: 'O plano volta a como estava antes. Depois, não dá para refazer.',
+    cancelar: 'Cancelar',
+    confirmar: 'Desfazer',
+  },
+  apagar: {
+    titulo: 'Apagar tudo?',
+    texto: 'O plano, as marcações e as suas respostas somem deste celular. Não dá para recuperar.',
+    cancelar: 'Cancelar',
+    confirmar: 'Apagar tudo',
+  },
+  descartar: {
+    titulo: 'Descartar o que você mudou?',
+    texto: 'O plano continua como está.',
+    cancelar: 'Continuar mudando',
+    confirmar: 'Descartar',
+  },
+} as const;
