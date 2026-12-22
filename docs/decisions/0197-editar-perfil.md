@@ -1,6 +1,6 @@
 # ADR 0197: "Editar perfil" em botão secundário, com o formulário em tela própria e "Salvar" no rodapé fixo
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0244)
 - **Data:** 2026-11-13
 - **Complementa:** [ADR 0095](0095-editar-perfil-leva-ao-piu.md), [ADR 0098](0098-frequencia-semanal-no-perfil.md), [ADR 0158](0158-rodape-fixo-do-detalhe.md) e [ADR 0194](0194-linhas-de-dados-do-perfil.md)
 

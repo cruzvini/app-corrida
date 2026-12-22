@@ -1,6 +1,6 @@
 # ADR 0150: Aviso neutro de falha do Strava
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0244)
 - **Data:** 2026-11-11
 - **Complementa:** [ADR 0049](0049-falha-de-sincronizacao-suspende-nao-feito.md) e [ADR 0138](0138-identidade-visual.md)
 

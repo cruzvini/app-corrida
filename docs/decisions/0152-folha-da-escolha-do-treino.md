@@ -1,6 +1,6 @@
 # ADR 0152: Folha da escolha do treino
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0244)
 - **Data:** 2026-11-11
 - **Complementa:** [ADR 0069](0069-dia-com-dois-treinos-abre-escolha.md) e [ADR 0142](0142-tons-de-status-e-selos.md)
 

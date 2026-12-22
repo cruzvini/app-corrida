@@ -1,6 +1,6 @@
 # ADR 0145: Antes e depois com o antes riscado e uma seta no depois
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0244)
 - **Data:** 2026-11-11
 - **Complementa:** [ADR 0088](0088-antes-e-depois-em-linhas.md)
 

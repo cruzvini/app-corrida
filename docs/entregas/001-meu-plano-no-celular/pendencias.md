@@ -9,6 +9,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-03 | 1 | ux | produto | baixa | RN-40 não diz de onde contar quando não há nenhuma corrida marcada como feita | aberta |
 | P-04 | 1 | ux | produto | baixa | Não há como voltar atrás de um "Não vou fazer" depois que outra mudança aconteceu | aberta |
 | P-05 | 1 | ux | produto | baixa | "Uma atividade a menos" (RK-4 e RK-6) não diz qual, e RN-33 pede alternativa aplicável direto | aberta |
+| P-06 | 1 | design | design | baixa | O design system Live Run (artifact) e `docs/telas/index.html` mostram a identidade anterior aos ADRs 0242 a 0244 | aberta |
 
 ## Detalhes
 
@@ -45,6 +46,12 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 
 - Regra: RN-32 (RK-4 e RK-6) e RN-33.
 - Leitura adotada: o botão tira 1 da atividade com mais vezes na semana (RK-6: só entre as que contam como perna); no empate, a última da lista da RN-06. Se só há corridas, tira 1 corrida. Para 6 ou 7 corridas em Começando do zero ou Iniciante, o botão leva direto a 5, que é onde o aviso deixa de valer.
+
+### P-06: design system e telas antigas
+
+- Origem: os ADRs 0143 e 0148 pedem que o design system e as telas acompanhem cada decisão visual.
+- Problema: cor, letra, forma e componentes mudaram, e os dois ainda mostram o que havia antes.
+- Leitura adotada: nesta entrega, a referência é `prototipo.html` com `3-design.md`. Atualizar os dois só depois que o usuário validar o visual no aparelho, para não refazer duas vezes.
 
 <!--
 ### P-01: título

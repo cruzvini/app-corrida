@@ -1,6 +1,6 @@
 # ADR 0163: Diálogo de confirmação próprio
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0244)
 - **Data:** 2026-11-12
 - **Complementa:** [ADR 0077](0077-apagar-feedback-pede-confirmacao.md), [ADR 0140](0140-direcao-visual-esportiva.md), [ADR 0142](0142-tons-de-status-e-selos.md) e [ADR 0152](0152-folha-da-escolha-do-treino.md)
 

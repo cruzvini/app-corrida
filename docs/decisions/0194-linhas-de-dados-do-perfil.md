@@ -1,6 +1,6 @@
 # ADR 0194: Linhas de dados do Perfil com o rótulo em cima e o valor embaixo
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0244)
 - **Data:** 2026-11-13
 - **Complementa:** [ADR 0094](0094-perfil-so-com-dados-pessoais.md), [ADR 0165](0165-secoes-em-grupo-sem-contorno.md) e [ADR 0166](0166-linhas-de-apoio-em-frases.md)
 

@@ -1,6 +1,6 @@
 # ADR 0146: Ícones dos tipos de atividade em figuras
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0242)
 - **Data:** 2026-11-11
 - **Complementa:** [ADR 0137](0137-outras-atividades-como-registro-de-carga.md) e [ADR 0138](0138-identidade-visual.md)
 

@@ -1,6 +1,6 @@
 # ADR 0153: Número em destaque no card do treino
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0242)
 - **Data:** 2026-11-12
 - **Complementa:** [ADR 0140](0140-direcao-visual-esportiva.md)
 

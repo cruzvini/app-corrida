@@ -2,6 +2,8 @@
 
 Notas vivas do épico de design. As decisões fechadas viram ADR em `docs/decisions/`. A base são as 6 jornadas e os critérios de aceitação validados em [`concepcao.md`](concepcao.md).
 
+**Atualização de 2026-12-22:** na entrega 001, o visual foi revisto pelos ADRs [0242](decisions/0242-a-linha-do-treino.md), [0243](decisions/0243-azul-pista-e-barlow.md) e [0244](decisions/0244-telas-sem-card-e-componentes-novos.md). A referência atual é [`3-design.md`](entregas/001-meu-plano-no-celular/3-design.md), com o protótipo. O que está abaixo sobre cor, letra e componentes é o histórico.
+
 ## Cards do épico
 
 1. [x] Nome e tom de voz: nome do app (**Live Run**, [ADR 0032](decisions/0032-nome-do-app-live-run.md)) e tom de voz (**parceiro de treino**, [ADR 0033](decisions/0033-tom-de-voz-parceiro-de-treino.md)).

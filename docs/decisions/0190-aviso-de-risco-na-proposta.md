@@ -1,6 +1,6 @@
 # ADR 0190: Aviso de risco dentro do card da proposta, em `risco-suave` com contorno
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0244)
 - **Data:** 2026-11-13
 - **Complementa:** [ADR 0017](0017-avisar-riscos-sem-bloquear-plano.md), [ADR 0142](0142-tons-de-status-e-selos.md), [ADR 0150](0150-aviso-neutro-de-falha-do-strava.md) e [ADR 0162](0162-proposta-do-piu-na-conversa.md)
 

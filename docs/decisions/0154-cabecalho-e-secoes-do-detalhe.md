@@ -1,6 +1,6 @@
 # ADR 0154: Cabeçalho e seções do detalhe do treino
 
-- **Status:** Aceita (revisada pelos ADRs 0157, 0164, 0165 e 0166)
+- **Status:** Aceita (revisada pelos ADRs 0157, 0164, 0165, 0166 e 0244)
 - **Data:** 2026-11-12
 - **Complementa:** [ADR 0036](0036-tela-de-detalhe-do-treino.md), [ADR 0140](0140-direcao-visual-esportiva.md) e [ADR 0153](0153-numero-em-destaque-no-card-do-treino.md)
 
