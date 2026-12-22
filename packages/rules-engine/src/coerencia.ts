@@ -10,7 +10,7 @@ import { paceAceito } from './pace';
 import { ATIVIDADES, SEMANA } from './parametros';
 import { pontoDePartida } from './partida';
 import { ehPuxado } from './semana';
-import { ativo, ehDeCorrida, iguais } from './treinos';
+import { agrupar, ativo, ehDeCorrida, iguais } from './treinos';
 import type {
   Bloco,
   DataISO,
@@ -73,10 +73,7 @@ function dias(semana: Semana, treinos: readonly Treino[], respostas: Respostas):
 
 /** Item 3, dia a dia. */
 export function diaCheioDemais(treinos: readonly Treino[]): DataISO | null {
-  const porDia = new Map<DataISO, Treino[]>();
-  for (const treino of treinos.filter(ativo)) {
-    porDia.set(treino.data, [...(porDia.get(treino.data) ?? []), treino]);
-  }
+  const porDia = agrupar(treinos.filter(ativo), ({ data }) => data);
   for (const [data, noDia] of porDia) {
     if (
       noDia.length > SEMANA.atividadesPorDia ||
@@ -188,15 +185,16 @@ function progressao({ semanas, respostas }: Plano): Incoerencia[] {
 }
 
 /**
- * Itens 1 a 6 da RN-31. Com `desde`, a distância dos treinos anteriores e dos já feitos não é
- * conferida: a semana pode ter mudado depois deles.
+ * Itens 1 a 6 da RN-31. Com `desde`, só confere as semanas que não acabaram, e nelas a distância
+ * só dos treinos que faltam: a semana pode ter mudado depois dos outros.
  */
 export function incoerencias(plano: Plano, desde?: DataISO): Incoerencia[] {
   const todos = plano.semanas.flatMap(({ treinos }) => treinos ?? []);
   const ativos = todos.filter(ativo);
   const falhas = [...calendario(plano), ...progressao(plano)];
   for (const semana of plano.semanas) {
-    if (semana.treinos === null) continue;
+    // Semana que já acabou não muda: é o item 7 que garante.
+    if (semana.treinos === null || (desde !== undefined && semana.fim < desde)) continue;
     const { treinos } = semana;
     const daqui = treinos.filter(
       (treino) =>

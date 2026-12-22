@@ -19,6 +19,7 @@ import {
   respostasParaMudar,
   riscosEmVigor,
   semanaDoDia,
+  somarDias,
   voltarParaOPlano,
   volumeDaSemana,
   type Estado,
@@ -345,6 +346,36 @@ describe('fazer em outro dia (RN-44)', () => {
       data: '2027-01-15',
       diferencaKm: 1,
     });
+  });
+
+  it('RN-42.3: a perna de domingo sai da véspera de um longão que foi para a segunda', () => {
+    const comPerna = { ...RESPOSTAS, corridasPorSemana: 3, atividades: { inferiores: 1 } };
+    const estado = naSemana3(comPerna);
+    const armado = mudar(estado, mover(estado, SEG, DOM, 'inferiores'), SEG);
+    const pedido = mover(armado, '2027-01-31', PROXIMA_SEG, 'longao');
+    const previa = verPrevia(armado, pedido, SEG);
+    expect(previa.ajustes).toMatchObject([{ tipo: 'pernaMudouDeDia', de: DOM, para: SEG }]);
+    // Dois longões seguidos não têm conserto: fica o aviso.
+    expect(previa.riscos).toMatchObject([{ motivo: 'puxadosSeguidos', dias: [DOM, PROXIMA_SEG] }]);
+    const depois = mudar(armado, pedido, SEG);
+    expect(noDia(depois, DOM)).toEqual(['longao 9']);
+    expect(noDia(depois, SEG)).toEqual(['inferiores']);
+  });
+
+  it('P-41: a lista de dias continua rápida no fim de um plano longo', () => {
+    const longo = {
+      ...RESPOSTAS,
+      distanciaKm: 42.2,
+      atividades: { superiores: 3, inferiores: 2, natacao: 3 },
+      dataDoObjetivo: '2027-11-07',
+    };
+    const hoje = '2027-10-18';
+    const estado = viver(comecar(longo), longo.inicio!, hoje);
+    const { id } = treinoEm(estado, somarDias(hoje, 2));
+    const inicio = performance.now();
+    expect(opcoesDeDia(estado, id, em(hoje)).length).toBeGreaterThan(5);
+    // Eram 500 ms. A folga é para máquina lenta.
+    expect(performance.now() - inicio).toBeLessThan(150);
   });
 
   it('RN-44: a lista de dias diz o que acontece em cada um', () => {
@@ -681,6 +712,22 @@ describe('mudar o plano (RN-46)', () => {
     expect(com({ dataDoObjetivo: '2020-01-01' })).toBe('data');
     expect(com({ idade: 35 })).toBe('plano');
     expect(classificarMudanca(estadoInicial(), {}, SEG)).toBe('nada');
+  });
+
+  it('P-40: trocar só a data com a meta sugerida continua o plano, e a meta fica', () => {
+    const estado = viver(comecar(PLANO_B), PLANO_B.inicio!, SEG);
+    const atuais = respostasParaMudar(estado, SEG)!;
+    const so = mudarRespostas(atuais, { dataDoObjetivo: '2027-04-04' });
+    expect(classificarMudanca(estado, so, SEG)).toBe('data');
+    // Quem devolve a mesma meta antes de perguntar também não mudou nada.
+    expect(classificarMudanca(estado, { ...so, metaSegundos: 3410 }, SEG)).toBe('data');
+    const comMeta = mudarRespostas(atuais, { metaSegundos: 3300 });
+    expect(classificarMudanca(estado, comMeta, SEG)).toBe('plano');
+    const depois = mudar(estado, { tipo: 'mudarData', data: '2027-04-04' }, SEG);
+    expect(depois.plano!.respostas).toMatchObject({ metaSegundos: 3410, metaSugerida: true });
+  });
+
+  it('RN-46: sem plano, não há respostas para mudar', () => {
     expect(respostasParaMudar(estadoInicial(), SEG)).toBeNull();
   });
 });

@@ -150,7 +150,15 @@ function acomodar(
 ): Simulacao {
   const antes = treinosDoPlano(plano);
   const reorganizado = reorganizar(antes, treinos, movidoId, plano, hoje);
-  const semanas = comTreinos(plano.semanas, reorganizado.treinos, new Set(datas.map(segundaDe)));
+  // Um ajuste pode cair na semana vizinha, como a perna de domingo antes de um longão na segunda.
+  const mexidas = reorganizado.ajustes.map((ajuste) =>
+    ajuste.tipo === 'pernaMudouDeDia' ? ajuste.de : ajuste.data,
+  );
+  const semanas = comTreinos(
+    plano.semanas,
+    reorganizado.treinos,
+    new Set([...datas, ...mexidas].map(segundaDe)),
+  );
   return { plano: { ...plano, semanas }, descricao, ajustes: reorganizado.ajustes, naoFeito };
 }
 
@@ -409,7 +417,6 @@ function mudarData(
     ...plano.respostas,
     dataDoObjetivo: data,
     dataSugerida: false,
-    metaSugerida: false,
   };
   const comecou = hoje >= respostas.inicio;
   const indice = comecou ? indiceDaSemana(plano, hoje) : 0;
@@ -547,8 +554,12 @@ export function classificarMudanca(
     ...r,
     dataDoObjetivo: null,
     dataSugerida: null,
+    metaSegundos: null,
     metaSugerida: null,
   });
+  // A meta sugerida acompanha a data: sumir junto com ela não é resposta mudada (P-40).
+  const metaCaiu = antes.metaSugerida === true && respostas.metaSegundos === undefined;
+  if (!metaCaiu && antes.metaSegundos !== respostas.metaSegundos) return 'plano';
   if (!iguais(semData(antes), semData(respostas))) return 'plano';
   const completas = completarRespostas(respostas, hoje);
   const data = completas.ok ? completas.valor.dataDoObjetivo : (respostas.dataDoObjetivo ?? null);

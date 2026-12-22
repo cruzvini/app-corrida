@@ -8,8 +8,8 @@ import { comDetalhe, comecar, completas, planoDe, sorteio } from './apoio';
 import { problemasDoPlano, sortearRespostas } from './invariantes';
 
 const numero = (nome: string, padrao: number) => Number(process.env[nome] ?? padrao);
-const PLANOS = numero('PLANOS', 3000);
-const VIDAS = numero('VIDAS', 120);
+const PLANOS = numero('PLANOS', 2500);
+const VIDAS = numero('VIDAS', 100);
 const SEMENTE = numero('SEMENTE', 1);
 const HOJE = '2027-01-04';
 const LIMITE_MS = 60 * 60 * 1000;

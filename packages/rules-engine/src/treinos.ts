@@ -56,10 +56,25 @@ export function mudarTreino(
   return { ...novo, antes: igual ? null : antes };
 }
 
+/** Comparar com `<` basta para AAAA-MM-DD e é muito mais rápido que `localeCompare`. */
+function porData(a: Treino, b: Treino): number {
+  if (a.data !== b.data) return a.data < b.data ? -1 : 1;
+  return Number(ehDeCorrida(b)) - Number(ehDeCorrida(a));
+}
+
 export function emOrdem(treinos: readonly Treino[]): Treino[] {
-  return [...treinos].sort(
-    (a, b) => a.data.localeCompare(b.data) || Number(ehDeCorrida(b)) - Number(ehDeCorrida(a)),
-  );
+  return [...treinos].sort(porData);
+}
+
+/** Agrupa mantendo a ordem de chegada. */
+export function agrupar<T>(itens: readonly T[], chave: (item: T) => string): Map<string, T[]> {
+  const grupos = new Map<string, T[]>();
+  for (const item of itens) {
+    const grupo = grupos.get(chave(item));
+    if (grupo) grupo.push(item);
+    else grupos.set(chave(item), [item]);
+  }
+  return grupos;
 }
 
 export function treinosDoPlano(plano: Plano): Treino[] {
@@ -81,20 +96,18 @@ export function indiceDaSemana({ semanas }: Plano, data: DataISO): number {
   return semanas.findIndex(({ inicio }) => segundaDe(inicio) === segunda);
 }
 
-/** Redistribui os treinos pelas semanas já detalhadas, pela data de cada um. */
+/** Redistribui os treinos pelas semanas mexidas, pela data de cada um. */
 export function comTreinos(
   semanas: readonly Semana[],
   treinos: readonly Treino[],
   replanejadas: ReadonlySet<DataISO>,
 ): Semana[] {
+  const porSemana = agrupar(treinos, ({ data }) => segundaDe(data));
   return semanas.map((semana) => {
-    if (semana.treinos === null) return semana;
     const segunda = segundaDe(semana.inicio);
-    return {
-      ...semana,
-      treinos: emOrdem(treinos.filter(({ data }) => segundaDe(data) === segunda)),
-      replanejada: semana.replanejada || replanejadas.has(segunda),
-    };
+    // Só as semanas mexidas mudam de objeto.
+    if (semana.treinos === null || !replanejadas.has(segunda)) return semana;
+    return { ...semana, treinos: emOrdem(porSemana.get(segunda) ?? []), replanejada: true };
   });
 }
 
@@ -117,12 +130,20 @@ export interface Diferenca {
 
 /** Os dias que mudam entre duas versões, e os treinos que mudaram neles. */
 export function comparar(antes: readonly Treino[], depois: readonly Treino[]): Diferenca {
-  const datas = [...new Set([...antes, ...depois].map(({ data }) => data))].sort();
+  const porDiaAntes = agrupar(antes, ({ data }) => data);
+  const porDiaDepois = agrupar(depois, ({ data }) => data);
+  const datas = [...new Set([...porDiaAntes.keys(), ...porDiaDepois.keys()])].sort();
   const dias: DiaMudado[] = [];
   const treinos = new Set<string>();
   for (const data of datas) {
-    const deAntes = antes.filter((treino) => treino.data === data);
-    const deDepois = depois.filter((treino) => treino.data === data);
+    const deAntes = porDiaAntes.get(data) ?? [];
+    const deDepois = porDiaDepois.get(data) ?? [];
+    if (
+      deAntes.length === deDepois.length &&
+      deAntes.every((treino, i) => treino === deDepois[i])
+    ) {
+      continue;
+    }
     // A nota "antes" muda junto com o treino e não conta sozinha. Nem a medida do que foi tirado.
     const essencia = ({ id, data: dia, situacao, ...treino }: Treino) => ({
       id,

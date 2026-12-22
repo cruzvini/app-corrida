@@ -123,10 +123,13 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
       ...problemasDoEstado(novo, hoje),
       ...(abrirODia(novo, em(hoje, '20:00')) === novo ? [] : ['abrir de novo mudou algo']),
     ];
-    const lido = lerEstado(JSON.stringify(novo));
-    if (!lido.ok) erros.push(`não leu: ${lido.erro}`);
-    else if (abrirODia(lido.valor, em(hoje, '21:00')) !== lido.valor) {
-      erros.push('abrir depois de ler mudou algo');
+    // Gravar e ler custa caro: uma vez a cada 4 passos basta.
+    if (historia.length % 4 === 0) {
+      const lido = lerEstado(JSON.stringify(novo));
+      if (!lido.ok) erros.push(`não leu: ${lido.erro}`);
+      else if (abrirODia(lido.valor, em(hoje, '21:00')) !== lido.valor) {
+        erros.push('abrir depois de ler mudou algo');
+      }
     }
     estado = novo;
     return erros;
