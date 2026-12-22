@@ -1,13 +1,1 @@
-import { Margem, Tela, Texto } from '../../src/componentes';
-
-export default function TelaPlano() {
-  return (
-    <Tela testID="tela-plano">
-      <Margem>
-        <Texto estilo="titulo" cabecalho>
-          Plano
-        </Texto>
-      </Margem>
-    </Tela>
-  );
-}
+export { TelaPlano as default } from '../../src/telas/plano/TelaPlano';
