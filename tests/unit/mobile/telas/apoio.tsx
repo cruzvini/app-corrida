@@ -58,7 +58,10 @@ export async function passar(ms = 1200): Promise<void> {
 
 /** Toca e espera a tela assentar. */
 export async function tocar(testID: string, ms = 1200): Promise<void> {
-  await fireEvent.press(screen.getByTestId(testID));
+  // O véu fica fora do leitor de tela, que já tem o "Fechar" e o gesto dele.
+  const alvo =
+    screen.queryByTestId(testID) ?? screen.getByTestId(testID, { includeHiddenElements: true });
+  await fireEvent.press(alvo);
   await passar(ms);
 }
 
