@@ -25,7 +25,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-22 | 1 | desenvolvedor | design | baixa | Duas cores do protótipo não estão na tabela de tokens, e o progresso contraria a regra de `cor` e `traco` | aberta |
 | P-40 | 1 | desenvolvedor | desenvolvedor | baixa | Trocar só a data em "Mudar o plano" derruba a meta sugerida, e o motor entende como plano novo (RN-46) | corrigida, a conferir |
 | P-41 | 1 | desenvolvedor | desenvolvedor | média | A lista de "Fazer em outro dia" fica lenta no fim de planos longos: 0,5 s no computador, e mais que isso no celular | corrigida, a conferir |
-| P-42 | 1 | desenvolvedor | desenvolvedor | média | No Android, a cópia de segurança do sistema leva os dados para a nuvem, e o Perfil diz que nada sai do celular (RN-52) | aberta |
+| P-42 | 1 | desenvolvedor | desenvolvedor | média | No Android, a cópia de segurança do sistema leva os dados para a nuvem, e o Perfil diz que nada sai do celular (RN-52) | corrigida, falta conferir |
 | P-43 | 1 | desenvolvedor | ux | baixa | Sem pace, a intensidade inteira da RN-27 não cabe ao lado do nome do bloco | aberta |
 | P-44 | 1 | desenvolvedor | ux | baixa | Situações sem texto em 2-ux.md: recusas raras, data além do limite, semana do objetivo na lista e outras | aberta |
 | P-45 | 1 | desenvolvedor | ux | baixa | "Trocar" nos pendentes, aviso de volta depois de correr e marca do dia pela metade não têm regra | aberta |
@@ -158,6 +158,8 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 
 - Causa: sem `android.allowBackup: false` em `app.json`, o Android copia o banco do AsyncStorage para a conta Google. No iPhone, a biblioteca já fica fora do iCloud.
 - Hoje, no Expo Go, não acontece. Vale para o primeiro app instalado de verdade.
+- Correção (rodada 1): `android.allowBackup: false` em `app.json`. A [documentação do Expo](https://docs.expo.dev/versions/latest/config/app/) diz que o padrão é `true` e que `false` impede a cópia e a restauração. Falta conferir num app instalado, o que o Expo Go não permite.
+- Resta: a partir do Android 12, a transferência direta de um aparelho para outro pode não seguir essa opção em todo fabricante. Não passa pela nuvem.
 
 ### P-43: intensidade no bloco
 

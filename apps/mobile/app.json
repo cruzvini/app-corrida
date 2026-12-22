@@ -11,6 +11,7 @@
       "supportsTablet": false
     },
     "android": {
+      "allowBackup": false,
       "adaptiveIcon": {
         "backgroundColor": "#0047E1",
         "foregroundImage": "./assets/android-icon-foreground.png",
