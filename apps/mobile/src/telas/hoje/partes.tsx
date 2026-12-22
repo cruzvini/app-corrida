@@ -56,7 +56,11 @@ export function TreinoDeHoje({
         accessibilityRole="button"
         accessibilityLabel={card.rotuloDeAcessibilidade}
         onPress={aoAbrir}
-        style={({ pressed }) => [estilos.cabeca, pressed && estilos.pressionado]}
+        style={({ pressed }) => [
+          estilos.cabeca,
+          !medida && estilos.cabecaSemMedida,
+          pressed && estilos.pressionado,
+        ]}
       >
         {medida ? (
           <>
@@ -236,6 +240,8 @@ export function PlanoConcluido({
 
 const estilos = StyleSheet.create({
   cabeca: { paddingHorizontal: medidas.margemDaTela, gap: 6, paddingBottom: espaco[1] },
+  /** Só outra atividade: a composição do descanso, com o nome longe do chão. */
+  cabecaSemMedida: { paddingTop: espaco[6], paddingBottom: 22 },
   pressionado: { opacity: 0.6 },
   corpo: { paddingTop: 6 },
   acoes: { marginTop: 10 },
