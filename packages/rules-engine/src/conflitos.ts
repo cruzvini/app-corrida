@@ -1,0 +1,235 @@
+// O que sobra de puxado depois de replanejar (RK-7) e como o plano se reorganiza para evitar
+// (RN-42.3): a perna muda de dia, a qualidade vira leve e o longão fica.
+import { diasPorPreferencia, ehDePerna } from './alocacao';
+import { montarCorrida } from './blocos';
+import { diasDe, diasEntre, domingoDe, segundaDe, somarDias } from './datas';
+import { passoMaximo } from './estrutura';
+import { km, metros } from './numeros';
+import { DIA_A_DIA } from './parametros';
+import { pontoDePartida } from './partida';
+import { cabeDiaLivre, diasParaAlocar, ehPuxado, ehQualidade } from './semana';
+import {
+  ativo,
+  ehDeCorrida,
+  iguais,
+  mudarTreino,
+  podeMudar,
+  resumoDe,
+  treinosDoPlano,
+} from './treinos';
+import type { Ajuste, DataISO, Plano, Risco, TipoDeAtividade, TipoDeTreino, Treino } from './tipos';
+
+type RiscoDeReplanejar = Extract<Risco, { codigo: 'RK-7' }>;
+
+/** Puxados seguidos e perna na véspera, nos pares de dias que ainda não passaram. */
+export function conflitosDosDias(treinos: readonly Treino[], hoje: DataISO): RiscoDeReplanejar[] {
+  const ativos = treinos.filter(ativo);
+  const puxados = ativos.filter(({ tipo }) => ehPuxado(tipo));
+  return puxados
+    .filter(({ data }) => data >= hoje)
+    .flatMap((puxado): RiscoDeReplanejar[] => {
+      const vespera = somarDias(puxado.data, -1);
+      const seguido = puxados.some(({ data }) => data === vespera);
+      const pernas = ativos.filter(({ data, tipo }) => data === vespera && ehDePerna(tipo));
+      return [
+        ...(seguido
+          ? ([{ codigo: 'RK-7', motivo: 'puxadosSeguidos', dias: [vespera, puxado.data] }] as const)
+          : []),
+        ...pernas.map(
+          ({ tipo }) =>
+            ({
+              codigo: 'RK-7',
+              motivo: 'pernaNaVespera',
+              data: vespera,
+              atividade: tipo as TipoDeAtividade,
+              puxado: puxado.tipo,
+            }) as const,
+        ),
+      ];
+    });
+}
+
+/** Longão acima de 10% da maior corrida das 4 semanas antes dele, prevista ou feita. */
+function longoesAcimaDoPasso(plano: Plano, hoje: DataISO): RiscoDeReplanejar[] {
+  const { respostas, semanas } = plano;
+  const corridas = treinosDoPlano(plano).filter(
+    (treino) => ehDeCorrida(treino) && treino.passouPara === null,
+  );
+  const partida = pontoDePartida(respostas);
+  return semanas.flatMap(({ treinos, replanejada, limiteRecusadoKm }) => {
+    if (!replanejada && limiteRecusadoKm === null) return [];
+    return (treinos ?? []).flatMap((longao): RiscoDeReplanejar[] => {
+      if (longao.tipo !== 'longao' || !podeMudar(longao, hoje)) return [];
+      const naJanela = corridas.filter(({ data }) => {
+        const dias = diasEntre(data, longao.data);
+        return dias > 0 && dias <= DIA_A_DIA.janelaDaMaiorCorrida;
+      });
+      const doInicio =
+        partida.etapa === null &&
+        diasEntre(respostas.inicio, longao.data) < DIA_A_DIA.janelaDaMaiorCorrida;
+      const maior = Math.max(
+        doInicio ? partida.longaoKm : 0,
+        // Quem vem da caminhada chega ao primeiro longão pela última etapa.
+        partida.etapa === null ? 0 : partida.longaoKm,
+        ...naJanela.map(({ etapa, distanciaKm }) => (etapa === null ? (distanciaKm ?? 0) : 0)),
+      );
+      const limite = Math.min(passoMaximo(maior), limiteRecusadoKm ?? Infinity);
+      if (longao.distanciaKm! <= limite) return [];
+      const referencia = limiteRecusadoKm !== null && limiteRecusadoKm <= limite ? limite : maior;
+      return [
+        {
+          codigo: 'RK-7',
+          motivo: 'longaoAcimaDoPasso',
+          data: longao.data,
+          diferencaKm: km(metros(longao.distanciaKm!) - metros(referencia)),
+        },
+      ];
+    });
+  });
+}
+
+/** Todo RK-7 do plano agora. Some quando o conflito deixa de existir (RN-33). */
+export function riscosDeReplanejar(plano: Plano, hoje: DataISO): RiscoDeReplanejar[] {
+  const jaAvisado = plano.riscos.some(({ codigo }) => codigo === 'RK-6');
+  const replanejados = new Set(
+    plano.semanas.filter(({ replanejada }) => replanejada).map(({ inicio }) => segundaDe(inicio)),
+  );
+  const dosDias = conflitosDosDias(treinosDoPlano(plano), hoje).filter((risco) => {
+    if (risco.motivo === 'longaoAcimaDoPasso') return true;
+    const dias =
+      risco.motivo === 'puxadosSeguidos' ? risco.dias : [risco.data, somarDias(risco.data, 1)];
+    if (!dias.some((dia) => replanejados.has(segundaDe(dia)))) return false;
+    // O RK-6 já diz que a perna cai na véspera do longão toda semana.
+    return !(jaAvisado && risco.motivo === 'pernaNaVespera' && risco.puxado === 'longao');
+  });
+  return [...dosDias, ...longoesAcimaDoPasso(plano, hoje)];
+}
+
+// --- Reorganizar ---------------------------------------------------------------------------------
+
+function virarLeve(treino: Treino, plano: Plano): Treino {
+  const leve = montarCorrida(
+    { tipo: 'leve', distanciaKm: treino.distanciaKm!, volumeKm: 0 },
+    plano.respostas,
+  );
+  return mudarTreino(treino, leve);
+}
+
+/** Outro dia da mesma semana para a perna, sem conflito e sem gastar o único dia livre. */
+function outroDiaParaPerna(
+  perna: Treino,
+  treinos: readonly Treino[],
+  plano: Plano,
+  hoje: DataISO,
+): DataISO | null {
+  const { corridasPorSemana, atividades, dataDoObjetivo, inicio } = plano.respostas;
+  const datas = diasDe(segundaDe(perna.data), domingoDe(perna.data));
+  const outros = treinos.filter((treino) => ativo(treino) && treino.id !== perna.id);
+  const naData = (data: DataISO) => outros.filter((treino) => treino.data === data);
+  const corridas = new Map<DataISO, TipoDeTreino>(
+    outros.filter(ehDeCorrida).map(({ data, tipo }) => [data, tipo]),
+  );
+  const alocado = datas.map((data) =>
+    naData(data)
+      .filter((treino) => !ehDeCorrida(treino))
+      .map(({ tipo }) => tipo as TipoDeAtividade),
+  );
+  const livres = datas.filter((data) => naData(data).length === 0);
+  const guardarLivre = cabeDiaLivre(corridasPorSemana, atividades) && livres.length === 1;
+
+  const escolhido = diasPorPreferencia(
+    diasParaAlocar(datas, corridas, dataDoObjetivo),
+    alocado,
+    perna.tipo as TipoDeAtividade,
+    {
+      diaLivre: guardarLivre ? datas.indexOf(livres[0]!) : null,
+      evitarVespera: true,
+      parcial: false,
+    },
+  )
+    .map((indice) => datas[indice]!)
+    .find((data) => data >= hoje && data >= inicio && data !== perna.data);
+  return escolhido ?? null;
+}
+
+export interface Reorganizacao {
+  readonly treinos: Treino[];
+  readonly ajustes: Ajuste[];
+}
+
+/**
+ * Resolve só os conflitos que a mudança criou, mexendo no menor número de treinos. O treino que a
+ * pessoa moveu não muda de dia de novo.
+ */
+export function reorganizar(
+  antes: readonly Treino[],
+  depois: readonly Treino[],
+  movidoId: string,
+  plano: Plano,
+  hoje: DataISO,
+): Reorganizacao {
+  const jaHavia = conflitosDosDias(antes, hoje);
+  const semSaida: RiscoDeReplanejar[] = [];
+  const ajustes: Ajuste[] = [];
+  let treinos = [...depois];
+
+  const trocar = (novo: Treino) => {
+    treinos = treinos.map((treino) => (treino.id === novo.id ? novo : treino));
+  };
+  const naData = (data: DataISO) =>
+    treinos.filter((treino) => treino.data === data && ativo(treino));
+  /** Prefere manter o treino que a pessoa moveu. */
+  const qualidadeEm = (datas: readonly DataISO[]) =>
+    datas
+      .flatMap(naData)
+      .filter((treino) => ehQualidade(treino.tipo) && podeMudar(treino, hoje))
+      .sort((a, b) => Number(a.id === movidoId) - Number(b.id === movidoId))[0];
+  const deixarLeve = (treino: Treino, motivo: 'puxadosSeguidos' | 'pernaNaVespera') => {
+    ajustes.push({
+      tipo: 'qualidadeVirouLeve',
+      treino: resumoDe(treino),
+      data: treino.data,
+      motivo,
+    });
+    trocar(virarLeve(treino, plano));
+  };
+
+  const resolver = (risco: RiscoDeReplanejar): boolean => {
+    if (risco.motivo === 'puxadosSeguidos') {
+      const qualidade = qualidadeEm(risco.dias);
+      if (qualidade) deixarLeve(qualidade, 'puxadosSeguidos');
+      return qualidade !== undefined;
+    }
+    if (risco.motivo !== 'pernaNaVespera') return false;
+    const perna = naData(risco.data).find(({ tipo }) => tipo === risco.atividade)!;
+    const seguinte = somarDias(risco.data, 1);
+    if (perna.id !== movidoId && podeMudar(perna, hoje)) {
+      const para = outroDiaParaPerna(perna, treinos, plano, hoje);
+      if (para) {
+        const puxado = naData(seguinte).find(({ tipo }) => ehPuxado(tipo))!;
+        ajustes.push({
+          tipo: 'pernaMudouDeDia',
+          treino: resumoDe(perna),
+          de: perna.data,
+          para,
+          antesDe: resumoDe(puxado),
+        });
+        trocar(mudarTreino(perna, { data: para }));
+        return true;
+      }
+    }
+    const qualidade = qualidadeEm([seguinte]);
+    if (qualidade) deixarLeve(qualidade, 'pernaNaVespera');
+    return qualidade !== undefined;
+  };
+
+  // Puxados primeiro: uma qualidade que vira leve pode livrar a perna de mudar.
+  const ordem = ({ motivo }: RiscoDeReplanejar) => (motivo === 'puxadosSeguidos' ? 0 : 1);
+  for (;;) {
+    const [proximo] = conflitosDosDias(treinos, hoje)
+      .filter((risco) => ![...jaHavia, ...semSaida].some((outro) => iguais(outro, risco)))
+      .sort((a, b) => ordem(a) - ordem(b));
+    if (!proximo) return { treinos, ajustes };
+    if (!resolver(proximo)) semSaida.push(proximo);
+  }
+}

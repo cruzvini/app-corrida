@@ -1,0 +1,433 @@
+// O estado do app e o que acontece no dia a dia: começar, abrir o app, marcar e desfazer
+// (RN-13, RN-35 a RN-41 e RN-47). Toda função devolve um estado novo; quando nada muda, devolve o
+// mesmo objeto, para quem guarda saber que não precisa.
+import { diaCheioDemais, incoerencias } from './coerencia';
+import { conflitosDosDias } from './conflitos';
+import { segundaDe } from './datas';
+import { estenderSemData, horizonteSemData } from './estrutura';
+import { arquivar, comId } from './plano';
+import { mantendoMarcacoes, pontoDeRetorno, restaurar } from './retorno';
+import {
+  calcularAjuste,
+  garantirDetalhe,
+  medirPausa,
+  medirSemana,
+  novaSemanaEmCurso,
+} from './virada';
+import {
+  acharTreino,
+  comparar,
+  iguais,
+  indiceDaSemana,
+  todosOsTreinos,
+  treinosDoPlano,
+} from './treinos';
+import type {
+  Contexto,
+  DataISO,
+  Estado,
+  MotivoDeRecusa,
+  Mudanca,
+  Plano,
+  Rascunho,
+  Resultado,
+  SemanaEmCurso,
+  SituacaoGuardada,
+  Treino,
+} from './tipos';
+
+export const VERSAO_DO_ESTADO = 1;
+
+export function estadoInicial(): Estado {
+  return {
+    versao: VERSAO_DO_ESTADO,
+    revisao: 0,
+    rascunho: null,
+    plano: null,
+    anteriores: [],
+    mudancas: [],
+    retorno: null,
+    emCurso: null,
+    dispensados: [],
+  };
+}
+
+export function comMudanca(estado: Estado, mudanca: Partial<Estado>): Estado {
+  return { ...estado, ...mudanca, revisao: estado.revisao + 1 };
+}
+
+const sim = <T>(valor: T): Resultado<T, never> => ({ ok: true, valor });
+const nao = <E>(erro: E): Resultado<never, E> => ({ ok: false, erro });
+
+/** RN-01: guarda as respostas e o passo a cada mudança. Nulo apaga. */
+export function guardarRascunho(estado: Estado, rascunho: Rascunho | null): Estado {
+  return comMudanca(estado, { rascunho });
+}
+
+/** "Entendi": o aviso não volta. */
+export function dispensarAviso(estado: Estado, aviso: string): Estado {
+  if (estado.dispensados.includes(aviso)) return estado;
+  return comMudanca(estado, { dispensados: [...estado.dispensados, aviso] });
+}
+
+export function planoConcluido({ respostas }: Plano, hoje: DataISO): boolean {
+  return respostas.dataDoObjetivo !== null && hoje > respostas.dataDoObjetivo;
+}
+
+/** Identidade ainda não usada por nenhum plano guardado. */
+export function idDoProximoPlano({ plano, anteriores }: Estado): string {
+  const usados = [...anteriores, ...(plano ? [plano] : [])].map(({ id }) => Number(id.slice(1)));
+  return `p${Math.max(0, ...usados.filter(Number.isInteger)) + 1}`;
+}
+
+/** Ativa o primeiro plano, ou o que vem depois de um concluído (RN-13 e RN-41). */
+export function iniciarPlano(estado: Estado, plano: Plano): Estado {
+  const anterior = estado.plano && arquivar(estado.plano, plano.respostas.inicio);
+  return comMudanca(estado, {
+    plano: comId(plano, idDoProximoPlano(estado)),
+    anteriores: anterior ? [...estado.anteriores, anterior] : estado.anteriores,
+    rascunho: null,
+    retorno: null,
+    emCurso: null,
+  });
+}
+
+// --- Virada (RN-34, RN-39 e RN-40) ---------------------------------------------------------------
+
+/** Plano sem data ganha semanas à frente; a de hoje e a próxima ganham detalhe. */
+export function prepararSemanas(plano: Plano, hoje: DataISO): Plano {
+  const { respostas, semanas } = plano;
+  const completas =
+    respostas.dataDoObjetivo === null
+      ? { ...plano, semanas: estenderSemData(semanas, respostas, horizonteSemData(hoje)) }
+      : plano;
+  return garantirDetalhe(completas, hoje);
+}
+
+/** O ajuste automático desta semana, se ainda é a mudança mais recente. */
+function ajusteEmVigor({ mudancas, retorno }: Estado, emCurso: SemanaEmCurso): Mudanca | null {
+  const ultima = mudancas[0];
+  const vale =
+    ultima?.automatica &&
+    retorno?.mudancaId === ultima.id &&
+    segundaDe(ultima.data) === emCurso.segunda;
+  return vale ? ultima : null;
+}
+
+/** O ajuste que a pessoa desfez só volta se ficou mais protetor. */
+function passaDaRecusa(
+  { recusado }: SemanaEmCurso,
+  ajuste: { faixa: number; longaoKm: number | null; etapa: number | null },
+): boolean {
+  if (!recusado) return true;
+  const menor = (novo: number | null, antigo: number | null) =>
+    novo !== null && (antigo === null || novo < antigo);
+  return (
+    ajuste.faixa > recusado.faixa ||
+    menor(ajuste.longaoKm, recusado.longaoKm) ||
+    menor(ajuste.etapa, recusado.etapa)
+  );
+}
+
+/** Refaz a conta da semana em curso a partir do plano sem o ajuste. */
+function reavaliar(estado: Estado, contexto: Contexto): Estado {
+  const { hoje, agora } = contexto;
+  const { plano } = estado;
+  if (!plano || !estado.emCurso || planoConcluido(plano, hoje) || hoje < plano.respostas.inicio) {
+    return estado;
+  }
+  const anterior = ajusteEmVigor(estado, estado.emCurso);
+  const mexidos = new Set(anterior?.treinos);
+  const semAjuste = anterior
+    ? restaurar(estado, estado.retorno!, (guardado, atual) =>
+        // Dia passado e treino marcado ficam como estão (RN-42.1).
+        mexidos.has(atual.id) && atual.data >= hoje && atual.situacao === 'previsto'
+          ? guardado
+          : atual,
+      )
+    : plano;
+  const base = prepararSemanas(semAjuste, hoje);
+
+  const treinos = todosOsTreinos({ ...estado, plano: base });
+  const pausa = medirPausa(treinos, plano.respostas.inicio, hoje, estado.emCurso.volta);
+  const medida = medirSemana(base, treinos, estado.emCurso, pausa);
+  const emCurso = { ...estado.emCurso, volta: pausa.referencia, medida };
+  // Com as mesmas marcações, a conta já foi feita, e o que a pessoa mudou depois dela fica.
+  const jaFeita = iguais(medida, estado.emCurso.medida);
+  const calculado = jaFeita ? null : calcularAjuste({ plano: base, medida, emCurso, pausa, hoje });
+  const ajuste = calculado && passaDaRecusa(emCurso, calculado) ? calculado : null;
+
+  const novo = jaFeita
+    ? prepararSemanas(plano, hoje)
+    : ajuste
+      ? garantirDetalhe(ajuste.plano, hoje, base.semanas)
+      : base;
+  const mesmoPlano = iguais(novo, plano);
+  if (mesmoPlano) {
+    return iguais(emCurso, estado.emCurso) ? estado : comMudanca(estado, { emCurso });
+  }
+
+  if (jaFeita) return comMudanca(estado, { plano: novo, emCurso });
+
+  const daqui = (treino: Treino) => treino.data >= hoje;
+  const { dias, treinos: mudados } = comparar(
+    treinosDoPlano(base).filter(daqui),
+    treinosDoPlano(novo).filter(daqui),
+  );
+  const outras = anterior ? estado.mudancas.slice(1) : estado.mudancas;
+  if (!ajuste || dias.length === 0) {
+    // A conta deixou de pedir o ajuste, ou ele só alcança semanas que ainda não têm detalhe.
+    const desfeita = anterior && !ajuste ? [{ ...anterior, desfeitaEm: agora }] : [];
+    return comMudanca(estado, {
+      plano: novo,
+      emCurso,
+      mudancas: anterior && !ajuste ? [...desfeita, ...outras] : estado.mudancas,
+      retorno: anterior && !ajuste ? null : estado.retorno,
+    });
+  }
+  const id = anterior?.id ?? `m${estado.revisao + 1}`;
+  const mudanca: Mudanca = {
+    id,
+    quando: agora,
+    data: hoje,
+    automatica: true,
+    descricao: { tipo: 'ajusteDaSemana', motivos: ajuste.motivos },
+    ajustes: [],
+    dias: [...(anterior?.dias ?? []).filter(({ data }) => data < hoje), ...dias],
+    plano: null,
+    primeiroDia: dias[0]!.data,
+    treinos: mudados,
+    naoFeito: null,
+    desfeitaEm: null,
+  };
+  return comMudanca(estado, {
+    plano: novo,
+    emCurso,
+    mudancas: [mudanca, ...outras],
+    retorno: pontoDeRetorno(id, { plano: base, emCurso }, novo),
+  });
+}
+
+/**
+ * Dá a conta da semana por feita com as marcações de agora. Refazer um pendente em outro dia o
+ * deixa não feito, e a pessoa já viu os riscos disso antes de confirmar.
+ */
+export function comMedidaDeHoje(estado: Estado, hoje: DataISO): Estado {
+  const { plano, emCurso } = estado;
+  if (!plano || !emCurso?.medida || hoje < plano.respostas.inicio) return estado;
+  const treinos = todosOsTreinos(estado);
+  const pausa = medirPausa(treinos, plano.respostas.inicio, hoje, emCurso.volta);
+  return {
+    ...estado,
+    emCurso: { ...emCurso, medida: medirSemana(plano, treinos, emCurso, pausa) },
+  };
+}
+
+/**
+ * Chamar ao abrir o app, ao voltar do fundo e quando o dia vira. Abrir de novo no mesmo dia não
+ * muda nada.
+ */
+export function abrirODia(estado: Estado, contexto: Contexto): Estado {
+  const { hoje } = contexto;
+  const { plano, emCurso } = estado;
+  if (!plano || planoConcluido(plano, hoje) || hoje < plano.respostas.inicio) return estado;
+  const segunda = segundaDe(hoje);
+  // Relógio do aparelho voltou: esperar, em vez de refazer a semana.
+  if (emCurso && segunda < emCurso.segunda) return estado;
+  const virou = emCurso?.segunda !== segunda;
+  return reavaliar(virou ? { ...estado, emCurso: novaSemanaEmCurso(hoje) } : estado, contexto);
+}
+
+// --- Marcar (RN-36, RN-37 e RN-43) ---------------------------------------------------------------
+
+function comTreino(estado: Estado, id: string, mudar: (treino: Treino) => Treino): Estado {
+  const noPlano = (plano: Plano): Plano => ({
+    ...plano,
+    semanas: plano.semanas.map((semana) =>
+      semana.treinos?.some((treino) => treino.id === id)
+        ? {
+            ...semana,
+            treinos: semana.treinos.map((treino) => (treino.id === id ? mudar(treino) : treino)),
+          }
+        : semana,
+    ),
+  });
+  return comMudanca(estado, {
+    plano: estado.plano && noPlano(estado.plano),
+    anteriores: estado.anteriores.map(noPlano),
+  });
+}
+
+function marcar(
+  estado: Estado,
+  { id }: Treino,
+  situacao: SituacaoGuardada,
+  contexto: Contexto,
+): Resultado<Estado, MotivoDeRecusa> {
+  const marcado = comTreino(estado, id, (treino) => ({
+    ...treino,
+    situacao,
+    // Feito no dia original volta a contar nele.
+    passouPara: situacao === 'feito' ? null : treino.passouPara,
+  }));
+  // Outra corrida pode ter ido para o dia de um treino que não foi feito.
+  if (diaCheioDemais(todosOsTreinos(marcado))) return nao('lugarOcupado');
+  return sim(reavaliar(marcado, contexto));
+}
+
+/**
+ * Feito, só de hoje para trás. Se o "não feito" dele gerou a mudança mais recente, ela é desfeita
+ * junto (RN-47).
+ */
+export function marcarFeito(
+  estado: Estado,
+  id: string,
+  contexto: Contexto,
+): Resultado<Estado, MotivoDeRecusa> {
+  const treino = acharTreino(estado, id);
+  if (!treino) return nao('treinoNaoExiste');
+  if (treino.data > contexto.hoje) return nao('treinoFuturo');
+  if (treino.situacao === 'feito') return sim(estado);
+  const gerouAMudanca =
+    treino.situacao === 'naoFeito' && estado.retorno && estado.mudancas[0]?.naoFeito === id;
+  const desfeita = gerouAMudanca ? desfazer(estado, contexto) : null;
+  return marcar(desfeita?.ok ? desfeita.valor : estado, treino, 'feito', contexto);
+}
+
+/** Volta a previsto hoje, ou a pendente num dia passado. */
+export function desmarcar(
+  estado: Estado,
+  id: string,
+  contexto: Contexto,
+): Resultado<Estado, MotivoDeRecusa> {
+  const treino = acharTreino(estado, id);
+  if (!treino) return nao('treinoNaoExiste');
+  if (treino.situacao !== 'feito') return nao('treinoNaoMuda');
+  return marcar(estado, treino, 'previsto', contexto);
+}
+
+/**
+ * "Não fiz", de um dia passado e sem mais nada mudar. De hoje em diante, é o pedido `tirar`, que
+ * fica registrado.
+ */
+export function marcarNaoFeito(
+  estado: Estado,
+  id: string,
+  contexto: Contexto,
+): Resultado<Estado, MotivoDeRecusa> {
+  const treino = acharTreino(estado, id);
+  if (!treino) return nao('treinoNaoExiste');
+  if (treino.data >= contexto.hoje) return nao('treinoNaoMuda');
+  if (treino.situacao === 'naoFeito') return sim(estado);
+  return marcar(estado, treino, 'naoFeito', contexto);
+}
+
+/** P-04: devolve ao plano um treino de hoje ou futuro que foi só tirado. */
+export function voltarParaOPlano(
+  estado: Estado,
+  id: string,
+  contexto: Contexto,
+): Resultado<Estado, MotivoDeRecusa> {
+  const { hoje, agora } = contexto;
+  const treino = acharTreino(estado, id);
+  if (!treino) return nao('treinoNaoExiste');
+  if (treino.situacao !== 'naoFeito' || treino.data < hoje) return nao('treinoNaoMuda');
+  if (estado.retorno && estado.mudancas[0]?.naoFeito === id) return desfazer(estado, contexto);
+
+  const devolvido = comTreino(estado, id, (atual) => ({ ...atual, situacao: 'previsto' }));
+  const antes = treinosDoPlano(estado.plano!);
+  const depois = treinosDoPlano(devolvido.plano!);
+  const conflitos = conflitosDosDias(depois, hoje).length > conflitosDosDias(antes, hoje).length;
+  if (diaCheioDemais(depois) || conflitos) return nao('lugarOcupado');
+  const mudancas = estado.mudancas.map((mudanca) =>
+    mudanca.naoFeito === id && !mudanca.desfeitaEm ? { ...mudanca, desfeitaEm: agora } : mudanca,
+  );
+  return sim(reavaliar({ ...devolvido, mudancas }, contexto));
+}
+
+// --- Desfazer (RN-47) ----------------------------------------------------------------------------
+
+/** Nulo quando dá para desfazer a mudança mais recente. */
+export function recusaDeDesfazer(estado: Estado, hoje: DataISO): MotivoDeRecusa | null {
+  const { retorno, mudancas } = estado;
+  const mudanca = mudancas[0];
+  if (!retorno || !mudanca || retorno.mudancaId !== mudanca.id) return 'semMudanca';
+  const { descricao, primeiroDia, treinos } = mudanca;
+  const parada =
+    descricao.tipo === 'ajusteDaSemana' &&
+    descricao.motivos.some(({ tipo }) => tipo === 'paradaLonga');
+  if (parada) return 'paradaLonga';
+  if (primeiroDia < hoje) return 'diaAfetadoPassou';
+  const mexidos = new Set(treinos);
+  return todosOsTreinos(estado).some(
+    ({ id, situacao }) => mexidos.has(id) && situacao !== 'previsto',
+  )
+    ? 'treinoAfetadoMarcado'
+    : null;
+}
+
+/** O plano volta ao que era, com as marcações feitas depois em outros treinos. Sem refazer. */
+export function desfazer(estado: Estado, contexto: Contexto): Resultado<Estado, MotivoDeRecusa> {
+  const { hoje, agora } = contexto;
+  const recusa = recusaDeDesfazer(estado, hoje);
+  if (recusa) return nao(recusa);
+  const mudanca = estado.mudancas[0]!;
+  const retorno = estado.retorno!;
+  const voltou = restaurar(estado, retorno, mantendoMarcacoes(mudanca, hoje));
+  const indice = indiceDaSemana(voltou, hoje);
+
+  let emCurso = estado.emCurso;
+  let semanas = voltou.semanas;
+  if (mudanca.automatica && emCurso) {
+    const ajustada = estado.plano!.semanas[indice]!;
+    const pausa = medirPausa(todosOsTreinos(estado), voltou.respostas.inicio, hoje, emCurso.volta);
+    const baixou = !iguais(ajustada.longaoKm, semanas[indice]!.longaoKm);
+    emCurso = {
+      ...emCurso,
+      recusado: {
+        faixa: pausa.faixa,
+        longaoKm: baixou ? ajustada.longaoKm : null,
+        etapa: ajustada.etapa,
+      },
+    };
+    if (baixou && ajustada.longaoKm !== null) {
+      const limiteRecusadoKm = ajustada.longaoKm;
+      semanas = semanas.map((semana, i) =>
+        i === indice ? { ...semana, limiteRecusadoKm } : semana,
+      );
+    }
+  }
+  // Plano novo desfeito: o trecho arquivado volta a fazer parte do plano.
+  const eraPlanoNovo = estado.plano?.id !== voltou.id;
+  const plano = prepararSemanas({ ...voltou, semanas }, hoje);
+  if (diaCheioDemais(treinosDoPlano(plano)) || incoerencias(plano, hoje).length > 0) {
+    return nao('lugarOcupado');
+  }
+  // A semana virou depois da mudança: o plano que voltou ainda não passou pela conta dela.
+  if (emCurso && emCurso.segunda !== retorno.emCurso?.segunda)
+    emCurso = { ...emCurso, medida: null };
+  const desfeito = comMudanca(estado, {
+    plano,
+    anteriores: eraPlanoNovo
+      ? estado.anteriores.filter(({ id }) => id !== voltou.id)
+      : estado.anteriores,
+    mudancas: [{ ...mudanca, desfeitaEm: agora }, ...estado.mudancas.slice(1)],
+    retorno: null,
+    emCurso: eraPlanoNovo ? retorno.emCurso : emCurso,
+  });
+  if (eraPlanoNovo) return sim(abrirODia(desfeito, contexto));
+  return sim(reavaliar(comMedidaDeHoje(desfeito, hoje), contexto));
+}
+
+/** Dias desde a última corrida feita e a faixa da RN-40, agora. Serve ao aviso de volta. */
+export function pausaDeHoje(estado: Estado, hoje: DataISO): { dias: number; faixa: number } {
+  const { plano, emCurso } = estado;
+  if (!plano || hoje < plano.respostas.inicio) return { dias: 0, faixa: 0 };
+  const { dias, faixa } = medirPausa(
+    todosOsTreinos(estado),
+    plano.respostas.inicio,
+    hoje,
+    emCurso?.volta ?? null,
+  );
+  return { dias, faixa };
+}
