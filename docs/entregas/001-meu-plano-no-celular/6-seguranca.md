@@ -1,10 +1,40 @@
 # 6. Segurança: Meu plano no celular
 
-- **Rodada:** 1
-- **Data:** 2026-12-22
+- **Rodada:** 2
+- **Data:** 2026-12-23
 - **Etapa do SDLC:** segurança
 
-## Resumo
+## Rodada 2
+
+**Nada de segurança segura a entrega.** As correções funcionam e o diff não trouxe vulnerabilidade nova. Analisei só `91e1a7d..HEAD`. O que está abaixo desta seção é da rodada 1.
+
+| Pendência | Prova | Resultado |
+|---|---|---|
+| P-90 | Texto lido no S1, no Perfil e em "Apagar tudo?" do pacote exportado. Diz que o app não envia, que a cópia do celular pode incluir os dados e que apagar não alcança cópia já feita | passa |
+| P-91 | Loja e repositório de verdade, com disco lento: em 20 roteiros, abrir, marcar, montar, editar e apagar de novo no meio do apagar, com a semana virando. Nada voltou; no código da rodada 1, os mesmos roteiros trazem o plano de volta em 4. Se apagar falha, o plano e a marcação continuam no disco | passa |
+| P-92 | 19 endereços com origem estranha nas três telas que a leem: todas abrem, com "Voltar", sem exceção | passa |
+| P-93 | Exportação com `--clear`: `/_sitemap`, também codificado, e rotas inexistentes voltam ao Hoje. O plano guardado não mudou | passa |
+| P-94, P-95 | Avisos lidos em "Como rodar no iPhone": corretos e completos | passam |
+| P-97, licença | Igual à do pacote da fonte, ao lado dela e do protótipo. O arquivo da fonte também traz a licença nos metadados | passa |
+| P-98 | A regra está nos dois agentes em que faltava. Continua sem trava técnica para `git push`, e não conferi a proteção da `main` no GitHub | parcial, com o Tech Lead |
+
+**Adiadas por Produto: concordo com as duas.**
+
+- **P-96:** os mesmos 38 avisos, e o lock não mudou nesta rodada. Deixa de ser aceitável com CI que tenha segredo.
+- **P-97, o resto:** só existe com app instalado. É condição para o primeiro build, e não para depois dele.
+
+**O que entrou no diff:**
+
+- **Leitura de dado antigo:** o estado da rodada 1 abre inteiro. Nos campos novos, nulo, vazio, negativo, fração, texto, data impossível e valor acima do limite são recusados. `__proto__` e campo estranho são descartados. Data de objetivo no ano 9999 abre em 3 ms.
+- **Campos novos** (`historico.pausa`, `historico.objetivo` e `etapa` no motivo do ajuste): necessários. Nada novo é perguntado: saem das marcações que já estavam guardadas, e o plano os usa para o teto, a recuperação e a explicação na tela. Dias sem correr mostram hábito, e não são dado de saúde enquanto o app não perguntar o motivo.
+- **Dependências:** nenhuma nova. **Rede, log e segredo:** nada no diff nem nos commits; nenhuma requisição para fora no navegador.
+- **Dado pessoal:** a fixture do estado antigo é de um corredor fictício, com datas de 2027.
+
+**Para o fechamento, sem abrir rodada:** levar "só rede de confiança, nunca `--tunnel`, sempre o mesmo computador" para os comandos do `CLAUDE.md`, porque o parecer do Desenvolvedor deixa de ser lido depois do merge.
+
+Não verificado: iPhone, Android e Expo Go de verdade. A decisão sobre o iCloud, no fim deste parecer, continua com o usuário.
+
+## Resumo da rodada 1
 
 O código é cuidadoso: valida o que lê, não usa rede, não registra nada em log e apaga de verdade no uso normal. Não achei caminho para outra pessoa ler os dados sem o celular desbloqueado, a conta de nuvem ou o computador de desenvolvimento.
 
@@ -98,4 +128,4 @@ Hoje o uso é particular e ninguém além da própria pessoa recebe os dados. A 
 
 - **O plano pode ir para o seu iCloud?** Hoje provavelmente vai, com o Expo Go. A favor: é a única cópia se o celular quebrar. Contra: sai do aparelho, para a sua conta. Recomendo deixar ligado enquanto o app for só seu. Para impedir, desligue o Expo Go na lista de apps do Backup do iCloud, em Ajustes. A correção da P-90 vale nos dois casos.
 
-VEREDITO: devolvido (P-90)
+VEREDITO: aprovado
