@@ -17,7 +17,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-222 | 1 | design | desenvolvedor | média | As folgas em 375 × 667 e as larguras da faixa foram medidas no protótipo, não no app | medida nas telas do app (rodada 1, `4-desenvolvimento.md`); falta o aparelho |
 | P-230 | 1 | desenvolvedor | produto | baixa | A RN-68 diz que a meta sugerida conta as semanas que faltam, e trocar só a data mantém a meta de antes (P-40 da 001) | aberta |
 | P-231 | 1 | desenvolvedor | ux | baixa | Casos que o `2-ux.md` não previa no tempo recente: prévia só com a meta, aviso de meta puxada, saída em "Mudar o plano" | aberta: leituras adotadas em `4-desenvolvimento.md` |
-| P-240 | 1 | qa | desenvolvedor | média | "Voltar à sugestão", ou redigitar o mesmo tempo, muda a meta e confirma com "Pronto." e mais nada; no registro, a mudança fica sem frase (RN-68 e RN-48) | aberta |
+| P-240 | 1 | qa | desenvolvedor | média | "Voltar à sugestão", ou redigitar o mesmo tempo, muda a meta e confirma com "Pronto." e mais nada; no registro, a mudança fica sem frase (RN-68 e RN-49) | aberta |
 | P-241 | 1 | qa | desenvolvedor | baixa | Pace cortado em 15:00 ou 2:30 vira um número só, e o app o trata como meta: "Ritmo da meta" em "Completar", e alerta fora da faixa no arquivo (UX-31, RN-66 e RN-72) | aberta |
 | P-242 | 1 | qa | desenvolvedor | baixa | Data e tempo mudados juntos: a nota diz que o longão cresceu por causa do ritmo, e foi por causa da data | aberta |
 | P-243 | 1 | qa | ux e desenvolvedor | baixa | Treino feito antes da atualização: o "Como fazer" novo fala de zona 5 e de desaquecimento que os blocos dele não têm (UX-24 e RN-69) | aberta |
@@ -119,7 +119,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - Passos: "Completar 10 km", Iniciante, 5 km em 1:11:30 (14:18/km, que o app aceita). Abrir o dia do objetivo.
 - Obtido: "Ritmo da meta 15:00/km" no detalhe, e "Ritmo de 15:00/km" no Hoje. O plano não tem meta.
 - O mesmo engano no arquivo: intervalado com a faixa cortada em 2:30 ou em 15:00 leva alerta de 2:20 a 2:40 ou de 14:50 a 15:10, que a tela não mostra e que passa do limite do app.
-- Junto: com tempo aceito e mais lento que cerca de 13:15/km em 5 km, nem o leve tem pace. A prévia diz só "O plano continua de onde está.", e a pessoa não sabe por que o pace não veio.
+- Junto: com tempo aceito e mais lento que cerca de 13:10/km em 5 km, nem o leve tem pace. A prévia diz só "O plano continua de onde está.", e a pessoa não sabe por que o pace não veio.
 - Esperado: olhar se há meta, como já pedia a P-201, e não se o pace é um só. No arquivo, a folga de 10 s só no pace da meta.
 - Evidência: `workout.ts` (`alertaDe`) e `textos/treinos.ts` (`daMeta`). Em 6.400 planos sorteados, foi a única diferença entre tela, desenho e arquivo. O teste `mesmoTreino.test.ts` pula esses casos em `cortadoNoLimite`: tirar ao corrigir.
 
