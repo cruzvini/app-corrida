@@ -32,12 +32,12 @@ type Ligacoes = {
 
 /** Só sai da prévia se salvou: senão, o plano é o de antes, e a prévia diz. */
 export function useConfirmarPrevia({ refazer, avisar, sair }: Ligacoes) {
-  const { aplicarESalvar, lerRetrato } = useAcoes();
+  const { aplicar, lerRetrato } = useAcoes();
   const [salvando, setSalvando] = useState(false);
   const confirmar = async (previa: Previa): Promise<void> => {
     if (salvando) return;
     setSalvando(true);
-    const resposta = await aplicarESalvar(previa);
+    const resposta = await aplicar(previa);
     setSalvando(false);
     if (resposta.ok) {
       vibrar.sucesso();

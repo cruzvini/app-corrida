@@ -8,7 +8,17 @@ import {
   mostrarTempo,
 } from '../../../../apps/mobile/src/componentes/entradaDeNumero';
 import { comPlano, PLANO_B, viver } from '../estado/apoio';
-import { abrirApp, escrever, existe, fireEvent, passar, screen, textoDe, tocar } from './apoio';
+import {
+  abrirApp,
+  escrever,
+  existe,
+  fireEvent,
+  passar,
+  screen,
+  textoDe,
+  tocar,
+  tocarEm,
+} from './apoio';
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -184,20 +194,84 @@ test('P-360 e DS-47: o risco do prazo vem logo depois da data, e antes do tempo 
   expect(tempo).toBeGreaterThan(risco!);
 });
 
-test.failing('P-341: a data que não salvou avisa no Hoje', async () => {
-  const { repositorio } = await abrirMudarOPlano();
-  await tocar('resposta-data');
-  await fireEvent(
-    screen.getByTestId('calendario'),
-    'onValueChange',
-    { nativeEvent: {} },
-    new Date(2027, 3, 11, 12),
-  );
-  await passar();
-  repositorio.controle.falharAoGravar = true;
-  await tocar('confirmar');
-  expect(existe('tela-hoje')).toBe(true);
-  expect(existe('nao-salvou')).toBe(true);
+describe('P-341: a folha que não salvou não fecha (RN-81, CA-104, UX-64)', () => {
+  const NAO_SALVOU = 'Não consegui salvar. Tente de novo.';
+  /** Do passo que confirma: falha duas vezes, com a escolha à vista, e depois conclui. */
+  async function falharEConcluir(
+    { controle, guardado }: Awaited<ReturnType<typeof abrirMudarOPlano>>['repositorio'],
+    escolha: string,
+    botao = 'confirmar',
+  ) {
+    const antes = guardado()!;
+    controle.falharAoGravar = true;
+    for (let i = 0; i < 2; i++) {
+      await tocar(botao);
+      const folha = textoDe('folha-de-mudanca');
+      expect(folha).toContain(escolha);
+      // No rodapé: depois do que rola e antes dos botões.
+      expect(textoDe('rolagem-da-folha')).not.toContain(NAO_SALVOU);
+      expect(folha.indexOf(NAO_SALVOU)).toBeGreaterThan(-1);
+      expect(folha.indexOf(NAO_SALVOU)).toBeLessThan(folha.lastIndexOf(textoDe(botao)));
+      // Um aviso só, e o plano é o de antes.
+      expect(existe('nao-salvou')).toBe(false);
+      expect(guardado()!).toEqual(antes);
+    }
+    controle.falharAoGravar = false;
+    await tocar(botao);
+    expect(existe('folha-de-mudanca')).toBe(false);
+    expect(guardado()!.mudancas).toHaveLength(antes.mudancas.length + 1);
+    expect(textoDe('tela-hoje')).toContain('Pronto.');
+  }
+  const escolherOnzeDeAbril = async () => {
+    await fireEvent(
+      screen.getByTestId('calendario'),
+      'onValueChange',
+      { nativeEvent: {} },
+      new Date(2027, 3, 11, 12),
+    );
+    await passar();
+  };
+
+  test('só a data', async () => {
+    const { repositorio } = await abrirMudarOPlano();
+    await tocar('resposta-data');
+    await escolherOnzeDeAbril();
+    await falharEConcluir(repositorio, 'Mudar para 11 abr');
+    expect(repositorio.guardado()!.plano!.respostas.dataDoObjetivo).toBe('2027-04-11');
+  });
+
+  test('a semana mais leve', async () => {
+    const { repositorio } = await abrirMudarOPlano();
+    await tocar('semana-mais-leve');
+    await falharEConcluir(repositorio, '30%');
+  });
+
+  test('"Mudar treino", aberta do Hoje: não vou fazer', async () => {
+    const { repositorio } = await abrirApp('2027-01-20T07:42:00', { inicial: planoB });
+    await tocar('mudar');
+    await tocar('opcao-naoVouFazer');
+    await falharEConcluir(repositorio, 'Dá para encaixar na sexta', 'outra-saida');
+  });
+
+  test('escolher outra data tira o aviso, e cancelar deixa tudo como era', async () => {
+    const { repositorio } = await abrirMudarOPlano();
+    await tocar('resposta-data');
+    await escolherOnzeDeAbril();
+    repositorio.controle.falharAoGravar = true;
+    await tocar('confirmar');
+    expect(existe('folha-nao-salvou')).toBe(true);
+    await fireEvent(
+      screen.getByTestId('calendario'),
+      'onValueChange',
+      { nativeEvent: {} },
+      new Date(2027, 3, 18, 12),
+    );
+    await passar();
+    expect(existe('folha-nao-salvou')).toBe(false);
+    await tocarEm('Cancelar');
+    expect(existe('folha-de-mudanca')).toBe(false);
+    expect(textoDe('resposta-data')).toContain('Domingo, 14 mar');
+  });
 });
 
 test.failing('P-342: com o plano concluído, "Mudar o plano" não é um beco sem saída', async () => {

@@ -134,6 +134,7 @@ export function criarLoja({
   let geracao = 0;
   let apagando = false;
   let compartilhando = false;
+  let confirmando = false;
   let ultimoToque: { readonly alvo: string } | null = null;
   const ouvintes = new Set<() => void>();
 
@@ -209,6 +210,17 @@ export function criarLoja({
     const estado = refeito.ok ? refeito.valor : motor.abrirODia(novo, retrato.contexto);
     mudar(estado, depois(estado));
     return sim(estado);
+  }
+
+  /** O segundo toque, com a gravação do primeiro ainda em curso, não confirma de novo. */
+  async function confirmarUmaVez(
+    ...pedido: Parameters<typeof gravarEMostrar<MotivoDeRecusa>>
+  ): Promise<Resultado<Estado, FalhaAoConfirmar>> {
+    if (confirmando) return nao('repetido');
+    confirmando = true;
+    const resposta = await gravarEMostrar(...pedido);
+    confirmando = false;
+    return resposta;
   }
 
   // --- O dia -------------------------------------------------------------------------------------
@@ -494,11 +506,17 @@ export function criarLoja({
 
     /**
      * "Tirar este treino" e "Seguir sem esse treino". De hoje em diante, a mudança fica registrada, e
-     * o valor é o id dela; num dia que passou, é só a marcação, e o valor é nulo.
+     * o valor é o id dela; num dia que passou, é só a marcação, e o valor é nulo. Também só responde
+     * depois de gravar.
      */
-    naoFazer(id: string): Resposta<string | null> {
+    async naoFazer(id: string): Promise<Resultado<string | null, FalhaAoConfirmar>> {
       const tirar = prever({ tipo: 'tirar', treinoId: id, encaixar: false });
-      return tirar.ok ? acoes.aplicar(tirar.valor) : acoes.marcarNaoFeito(id);
+      if (tirar.ok) return acoes.aplicar(tirar.valor);
+      const salva = await confirmarUmaVez(
+        (estado, contexto) => motor.marcarNaoFeito(estado, id, contexto),
+        () => ({ respondidos: comRespondido(id) }),
+      );
+      return salva.ok ? sim(null) : salva;
     },
 
     // Registrar
@@ -517,20 +535,12 @@ export function criarLoja({
     prever,
 
     /**
-     * Confirma uma prévia. `previaVencida`: o dia virou ou o plano mudou; a tela prevê de novo e
-     * mostra outra vez. O valor é o id da mudança.
+     * Confirma uma prévia, e só responde depois de gravar: a tela ou a folha só fecha se salvou (P-341).
+     * `previaVencida`: o dia virou ou o plano mudou; a tela prevê de novo e mostra outra vez. O valor é
+     * o id da mudança.
      */
-    aplicar(previa: Previa): Resposta<string> {
-      return agir(
-        'mudanca',
-        (estado, contexto) => motor.aplicar(estado, previa, contexto),
-        (novo) => ({ resto: depoisDeAplicar(previa, novo), valor: novo.mudancas[0]!.id }),
-      );
-    },
-
-    /** Confirma a prévia do plano inteiro: a tela só sai se salvou (2-ux.md da entrega 003, 1.7). */
-    async aplicarESalvar(previa: Previa): Promise<Resultado<string, FalhaAoConfirmar>> {
-      const salva = await gravarEMostrar(
+    async aplicar(previa: Previa): Promise<Resultado<string, FalhaAoConfirmar>> {
+      const salva = await confirmarUmaVez(
         (estado, contexto) => motor.aplicar(estado, previa, contexto),
         (novo) => depoisDeAplicar(previa, novo),
       );

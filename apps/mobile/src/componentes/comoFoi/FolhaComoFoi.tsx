@@ -8,7 +8,7 @@ import { anunciar } from '../acessibilidade';
 import { Botao, Link, ParDeAcoes } from '../Botao';
 import { Dialogo } from '../Dialogo';
 import { Folha } from '../Folha';
-import { MensagemDeErro } from '../MensagemDeErro';
+import { ErroNoRodape, MensagemDeErro } from '../MensagemDeErro';
 import { useTopoDoTeclado } from '../teclado';
 import { Texto } from '../Texto';
 import { CampoDeTexto } from './CampoDeTexto';
@@ -187,9 +187,7 @@ function UmaVisita<G extends string>({
       rodape={
         <>
           {erro === 'naoSalvou' && (
-            <View style={estilos.naoSalvou}>
-              <MensagemDeErro texto={TEXTOS.naoSalvou} testID="como-foi-nao-salvou" />
-            </View>
+            <ErroNoRodape texto={TEXTOS.naoSalvou} testID="como-foi-nao-salvou" />
           )}
           <ParDeAcoes
             principal={
@@ -300,6 +298,4 @@ const estilos = StyleSheet.create({
   grupos: { gap: espaco[2], marginBottom: 14 },
   rotulo: { marginBottom: 6 },
   apoio: { marginTop: 6 },
-  // A tarja já traz o próprio respiro em cima.
-  naoSalvou: { marginTop: -espaco[2], marginBottom: 2 },
 });

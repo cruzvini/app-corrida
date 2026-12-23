@@ -100,7 +100,7 @@ test('a tela, o rodapé, a prévia e o plano gravado dizem a mesma coisa', async
     expect([caso, botao === 'Recomeçar o plano']).toEqual([caso, tipo === 'recomeca']);
     expect([caso, linhas.filter((linha) => linha.antes === linha.valor)]).toEqual([caso, []]);
 
-    expect([caso, (await acoes.aplicarESalvar(previa.valor)).ok]).toEqual([caso, true]);
+    expect([caso, (await acoes.aplicar(previa.valor)).ok]).toEqual([caso, true]);
     const depois = retrato().estado;
     expect([caso, depois.mudancas.length]).toEqual([caso, antes.mudancas.length + 1]);
     acoes.comecarEdicao();

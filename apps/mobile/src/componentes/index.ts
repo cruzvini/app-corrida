@@ -35,7 +35,7 @@ export { LinhaComAcoes, LinhaDeDado, LinhaDeLista, LinhaDeResposta } from './Lin
 export { LinhaDeAssunto, LinhaDeMudanca } from './LinhaDeMudanca';
 export { Divisoria, ListaComDivisorias } from './ListaComDivisorias';
 export { Medida, MedidaEmLinha, NomeDaAtividade, TituloComSeta } from './Medida';
-export { MensagemDeErro } from './MensagemDeErro';
+export { ErroNoRodape, MensagemDeErro } from './MensagemDeErro';
 export { GrupoDeOpcoes, OpcaoDeEscolha } from './OpcaoDeEscolha';
 export { Progresso } from './Progresso';
 export { RodapeDoEfeito } from './RodapeDoEfeito';
