@@ -22,7 +22,30 @@
 | Volta na corrida e caminhada (P-100) | `voltaAosPoucos.etapa`: a etapa a que a semana voltou. Nula na corrida contínua |
 | "Você seguiu com" | `riscosEmVigor(plano, hoje, estado.anteriores)`: o terceiro argumento é novo, para ver o longão de ontem no plano que saiu |
 | "Semanas até o objetivo" (P-99) | `previa.plano` já conta os dois lados a partir do começo do plano novo. Se der o mesmo número, a linha não aparece |
-| Recusa nova | `semanaDeVolta`: treino puxado que a pausa tirou não entra na semana por mudança (RN-40) |
+| Recusa nova | `semanaDeVolta`: treino puxado que a pausa tirou não entra na semana por mudança (RN-40). Também na semana de recuperação (RN-41) |
+
+**O que mudou no comportamento**, com o exemplo de Produto em `rodada2.test.ts`, no nome do teste:
+
+| Pendência | O que era e o que ficou |
+|---|---|
+| P-70, P-83 | O teto do longão inicial é o da RN-15, e o número informado não o levanta. O objetivo não conta como corrida mais longa. A recuperação sai da data do objetivo, guardada em `historico.objetivo`: por isso vale também ao mudar o plano ou a data de novo |
+| P-71 | A virada confere todos os longões que faltam. Semana refeita não aumenta o longão que veio de outra. O RK-7 não conta o que não foi feito |
+| P-72 | A prévia lista todo dia que muda e só os que mudam: antes, um plano novo listava até dia igual, porque o treino trocava de identidade |
+| P-74 | A regra está em `ajusteDaSemana`, e o registro não muda. Desfazer a mudança devolve o aviso |
+| P-75 | A semana refeita por data nova passa pelos mesmos limites da virada. Plano novo parte de 70%, e mudar de novo no dia seguinte não devolve nem tira outros 30%. **A mais:** "Voltar para o plano" e "Desfazer" também devolviam o treino forte tirado antes da pausa |
+| P-76 | Conflitos e encaixe olham os planos anteriores, sem mexer neles |
+| P-78 | Saiu de graça: a sugestão usa o tempo recente, como o aviso |
+| P-81 | A etapa mais leve sai da conta da RN-45, e não de uma lista |
+| **A mais** | Quem já passou da etapa 9 e mudava o plano duas vezes seguidas voltava à etapa 1 |
+
+**Dado já guardado:** a versão continua 1. Campo novo que falta é opcional ou ganha nulo. Plano da rodada 1 com longão acima do teto novo abre, muda e desfaz: a barreira da RN-31 só recusa o que a mudança estraga. `estadoAntigo.test.ts` usa um estado gravado de verdade pelo motor da rodada 1. Esse plano segue com os longões que tinha até a pessoa montar outro.
+
+**Leituras adotadas**, além da P-121 e da P-122:
+
+- Depois de 28 dias, a semana refeita tem leves de exatamente 3 km (CA-39), mesmo que o polimento desse menos.
+- Semana de recuperação que cai no polimento é de recuperação: fase base, leves de até 5 km. A do objetivo fica com a menor entre a dela e a da recuperação, sem ritmo do objetivo.
+- Pausa de 14 a 27 dias sem nada marcado nos primeiros 28 dias: 70% do longão de que o plano partiu, e não do número informado.
+- Desfazer o próprio ajuste da pausa continua devolvendo o treino forte: é escolha da pessoa (RN-47).
 
 ## Como está organizado
 
@@ -34,12 +57,12 @@ Toda função é pura: recebe o estado e `{ hoje, agora }` e devolve outro estad
 
 | Para | Funções |
 |---|---|
-| Setup | `validarResposta`, `validarSetup`, `mudarRespostas`, `completarRespostas`, `sugerirPrazo`, `sugerirMeta`, `avisosDoSetup`, `lerDistancia`, `limitesDaData`, `limitesDoInicio` |
+| Setup | `validarResposta`, `validarSetup`, `mudarRespostas`, `completarRespostas`, `sugerirPrazo`, `sugerirMeta`, `primeiroLongao`, `recuperacaoInicial`, `avisosDoSetup`, `lerDistancia`, `limitesDaData`, `limitesDoInicio` |
 | Gerar | `gerarPlano(provedorLocal, respostas, contexto)`, do `ai-provider`; no motor, `montarPlano`, `estruturarPlano`, `detalharSemana` |
 | Estado | `estadoInicial`, `guardarRascunho`, `iniciarPlano`, `abrirODia`, `lerEstado`, `dispensarAviso` |
 | Marcar | `marcarFeito`, `desmarcar`, `marcarNaoFeito`, `voltarParaOPlano` |
 | Replanejar | `prever` e depois `aplicar`; `desfazer`, `recusaDeDesfazer`, `opcoesDeDia`, `recusaDaSemanaMaisLeve`, `limitesParaMudarAData`, `respostasParaMudar`, `classificarMudanca`, `inicioDoPlanoNovo` |
-| Consultar | `treinosDoDia`, `diasComTreinos`, `pendentesRecentes`, `proximoTreino`, `situacaoDoTreino`, `semanaDoDia`, `rotuloDaSemana`, `volumeDaSemana`, `volumeDaSemanaDoDia`, `fasesDoPlano`, `momentoDoPlano`, `balancoDoPlano`, `riscosEmVigor`, `ajusteDaSemana`, `pausaDeHoje` |
+| Consultar | `treinosDoDia`, `diasComTreinos`, `pendentesRecentes`, `proximoTreino`, `situacaoDoTreino`, `semanaDoDia`, `rotuloDaSemana`, `volumeDaSemana`, `volumeDaSemanaDoDia`, `fasesDoPlano`, `momentoDoPlano`, `balancoDoPlano`, `semanasAnteriores`, `temSemanaSemTreinos`, `recuperacaoDoPlano`, `riscosEmVigor`, `ajusteDaSemana`, `pausaDeHoje` |
 
 **Cuidados para quem usa:**
 
@@ -62,7 +85,7 @@ Toda função é pura: recebe o estado e `{ hoje, agora }` e devolve outro estad
 As lacunas das regras estão em [`pendencias.md`](pendencias.md), P-07 a P-16, cada uma com exemplo. Nenhuma tabela de Produto precisou mudar. Além delas:
 
 - Treino de um plano anterior só pode ser marcado, não movido.
-- Um longão trazido da semana seguinte para antes do desta pode passar do passo: avisa com o RK-7.
+- Um longão trazido da semana seguinte para antes do desta pode passar do passo: avisa com o RK-7. Numa semana de volta ou de recuperação, é recusado.
 - `identificar()` continua nos dois pacotes até o app deixar de usar o teste de fumaça do ADR 0134.
 
 ## Testes
