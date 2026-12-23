@@ -20,6 +20,8 @@ function lerStatus(): StatusDoSupabase {
     const saida = execSync('npx supabase status -o json', {
       encoding: 'utf8',
       stdio: ['ignore', 'pipe', 'pipe'],
+      // Sem isto, o CLI manda dados de uso para fora a cada comando (P-351).
+      env: { ...process.env, SUPABASE_TELEMETRY_DISABLED: '1' },
     });
     return JSON.parse(saida) as StatusDoSupabase;
   } catch (erro) {
