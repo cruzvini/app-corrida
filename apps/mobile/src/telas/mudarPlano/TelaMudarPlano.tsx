@@ -13,6 +13,7 @@ import {
   montarEfeito,
   mudouOTempo,
   notaDoTempo,
+  planoTerminou,
   useAcoes,
   useRetrato,
   type Assunto,
@@ -47,7 +48,14 @@ type Props = {
 
 export function TelaMudarPlano({ entrada }: Props) {
   const edicao = useEdicaoEmCurso();
-  return edicao && <MudarPlano edicao={edicao} entrada={entrada ?? null} />;
+  const { estado, contexto } = useRetrato();
+  const { irParaOHoje } = useNavegar();
+  // O dia virou e o plano terminou, ou o endereço veio direto: o Hoje diz isso e tem o botão certo.
+  const terminou = planoTerminou(estado, contexto);
+  useEffect(() => {
+    if (terminou) irParaOHoje();
+  }, [terminou, irParaOHoje]);
+  return edicao && !terminou && <MudarPlano edicao={edicao} entrada={entrada ?? null} />;
 }
 
 /** Por onde a pessoa entrou, sem passar pela tela única. Dali, voltar é sair. */

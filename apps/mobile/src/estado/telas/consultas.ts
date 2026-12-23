@@ -2,10 +2,12 @@
 import {
   detalharSemana,
   diasEntre,
+  planoConcluido,
   semanaDoDia,
   temSemanaSemTreinos,
   volumeDaSemana,
   volumeDaSemanaDoDia,
+  type Contexto,
   type DataISO,
   type Estado,
   type Plano,
@@ -14,6 +16,10 @@ import {
 } from '@app-corrida/rules-engine';
 
 import { ehCorrida, type ContaDaSemana, type TreinosPorTempo } from '../../textos';
+
+/** Do dia seguinte ao objetivo em diante: o plano só se vê, e não se muda (RN-80). */
+export const planoTerminou = ({ plano }: Estado, { hoje }: Contexto): boolean =>
+  plano !== null && planoConcluido(plano, hoje);
 
 export interface TreinoDoPlano {
   readonly treino: Treino;

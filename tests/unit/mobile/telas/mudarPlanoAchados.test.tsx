@@ -7,7 +7,7 @@ import {
   escreverTempo,
   mostrarTempo,
 } from '../../../../apps/mobile/src/componentes/entradaDeNumero';
-import { comPlano, PLANO_B, viver } from '../estado/apoio';
+import { comPlano, comum, PLANO_B, viver } from '../estado/apoio';
 import {
   abrirApp,
   escrever,
@@ -35,6 +35,16 @@ async function abrirMudarOPlano(hoje = '2027-01-20') {
   await tocar('aba-perfil');
   await tocar('perfil-mudar-o-plano');
   return app;
+}
+
+async function escolherData(ano: number, mes: number, dia: number) {
+  await fireEvent(
+    screen.getByTestId('calendario'),
+    'onValueChange',
+    { nativeEvent: {} },
+    new Date(ano, mes - 1, dia, 12),
+  );
+  await passar();
 }
 
 const valorDe = (testID: string) => screen.getByTestId(testID).props['value'] as string;
@@ -222,15 +232,7 @@ describe('P-341: a folha que não salvou não fecha (RN-81, CA-104, UX-64)', () 
     expect(guardado()!.mudancas).toHaveLength(antes.mudancas.length + 1);
     expect(textoDe('tela-hoje')).toContain('Pronto.');
   }
-  const escolherOnzeDeAbril = async () => {
-    await fireEvent(
-      screen.getByTestId('calendario'),
-      'onValueChange',
-      { nativeEvent: {} },
-      new Date(2027, 3, 11, 12),
-    );
-    await passar();
-  };
+  const escolherOnzeDeAbril = () => escolherData(2027, 4, 11);
 
   test('só a data', async () => {
     const { repositorio } = await abrirMudarOPlano();
@@ -260,13 +262,7 @@ describe('P-341: a folha que não salvou não fecha (RN-81, CA-104, UX-64)', () 
     repositorio.controle.falharAoGravar = true;
     await tocar('confirmar');
     expect(existe('folha-nao-salvou')).toBe(true);
-    await fireEvent(
-      screen.getByTestId('calendario'),
-      'onValueChange',
-      { nativeEvent: {} },
-      new Date(2027, 3, 18, 12),
-    );
-    await passar();
+    await escolherData(2027, 4, 18);
     expect(existe('folha-nao-salvou')).toBe(false);
     await tocarEm('Cancelar');
     expect(existe('folha-de-mudanca')).toBe(false);
@@ -274,12 +270,113 @@ describe('P-341: a folha que não salvou não fecha (RN-81, CA-104, UX-64)', () 
   });
 });
 
-test.failing('P-342: com o plano concluído, "Mudar o plano" não é um beco sem saída', async () => {
-  await abrirMudarOPlano('2027-03-15');
-  // Ou o Perfil leva ao plano novo, como o Plano faz, ou a data tem como ser escolhida.
-  if (!existe('tela-mudar-plano')) return;
-  await tocar('resposta-semana');
-  await tocar('corridas-3');
-  await tocar('seguir');
-  expect(existe('tela-o-que-muda') || existe('data-do-objetivo-acao')).toBe(true);
+describe('P-342: plano concluído não se muda (RN-80, CA-105, UX-65)', () => {
+  const DEPOIS = '2027-03-15';
+  const comecarPeloPerfil = async (hoje = DEPOIS) => {
+    const app = await abrirApp(`${hoje}T07:42:00`, { inicial: planoB });
+    await tocar('aba-perfil');
+    expect(textoDe('perfil-mudar-o-plano')).toBe('Montar um plano novo');
+    expect(textoDe('tela-perfil')).not.toContain('Mudar o plano');
+    expect(existe('perfil-tempo-recente-acao')).toBe(false);
+    await tocar('perfil-mudar-o-plano');
+    return app;
+  };
+
+  test.each(['completar', 'melhorarTempo', 'semObjetivo'])(
+    'do Perfil, com o objetivo "%s", chega ao plano novo, e o concluído fica no histórico',
+    async (objetivo) => {
+      const { repositorio } = await comecarPeloPerfil();
+      expect(existe('passo-objetivo')).toBe(true);
+      const concluido = repositorio.guardado()!.plano!;
+      await tocar(`objetivo-${objetivo}`);
+      await tocar('seguir');
+      // Em "Melhorar o tempo", quem começa escolhe a data (RN-08).
+      if (objetivo === 'melhorarTempo') {
+        await tocar('escolher-data');
+        await escolherData(2027, 6, 13);
+        await tocarEm('Usar esta data');
+      }
+      for (let i = 0; i < 4 && !existe('montar'); i++) await tocar('seguir');
+      await tocar('montar', 3000);
+      const { plano, anteriores } = repositorio.guardado()!;
+      expect(plano!.respostas.objetivo).toBe(objetivo);
+      expect(anteriores).toHaveLength(1);
+      expect(anteriores[0]!.semanas).toEqual(concluido.semanas);
+    },
+  );
+
+  test('"Fechar" no primeiro passo deixa o concluído igual', async () => {
+    const { repositorio } = await comecarPeloPerfil();
+    const antes = repositorio.guardado()!;
+    await tocar('objetivo-semObjetivo');
+    expect(textoDe('voltar')).toBe('Fechar');
+    await tocar('voltar');
+    const { plano, anteriores, rascunho } = repositorio.guardado()!;
+    expect({ plano, anteriores, rascunho }).toEqual({
+      plano: antes.plano,
+      anteriores: antes.anteriores,
+      rascunho: null,
+    });
+    expect(existe('passo-objetivo')).toBe(false);
+  });
+
+  test('no dia do objetivo ainda se muda; se o dia vira com a tela aberta, ela fecha no Hoje', async () => {
+    const { relogio, endereco } = await abrirMudarOPlano('2027-03-14');
+    await tocar('resposta-semana');
+    await tocar('corridas-3');
+    expect(existe('passo-semana')).toBe(true);
+    relogio.irPara(`${DEPOIS}T00:00:05`);
+    await tocar('seguir');
+    expect(endereco()).toBe('/');
+    expect(existe('plano-concluido')).toBe(true);
+    expect(existe('dialogo-descartar')).toBe(false);
+  });
+});
+
+describe('P-343: o motivo acompanha a data trocada (RN-78, CA-106, UX-66)', () => {
+  const MOTIVO =
+    /14 mar, a data de antes, ficou antes do começo do plano novo\. Esta é a sugerida\./;
+
+  test('trocando só as corridas: na tela única, na prévia e na tela do objetivo, a mesma frase', async () => {
+    const hoje = '2027-03-14';
+    // O objetivo já está feito: o plano novo só pode começar amanhã, depois dele.
+    await abrirApp(`${hoje}T07:42:00`, { inicial: viver(planoB, '2027-01-20', hoje) });
+    await tocar('aba-perfil');
+    await tocar('perfil-mudar-o-plano');
+    expect(textoDe('resposta-data')).not.toMatch(MOTIVO);
+    await tocar('resposta-semana');
+    await tocar('corridas-3');
+    await tocar('seguir');
+    expect(textoDe('previa-Data')).toMatch(MOTIVO);
+    expect(comum(screen.getByTestId('previa-Data').props['accessibilityLabel'])).toContain(
+      '14 de março, a data de antes, ficou antes do começo do plano novo.',
+    );
+    await tocar('mudar-outra-coisa');
+    expect(textoDe('resposta-data')).toMatch(MOTIVO);
+    expect(comum(screen.getByTestId('resposta-data').props['accessibilityLabel'])).toContain(
+      'ficou antes do começo do plano novo',
+    );
+    await tocar('resposta-objetivo');
+    expect(textoDe('data-do-objetivo')).toMatch(MOTIVO);
+    // Escolher outra data tira o motivo.
+    await tocar('data-do-objetivo-acao');
+    await escolherData(2027, 6, 13);
+    await tocarEm('Usar esta data');
+    await tocar('voltar');
+    expect(textoDe('resposta-data')).toContain('Domingo, 13 jun');
+    expect(textoDe('resposta-data')).not.toMatch(MOTIVO);
+  });
+
+  test('antes do início, a linha "Datas" também diz', async () => {
+    const inicial = await comPlano({ ...PLANO_B, dataDoObjetivo: '2027-01-10' }, '2027-01-04');
+    await abrirApp('2027-01-04T07:42:00', { inicial });
+    await tocar('aba-perfil');
+    await tocar('perfil-mudar-o-plano');
+    await tocar('resposta-datas');
+    await tocar('outro-inicio');
+    await escolherData(2027, 1, 11);
+    await tocarEm('Usar esta data');
+    await tocar('voltar');
+    expect(textoDe('resposta-datas')).toMatch(/10 jan, a data de antes, ficou antes do começo/);
+  });
 });

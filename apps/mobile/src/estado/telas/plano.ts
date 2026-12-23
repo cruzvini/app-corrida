@@ -88,7 +88,7 @@ export interface TelaPlano {
     readonly meta: string | null;
     readonly riscos: string | null;
   };
-  readonly botao: 'Mudar o plano' | 'Montar um plano novo';
+  readonly botao: string;
   readonly concluido: boolean;
   readonly estaSemana: {
     readonly progresso: string;
@@ -371,7 +371,7 @@ export function montarTelaDoPlano(estado: Estado, contexto: Contexto): TelaPlano
 
   return {
     objetivo: objetivoDe(estado, hoje, concluido),
-    botao: concluido ? 'Montar um plano novo' : 'Mudar o plano',
+    botao: textos.botaoDoPlano(concluido),
     concluido,
     estaSemana:
       emCurso && rotulo

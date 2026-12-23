@@ -11,9 +11,14 @@ export const BOTOES = {
   salvar: 'Salvar',
   desfazer: 'Desfazer',
   mudarOPlano: 'Mudar o plano',
+  planoNovo: 'Montar um plano novo',
   tentarDeNovo: 'Tentar de novo',
   apagarTudo: 'Apagar tudo',
 } as const;
+
+/** No Plano e no Perfil: plano concluído não se muda (RN-80). */
+export const botaoDoPlano = (concluido: boolean): string =>
+  concluido ? BOTOES.planoNovo : BOTOES.mudarOPlano;
 
 // --- Navegação -----------------------------------------------------------------------------------
 
@@ -143,7 +148,7 @@ export const HOJE = {
   marcarNaLinha: 'Marcar',
   fiz: 'Fiz',
   naoFiz: 'Não fiz',
-  planoNovo: 'Montar um plano novo',
+  planoNovo: BOTOES.planoNovo,
   verOQueTerminou: 'Ver o plano que terminou',
 } as const;
 
