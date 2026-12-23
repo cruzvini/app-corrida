@@ -82,8 +82,9 @@ export function marcaDoTreino(treino: Treino, hoje: DataISO): SituacaoComMarca |
 }
 
 /**
- * A marca do dia inteiro. Sem resposta ganha das outras, porque pede uma ação; feito e não feito
- * juntos são um dia misto; com algo ainda previsto, o dia não tem marca.
+ * A marca do dia inteiro. Sem resposta ganha das outras, porque pede uma ação. Um feito com outro não
+ * feito, ou ainda previsto, é um dia misto (P-260). Sem nada feito e com algo previsto, não há marca: o
+ * dia não acabou.
  */
 export function marcaDoDia(
   treinos: readonly Treino[],
@@ -91,7 +92,6 @@ export function marcaDoDia(
 ): SituacaoComMarca | undefined {
   const situacoes = new Set(treinos.map((treino) => situacaoNaTela(treino, hoje)));
   if (situacoes.has('semResposta')) return 'semResposta';
-  if (situacoes.has('previsto') || situacoes.size === 0) return undefined;
-  if (situacoes.size > 1) return 'misto';
-  return situacoes.has('feito') ? 'feito' : 'naoFeito';
+  if (situacoes.has('feito')) return situacoes.size > 1 ? 'misto' : 'feito';
+  return situacoes.has('previsto') || situacoes.size === 0 ? undefined : 'naoFeito';
 }

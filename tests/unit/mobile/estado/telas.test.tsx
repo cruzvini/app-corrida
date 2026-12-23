@@ -198,6 +198,26 @@ describe('Hoje', () => {
     expect(hojeEm(respondidos, '2027-01-07').faixa?.[2]).toMatchObject({ marca: 'misto' });
   });
 
+  test('P-260: um feito e outro ainda previsto já aparece na faixa', async () => {
+    const hoje = '2027-01-06';
+    const estado = await comPlano(PLANO_B, hoje);
+    const ids = motor.treinosDoDia(estado, hoje).map(({ id }) => id);
+    expect(ids).toHaveLength(2);
+    const marcaDeHoje = (atual: Estado) =>
+      hojeEm(atual, hoje).faixa?.find((dia) => dia.hoje)?.marca;
+    expect(marcaDeHoje(estado)).toBeUndefined();
+    for (const [primeiro, segundo] of [ids, [...ids].reverse()]) {
+      const um = certo(motor.marcarFeito(estado, primeiro!, contexto(hoje)));
+      expect(marcaDeHoje(um)).toBe('misto');
+      expect(marcaDeHoje(certo(motor.marcarFeito(um, segundo!, contexto(hoje))))).toBe('feito');
+    }
+    // Não feito com outro previsto: nada foi feito, e o dia não acabou.
+    const previa = certo(
+      motor.prever(estado, { tipo: 'tirar', treinoId: ids[1]!, encaixar: false }, contexto(hoje)),
+    );
+    expect(marcaDeHoje(certo(motor.aplicar(estado, previa, contexto(hoje))))).toBeUndefined();
+  });
+
   test('CA-19: 30 dias parado propõe recomeçar, e o aviso continua na semana seguinte', async () => {
     const estado = await comPlano(PLANO_B, '2027-01-06');
     const { volta, mudou, principal } = hojeEm(estado, '2027-02-05');
