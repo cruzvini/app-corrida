@@ -407,7 +407,9 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
             resto: {
               confirmacao: id,
               respondidos: respondeu ? comRespondido(pedido.treinoId) : retrato.respondidos,
-              ...(pedido.tipo === 'planoNovo' || pedido.tipo === 'mudarData'
+              ...(pedido.tipo === 'planoNovo' ||
+              pedido.tipo === 'mudarData' ||
+              pedido.tipo === 'mudarRitmo'
                 ? { edicao: null }
                 : null),
             },
@@ -445,7 +447,8 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
 
     editar(mudanca: RespostasParciais): void {
       const { edicao } = retrato;
-      if (edicao) acoes.trocarEdicao(motor.mudarRespostas(edicao.respostas, mudanca));
+      if (!edicao) return;
+      acoes.trocarEdicao(motor.mudarRespostas(edicao.respostas, mudanca, { emAndamento: true }));
     },
 
     /** As respostas inteiras de uma alternativa de risco. */
@@ -460,7 +463,7 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
       if (retrato.edicao) mostrar({ edicao: null });
     },
 
-    /** "Ver o que muda": só a data nova mantém o plano; outra resposta monta um novo. */
+    /** "Ver o que muda": data, tempo recente e meta mantêm o plano; outra resposta monta um novo. */
     async preverEdicao(): Promise<Resultado<Previa, FalhaAoPrever>> {
       const recusar = (resposta: Resultado<Previa, MotivoDeRecusa>) =>
         resposta.ok ? resposta : nao({ tipo: 'recusa', motivo: resposta.erro } as const);
@@ -471,9 +474,10 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
         const { respostas, recomecar } = edicao;
         const tipo = motor.classificarMudanca(estado, respostas, hoje);
         if (tipo === 'nada' && !recomecar) return recusar(nao('nadaMudou'));
-        if (tipo === 'data') {
+        if (tipo === 'data' || tipo === 'ritmo') {
           const completas = motor.completarRespostas(respostas, hoje);
           if (!completas.ok) return nao({ tipo: 'respostas', erros: completas.erro });
+          if (tipo === 'ritmo') return recusar(prever(motor.pedidoDeRitmo(respostas)));
           return recusar(prever({ tipo: 'mudarData', data: completas.valor.dataDoObjetivo! }));
         }
         const montado = await montar(respostas);

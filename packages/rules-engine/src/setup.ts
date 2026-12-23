@@ -112,13 +112,15 @@ function validarData(
   return dias > LIMITES.diasAteOObjetivo.max ? falha('longeDemais') : null;
 }
 
-function validarPace(segundos: number, distanciaKm: number): Falha {
+/** Tempo inteiro, com pace de 2:30 a 15:00/km. */
+export function validarPace(segundos: number, distanciaKm: number): Falha {
   if (!Number.isInteger(segundos) || segundos <= 0) return falha('invalido');
   const pace = segundos / distanciaKm;
   return paceAceito(pace) ? null : { codigo: 'paceImpossivel', paceSegKm: Math.round(pace) };
 }
 
-function validarTempo({ tempoRecente }: RespostasParciais): Falha {
+/** Distância e tempo da RN-10. Sem tempo, nada a conferir. */
+export function validarTempo({ tempoRecente }: Pick<RespostasParciais, 'tempoRecente'>): Falha {
   if (tempoRecente === undefined) return null;
   const { distanciaKm, segundos } = tempoRecente;
   return (
@@ -132,8 +134,21 @@ function validarMeta({ metaSegundos, distanciaKm }: RespostasParciais): Falha {
   return validarPace(metaSegundos, distanciaKm);
 }
 
+/**
+ * RN-66 e RN-67: o tempo recente vale nos três objetivos. No setup, quem começa do zero só o informa
+ * em "Melhorar o tempo"; quem já tem plano informa quando quiser (RN-68).
+ */
+function usaTempoRecente({ objetivo, nivel, historico }: RespostasParciais): boolean {
+  return objetivo === 'melhorarTempo' || nivel !== 'naoPraticante' || historico !== undefined;
+}
+
+function tempoQueVale(respostas: RespostasParciais): TempoRecente | null {
+  return (usaTempoRecente(respostas) && respostas.tempoRecente) || null;
+}
+
 /** Campo que o objetivo ou o nível não usa nunca tem erro. */
-function campoVale(campo: CampoDoSetup, { objetivo, nivel, tempoRecente }: RespostasParciais) {
+function campoVale(campo: CampoDoSetup, respostas: RespostasParciais) {
+  const { objetivo, nivel, tempoRecente } = respostas;
   switch (campo) {
     case 'distanciaKm':
     case 'dataDoObjetivo':
@@ -141,7 +156,7 @@ function campoVale(campo: CampoDoSetup, { objetivo, nivel, tempoRecente }: Respo
     case 'corridaMaisLongaKm':
       return nivel !== 'naoPraticante';
     case 'tempoRecente':
-      return objetivo === 'melhorarTempo';
+      return usaTempoRecente(respostas);
     case 'metaSegundos':
       return objetivo === 'melhorarTempo' && tempoRecente !== undefined;
     default:
@@ -228,17 +243,24 @@ const EXPLICAM_A_META: readonly (keyof RespostasParciais)[] = [
 /**
  * Troca respostas e refaz o que era sugestão: some a data ou a meta sugerida que a mudança
  * invalida. A meta escolhida à mão só vale para a distância em que foi escolhida.
+ *
+ * O tempo recente muda o teto do longão em horas, e com ele a data sugerida (RN-67). Em "Melhorar o
+ * tempo", a data vem antes dele; com o plano em andamento, ela não muda sozinha (RN-68).
  */
 export function mudarRespostas(
   respostas: RespostasParciais,
   mudanca: RespostasParciais,
+  { emAndamento = false }: { emAndamento?: boolean } = {},
 ): RespostasParciais {
   const mudou = (campo: keyof RespostasParciais) =>
     campo in mudanca && JSON.stringify(mudanca[campo]) !== JSON.stringify(respostas[campo]);
   const { dataSugerida, metaSugerida, ...outras } = { ...respostas, ...mudanca };
   const novas: { -readonly [C in keyof RespostasParciais]: RespostasParciais[C] } = outras;
+  const tempoExplica = !emAndamento && novas.objetivo !== 'melhorarTempo' && usaTempoRecente(novas);
   const dataCai =
-    dataSugerida === true && !('dataDoObjetivo' in mudanca) && EXPLICAM_A_DATA.some(mudou);
+    dataSugerida === true &&
+    !('dataDoObjetivo' in mudanca) &&
+    (EXPLICAM_A_DATA.some(mudou) || (tempoExplica && mudou('tempoRecente')));
   if (dataCai) delete novas.dataDoObjetivo;
   else if (dataSugerida && !mudou('dataDoObjetivo')) novas.dataSugerida = true;
 
@@ -271,10 +293,8 @@ function paraCalcular(respostas: RespostasParciais, dataDoObjetivo: DataISO): Re
   }
   // O tempo recente muda o pace, e com ele o teto do longão em horas (RN-18): a sugestão usa o
   // mesmo que o plano e o RK-1.
-  const melhorar = respostas.objetivo === 'melhorarTempo';
-  const tempoRecente = (melhorar && !validarTempo(respostas) && respostas.tempoRecente) || null;
   return {
-    objetivo: melhorar ? 'melhorarTempo' : 'completar',
+    objetivo: respostas.objetivo === 'melhorarTempo' ? 'melhorarTempo' : 'completar',
     distanciaKm,
     nivel,
     corridaMaisLongaKm: respostas.corridaMaisLongaKm ?? null,
@@ -284,7 +304,7 @@ function paraCalcular(respostas: RespostasParciais, dataDoObjetivo: DataISO): Re
     inicio,
     dataDoObjetivo,
     dataSugerida: true,
-    tempoRecente,
+    tempoRecente: validarTempo(respostas) ? null : tempoQueVale(respostas),
     metaSegundos: null,
     metaSugerida: false,
     historico: respostas.historico ?? null,
@@ -338,7 +358,7 @@ export function primeiroLongao(respostas: RespostasParciais): number | null {
     historico,
     objetivo,
     distanciaKm: objetivo === 'semObjetivo' ? null : (respostas.distanciaKm ?? null),
-    tempoRecente: (objetivo === 'melhorarTempo' && respostas.tempoRecente) || null,
+    tempoRecente: tempoQueVale(respostas),
     metaSegundos: null,
   });
   return etapa === null ? longaoKm : null;
@@ -424,13 +444,15 @@ export function completarRespostas(
   const nivel = respostas.nivel!;
   const inicio = inicioDe(respostas.inicio!, hoje);
   const comData = objetivo !== 'semObjetivo';
-  const tempoRecente = (objetivo === 'melhorarTempo' && respostas.tempoRecente) || null;
+  const tempoRecente = tempoQueVale(respostas);
   const dataDoObjetivo = comData
     ? (respostas.dataDoObjetivo ?? sugerirPrazo(respostas, hoje)!.data)
     : null;
-  const meta = tempoRecente
-    ? (respostas.metaSegundos ?? sugerirMeta(respostas, hoje)!.metaSegundos)
-    : null;
+  // Pace é referência de treino em qualquer objetivo; meta de tempo, só neste (RN-66).
+  const meta =
+    tempoRecente && objetivo === 'melhorarTempo'
+      ? (respostas.metaSegundos ?? sugerirMeta(respostas, hoje)!.metaSegundos)
+      : null;
   return {
     ok: true,
     valor: {
@@ -458,7 +480,9 @@ export function completarRespostas(
 export function paraEditar(respostas: Respostas): RespostasParciais {
   const { dataSugerida, metaSugerida, ...outras } = respostas;
   const editaveis = Object.fromEntries(
-    Object.entries(outras).filter(([, valor]) => valor !== null),
+    Object.entries(outras).filter(
+      ([campo, valor]) => valor !== null && campo !== 'tempoInformadoEm',
+    ),
   ) as RespostasParciais;
   return {
     ...editaveis,

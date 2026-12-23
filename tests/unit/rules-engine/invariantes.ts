@@ -248,7 +248,8 @@ export function sortearRespostas(s: Sorteio, hoje: DataISO): RespostasParciais {
       : { corridaMaisLongaKm: s.um([0, 1, 2.9, 3, 4.6, 5, 8, 12, 18, 25, 100]) }),
     ...(objetivo === 'semObjetivo' ? {} : { distanciaKm }),
     ...(semData ? {} : { dataDoObjetivo: somarDias(inicio, prazo) }),
-    ...(objetivo === 'melhorarTempo' && s.chance(0.7)
+    // RN-66: vale nos três objetivos.
+    ...(s.chance(objetivo === 'melhorarTempo' ? 0.7 : 0.4)
       ? {
           tempoRecente: {
             distanciaKm: tempoKm,

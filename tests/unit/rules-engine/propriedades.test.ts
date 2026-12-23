@@ -86,7 +86,15 @@ describe('propriedades', () => {
       // O sorteio passou por todas as ações, e não só pelas fáceis.
       expect([...total.keys()].sort()).toEqual([
         ...['abrir', 'desfazer', 'desmarcar', 'marcarFeito', 'marcarNaoFeito', 'mover'],
-        ...['mudarData', 'planoNovo', 'recomecar', 'semanaMaisLeve', 'tirar', 'voltar'],
+        ...[
+          'mudarData',
+          'mudarRitmo',
+          'planoNovo',
+          'recomecar',
+          'semanaMaisLeve',
+          'tirar',
+          'voltar',
+        ],
       ]);
     },
     LIMITE_MS,

@@ -734,7 +734,7 @@ describe('mudar o plano (RN-46)', () => {
     // Quem devolve a mesma meta antes de perguntar também não mudou nada.
     expect(classificarMudanca(estado, { ...so, metaSegundos: 3410 }, SEG)).toBe('data');
     const comMeta = mudarRespostas(atuais, { metaSegundos: 3300 });
-    expect(classificarMudanca(estado, comMeta, SEG)).toBe('plano');
+    expect(classificarMudanca(estado, comMeta, SEG)).toBe('ritmo');
     const depois = mudar(estado, { tipo: 'mudarData', data: '2027-04-04' }, SEG);
     expect(depois.plano!.respostas).toMatchObject({ metaSegundos: 3410, metaSugerida: true });
   });

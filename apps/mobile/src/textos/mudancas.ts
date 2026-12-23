@@ -13,7 +13,7 @@ import type {
 import { tituloDoAjuste } from './avisos';
 import { dataCompleta, dataCurta, diaEmFrase, quando } from './datas';
 import { falar } from './falar';
-import { contar, distancia, lista, maiuscula, NBSP, tempo } from './formatos';
+import { contar, distancia, faixaDePace, lista, maiuscula, NBSP, tempo } from './formatos';
 import { NOME_DO_TIPO, nomeDoTreino, tipoNaFrase, treinoFalado, treinoNaFrase } from './treinos';
 import { objetivoEmTexto, tempoEmTexto } from './setup';
 
@@ -167,6 +167,19 @@ export function linhasDoPlano(
     antes.semanas !== null &&
     depois.semanas !== null &&
     (tipo !== 'planoNovo' || antes.data !== depois.data);
+  if (tipo === 'mudarRitmo') {
+    return [
+      linha('Data', data),
+      linha('Tempo recente', ({ tempoRecente }) =>
+        tempoRecente ? tempoEmTexto(tempoRecente) : 'Não informado',
+      ),
+      linha('Pace do leve', ({ paceDoLeve }) =>
+        paceDoLeve ? faixaDePace(paceDoLeve) : 'Sem pace',
+      ),
+      linha('Meta', ({ metaSegundos }) => (metaSegundos ? tempo(metaSegundos) : 'Sem meta')),
+      linha('Maior longão', longao),
+    ].filter(({ depois: novo }) => novo !== null);
+  }
   return [
     linha('Objetivo', objetivoEmTexto),
     linha('Data', data),

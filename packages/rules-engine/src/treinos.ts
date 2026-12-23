@@ -141,7 +141,14 @@ export interface Diferenca {
 export function comparar(
   antes: readonly Treino[],
   depois: readonly Treino[],
-  { refeito = false }: { refeito?: boolean } = {},
+  {
+    refeito = false,
+    semEstimativa = false,
+  }: {
+    refeito?: boolean;
+    /** A duração estimada não conta: só a da corrida e caminhada é medida. */
+    semEstimativa?: boolean;
+  } = {},
 ): Diferenca {
   const porDiaAntes = agrupar(antes, ({ data }) => data);
   const porDiaDepois = agrupar(depois, ({ data }) => data);
@@ -171,7 +178,11 @@ export function comparar(
     const queSeLe = (doDia: readonly Treino[]) =>
       [...doDia]
         .sort((a, b) => (ordem(a) < ordem(b) ? -1 : 1))
-        .map((treino) => ({ ...noDia(treino), id: '' }));
+        .map((treino) => ({
+          ...noDia(treino),
+          id: '',
+          ...(semEstimativa && treino.etapa === null ? { duracaoMin: null } : {}),
+        }));
     if (!refeito || !iguais(queSeLe(deAntes), queSeLe(deDepois))) {
       dias.push({ data, antes: deAntes.map(noDia), depois: deDepois.map(noDia) });
     }

@@ -47,6 +47,7 @@ const limiar = resumo('limiar', 8);
 const leve = resumo('leve', 5);
 
 describe('frases das mudanças', () => {
+  const RITMO = { tipo: 'mudarRitmo', tempo: null, meta: null, data: null } as const;
   const casos: readonly [Descricao, string, string][] = [
     [
       { tipo: 'mover', treino: limiar, de: HOJE, para: SEXTA },
@@ -73,6 +74,26 @@ describe('frases das mudanças', () => {
       { tipo: 'mudarData', de: '2027-01-10', para: '2027-01-17' },
       'O objetivo passou para 17 jan.',
       'Mudar para 17 jan',
+    ],
+    [
+      { ...RITMO, tempo: { de: null, para: { distanciaKm: 5, segundos: 1680 } } },
+      'O tempo recente agora é 5 km em 28:00.',
+      'Usar este tempo',
+    ],
+    [
+      { ...RITMO, tempo: { de: { distanciaKm: 5, segundos: 1680 }, para: null } },
+      'O tempo recente saiu do plano.',
+      'Tirar o tempo',
+    ],
+    [{ ...RITMO, meta: { de: 3410, para: 3340 } }, 'A meta agora é 55:40.', 'Usar esta meta'],
+    [
+      {
+        ...RITMO,
+        meta: { de: 3410, para: 3340 },
+        data: { de: '2027-01-10', para: '2027-01-17' },
+      },
+      'A meta agora é 55:40. O objetivo passou para 17 jan.',
+      'Confirmar as mudanças',
     ],
     [
       {
@@ -204,6 +225,39 @@ describe('antes e depois', () => {
     expect(
       linhasDoPlano({ antes, depois: semData }, HOJE, 'planoNovo').map((l) => l.depois),
     ).toEqual(['Sem data final', 'Sem longão']);
+  });
+
+  test('RN-68: com outro tempo recente, o tempo, o pace do leve, a meta e o maior longão', () => {
+    const antes = {
+      objetivo: 'melhorarTempo',
+      distanciaKm: 42.2,
+      data: '2027-12-19',
+      metaSegundos: null,
+      tempoRecente: null,
+      paceDoLeve: null,
+      semanas: 50,
+      maiorLongaoKm: 26,
+    } as const;
+    const depois = {
+      ...antes,
+      metaSegundos: 15_000,
+      tempoRecente: { distanciaKm: 5, segundos: 1680 },
+      paceDoLeve: { rapido: 405, lento: 455 },
+      maiorLongaoKm: 29,
+    };
+    const linhas = (de: MedidaDoPlano, para: MedidaDoPlano) =>
+      linhasDoPlano({ antes: de, depois: para }, HOJE, 'mudarRitmo').map((l) =>
+        comum(`${l.rotulo}: ${l.antes} > ${l.depois}`),
+      );
+    expect(linhas(antes, depois)).toEqual([
+      'Tempo recente: Não informado > 5 km em 28:00',
+      'Pace do leve: Sem pace > 6:45 a 7:35/km',
+      'Meta: Sem meta > 4:10:00',
+      'Maior longão: 26 km > 29 km',
+    ]);
+    expect(linhas(depois, { ...depois, metaSegundos: 14_400 })).toEqual([
+      'Meta: 4:10:00 > 4:00:00',
+    ]);
   });
 
   test('P-99: semanas até o objetivo, só quando a data muda', () => {

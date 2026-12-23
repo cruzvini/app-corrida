@@ -50,6 +50,7 @@ export {
   inicioDoPlanoNovo,
   limitesParaMudarAData,
   opcoesDeDia,
+  pedidoDeRitmo,
   prever,
   recusaDaSemanaMaisLeve,
   respostasParaMudar,

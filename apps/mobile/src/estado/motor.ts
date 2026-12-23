@@ -25,6 +25,7 @@ export type Motor = Pick<
   | 'marcarFeito'
   | 'marcarNaoFeito'
   | 'mudarRespostas'
+  | 'pedidoDeRitmo'
   | 'prever'
   | 'respostasParaMudar'
   | 'voltarParaOPlano'

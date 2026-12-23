@@ -176,22 +176,25 @@ function calendario({ semanas, respostas }: Plano): Incoerencia[] {
   return falhas;
 }
 
+/** Com `desde`, a semana que já acabou não muda: um tempo recente novo não a deixa errada. */
+type JaAcabou = (semana: Pick<Semana, 'fim'>) => boolean;
+
 /** Item 5: cada longão a no máximo um passo do maior até ali. */
-function progressao({ semanas, respostas }: Plano): Incoerencia[] {
+function progressao({ semanas, respostas }: Plano, jaAcabou: JaAcabou): Incoerencia[] {
   let maior = pontoDePartida(respostas).longaoKm;
-  return semanas.flatMap(({ numero, inicio, longaoKm }): Incoerencia[] => {
+  return semanas.flatMap(({ numero, inicio, fim, longaoKm }): Incoerencia[] => {
     if (longaoKm === null) return [];
-    const passou = longaoKm > Math.max(maior, passoMaximo(maior));
+    const passou = !jaAcabou({ fim }) && longaoKm > Math.max(maior, passoMaximo(maior));
     maior = Math.max(maior, longaoKm);
     return passou ? [{ item: 5, semana: numero, data: inicio }] : [];
   });
 }
 
 /** Item 8: o primeiro longão respeita o teto da RN-15, e a recuperação só tem leves (RN-41). */
-function partidaErrada({ semanas, respostas }: Plano): Incoerencia[] {
+function partidaErrada({ semanas, respostas }: Plano, jaAcabou: JaAcabou): Incoerencia[] {
   const primeira = semanas.find(({ longaoKm }) => longaoKm !== null);
   const falhas: Incoerencia[] =
-    primeira && primeira.longaoKm! > tetoDaPartida(respostas)
+    primeira && !jaAcabou(primeira) && primeira.longaoKm! > tetoDaPartida(respostas)
       ? [{ item: 8, semana: primeira.numero, data: primeira.inicio }]
       : [];
   for (const { tipo, longaoKm, numero, inicio, treinos } of semanas) {
@@ -209,10 +212,15 @@ function partidaErrada({ semanas, respostas }: Plano): Incoerencia[] {
 export function incoerencias(plano: Plano, desde?: DataISO): Incoerencia[] {
   const todos = plano.semanas.flatMap(({ treinos }) => treinos ?? []);
   const ativos = todos.filter(ativo);
-  const falhas = [...calendario(plano), ...progressao(plano), ...partidaErrada(plano)];
+  // Semana que já acabou não muda: é o item 7 que garante.
+  const jaAcabou: JaAcabou = ({ fim }) => desde !== undefined && fim < desde;
+  const falhas = [
+    ...calendario(plano),
+    ...progressao(plano, jaAcabou),
+    ...partidaErrada(plano, jaAcabou),
+  ];
   for (const semana of plano.semanas) {
-    // Semana que já acabou não muda: é o item 7 que garante.
-    if (semana.treinos === null || (desde !== undefined && semana.fim < desde)) continue;
+    if (semana.treinos === null || jaAcabou(semana)) continue;
     const { treinos } = semana;
     const daqui = treinos.filter(
       (treino) =>

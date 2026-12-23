@@ -299,6 +299,28 @@ describe('mudar o plano', () => {
     expect(retrato().estado.plano?.respostas.corridasPorSemana).toBe(3);
   });
 
+  test('CA-55: tempo recente e meta mantêm o plano, e a data escolhida pelo app não muda', async () => {
+    const { acoes, retrato } = await comPlanoB();
+    acoes.comecarEdicao();
+    acoes.editar({ tempoRecente: { distanciaKm: 5, segundos: 27 * 60 } });
+    expect(retrato().edicao?.mudou).toBe(true);
+    const previa = await acoes.preverEdicao();
+    if (!previa.ok) throw new Error(JSON.stringify(previa.erro));
+    expect(previa.valor).toMatchObject({ descricao: { tipo: 'mudarRitmo', meta: null }, dias: [] });
+
+    expect(acoes.aplicar(previa.valor).ok).toBe(true);
+    const { edicao, estado } = retrato();
+    expect(edicao).toBeNull();
+    expect(estado.anteriores).toEqual([]);
+    expect(estado.plano?.respostas.tempoRecente?.segundos).toBe(27 * 60);
+
+    acoes.comecarEdicao();
+    acoes.editar({ tempoRecente: { distanciaKm: 5, segundos: 60 } });
+    expect(await acoes.preverEdicao()).toMatchObject({
+      erro: { tipo: 'respostas', erros: [{ campo: 'tempoRecente' }] },
+    });
+  });
+
   test('resposta inválida volta como erro do campo', async () => {
     const { acoes } = await comPlanoB();
     acoes.comecarEdicao();
