@@ -21,5 +21,5 @@ Descartado: **emoji**, que distingue braço de perna, mas traz o amarelo do aler
 ## Consequências
 
 - São seis desenhos novos para manter, em função pura da largura.
-- Superiores e inferiores têm o mesmo desenho e o mesmo ícone. O nome é que os separa, e na faixa ele ainda é "Força" nos dois (P-320 da entrega 003).
+- Superiores e inferiores têm o mesmo desenho e o mesmo ícone. O nome é que os separa, e na faixa ele é "Superior" ou "Inferior" (ADR 0263).
 - Atividade nova no app precisa de ícone e de linha.

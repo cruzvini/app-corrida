@@ -1,12 +1,41 @@
 # 3. Design: Ajustes da validação
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** design (interface)
 - **Base:** [`3-design.md` da 002](../002-blocos-workout-e-cores/3-design.md). O que não aparece aqui continua valendo. Textos em [`2-ux.md`](2-ux.md).
 - **Telas:** [`prototipo.html`](prototipo.html), com as letras e os ícones do app (rode `npm install` antes). **Decisões:** ADRs [0264](../../decisions/0264-verde-no-sinal-e-amarelo-como-fundo.md) e [0265](../../decisions/0265-a-linha-desenha-a-outra-atividade.md).
 
-**Como ler:** o protótipo manda na aparência, e este documento, nos números e nos estados. Medidas em pt, tiradas do protótipo no Chrome. `375` é 375 × 667 com área segura de 20 em cima; `390` é 390 × 844 com 47 e 34.
+**Como ler:** o protótipo manda na aparência, e este documento, nos números e nos estados. Ele é da rodada 1 e ainda escreve "Força" na faixa: valem "Superior" e "Inferior". Medidas em pt, tiradas do protótipo no Chrome. `375` é 375 × 667 com área segura de 20 em cima; `390` é 390 × 844 com 47 e 34.
+
+## Rodada 2
+
+Nenhuma cor, letra ou componente novo. Abri uma pendência média, a P-360.
+
+**Peças da tabela do `2-ux.md`:** confirmo todas. Três precisam de detalhe:
+
+| Pendência | Detalhe |
+|---|---|
+| P-341 | A tarja fica **no rodapé da folha**, entre o conteúdo e os botões, como em "Como foi?". Não é o bloco neutro que a folha põe hoje no alto do que rola: com o calendário, ele nasceria fora da vista |
+| P-343 | A frase é a nota da linha: `apoio`, `textoSecundario`, sem amarelo. A data já está resolvida, então não é alerta |
+| P-344 | "App" e "fechado" em `legendaEstreita`, as duas linhas. "Sem plano" continua em `legenda` |
+
+**Medidas em 375**, no app exportado, com o texto e a tarja postos à mão, porque os dois ainda não existem ali:
+
+| O quê | Resultado |
+|---|---|
+| "fechado" em `legenda` (13) | 46 na coluna de 50. Cabe, mas entre dois dias seguidos sobram 4, e quatro colunas viram uma frase só. **Não serve** |
+| "fechado" em `legendaEstreita` (11) | 39. Sobram 11 entre vizinhos. **É esta** |
+| Folha da data com a tarja | tarja de 558 a 589, botões de 599 a 651. A tarja tira 41 do que rola |
+| O que ainda se vê, com calendário de 330 | o mês inteiro e as duas primeiras linhas do efeito. O resto rola. Com 370, só a primeira |
+
+O calendário do iPhone não existe na web: 330 e 370 são estimativas. A tarja e os botões estão fora do que rola, então não dependem disso.
+
+**Fidelidade do app:** igual ao desenhado no Hoje com força, no Hoje com corrida e força, em "Mudar o plano", na prévia, em "Como foi?" (com a falha ao salvar) e na faixa em outras semanas. Vi cada uma nos dois tamanhos e nos dois temas, sem repetir todas as combinações. "Deixar a semana mais leve" termina em 662 na web, que não tem os 20 de área segura; aqui, as atividades ocupam uma linha a mais que no protótipo. No iPhone de 375, ela rola.
+
+**P-360, a diferença que importa:** na tela do objetivo, o risco está depois da meta, e não embaixo da data (4.3). De 10 para 21,1 km, "Prazo curto" começa em 734, atrás do rodapé nas duas telas. Na prévia em 375, também nasce atrás dele. Dá para recomeçar o plano sem ver aviso nenhum.
+
+**Vi e não abri:** em 375, "5,5 km" ocupa 48,5 dos 50 da coluna e fica a 1 da coluna de hoje. Não encosta nem corta, e já era assim na 002.
 
 ## O que muda no visual
 
@@ -84,7 +113,7 @@ Comparação no protótipo, na mesma semana e nos dois temas.
 | Não feito | só ficando transparente | esmaece junto com o nome riscado |
 | Constância | outro desenho no iPhone, no Android e na web | o mesmo, e o que já está no Plano e no Hoje |
 
-**Escolha: ícone.** A vantagem do emoji se resolve com o nome: "Superior" (49) e "Inferior" (42) cabem na coluna de 50. É texto, então devolvo a UX como **P-320**. Até lá, "Força".
+**Escolha: ícone.** A vantagem do emoji se resolve com o nome: na faixa, "Superior" e "Inferior" (P-320, decidida por UX), em `legendaEstreita`, porque "Superior" em 13 encosta no vizinho. O nome completo continua no resto do app.
 
 **Na faixa:** ícone Phosphor de **30, em `bold`**, centrado na linha de 30 da distância, em `textoSecundario` (6,4 e 8,5; na coluna de hoje, 9,9). Haltere, natação, bicicleta, raio, bola e tai chi, os que o app já usa. Nas listas, continuam em 22 e `regular`. Com 130% ou mais, cresce até 1,6 vez.
 
@@ -147,7 +176,7 @@ Em 375, "Marcar como feito" termina em 313, e a faixa inteira aparece com um pen
 | "Voltar a hoje" | `legendaForte` em `traco`, logo abaixo. O alvo é o meio inteiro (271 × 44) |
 | Só o período | o nome fica centrado na altura, sem a segunda linha |
 
-**Semana sem os dias:** dia e número em `textoSecundario`, sem marca. A 4 do número, a área de texto, de 68, centrada: volume em `textoForte`, a linha do objetivo em `apoio` e `texto`, a explicação em `apoio` e `textoSecundario`. As três cabem em 66. "Sem plano", numa parte da semana, usa as duas linhas de nome, em `legenda` e `textoSecundario`.
+**Semana sem os dias:** dia e número em `textoSecundario`, sem marca. A 4 do número, a área de texto, de 68, centrada: volume em `textoForte`, a linha do objetivo em `apoio` e `texto`, a explicação em `apoio` e `textoSecundario`. As três cabem em 66. "Sem plano", numa parte da semana, usa as duas linhas de nome, em `legenda` e `textoSecundario`. "App fechado" faz o mesmo em `legendaEstreita`, sem marca, ícone nem toque.
 
 **Movimento:** a faixa acompanha o dedo. A seta anda uma semana em 260 ms, com a curva de abrir do app. Vibração de seleção ao parar numa semana nova, uma vez, nunca durante o arrasto. "Voltar a hoje" usa os mesmos 260 ms, qualquer que seja a distância. Movimento reduzido: troca direta.
 
@@ -186,7 +215,7 @@ Fio em `linha`, 12, **a linha de efeito em `apoioForte` e `texto`**, 10, botão 
 ### 4.3 Objetivo, data e tempo
 
 - As três opções, como hoje, de borda a borda. Depois, **uma linha por assunto**, na margem da tela, sem fundo: rótulo em `apoio`, valor em `textoForte`, nota em `apoio`, com 14 de respiro e divisória entre elas. À direita, "Trocar" ou "Informar", secundário compacto.
-- **Risco:** o bloco da seção 1, logo abaixo da linha da data, 14 abaixo.
+- **Risco:** o bloco da seção 1, entre a linha da data e o tempo recente, 8 abaixo da linha. Assim o título dele aparece inteiro acima do rodapé em 375, e o tempo desce. A ordem do `2-ux.md` (1.2) lista o que a tela tem; o lugar é este.
 - "Informar" abre os campos no lugar da oferta em 220 ms (`Aparecer`), e a meta entra 20 abaixo do tempo.
 
 | Em 375 × 667 | De – até |
@@ -204,6 +233,10 @@ Em 390, a oferta aparece inteira. Com o tempo já informado, o campo da meta tam
 - Rodapé com os dois botões empilhados: principal e "Mudar outra coisa", secundário, 8 abaixo. São 137 em 375.
 - **Medida:** em "recomeça", com três linhas, "Não muda:" termina em 531, e o rodapé começa em 530. O último ponto é respiro. Os dias rolam.
 - Continua e recomeça usam a mesma composição. Recomeçar não é alerta, e não leva amarelo.
+
+### 4.5 Falha ao salvar numa folha
+
+Vale para a data, a semana mais leve e "Mudar treino". A tarja entra no rodapé, 12 abaixo do que rola e 10 acima dos botões, como em "Como foi?". Entra sem animação, e os botões não saem do lugar: quem cede é o conteúdo. Enquanto salva, o botão usa o estado ocupado que já existe.
 
 ## 5. "Como foi?"
 
@@ -266,21 +299,27 @@ O DS-02 e o DS-05 da 002 passam a valer com a troca de cor da seção 1.
 | DS-34 | Com letra padrão, a faixa tem 190 em toda parada, e as setas não mudam de lugar |
 | DS-35 | Em 375, nenhuma marca, medida, ícone ou nome sai da coluna ou encosta no vizinho, com duas marcas, "12,5" e "Sem plano" |
 | DS-36 | A 130 e a 200%, o nome da semana cabe em uma linha entre as setas, e o cabeçalho tem a mesma altura em toda parada |
-| DS-37 | Em 375 × 667, "Mudar o plano" mostra "Deixar a semana mais leve" inteira sem mudança, e "Sua corrida hoje" inteira com o objetivo mudado |
-| DS-38 | Em 375 × 667, a tela do objetivo mostra a linha da data inteira e o título do tempo recente acima do rodapé, sem rolar |
+| DS-37 | Em 375 × 667, "Mudar o plano" mostra "Deixar a semana mais leve" inteira sem mudança, com as atividades numa linha só, e "Sua corrida hoje" inteira com o objetivo mudado |
+| DS-38 | Em 375 × 667, a tela do objetivo mostra a linha da data inteira e o título do tempo recente acima do rodapé, sem rolar, quando não há risco |
 | DS-39 | Na prévia, o título é o maior texto da tela, e "recomeça" não usa amarelo |
 | DS-40 | Em 375 × 667, a folha da musculação mostra dez grupos, campo, apoio e botões sem rolar, quando não há comentário salvo |
 | DS-41 | Em 375 × 667 com teclado, título, campo de três linhas, tarja do limite e botões aparecem inteiros |
 | DS-42 | Grupo marcado tem fundo `atual` e o visto; em preto e branco, distingue-se do livre |
 | DS-43 | Responder um pendente não muda a altura da linha (52) nem a posição das outras |
 | DS-44 | Na web, a frase do Apple Watch aparece inteira depois do toque, em 375, e o botão é igual ao do iPhone |
+| DS-45 | Em 375, "App fechado" sai em duas linhas, em `legendaEstreita`, com pelo menos 8 entre dois dias seguidos |
+| DS-46 | Falha ao salvar na data, na semana mais leve e em "Mudar treino": tarja amarela entre o conteúdo e os botões, inteira em 375 × 667 em qualquer ponto da rolagem, e os botões no mesmo lugar |
+| DS-47 | De 10 para 21,1 km com a mesma data: na tela do objetivo, o risco vem logo abaixo da data, e o título dele aparece acima do rodapé sem rolar, em 375 × 667 e 390 × 844 |
+| DS-48 | O motivo da data trocada aparece embaixo dela, em `apoio`, sem amarelo, na tela única e na prévia |
 
 ## Conferência e limites
+
+Da rodada 1. A conferência do app construído está em "Rodada 2".
 
 - **Olhei renderizado:** 16 telas em 375 × 667 e 390 × 844, claro e escuro; seis paradas da faixa a 100, 130 e 200%; os desenhos em três estados; os alertas nos dois temas; quatro telas a 200%.
 - **Reprovei no caminho:** objetivo em 40 na tela única; subtítulo da folha numa linha só dele, que escondia o apoio em 375; cabeçalho da faixa a 200% com três linhas (118); linha branca sem área no feito da musculação.
 - **Não conferido:** nada em aparelho. O protótipo é do Chrome, e o teclado é um retângulo com altura estimada. Os emojis da comparação são os do Android, não os do iPhone. Verde e amarelo não foram vistos no sol.
 - **Não desenhei** a folha do calendário nem o tempo recente aberto dentro do objetivo: são peças da 001 e da 002, com as regras de lugar da seção 4.3.
-- **Pendências:** a parte de Design da P-301 e a P-313 estão respondidas aqui. Abri a **P-320**, baixa, para UX.
+- **Pendências:** a parte de Design da P-301 e a P-313 estão respondidas aqui. A P-320 foi decidida por UX e está no app. Da rodada 2, abri a **P-360**.
 
 VEREDITO: aprovado

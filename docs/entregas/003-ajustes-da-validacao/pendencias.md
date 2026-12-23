@@ -25,6 +25,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-346 | 1 | qa | desenvolvedor | baixa | Na web, a seta no limite não se diz indisponível ao leitor de tela (`2-ux.md`, seção 4) | decidida por Produto (rodada 2): entra nesta rodada, sem regra nova. UX: `aria-disabled`, sem perder o foco (seção 4, UX-69). Falta corrigir |
 | P-350 | 1 | seguranca | ux e desenvolvedor | baixa | "Apagar tudo?" não diz que os comentários e os grupos também são apagados (RN-85) | decidida por Produto (rodada 2): vale o texto proposto por Segurança (RN-85, CA-109). UX confirma, nos dois diálogos (seção 2, UX-70). Falta corrigir |
 | P-351 | 1 | seguranca | desenvolvedor | baixa | O CLI do Supabase manda dados de uso para fora a cada comando. É ferramenta de desenvolvimento: nada do app nem de quem o usa | decidida por Produto (rodada 2): desligar em `globalSetup.ts` agora e no CI quando existir. A linha no `CLAUDE.md` espera o ok do usuário; o Expo fica para depois. Falta corrigir |
+| P-360 | 2 | design | desenvolvedor | média | Na tela do objetivo, o risco nasce atrás do rodapé, depois da meta: dá para recomeçar o plano sem ver "Prazo curto" (`3-design.md`, 4.3) | aberta |
 
 As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) continuam lá, porque só fecham no aparelho.
 
@@ -161,6 +162,14 @@ As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) co
 - Com `SUPABASE_TELEMETRY_DISABLED=1`, ou com `DO_NOT_TRACK=1`, nada é enviado.
 - Correção proposta: passar `SUPABASE_TELEMETRY_DISABLED` ao comando em `tests/integration/globalSetup.ts`, ligar a mesma variável no CI quando ele existir e pôr no `CLAUDE.md` o comando que desliga de vez em cada computador: `npx supabase telemetry disable`.
 - Mesma ideia para o Expo: o código do CLI dele também tem envio de dados de uso, desligado com `EXPO_NO_TELEMETRY=1`. Li no código e não capturei o envio.
+
+### P-360: o risco atrás do rodapé
+
+- Passos: plano "10 km em menos tempo", com 5 km em 28:00, em 25/01/2027. Mudar o plano, Objetivo, "21,1 km".
+- Obtido: "Prazo curto para 21,1 km" começa em 734, depois da meta. O rodapé começa em 559 em 375 × 667 e em 736 em 390 × 844. "Ver o que muda" abre a prévia, e em 375 o risco também nasce atrás do rodapé dela (547, com o rodapé em 530). São dois toques até "Recomeçar o plano", sem nada na tela que avise.
+- Esperado: o risco entre a linha da data e o tempo recente, 8 abaixo da linha (`3-design.md`, 4.3; DS-47). Com isso, o título aparece nas duas telas sem rolar.
+- Causa: em `TelaObjetivo.tsx`, `tela.riscos` vem depois da lista. O `2-ux.md` (1.2) lista os riscos por último, e o `3-design.md` já pedia embaixo da data: vale o do Design, que é quem decide o lugar.
+- A prévia fica como está: quem vem do objetivo já terá visto o risco. Nos passos "Corridas" e "Sua corrida hoje", o risco aparece no próprio passo.
 
 <!--
 ### P-01: título
