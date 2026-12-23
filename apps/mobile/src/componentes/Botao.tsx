@@ -2,7 +2,15 @@
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { alvoDeToque, medidas, raio, useEscalaDaLetra, useTheme, type NomeDaCor } from '../tema';
+import {
+  alvoDeToque,
+  espaco,
+  medidas,
+  raio,
+  useEscalaDaLetra,
+  useTheme,
+  type NomeDaCor,
+} from '../tema';
 import { Icone, type NomeDoIcone } from './Icone';
 import { useCorDoControle, useSuperficie } from './superficie';
 import { Texto } from './Texto';
@@ -97,10 +105,35 @@ export function Link({
       ]}
     >
       {icone && <Icone nome={icone} tamanho={medidas.navegacao.icone} cor={cor} />}
-      <Texto estilo="textoForte" cor={cor} style={estilos.texto}>
+      <Texto estilo="textoForte" cor={cor} style={estilos.textoDoLink}>
         {rotulo}
       </Texto>
     </Pressable>
+  );
+}
+
+/**
+ * Links embaixo de um texto, lado a lado ou em linhas. O link tem 44 de altura para o toque; com a
+ * letra do sistema a partir de 130% o texto ocupa essa folga, e o respiro passa a ser do grupo.
+ */
+export function GrupoDeLinks({
+  children,
+  noAviso = false,
+}: {
+  children: ReactNode;
+  /** No fim do bloco de aviso, onde a folga do link entra no respiro do bloco. */
+  noAviso?: boolean;
+}) {
+  const { grande } = useEscalaDaLetra();
+  return (
+    <View
+      style={[
+        estilos.links,
+        grande ? estilos.linksComLetraGrande : noAviso && estilos.linksNoAviso,
+      ]}
+    >
+      {children}
+    </View>
   );
 }
 
@@ -157,17 +190,24 @@ const estilos = StyleSheet.create({
     paddingHorizontal: medidas.botao.recuoCompacto,
     paddingVertical: 8,
     alignSelf: 'flex-start',
+    // O texto quebra em linhas antes de a ação passar da largura do grupo (P-131).
+    maxWidth: '100%',
   },
   justo: { paddingHorizontal: medidas.botao.recuoJusto },
   texto: { textAlign: 'center', flexShrink: 1 },
   link: {
     minHeight: alvoDeToque,
     minWidth: alvoDeToque,
+    maxWidth: '100%',
     alignSelf: 'flex-start',
     flexDirection: 'row',
     alignItems: 'center',
     gap: medidas.botao.vao,
   },
+  textoDoLink: { flexShrink: 1 },
+  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: espaco[5], rowGap: espaco[2] },
+  linksComLetraGrande: { marginTop: espaco[2] },
+  linksNoAviso: { marginBottom: -10 },
   // A seta do voltar encosta na margem: o desenho dela já tem folga por dentro.
   linkComIcone: { marginLeft: -4 },
   par: { gap: medidas.botao.entre },

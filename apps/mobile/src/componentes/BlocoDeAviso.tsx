@@ -7,7 +7,7 @@ import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { espaco, medidas, raio, useTheme } from '../tema';
-import { Botao, Link } from './Botao';
+import { Botao, GrupoDeLinks, Link } from './Botao';
 import { Icone } from './Icone';
 import { ContextoDaSuperficie, useSuperficie } from './superficie';
 import { Texto } from './Texto';
@@ -58,17 +58,20 @@ export function BlocoDeAviso({
         )}
         {texto && <Texto estilo={titulo ? 'apoio' : 'texto'}>{texto}</Texto>}
         {children}
-        {acoes.length > 0 && (
-          <View style={risco ? estilos.botoes : estilos.links}>
-            {acoes.map((acao) =>
-              risco ? (
+        {acoes.length > 0 &&
+          (risco ? (
+            <View style={estilos.botoes}>
+              {acoes.map((acao) => (
                 <Botao key={acao.rotulo} {...acao} variante="secundario" tamanho="compacto" />
-              ) : (
+              ))}
+            </View>
+          ) : (
+            <GrupoDeLinks noAviso>
+              {acoes.map((acao) => (
                 <Link key={acao.rotulo} {...acao} />
-              ),
-            )}
-          </View>
-        )}
+              ))}
+            </GrupoDeLinks>
+          ))}
       </View>
     </ContextoDaSuperficie>
   );
@@ -83,6 +86,4 @@ const estilos = StyleSheet.create({
   titulo: { flexDirection: 'row', gap: 6, alignItems: 'center', marginBottom: espaco[1] },
   textoDoTitulo: { flexShrink: 1 },
   botoes: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco[2], marginTop: espaco[3] },
-  // O link tem 44 de altura para o toque; a sobra dele entra no respiro do bloco.
-  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: espaco[5], marginBottom: -10 },
 });

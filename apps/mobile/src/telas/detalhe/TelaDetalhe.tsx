@@ -5,6 +5,7 @@ import { StyleSheet, View, type ScrollView } from 'react-native';
 
 import {
   Botao,
+  GrupoDeLinks,
   LinhaComFeito,
   LinhaDeBloco,
   Link,
@@ -198,11 +199,13 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
                 {nota.texto}
               </Texto>
               {nota.mudancaId && (
-                <Link
-                  rotulo={DETALHE.verMudanca}
-                  testID="ver-mudanca"
-                  aoTocar={() => navegar.abrirMudancas(undefined, nota.mudancaId)}
-                />
+                <GrupoDeLinks>
+                  <Link
+                    rotulo={DETALHE.verMudanca}
+                    testID="ver-mudanca"
+                    aoTocar={() => navegar.abrirMudancas(undefined, nota.mudancaId)}
+                  />
+                </GrupoDeLinks>
               )}
             </View>
           )}

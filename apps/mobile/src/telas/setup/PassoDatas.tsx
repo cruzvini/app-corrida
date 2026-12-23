@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { Atalhos, Botao, FolhaDeData, Link, Margem, Texto } from '../../componentes';
+import { Atalhos, Botao, FolhaDeData, GrupoDeLinks, Link, Margem, Texto } from '../../componentes';
 import { errosDoPasso, montarDatas, type PassoDasDatas } from '../../estado';
 import { espaco } from '../../tema';
 import { PASSO_DATAS, PASSO_TEMPO } from '../../textos';
@@ -49,11 +49,13 @@ export function PassoDatas(props: PropsDoPasso) {
                   aoEscolher={(data) => mudar({ inicio: data })}
                 />
               </Campo>
-              <Link
-                rotulo={PASSO_DATAS.outraData}
-                testID="outro-inicio"
-                aoTocar={() => setFolha('inicio')}
-              />
+              <GrupoDeLinks>
+                <Link
+                  rotulo={PASSO_DATAS.outraData}
+                  testID="outro-inicio"
+                  aoTocar={() => setFolha('inicio')}
+                />
+              </GrupoDeLinks>
               {nota && (
                 <Texto estilo="apoio" cor="textoSecundario">
                   {nota}
@@ -145,7 +147,7 @@ function DataFinal({ final, campos, titulo, aoAbrir, aoVoltarASugestao }: PropsD
         )}
       </Campo>
       {escrita && (
-        <View style={estilos.links}>
+        <GrupoDeLinks>
           <Link rotulo={PASSO_DATAS.escolherOutra} testID="escolher-data" aoTocar={aoAbrir} />
           {sugestao && !sugestao.emUso && (
             <Link
@@ -154,7 +156,7 @@ function DataFinal({ final, campos, titulo, aoAbrir, aoVoltarASugestao }: PropsD
               aoTocar={aoVoltarASugestao}
             />
           )}
-        </View>
+        </GrupoDeLinks>
       )}
     </View>
   );
@@ -165,5 +167,4 @@ const estilos = StyleSheet.create({
   data: { marginTop: espaco[1] },
   motivo: { marginTop: espaco[1] },
   escolher: { marginTop: espaco[3] },
-  links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: espaco[5] },
 });

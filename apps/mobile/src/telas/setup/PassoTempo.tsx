@@ -6,6 +6,7 @@ import {
   Botao,
   CampoDeTempo,
   escreverTempo,
+  GrupoDeLinks,
   lerTempo,
   Link,
   Margem,
@@ -120,11 +121,13 @@ export function PassoTempo(props: PropsDoPasso) {
                 </Texto>
               )}
               {meta.trocada && (
-                <Link
-                  rotulo={PASSO_TEMPO.voltarASugestao}
-                  testID="voltar-a-sugestao"
-                  aoTocar={usarASugestao}
-                />
+                <GrupoDeLinks>
+                  <Link
+                    rotulo={PASSO_TEMPO.voltarASugestao}
+                    testID="voltar-a-sugestao"
+                    aoTocar={usarASugestao}
+                  />
+                </GrupoDeLinks>
               )}
             </View>
           </Campo>

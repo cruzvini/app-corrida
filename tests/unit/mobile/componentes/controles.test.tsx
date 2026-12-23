@@ -19,6 +19,7 @@ import {
   Texto,
 } from '../../../../apps/mobile/src/componentes';
 import { cores } from '../../../../apps/mobile/src/tema';
+import { usarAparelho } from '../aparelho';
 
 const corDeFundo = (elemento: { props: Record<string, unknown> }) =>
   StyleSheet.flatten(elemento.props.style as object as never)?.['backgroundColor' as never];
@@ -267,5 +268,33 @@ describe('BlocoDeAviso', () => {
     expect(screen.queryByRole('header')).toBeNull();
     await fireEvent.press(screen.getByRole('button', { name: 'Desfazer' }));
     expect(aoTocar).toHaveBeenCalled();
+  });
+
+  it.each([
+    [1, { rowGap: 8, marginTop: undefined, marginBottom: -10 }],
+    [1.3, { rowGap: 8, marginTop: 8, marginBottom: undefined }],
+    [2, { rowGap: 8, marginTop: 8, marginBottom: undefined }],
+  ])('P-131: com a letra em %d, o link quebra em linhas dentro do bloco', async (letra, grupo) => {
+    usarAparelho({ largura: 375, altura: 667, letra });
+    const acoes = ['Recomeçar do meu ponto de hoje', 'Corri e não marquei'].map((rotulo) => ({
+      rotulo,
+      aoTocar: nada,
+    }));
+    await render(<BlocoDeAviso titulo="Vamos com calma" texto="Faz 30 dias." acoes={acoes} />);
+    const link = screen.getByRole('button', { name: acoes[0]!.rotulo });
+    expect(link).toHaveStyle({ maxWidth: '100%', minHeight: 44 });
+    expect(screen.getByText(acoes[0]!.rotulo)).toHaveStyle({ flexShrink: 1 });
+    expect(screen.getByText(acoes[0]!.rotulo)).not.toHaveStyle({ textAlign: 'center' });
+    const { rowGap, marginTop, marginBottom } = StyleSheet.flatten(
+      link.parent!.props.style as object as never,
+    ) as Record<string, unknown>;
+    expect({ rowGap, marginTop, marginBottom }).toEqual(grupo);
+  });
+
+  it('P-131: o botão do aviso de risco também não passa da largura do bloco', async () => {
+    const rotulo = '21,1 km até 20 jun 2027';
+    await render(<BlocoDeAviso risco titulo="Prazo" acoes={[{ rotulo, aoTocar: nada }]} />);
+    expect(screen.getByRole('button', { name: rotulo })).toHaveStyle({ maxWidth: '100%' });
+    expect(screen.getByText(rotulo)).toHaveStyle({ textAlign: 'center', flexShrink: 1 });
   });
 });

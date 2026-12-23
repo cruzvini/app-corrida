@@ -10,7 +10,7 @@ export { AntesEDepois, type DiaMudado, type LadoDaMudanca } from './AntesEDepois
 export { Atalhos } from './Atalhos';
 export { BarraDeAbas, ROTA_DO_HOJE } from './BarraDeAbas';
 export { BlocoDeAviso } from './BlocoDeAviso';
-export { Botao, Link, ParDeAcoes } from './Botao';
+export { Botao, GrupoDeLinks, Link, ParDeAcoes } from './Botao';
 export { CampoDeFeito, LinhaComFeito } from './CampoDeFeito';
 export { CampoDeNumero, CampoDeTempo, type RefDoCampo } from './CampoDeNumero';
 export { Contador } from './Contador';
