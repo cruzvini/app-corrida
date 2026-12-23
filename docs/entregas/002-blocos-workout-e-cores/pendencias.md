@@ -7,7 +7,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-200 | 1 | produto | desenvolvedor e usuário | média | O `.workout` nunca foi aberto num Apple Watch de verdade (RN-71 a 74) | arquivos gerados pelo app prontos para o teste (rodada 1); falta o usuário conferir passos e alertas no relógio |
 | P-201 | 1 | produto | desenvolvedor | média | O código supõe que longão com mais de um bloco tem final moderado, e que objetivo com pace tem meta (RN-60 e RN-66) | corrigida no motor e nos textos (rodada 1), falta passar pelas outras etapas |
 | P-202 | 1 | produto | desenvolvedor | média | O plano salvo precisa ganhar os blocos sem virar mudança (RN-69) | corrigida (rodada 1), falta passar pelas outras etapas |
-| P-203 | 1 | produto | seguranca | média | Primeiro dado que sai do app: conteúdo do arquivo, resto no aparelho e textos da RN-52 (RN-76) | implementada (rodada 1): cópia apagada ao fechar, falhar, abrir o app e em "Apagar tudo"; textos do iPhone. Falta Segurança conferir |
+| P-203 | 1 | produto | seguranca | média | Primeiro dado que sai do app: conteúdo do arquivo, resto no aparelho e textos da RN-52 (RN-76) | implementada (rodada 1): cópia apagada ao fechar, falhar, abrir o app e em "Apagar tudo"; textos do iPhone. Segurança conferiu conteúdo, nome, identificador e textos: passam. O momento de apagar muda com a P-244, e isso volta na rodada 2 |
 | P-204 | 1 | produto | ux | baixa | Onde oferecer o tempo recente a quem já tem plano, e como explicar zona sem alongar o treino (RN-64, 67 e 68) | corrigida (rodada 1), falta passar pelas outras etapas |
 | P-210 | 1 | ux | produto | baixa | A RN-64 pede esforço, zona e pace de todo bloco no Hoje, e ali o aquecimento, o trote, o desaquecimento e a caminhada vão sem zona e sem pace | aberta: o Design seguiu o `2-ux.md` |
 | P-211 | 1 | ux | desenvolvedor e usuário | média | O texto do Apple Watch supõe o que o iPhone mostra ao compartilhar. Conferir junto com a P-200 | aberta: o app compartilha só pela extensão, sem UTI, e apaga a cópia ao fechar a folha. Conferir os dois no aparelho |
@@ -21,7 +21,9 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-241 | 1 | qa | desenvolvedor | baixa | Pace cortado em 15:00 ou 2:30 vira um número só, e o app o trata como meta: "Ritmo da meta" em "Completar", e alerta fora da faixa no arquivo (UX-31, RN-66 e RN-72) | aberta |
 | P-242 | 1 | qa | desenvolvedor | baixa | Data e tempo mudados juntos: a nota diz que o longão cresceu por causa do ritmo, e foi por causa da data | aberta |
 | P-243 | 1 | qa | ux e desenvolvedor | baixa | Treino feito antes da atualização: o "Como fazer" novo fala de zona 5 e de desaquecimento que os blocos dele não têm (UX-24 e RN-69) | aberta |
-| P-244 | 1 | qa | desenvolvedor | média | A cópia do treino é apagada no instante em que a folha fecha, e o app Exercício pode ainda não ter lido (RN-76). Risco, sem prova no aparelho | aberta |
+| P-244 | 1 | qa | desenvolvedor | média | A cópia do treino é apagada no instante em que a folha fecha, e o app Exercício pode ainda não ter lido (RN-76). Risco, sem prova no aparelho | aberta. Segurança aceita apagar depois do fechamento, com quatro condições (Detalhes) |
+| P-250 | 1 | seguranca | desenvolvedor | baixa | Plano da 001 com um treino de corrida e caminhada sem etapa passa na leitura e derruba a atualização dos blocos: o app fica na tela de abertura, sem plano e sem "Apagar tudo" (RN-69). Só com arquivo estragado | aberta |
+| P-251 | 1 | seguranca | desenvolvedor | baixa | "Apagar tudo" desiste de apagar o plano se a cópia do treino não sair do cache (RN-51) | aberta |
 
 ## Detalhes
 
@@ -143,6 +145,30 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - Avaliação: provável o bastante para corrigir antes, e não provado. Um app que recebe o conteúdo durante a folha já leu; um app que abre o arquivo depois dela, que é o caso provável do Exercício, pode achar o endereço vazio.
 - Por que importa: a falha seria muda. O app não sabe o que houve e volta ao detalhe sem mensagem. E no teste da P-200 não daria para saber se o relógio recusou o formato ou se o arquivo já não existia.
 - Esperado: não apagar no fechamento. Sugestão: apagar cerca de 1 min depois de fechar (o contador para com o app em segundo plano e termina na volta), antes de cada novo compartilhamento, ao abrir o app e em "Apagar tudo". A cópia continua fora do backup, e o pior caso é um arquivo no cache até a próxima abertura. Produto confirma se cabe no "não fica guardado" da RN-76. Quando a folha falha antes de abrir, apagar na hora, como hoje.
+
+**Segurança (rodada 1): a sugestão é aceitável, com quatro condições.**
+
+- Por que aceitar: a cópia tem um treino só, sem data nem nome, e fica na mesma área privada em que o plano inteiro já está sem cifra. Quem alcança uma alcança o outro. O pior caso, o app encerrado antes do minuto e nunca mais aberto, não mostra nada novo a ninguém.
+- 1. Fica no cache, e nunca em `Documents`: a [Apple deixa o cache fora do backup](https://developer.apple.com/library/archive/documentation/FileManagement/Conceptual/FileSystemProgrammingGuide/FileSystemOverview/FileSystemOverview.html).
+- 2. O contador apaga só a cópia dele, numa pasta por compartilhamento, ou é cancelado pelo seguinte. Senão, o minuto do primeiro apaga a cópia do segundo com a folha aberta, e o defeito volta.
+- 3. "Apagar tudo" cancela o contador e apaga na hora. Falha antes de a folha abrir também apaga na hora.
+- 4. Nunca há mais de um treino guardado, e a falha do contador é muda, sem log: a próxima abertura tenta de novo.
+- Produto ajusta o "não fica guardado" da RN-76, e o ADR 0254 muda junto. Os textos da tela continuam verdadeiros.
+
+### P-250: arquivo estragado prende o app na abertura
+
+- Passos: em `estado-v1-caminhada.txt`, trocar `etapa` por nulo nos treinos e abrir pela loja em 06/01/2027.
+- Obtido: `lerEstado` aceita, `abrirODia` lança `TypeError` e `carga` fica em `abrindo`. A `Raiz` só sai da abertura com outro valor, então nem a tela de falha aparece, e a pessoa não consegue apagar os dados pelo app.
+- Caminho: `atualizacao.ts` (`comBlocosDeAgora`) chama `refazerBlocos`, que sem etapa trata a caminhada como corrida. Vale também para a cópia de desfazer.
+- Alcance: 20 das 112 mil adulterações que tentei, todas esta. Não achei uso normal que grave isso, e ninguém de fora escreve nesse arquivo. É robustez, não invasão.
+- Esperado (RN-69): "Se a atualização falhar, o plano abre como estava".
+- Correção proposta: se `refazerBlocos` lançar, `comBlocosDeAgora` devolve o treino como estava. E `abrir()`, na loja, leva qualquer exceção do motor para `falhou`, que oferece apagar.
+
+### P-251: a cópia segura o "Apagar tudo"
+
+- Caminho: `loja.ts`, `apagarTudo`: com `limpar()` falso, `repositorio.apagar()` nem é chamado. Foi escolha do ADR 0254.
+- Problema: um treino solto no cache impede de apagar idade, plano e histórico. Se a falha persistir, a pessoa nunca consegue. Com a P-244, haverá cópia no disco mais vezes.
+- Esperado: tentar os dois sempre. Se só a cópia ficar, o plano sai, a próxima abertura tenta a cópia de novo, e a tela não diz que tudo foi apagado.
 
 <!--
 ### P-01: título
