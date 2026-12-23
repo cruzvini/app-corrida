@@ -24,6 +24,7 @@ import {
   somarDias,
   sugerirPrazo,
   temSemanaSemTreinos,
+  voltarParaOPlano,
   volumeDaSemana,
   type DataISO,
   type Estado,
@@ -130,6 +131,57 @@ describe('P-70: ponto de partida e recuperação (RN-15, RN-41 e CA-34)', () => 
     expect(plano.semanas.map(({ fase }) => fase).slice(0, 4)).toEqual(
       Array.from({ length: 4 }, () => 'base'),
     );
+  });
+
+  it('RN-21: as fases contam só as semanas depois da recuperação', () => {
+    const com = (inicio: DataISO, historico?: RespostasParciais['historico']) =>
+      planoDe(
+        completas({
+          ...{ ...BASE, inicio, distanciaKm: 21.1, dataDoObjetivo: '2027-08-29' },
+          ...(historico ? { historico } : {}),
+        }),
+      ).semanas.map(({ fase }) => fase);
+    const objetivo = { data: '2027-06-13', distanciaKm: 42.2 };
+    const depois = com(DEPOIS, { maiorCorridaKm: 12, etapa: null, objetivo });
+    expect(depois.slice(0, 3)).toEqual(['base', 'base', 'base']);
+    // Três semanas depois, as fases são as de um plano que começasse ali.
+    expect(depois.slice(3)).toEqual(com('2027-07-05'));
+
+    // Mudar a data na quarta semana dá as mesmas fases de um plano que já nascesse com ela.
+    const comData = (dataDoObjetivo: DataISO) =>
+      depoisDoConcluido(depoisDaMaratona(), { distanciaKm: 21.1, dataDoObjetivo }, DEPOIS);
+    const quarta = '2027-07-07';
+    const adiado = mudar(
+      viver(comData('2027-08-29'), DEPOIS, quarta),
+      { tipo: 'mudarData', data: '2027-10-10' },
+      quarta,
+    );
+    const fases = ({ plano }: Estado) => plano!.semanas.map(({ fase }) => fase);
+    expect(fases(adiado)).toEqual(fases(comData('2027-10-10')));
+  });
+
+  it('sem ritmo do objetivo na semana do objetivo que cai na recuperação', () => {
+    const plano = planoDe(
+      completas(
+        {
+          ...BASE,
+          objetivo: 'melhorarTempo',
+          corridasPorSemana: 5,
+          tempoRecente: { distanciaKm: 5, segundos: 1500 },
+          inicio: DEPOIS,
+          dataDoObjetivo: '2027-07-04',
+          historico: {
+            maiorCorridaKm: 30,
+            etapa: null,
+            objetivo: { data: '2027-06-13', distanciaKm: 42.2 },
+          },
+        },
+        DEPOIS,
+      ),
+    );
+    const { tipo, treinos } = comDetalhe(plano)[2]!;
+    expect(tipo).toBe('objetivo');
+    expect(new Set(treinos.map((treino) => treino.tipo))).toEqual(new Set(['leve', 'objetivo']));
   });
 
   it('RN-15: corrida marcada levanta o teto até o pico do objetivo novo', () => {
@@ -385,6 +437,27 @@ describe('P-71: dois longões na semana (RN-39, RK-7 e CA-35)', () => {
     expect(longoes).toHaveLength(2);
     const maiorDaSemana = Math.max(...longoes.map((texto) => Number(texto.split(' ')[1])));
     expect(maiorDaSemana).toBeLessThanOrEqual(Math.max(maior * 1.1, maior + 0.5));
+  });
+});
+
+describe('P-71: longão que veio de outra semana', () => {
+  it('a semana refeita não o aumenta: só o longão dela muda', () => {
+    const inicio = '2027-01-04';
+    const domingo = '2027-01-31';
+    const estado = viver(
+      comecar({ ...BASE, inicio, distanciaKm: 21.1, dataDoObjetivo: '2027-06-13' }),
+      inicio,
+      domingo,
+    );
+    // Descarga de 6 km no domingo, levada para a segunda, com um longão de 9 no domingo seguinte.
+    const { id, distanciaKm } = treinoEm(estado, domingo, 'longao');
+    const segunda = '2027-02-01';
+    const movido = mudar(estado, { tipo: 'mover', treinoId: id, para: segunda }, domingo);
+    const encurtado = mudar(movido, { tipo: 'mudarData', data: '2027-04-04' }, domingo);
+    expect(treinoEm(encurtado, segunda, 'longao').distanciaKm).toBe(distanciaKm);
+    const { longaoKm } = semanaDoDia(encurtado.plano!, segunda)!;
+    expect(treinoEm(encurtado, '2027-02-07', 'longao').distanciaKm).toBe(longaoKm);
+    expect(longaoKm).toBeGreaterThan(distanciaKm!);
   });
 });
 
@@ -774,21 +847,118 @@ describe('P-75: nenhuma mudança devolve o que a pausa tirou (RN-40 e CA-39)', (
     expect(daProxima!.some((opcao) => opcao.recusa === null)).toBe(true);
   });
 
-  it('desfazer uma mudança de antes da pausa não traz o treino forte de volta', () => {
-    // Objetivo perto na quarta; com 7 dias de pausa, na sexta, desfazer.
+  it('treino forte tirado antes da pausa volta como leve, ao desfazer ou ao voltar ao plano', () => {
+    // Na segunda, 5 dias sem correr; na quarta, 7. O treino forte da semana é o de quarta.
+    const segunda = '2027-02-15';
     const quarta = '2027-02-17';
-    const estado = viver(comecar(respostas), '2027-01-04', quarta, ({ data }) =>
+    const estado = viver(comecar(respostas), '2027-01-04', segunda, ({ data }) =>
+      data <= '2027-02-10' ? 'feito' : null,
+    );
+    const { id, tipo, distanciaKm } = corridas(estado, quarta, quarta)[0]!;
+    expect(tipo).toBe('progressivo');
+    const tirado = mudar(estado, { tipo: 'tirar', treinoId: id, encaixar: false }, segunda);
+    const aberto = abrirTodoDia(tirado, segunda, quarta);
+    expect(pausaDeHoje(aberto, quarta).faixa).toBe(1);
+    const volta = valor(desfazer(aberto, em(quarta)));
+    expect(treinoEm(volta, quarta)).toMatchObject({ tipo: 'leve', distanciaKm });
+
+    // Com outra mudança por cima, o caminho é "Voltar para o plano" (P-04).
+    const { id: leve } = treinoEm(tirado, '2027-02-19');
+    const outra = mudar(tirado, { tipo: 'mover', treinoId: leve, para: '2027-02-18' }, segunda);
+    const depois = valor(voltarParaOPlano(abrirTodoDia(outra, segunda, quarta), id, em(quarta)));
+    expect(treinoEm(depois, quarta)).toMatchObject({ tipo: 'leve', distanciaKm });
+  });
+
+  it('data nova na descarga: a semana que vem não recomeça acima de onde a pausa a deixou', () => {
+    // 10 km no domingo 21/02 do plano, mas a última corrida foi em 08/02.
+    const hoje = '2027-02-24';
+    const estado = abrirTodoDia(
+      viver(comecar(respostas), '2027-01-04', '2027-02-10'),
+      '2027-02-10',
+      hoje,
+    );
+    expect(pausaDeHoje(estado, hoje).faixa).toBe(2);
+    const longoes = (de: Estado) =>
+      de.plano!.semanas.slice(6, 9).map(({ tipo, longaoKm }) => [tipo, longaoKm]);
+    const esperado = [
+      ['carga', 10],
+      ['descarga', 6],
+      ['carga', 6.5],
+    ];
+    expect(longoes(estado)).toEqual(esperado);
+    const adiado = mudar(estado, { tipo: 'mudarData', data: '2027-07-04' }, hoje);
+    expect(longoes(adiado)).toEqual(esperado);
+  });
+
+  it('data nova na semana do objetivo: a carga volta de 70% da maior, e não de onde estava', () => {
+    // Objetivo em 28/02 e 14 dias sem correr na segunda, 22/02. A última carga foi de 16,5 km.
+    const hoje = '2027-02-22';
+    const perto = { ...respostas, corridaMaisLongaKm: 12, dataDoObjetivo: '2027-02-28' };
+    const estado = abrirTodoDia(
+      viver(comecar(perto), '2027-01-04', '2027-02-08'),
+      '2027-02-08',
+      hoje,
+    );
+    expect(estado.emCurso!.medida).toMatchObject({ faixa: 2, maiorAntesDaPausaKm: 15 });
+    const adiado = mudar(estado, { tipo: 'mudarData', data: '2027-06-13' }, hoje);
+    // 70% de 15 são 10,5, e a carga seguinte sobe um passo.
+    expect(semanaDoDia(adiado.plano!, '2027-03-01')).toMatchObject({
+      tipo: 'carga',
+      longaoKm: 11.5,
+    });
+  });
+
+  it('treino forte sem resposta não se encaixa na semana de volta (RN-43)', () => {
+    // Última corrida na quarta 10/02; o treino forte de quarta 17/02 ficou sem resposta.
+    const quinta = '2027-02-18';
+    const estado = viver(comecar(respostas), '2027-01-04', '2027-02-17', ({ data }) =>
       data <= '2027-02-11' ? 'feito' : null,
     );
-    const perto = mudar(estado, { tipo: 'mudarData', data: '2027-02-21' }, quarta);
-    const sexta = '2027-02-19';
-    const aberto = abrirTodoDia(perto, quarta, sexta);
-    const volta = desfazer(aberto, em(sexta));
-    if (!volta.ok) return expect(volta.erro).toBe('diaAfetadoPassou');
-    const fortes = corridas(volta.valor, sexta, '2027-02-21').filter(
-      ({ tipo }) => tipo !== 'leve' && tipo !== 'longao',
+    // Sem abrir na quarta, o treino forte dela não virou leve.
+    const segunda = viver(comecar(respostas), '2027-01-04', '2027-02-16', ({ data }) =>
+      data <= '2027-02-11' ? 'feito' : null,
     );
-    expect(fortes).toEqual([]);
+    expect(treinoEm(estado, '2027-02-17').tipo).toBe('leve');
+    const { id, tipo } = treinoEm(segunda, '2027-02-17');
+    expect(tipo).toBe('progressivo');
+    const aberto = abrirODia(segunda, em(quinta));
+    expect(pausaDeHoje(aberto, quinta).faixa).toBe(1);
+    expect(recusa(aberto, { tipo: 'tirar', treinoId: id, encaixar: true }, quinta)).toBe(
+      'semanaDeVolta',
+    );
+  });
+
+  it('quem já passou da última etapa não volta à primeira ao mudar o plano duas vezes', () => {
+    const hoje = '2027-03-08';
+    const estado = viver(comecar(PLANO_A), '2027-01-04', hoje);
+    expect(respostasParaMudar(estado, hoje)!.historico!.etapa).toBe(10);
+    const novo = mudar(estado, planoNovo(estado, { idade: 40 }, hoje), hoje);
+    expect(novo.plano!.semanas[0]).toMatchObject({ etapa: null, longaoKm: 4 });
+    const outro = mudar(novo, planoNovo(novo, { idade: 41 }, hoje), hoje);
+    expect(outro.plano!.semanas[0]).toMatchObject({ etapa: null, longaoKm: 4 });
+  });
+
+  it('na recuperação, a etapa que a pausa baixou ainda está por cumprir', () => {
+    // Maratona caminhando e correndo, e 15 dias sem correr no plano seguinte.
+    const historico = {
+      maiorCorridaKm: 0.9,
+      etapa: 5,
+      objetivo: { data: '2027-01-03', distanciaKm: 42.2 },
+    };
+    const inicio = '2027-01-04';
+    const hoje = '2027-01-19';
+    const estado = abrirTodoDia(comecar({ ...PLANO_A, inicio, historico }), inicio, hoje);
+    const etapas = (de: Estado) =>
+      de.plano!.semanas.slice(0, 5).map(({ tipo, etapa }) => [tipo, etapa]);
+    expect(etapas(estado)).toEqual([
+      ['recuperacao', 5],
+      ['recuperacao', 5],
+      ['recuperacao', 4],
+      ['carga', 4],
+      ['carga', 5],
+    ]);
+    const adiado = mudar(estado, { tipo: 'mudarData', data: '2027-05-02' }, hoje);
+    expect(etapas(adiado)).toEqual(etapas(estado));
   });
 });
 

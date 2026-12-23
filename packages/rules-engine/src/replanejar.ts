@@ -526,9 +526,12 @@ function pontoDeContinuar(
       ? { ...ponto, etapas: etapasAPartirDe(proxima!.etapa!, corridasPorSemana) }
       : ponto;
   }
-  if (proxima?.longaoKm != null && proxima.longaoKm < ponto.longaoKm) {
-    return { ...ponto, longaoKm: proxima.longaoKm, leveKm: proxima.leveKm, comecaNele: true };
+  if (proxima?.longaoKm != null) {
+    return proxima.longaoKm < ponto.longaoKm
+      ? { ...ponto, longaoKm: proxima.longaoKm, leveKm: proxima.leveKm, comecaNele: true }
+      : ponto;
   }
+  // Do polimento em diante não há carga para comparar: vale o limite da pausa.
   const { medida } = medirHoje(plano, todosOsTreinos(estado), estado.emCurso, hoje);
   const limite = limiteDaVolta(medida);
   return limite < ponto.longaoKm

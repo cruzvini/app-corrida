@@ -332,12 +332,19 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
     if (acao <= 97) {
       if (recusaDeDesfazer(estado, hoje) !== null) return [];
       const livre = estado.mudancas[0]!.naoFeito ?? undefined;
+      const { automatica } = estado.mudancas[0]!;
       const novo = desfazer(estado, em(hoje));
-      return novo.ok ? trocar('desfazer', novo.valor, livre) : [];
+      if (!novo.ok) return [];
+      // Desfazer o próprio ajuste é escolha da pessoa; o resto não devolve o que a pausa tirou.
+      const erros =
+        automatica || novo.valor.emCurso?.recusado ? [] : devolveuAPausa(estado, novo.valor, hoje);
+      return [...erros, ...trocar('desfazer', novo.valor, livre)];
     }
     const tirado = umTreino(({ situacao, data }) => situacao === 'naoFeito' && data >= hoje);
     const novo = tirado && voltarParaOPlano(estado, tirado.id, em(hoje));
-    return novo?.ok ? trocar('voltar', novo.valor, tirado!.id) : [];
+    if (!novo?.ok) return [];
+    const erros = estado.emCurso?.recusado ? [] : devolveuAPausa(estado, novo.valor, hoje);
+    return [...erros, ...trocar('voltar', novo.valor, tirado!.id)];
   };
 
   const planoNovo = (): string[] => {

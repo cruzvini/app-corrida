@@ -531,6 +531,15 @@ export function limiteDaVolta({ maiorAntesDaPausaKm }: MedidaDaSemana): number {
     : Math.max(CORRIDA_MINIMA_KM, kmParaBaixo(maiorAntesDaPausaKm * DIA_A_DIA.longaoDaVolta));
 }
 
+/** RN-39: até 10% ou 0,5 km acima da maior feita. A primeira semana do plano ainda não virou. */
+function limiteDaVirada({ maiorCorridaKm }: MedidaDaSemana, indice: number): number {
+  return indice > 0 ? Math.max(CORRIDA_MINIMA_KM, passoMaximo(maiorCorridaKm)) : Infinity;
+}
+
+function limiteDoLongao(medida: MedidaDaSemana, indice: number): number {
+  return Math.min(limiteDaVirada(medida, indice), limiteDaVolta(medida));
+}
+
 /** Corrida contínua: longões no limite do que foi feito, sem qualidade depois de uma pausa. */
 function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number): Efeito | null {
   const { respostas, semanas } = plano;
@@ -538,9 +547,9 @@ function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number):
   const maior = medida.maiorCorridaKm;
   const retomada = pausa.faixa === 3;
 
-  const daVirada = indice > 0 ? Math.max(CORRIDA_MINIMA_KM, passoMaximo(maior)) : Infinity;
+  const daVirada = limiteDaVirada(medida, indice);
   const daVolta = limiteDaVolta(medida);
-  const limite = retomada ? DIA_A_DIA.leveDaRetomadaKm : Math.min(daVirada, daVolta);
+  const limite = retomada ? DIA_A_DIA.leveDaRetomadaKm : limiteDoLongao(medida, indice);
   const acima = longoesPorVir(semana, respostas, hoje).filter(
     ({ distanciaKm }) => distanciaKm! > limite,
   );
@@ -719,6 +728,26 @@ export function semanasDentroDosLimites(medicao: Medicao): readonly Semana[] {
   if (plano.semanas[indice]!.etapa !== null) return plano.semanas;
   const efeito = ajustarLongao(medicao, indice);
   return efeito ? comEfeito(medicao, indice, efeito) : plano.semanas;
+}
+
+/**
+ * Um treino que volta para a semana de hoje depois de a conta dela ter sido feita: quem estava fora
+ * não foi ajustado com os outros (RN-39 e RN-40).
+ */
+export function treinoDentroDosLimites(
+  treino: Treino,
+  { plano, medida, pausa, hoje }: Medicao,
+): Treino {
+  const indice = indiceDaSemana(plano, hoje);
+  const semana = plano.semanas[indice]!;
+  if (indiceDaSemana(plano, treino.data) !== indice || !ehDeCorrida(treino)) return treino;
+  const soLeves = pausa.faixa === 3;
+  return aliviarTreino(treino, semana, plano.respostas, {
+    longaoKm: soLeves ? DIA_A_DIA.leveDaRetomadaKm : limiteDoLongao(medida, indice),
+    leveKm: soLeves ? DIA_A_DIA.leveDaRetomadaKm : Infinity,
+    semQualidade: pausa.faixa > 0,
+    soLeves,
+  });
 }
 
 /** Corrida e caminhada: a semana refeita não passa da etapa em que ela estava. */

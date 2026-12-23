@@ -12,9 +12,11 @@ import {
   diasSemCorrer,
   faixaDaPausa,
   garantirDetalhe,
+  medirHoje,
   medirPausa,
   medirSemana,
   novaSemanaEmCurso,
+  treinoDentroDosLimites,
 } from './virada';
 import {
   acharTreino,
@@ -336,7 +338,15 @@ export function voltarParaOPlano(
   if (treino.situacao !== 'naoFeito' || treino.data < hoje) return nao('treinoNaoMuda');
   if (estado.retorno && estado.mudancas[0]?.naoFeito === id) return desfazer(estado, contexto);
 
-  const devolvido = comTreino(estado, id, (atual) => ({ ...atual, situacao: 'previsto' }));
+  const { plano, emCurso } = estado;
+  const comLimites = (atual: Treino) =>
+    plano && emCurso && !emCurso.recusado && hoje >= plano.respostas.inicio
+      ? treinoDentroDosLimites(atual, medirHoje(plano, todosOsTreinos(estado), emCurso, hoje))
+      : atual;
+  const devolvido = comTreino(estado, id, (atual) => ({
+    ...comLimites(atual),
+    situacao: 'previsto',
+  }));
   const antes = todosOsTreinos(estado);
   const depois = todosOsTreinos(devolvido);
   const conflitos = conflitosDosDias(depois, hoje).length > conflitosDosDias(antes, hoje).length;
