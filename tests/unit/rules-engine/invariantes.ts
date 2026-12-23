@@ -49,14 +49,49 @@ export function passoMaximo(km: number): number {
   return Math.floor(Math.max(km * 1.1, km + 0.5) * 2 + 1e-9) / 2;
 }
 
-/** Longão inicial da RN-15, com o que a RN-22 e a RN-46 acrescentam. */
-function longaoInicial({ nivel, corridaMaisLongaKm, historico }: Respostas): number {
-  const teto = { naoPraticante: 6, iniciante: 6, intermediario: 12, avancado: 18 }[nivel];
-  const corrida = corridaMaisLongaKm ?? historico?.maiorCorridaKm ?? 0;
-  if (nivel === 'naoPraticante' && (historico?.maiorCorridaKm ?? 0) < 4) return 4;
-  if (nivel === 'iniciante' && corrida < 3) return 4;
-  const maximo = Math.max(teto, Math.floor((historico?.maiorCorridaKm ?? 0) * 2) / 2);
-  return Math.min(Math.max(3, Math.floor(corrida * 2) / 2), maximo);
+const paraBaixo = (km: number) => Math.floor(km * 2 + 1e-9) / 2;
+const maisProximo = (km: number) => Math.floor(km * 2 + 0.5 + 1e-9) / 2;
+
+/** Pico da RN-18, até onde a corrida marcada levanta o teto da RN-15. */
+function pico({ objetivo, distanciaKm, nivel, tempoRecente }: Respostas): number {
+  const km = distanciaKm!;
+  const doNivel = { naoPraticante: 480, iniciante: 480, intermediario: 420, avancado: 375 }[nivel];
+  const deUmaHora = (d: number, t: number) => 3600 / (d * (3600 / t) ** (1 / 1.06));
+  const leve = tempoRecente
+    ? deUmaHora(tempoRecente.distanciaKm, tempoRecente.segundos) * 1.225
+    : doNivel;
+  const teto = Math.min(32, paraBaixo(((km <= 30 ? 150 : 210) * 60) / leve));
+  const completar = Math.min(teto, maisProximo(km <= 8 ? km : 8 + 0.7 * (km - 8)));
+  if (objetivo === 'completar') return completar;
+  return Math.max(completar, Math.min(teto, maisProximo(km <= 10 ? km + 5 : 15 + (km - 10) / 2)));
+}
+
+/** Teto do primeiro longão (RN-15): o do nível ou, com corrida marcada, até o pico novo. */
+export function tetoInicial(respostas: Respostas): number {
+  const { nivel, historico, distanciaKm } = respostas;
+  const doNivel = { naoPraticante: 6, iniciante: 6, intermediario: 12, avancado: 18 }[nivel];
+  const semData = { naoPraticante: 8, iniciante: 8, intermediario: 14, avancado: 18 }[nivel];
+  const marcada = paraBaixo(historico?.maiorCorridaKm ?? 0);
+  return Math.max(doNivel, Math.min(marcada, distanciaKm === null ? semData : pico(respostas)));
+}
+
+/** Longão inicial da RN-15, com o que a RN-22, a RN-40 e a RN-46 acrescentam. */
+export function longaoInicial(respostas: Respostas): number {
+  const { nivel, corridaMaisLongaKm, historico } = respostas;
+  const marcada = historico?.pausa?.km ?? historico?.maiorCorridaKm ?? 0;
+  const corrida = nivel === 'naoPraticante' ? marcada : corridaMaisLongaKm!;
+  const poucoDemais = { naoPraticante: 4, iniciante: 3, intermediario: 0, avancado: 0 }[nivel];
+  // Das etapas, o primeiro longão é de 4 km, a não ser que quem já passou delas tenha parado.
+  const passou = (historico?.etapa ?? 0) > 9 && historico?.pausa !== undefined;
+  if (corrida < poucoDemais && !passou) return 4;
+  return Math.min(Math.max(3, paraBaixo(corrida)), tetoInicial(respostas));
+}
+
+/** RN-41: a semana que começa até 7, 14 ou 21 dias depois do objetivo é só de leves. */
+export function ehDeRecuperacao(inicio: DataISO, { historico }: Respostas): boolean {
+  if (!historico?.objetivo) return false;
+  const { data, distanciaKm } = historico.objetivo;
+  return diasEntre(data, inicio) <= (distanciaKm <= 10 ? 7 : distanciaKm <= 30 ? 14 : 21);
 }
 
 /** Os problemas do conteúdo de um treino: item 6. */
@@ -85,7 +120,7 @@ export function problemasDoTreino(treino: Treino): string[] {
   return erros;
 }
 
-/** Itens 1 a 6 da RN-31, a véspera livre da RN-20 e a conta do volume, num plano recém-gerado. */
+/** Itens 1 a 6 e 8 da RN-31, a véspera livre da RN-20 e a conta do volume, num plano recém-gerado. */
 export function problemasDoPlano(plano: Plano, semanas: readonly SemanaDetalhada[]): string[] {
   const { respostas, riscos } = plano;
   const { inicio, dataDoObjetivo: objetivo, corridasPorSemana } = respostas;
@@ -98,11 +133,26 @@ export function problemasDoPlano(plano: Plano, semanas: readonly SemanaDetalhada
   const faltam = (data: DataISO) => (objetivo === null ? Infinity : diasEntre(data, objetivo));
 
   let maior = longaoInicial(respostas);
+  const primeiro = semanas.find(({ longaoKm }) => longaoKm !== null);
+  if (primeiro && primeiro.longaoKm! > tetoInicial(respostas)) erros.push('8: longão inicial');
   for (const { numero, longaoKm, leveKm, tipo, treinos, volumeKm, ...semana } of semanas) {
     const erro = (texto: string) => erros.push(`semana ${numero}, ${texto}`);
     const corridas = treinos.filter(ehCorrida);
+    const recuperando = ehDeRecuperacao(semana.inicio, respostas);
+    if (recuperando !== (tipo === 'recuperacao') && !(recuperando && tipo === 'objetivo')) {
+      erro(`RN-41: ${tipo}`);
+    }
+    if (recuperando) {
+      const forte = corridas.find(
+        (treino) =>
+          treino.tipo !== 'objetivo' &&
+          treino.tipo !== 'corridaECaminhada' &&
+          (treino.tipo !== 'leve' || treino.distanciaKm! > 5),
+      );
+      if (forte || longaoKm !== null) erro('8: treino puxado na recuperação');
+    }
     const livre =
-      tipo === 'entrada' ||
+      diaDaSemana(semana.inicio) !== 1 ||
       tipo === 'objetivo' ||
       (faltam(domingoDe(semana.inicio)) <= 3 && faltam(domingoDe(semana.inicio)) > 0);
     if (!livre) {
@@ -188,6 +238,28 @@ export function sortearRespostas(s: Sorteio, hoje: DataISO): RespostasParciais {
           tempoRecente: {
             distanciaKm: tempoKm,
             segundos: Math.ceil(tempoKm * s.um([150, 200, 336, 420, 600, 899])),
+          },
+        }
+      : {}),
+  };
+}
+
+/** O que o app saberia de quem vem de outro plano: marcações, pausa, etapa e objetivo recente. */
+export function sortearHistorico(s: Sorteio, inicio: DataISO): RespostasParciais['historico'] {
+  const maiorCorridaKm = s.um([0, 0.9, 2.9, 3.5, 4, 6.5, 9, 14, 21, 30, 32]);
+  const pausou = s.chance(0.25);
+  const etapa = s.chance(0.5) ? null : s.inteiro(1, 10);
+  return {
+    maiorCorridaKm,
+    etapa,
+    ...(pausou
+      ? { pausa: { dias: 15, km: paraBaixo(maiorCorridaKm * 0.7), voltouEtapa: false } }
+      : {}),
+    ...(s.chance(0.7)
+      ? {
+          objetivo: {
+            data: somarDias(inicio, -s.inteiro(1, 24)),
+            distanciaKm: s.um(DISTANCIAS),
           },
         }
       : {}),

@@ -906,10 +906,10 @@ export function aplicar(estado: Estado, previa: Previa, contexto: Contexto): Res
   if (!conferida.ok) return conferida;
   const { plano, descricao, ajustes, naoFeito, arquivado } = conferida.valor;
 
-  const { dias, treinos } = diferencaDe(estado, conferida.valor);
+  const { dias, datas, treinos } = diferencaDe(estado, conferida.valor);
   const id = `m${estado.revisao + 1}`;
   const ehPlanoNovo = descricao.tipo === 'planoNovo';
-  const primeiroMexido = dias.find(({ data }) => data >= hoje)?.data;
+  const primeiroMexido = datas.find((data) => data >= hoje);
   const mudanca: Mudanca = {
     id,
     quando: agora,

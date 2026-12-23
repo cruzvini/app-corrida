@@ -4,13 +4,17 @@ import { isDeepStrictEqual } from 'node:util';
 
 import {
   abrirODia,
+  ajusteDaSemana,
   aplicar,
   classificarMudanca,
   completarRespostas,
   dataValida,
   desfazer,
   desmarcar,
+  diasDe,
   diasEntre,
+  domingoDe,
+  iniciarPlano,
   lerEstado,
   limitesParaMudarAData,
   marcarFeito,
@@ -18,26 +22,48 @@ import {
   momentoDoPlano,
   mudarRespostas,
   opcoesDeDia,
+  pausaDeHoje,
   prever,
   recusaDeDesfazer,
   respostasParaMudar,
   riscosEmVigor,
+  segundaDe,
+  semanasAnteriores,
   somarDias,
   voltarParaOPlano,
   type DataISO,
   type Estado,
   type Pedido,
+  type Previa,
   type RespostasParciais,
   type Treino,
 } from '@app-corrida/rules-engine';
 
 import { em, planoDe, type Sorteio } from './apoio';
-import { ehCorrida, problemasDoTreino, sortearRespostas } from './invariantes';
+import {
+  ehCorrida,
+  ehDeRecuperacao,
+  longaoInicial,
+  passoMaximo,
+  problemasDoTreino,
+  sortearRespostas,
+  tetoInicial,
+} from './invariantes';
+
+const QUALIDADE = ['progressivo', 'limiar', 'intervalado', 'ritmoDoObjetivo'];
 
 const treinosDe = (estado: Estado): Treino[] =>
   [...estado.anteriores, ...(estado.plano ? [estado.plano] : [])].flatMap(({ semanas }) =>
     semanas.flatMap(({ treinos }) => treinos ?? []),
   );
+
+/** Os treinos que ainda vão acontecer na semana de hoje. */
+const daSemanaDeHoje = ({ plano }: Estado, hoje: DataISO): Treino[] =>
+  (plano?.semanas ?? [])
+    .flatMap(({ treinos }) => treinos ?? [])
+    .filter(
+      ({ data, situacao }) => data >= hoje && data <= domingoDe(hoje) && situacao === 'previsto',
+    );
 
 const PERNA = ['inferiores', 'ciclismo', 'funcional', 'esporteComBola'];
 const LEVES = ['leve', 'corridaECaminhada'];
@@ -71,11 +97,12 @@ export function problemasDoEstado(estado: Estado, hoje: DataISO): string[] {
   erros.push(...doPlano.flatMap(problemasDoTreino));
 
   // Item 4: puxado seguido e perna na véspera só com aviso.
-  const riscos = riscosEmVigor(plano, hoje);
+  const riscos = riscosEmVigor(plano, hoje, estado.anteriores);
   const comRK6 = riscos.some(({ codigo }) => codigo === 'RK-6');
   const futuros = doPlano.filter(({ situacao }) => situacao !== 'naoFeito');
   for (const treino of futuros.filter((t) => puxado(t) && t.data >= hoje)) {
-    const vespera = futuros.filter(({ data }) => data === somarDias(treino.data, -1));
+    // A véspera pode ser do plano que saiu (P-76).
+    const vespera = ativos.filter(({ data }) => data === somarDias(treino.data, -1));
     const avisado = (motivo: string, dia: DataISO) =>
       riscos.some((r) =>
         r.motivo === 'puxadosSeguidos' && motivo === r.motivo
@@ -88,7 +115,106 @@ export function problemasDoEstado(estado: Estado, hoje: DataISO): string[] {
       if (!avisado('pernaNaVespera', dia)) erros.push(`4: perna na véspera ${dia}`);
     }
   }
+
+  // RN-41 e item 8: na recuperação, nada além de leves e do objetivo.
+  for (const { inicio: semana, treinos } of plano.semanas) {
+    const forte = treinos?.find((t) => puxado(t) && t.tipo !== 'objetivo');
+    if (ehDeRecuperacao(semana, plano.respostas) && forte)
+      erros.push(`8: ${forte.tipo} em ${semana}`);
+  }
+  // P-73: todo treino que passou está à vista, na semana de hoje ou nas anteriores.
+  const aVista = new Set(
+    semanasAnteriores(estado, hoje).flatMap(({ semanas }) =>
+      semanas.flatMap(({ treinos }) => (treinos ?? []).map(({ id }) => id)),
+    ),
+  );
+  const sumiu = treinosDe(estado).find(({ id, data }) => data < segundaDe(hoje) && !aVista.has(id));
+  if (sumiu) erros.push(`RN-53: sumiu ${sumiu.id}`);
+
+  // P-74: o longão que o aviso cita está no plano como ele diz.
+  const aviso = ajusteDaSemana(estado, hoje)?.descricao;
+  for (const motivo of aviso?.tipo === 'ajusteDaSemana' ? aviso.motivos : []) {
+    if (motivo.tipo !== 'longaoMenor') continue;
+    const certo = futuros.some(
+      ({ data, distanciaKm }) => data === motivo.data && distanciaKm === motivo.paraKm,
+    );
+    if (!certo) erros.push(`RN-39: aviso cita ${motivo.paraKm} km em ${motivo.data}`);
+  }
   return erros;
+}
+
+/** RN-39: na virada, nenhum longão previsto da semana passa do limite do que foi feito. */
+export function longaoAcimaDoLimite(estado: Estado, hoje: DataISO): string[] {
+  const { plano, emCurso } = estado;
+  if (!plano || !emCurso || emCurso.virada !== hoje || emCurso.recusado) return [];
+  const { respostas, semanas } = plano;
+  if (semanas[0]!.fim >= hoje || respostas.corridasPorSemana === 1) return [];
+  const feitas = treinosDe(estado).filter(({ data, situacao, tipo, etapa }) => {
+    const dias = diasEntre(data, hoje);
+    if (dias < 1 || dias > 28 || tipo === 'objetivo' || etapa !== null) return false;
+    return situacao === 'feito' || (situacao === 'previsto' && dias <= 7);
+  });
+  const doInicio = diasEntre(respostas.inicio, hoje) < 28 ? longaoInicial(respostas) : 0;
+  // Quem acabou de sair da caminhada ainda não tem longão: parte dos 4 km.
+  const daCaminhada = semanas.some(({ etapa }) => etapa !== null) ? 4 : 2;
+  const maior = Math.max(
+    doInicio,
+    daCaminhada,
+    ...feitas.map(({ distanciaKm }) => distanciaKm ?? 0),
+  );
+  return daSemanaDeHoje(estado, hoje)
+    .filter(({ tipo, distanciaKm }) => tipo === 'longao' && distanciaKm! > passoMaximo(maior))
+    .map(({ data, distanciaKm }) => `RN-39: longão de ${distanciaKm} em ${data}, maior ${maior}`);
+}
+
+/** RN-40: o que uma mudança não pode trazer para a semana de quem está parado. */
+export function devolveuAPausa(antes: Estado, depois: Estado, hoje: DataISO): string[] {
+  const { faixa } = pausaDeHoje(antes, hoje);
+  // Semana sem ajuste (a pessoa o desfez) já tinha treino forte.
+  const jaTinha = new Set(daSemanaDeHoje(antes, hoje).map(({ id }) => id));
+  const novos = daSemanaDeHoje(depois, hoje).filter(({ id }) => !jaTinha.has(id));
+  const forte = novos.find(({ tipo }) => QUALIDADE.includes(tipo));
+  if (faixa >= 1 && forte) return [`RN-40: ${forte.tipo} em ${forte.data}, faixa ${faixa}`];
+  if (faixa < 3 || antes.plano?.id !== depois.plano?.id) return [];
+  const longa = novos.find(
+    ({ tipo, etapa, distanciaKm }) =>
+      ehCorrida({ tipo } as Treino) && tipo !== 'objetivo' && etapa === null && distanciaKm! > 3,
+  );
+  return longa ? [`RN-40: ${longa.distanciaKm} km em ${longa.data}, faixa 3`] : [];
+}
+
+/** O que se lê em cada dia de hoje em diante. */
+function porDia(estado: Estado, hoje: DataISO): Map<DataISO, string> {
+  const dias = new Map<DataISO, string>();
+  for (const { data, tipo, distanciaKm, duracaoMin, situacao } of treinosDe(estado)) {
+    if (data < hoje) continue;
+    // A medida do que foi tirado não aparece em lugar nenhum.
+    const texto =
+      situacao === 'naoFeito'
+        ? `${tipo} tirado`
+        : `${tipo} ${distanciaKm} ${duracaoMin} ${situacao}`;
+    dias.set(data, [...(dias.get(data)?.split(' + ') ?? []), texto].sort().join(' + '));
+  }
+  return dias;
+}
+
+/** RN-42.2: a prévia mostra todo dia que muda, e em mudança de plano, só os que mudam. */
+export function previaIncompleta(
+  antes: Estado,
+  depois: Estado,
+  previa: Previa,
+  hoje: DataISO,
+): string[] {
+  const [de, para] = [porDia(antes, hoje), porDia(depois, hoje)];
+  const mudaram = [...new Set([...de.keys(), ...para.keys()])].filter(
+    (data) => de.get(data) !== para.get(data),
+  );
+  const mostrados = new Set(previa.dias.map(({ data }) => data));
+  const escondido = mudaram.find((data) => !mostrados.has(data));
+  if (escondido) return [`RN-42.2: ${escondido} muda e a prévia não mostra`];
+  const refeito = previa.descricao.tipo === 'mudarData' || previa.descricao.tipo === 'planoNovo';
+  const sobra = [...mostrados].find((data) => data >= hoje && !mudaram.includes(data));
+  return refeito && sobra ? [`RN-42.2: ${sobra} não muda e a prévia mostra`] : [];
 }
 
 function mudouOPassado(antes: Estado, depois: Estado, hoje: DataISO, livre?: string): string[] {
@@ -147,6 +273,11 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
     // CA-28: desfazer logo depois devolve o mesmo plano.
     const volta = desfazer(novo.valor, em(hoje));
     if (!volta.ok) return [`não desfez ${pedido.tipo}: ${volta.erro}`];
+    const erros = [
+      ...previaIncompleta(estado, novo.valor, previa.valor, hoje),
+      ...devolveuAPausa(estado, novo.valor, hoje),
+    ];
+    if (erros.length > 0) return erros.map((erro) => `${erro} em ${pedido.tipo}`);
     if (!isDeepStrictEqual(volta.valor.plano, estado.plano)) {
       return [`desfazer ${pedido.tipo} não voltou ao que era`];
     }
@@ -159,11 +290,13 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
     return lista.length > 0 ? s.um(lista) : null;
   };
 
-  const agir = (): string[] => {
-    const acao = s.inteiro(1, 100);
+  const agir = (concluido: boolean): string[] => {
+    // Com o plano concluído, só resta abrir e marcar.
+    const acao = s.inteiro(1, concluido ? 58 : 100);
     if (acao <= 30) {
       hoje = somarDias(hoje, s.chance(0.08) ? s.inteiro(5, 40) : s.inteiro(1, 3));
-      return trocar('abrir', abrirODia(estado, em(hoje)));
+      const aberto = abrirODia(estado, em(hoje));
+      return [...trocar('abrir', aberto), ...longaoAcimaDoLimite(aberto, hoje)];
     }
     if (acao <= 58) {
       const recente = ({ data }: Treino) => data <= hoje && diasEntre(data, hoje) <= 12;
@@ -220,11 +353,104 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
     return pedir({ tipo: 'planoNovo', plano: planoDe(completas.valor) });
   };
 
+  /** RN-41: depois do objetivo, outro plano, às vezes alguns dias depois. */
+  const recomecar = (): string[] => {
+    const respostas = respostasParaMudar(estado, hoje)!;
+    const outras = sortearRespostas(s, hoje);
+    const inicio = somarDias(hoje, s.chance(0.6) ? 0 : s.inteiro(1, 9));
+    const mudanca = s.chance(0.5)
+      ? { inicio, distanciaKm: outras.distanciaKm ?? 10, dataDoObjetivo: somarDias(inicio, 60) }
+      : { ...outras, inicio };
+    const completas = completarRespostas(mudarRespostas(respostas, mudanca), hoje);
+    if (!completas.ok) return [];
+    const plano = planoDe(completas.valor);
+    const primeiro = plano.semanas.find(({ longaoKm }) => longaoKm !== null);
+    const erros =
+      primeiro && primeiro.longaoKm! > tetoInicial(completas.valor) ? ['8: longão inicial'] : [];
+    return [...erros, ...trocar('recomecar', abrirODia(iniciarPlano(estado, plano), em(hoje)))];
+  };
+
   for (let i = 0; i < passos; i++) {
-    if (momentoDoPlano(estado, hoje) === 'concluido') break;
     if (!dataValida(hoje)) break;
-    const erros = agir();
+    const concluido = momentoDoPlano(estado, hoje) === 'concluido';
+    const erros = concluido && s.chance(0.7) ? recomecar() : agir(concluido);
     if (erros.length > 0) return falhar(erros);
   }
   return { erros: [], acoes };
+}
+
+/**
+ * Vive algumas semanas, para de correr por `dias` e então muda a data ou o plano: nada do que a
+ * pausa tirou pode voltar (RN-40). Metade abre o app todo dia, e metade só na volta. Nulo quando o
+ * plano acabou antes ou a pessoa não chegou a correr.
+ */
+export function pararEMudar(
+  s: Sorteio,
+  inicial: Estado,
+  comeco: DataISO,
+  dias: number,
+): string[] | null {
+  const faltaParaParar = s.inteiro(8, 40);
+  const parada = somarDias(comeco, faltaParaParar);
+  let estado = inicial;
+  for (const dia of diasDe(comeco, parada)) {
+    estado = abrirODia(estado, em(dia));
+    if (momentoDoPlano(estado, dia) === 'concluido') return null;
+    for (const { id, data, situacao } of treinosDe(estado)) {
+      if (data !== dia || situacao !== 'previsto' || s.chance(0.15)) continue;
+      const feito = marcarFeito(estado, id, em(dia));
+      if (feito.ok) estado = feito.valor;
+    }
+  }
+  const ultima = treinosDe(estado)
+    .filter((t) => ehCorrida(t) && t.situacao === 'feito')
+    .at(-1)?.data;
+  if (ultima === undefined) return null;
+  const hoje = somarDias(ultima, dias);
+  if (hoje <= parada) return null;
+  if (s.chance(0.5)) for (const dia of diasDe(parada, hoje)) estado = abrirODia(estado, em(dia));
+  estado = abrirODia(estado, em(hoje));
+  if (momentoDoPlano(estado, hoje) !== 'emAndamento') return null;
+
+  const erros: string[] = [];
+  const { min, max } = limitesParaMudarAData(estado.plano!, hoje);
+  const atuais = respostasParaMudar(estado, hoje)!;
+  const pedidos: Pedido[] = [
+    { tipo: 'mudarData', data: somarDias(hoje, s.inteiro(1, 10)) },
+    { tipo: 'mudarData', data: somarDias(min, s.inteiro(0, Math.max(0, diasEntre(min, max)))) },
+  ];
+  const completas = completarRespostas(mudarRespostas(atuais, { idade: s.um([30, 65]) }), hoje);
+  if (completas.ok) {
+    const plano = planoDe(completas.valor);
+    pedidos.push({ tipo: 'planoNovo', plano });
+    // De 14 a 27 dias, parte de 70% da maior marcada, ou do que o plano usava; depois, do mínimo.
+    const maior = Math.max(
+      longaoInicial(estado.plano!.respostas),
+      ...treinosDe(estado)
+        .filter((t) => t.situacao === 'feito' && t.etapa === null && t.tipo !== 'objetivo')
+        .map(({ distanciaKm }) => distanciaKm ?? 0),
+    );
+    const teto = dias >= 28 ? 4 : dias >= 14 ? Math.max(4, maior * 0.7) : Infinity;
+    const primeiro = plano.semanas.find(({ longaoKm }) => longaoKm !== null)?.longaoKm ?? 0;
+    if (primeiro > teto) erros.push(`RN-40: plano novo parte de ${primeiro}, teto ${teto}`);
+  }
+  for (const pedido of pedidos) {
+    const previa = prever(estado, pedido, em(hoje));
+    if (!previa.ok) {
+      if (previa.erro === 'incoerente') erros.push(`incoerente em ${pedido.tipo}`);
+      continue;
+    }
+    const novo = aplicar(estado, previa.valor, em(hoje));
+    if (!novo.ok) return [`não aplicou ${pedido.tipo}`];
+    erros.push(
+      ...devolveuAPausa(estado, novo.valor, hoje),
+      ...problemasDoEstado(novo.valor, hoje),
+      ...previaIncompleta(estado, novo.valor, previa.valor, hoje),
+    );
+    // Na semana seguinte, sem ter corrido, continua valendo.
+    const depois = abrirODia(novo.valor, em(somarDias(domingoDe(hoje), 1)));
+    if (momentoDoPlano(depois, somarDias(domingoDe(hoje), 1)) !== 'emAndamento') continue;
+    erros.push(...longaoAcimaDoLimite(depois, somarDias(domingoDe(hoje), 1)));
+  }
+  return erros.map((erro) => `${erro} | parou em ${ultima}, hoje ${hoje}`);
 }

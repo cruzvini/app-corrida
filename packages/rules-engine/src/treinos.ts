@@ -124,7 +124,10 @@ export function iguais(a: unknown, b: unknown): boolean {
 }
 
 export interface Diferenca {
+  /** Os dias para mostrar, com o antes e o depois. */
   readonly dias: DiaMudado[];
+  /** Todo dia em que algum treino mudou, mesmo que nada apareça. É o que limita o desfazer. */
+  readonly datas: DataISO[];
   readonly treinos: string[];
 }
 
@@ -141,6 +144,7 @@ export function comparar(
   const porDiaDepois = agrupar(depois, ({ data }) => data);
   const datas = [...new Set([...porDiaAntes.keys(), ...porDiaDepois.keys()])].sort();
   const dias: DiaMudado[] = [];
+  const mudadas: DataISO[] = [];
   const treinos = new Set<string>();
   for (const data of datas) {
     const deAntes = porDiaAntes.get(data) ?? [];
@@ -159,8 +163,13 @@ export function comparar(
       ...(situacao === 'naoFeito' ? {} : { ...treino, antes: null }),
     });
     if (iguais(deAntes.map(essencia), deDepois.map(essencia))) continue;
-    const semId = (treino: Treino) => ({ ...essencia(treino), id: '' });
-    if (!refeito || !iguais(deAntes.map(semId), deDepois.map(semId))) {
+    mudadas.push(data);
+    const ordem = ({ tipo, situacao }: Treino) => `${tipo} ${situacao}`;
+    const queSeLe = (doDia: readonly Treino[]) =>
+      [...doDia]
+        .sort((a, b) => (ordem(a) < ordem(b) ? -1 : 1))
+        .map((treino) => ({ ...noDia(treino), id: '' }));
+    if (!refeito || !iguais(queSeLe(deAntes), queSeLe(deDepois))) {
       dias.push({ data, antes: deAntes.map(noDia), depois: deDepois.map(noDia) });
     }
     for (const treino of [...deAntes, ...deDepois]) {
@@ -169,5 +178,5 @@ export function comparar(
       if (!de || !para || !iguais(essencia(de), essencia(para))) treinos.add(treino.id);
     }
   }
-  return { dias, treinos: [...treinos] };
+  return { dias, datas: mudadas, treinos: [...treinos] };
 }
