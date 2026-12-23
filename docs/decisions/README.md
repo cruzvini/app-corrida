@@ -259,6 +259,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0251 | [Paleta Pista, com o vermelho só em ação, linha do treino e feito](0251-paleta-pista.md) | Aceita |
 | 0252 | [Faixa de 7 dias e listas só com texto, sem silhueta](0252-faixa-e-listas-so-com-texto.md) | Aceita |
 | 0253 | [No detalhe, a linha do treino corre em cinco raias, uma por zona](0253-raias-no-detalhe.md) | Aceita |
+| 0254 | [Compartilhar o treino com `expo-sharing` e cópia temporária no cache](0254-compartilhar-com-expo-sharing.md) | Aceita |
 
 ## Como criar um novo ADR
 
