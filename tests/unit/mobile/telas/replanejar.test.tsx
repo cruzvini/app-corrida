@@ -403,7 +403,7 @@ describe('perfil', () => {
     expect(perfil).toContain('O Live Run não substitui orientação médica ou profissional.');
     await tocar('apagar-tudo');
     expect(textoDe('dialogo-apagar')).toContain(
-      'Uma cópia de segurança já feita pelo celular não é apagada.',
+      'Uma cópia de segurança já feita pelo celular e os treinos que você compartilhou não são apagados.',
     );
     await tocarEm('Cancelar');
     expect(repositorio.guardado()).not.toBeNull();

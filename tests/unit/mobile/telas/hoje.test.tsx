@@ -126,7 +126,7 @@ describe('a semana vira', () => {
     expect(existe('aviso-da-semana')).toBe(false);
     await tocar('aba-plano');
     await tocar('semana-que-vem');
-    expect(textoDe('tela-plano')).toContain('Longão 9 km');
+    expect(textoDe('tela-plano')).toContain('31 | Longão | 9 | km');
   });
 
   test('CA-19: depois de 30 dias, propõe recomeçar e não mostra o longão que estava previsto', async () => {
@@ -170,7 +170,7 @@ describe('outros dias', () => {
     expect(
       screen.getByRole('header', { name: 'Seu plano começa quarta, 6 de janeiro' }),
     ).toBeOnTheScreen();
-    expect(hoje).toContain('Leve 5 km');
+    expect(hoje).toContain('Primeiro treino: leve 5 km');
     await tocarEm('Mudar o plano');
     // P-02: antes de começar, dá para mudar também o início.
     expect(textoDe('resposta-datas')).toContain('De quarta, 6 jan, a domingo, 14 mar.');
@@ -206,7 +206,9 @@ describe('outros dias', () => {
     await abrirApp(as7('2027-03-14'), { inicial });
     const card = textoDe('treino-de-hoje-previsto');
     expect(card).toContain('É hoje:');
-    expect(card).toContain('Meta de 56:50, ritmo de 5:41/km');
+    expect(card).toContain(
+      'Meta de 56:50, ritmo de 5:41/km | Forte, só palavras soltas, zona 4 | Comece mais devagar do que dá vontade.',
+    );
     // P-115: a seta quebraria a frase. O toque continua abrindo o detalhe.
     const abrir = within(screen.getByTestId('abrir-treino'));
     expect(abrir.queryByTestId('icone-avancar', { includeHiddenElements: true })).toBeNull();
@@ -234,7 +236,7 @@ describe('outros dias', () => {
     const card = textoDe('treino-de-hoje-previsto');
     expect(card).toContain('34 | min | cerca de 3,5 km');
     expect(card).toMatch(
-      /Caminhada 5 min \| Corra 1 min, caminhe 2 min, 8 vezes \| Leve \| Caminhada 5 min/,
+      /Caminhada 5 min \| Corra 1 min, caminhe 2 min, 8 vezes \| Correndo: leve, dá para conversar, zona 2 \| Caminhada 5 min/,
     );
   });
 

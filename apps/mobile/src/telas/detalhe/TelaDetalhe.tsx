@@ -4,9 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState, type ComponentRef } 
 import { StyleSheet, View, type ScrollView } from 'react-native';
 
 import {
+  BlocoNoDetalhe,
   Botao,
   GrupoDeLinks,
-  LinhaDeBloco,
   Link,
   MarcaDaSituacao,
   Margem,
@@ -18,7 +18,6 @@ import {
   Texto,
   TreinoNoTopo,
   vibrar,
-  type Trecho,
 } from '../../componentes';
 import {
   avisoDaSemana,
@@ -30,9 +29,9 @@ import {
   type AcaoDoDetalhe,
   type TelaDetalhe as Conteudo,
 } from '../../estado';
+import { ehIPhone } from '../../plataforma';
 import { espaco, medidas } from '../../tema';
-import { DETALHE, lerOrigem, nomeDaOrigem, type Origem } from '../../textos';
-import { ROTULOS_DAS_RAIAS } from '../../textos/nomesCurtos';
+import { DETALHE, lerOrigem, nomeDaOrigem, ROTULOS_DAS_RAIAS, type Origem } from '../../textos';
 import { AvisoDaSemana } from '../comum/AvisoDaSemana';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
 import { AvisoNoTopo, useConfirmacao } from '../comum/AvisoNoTopo';
@@ -41,8 +40,7 @@ import { useDesfazer } from '../comum/useDesfazer';
 import { useMarcar } from '../comum/useMarcar';
 import { FolhaDeMudanca, useFolhaDeMudanca } from '../folhas/FolhaDeMudanca';
 import { useNavegar } from '../navegacao';
-
-const SEM_TRECHOS: readonly Trecho[] = [];
+import { NoAppleWatch } from './NoAppleWatch';
 
 export function TelaDetalhe() {
   const { id, origem } = useLocalSearchParams<{ id: string; origem?: string }>();
@@ -61,13 +59,19 @@ export function TelaDetalhe() {
 function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefined }) {
   const { id } = treino;
   const { estado, contexto } = useRetrato();
-  const { sairDaTela } = useAcoes();
+  const { sairDaTela, comecarEdicao, lerRetrato } = useAcoes();
   const navegar = useNavegar();
   const confirmacao = useConfirmacao();
   const { recado, dizer, marcar, desmarcar, marcarNaoFeito, voltarParaOPlano } = useMarcar();
   const { pedir: pedirParaDesfazer, dialogo } = useDesfazer(dizer);
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
   const irParaOAlto = () => rolagem.current?.scrollTo({ y: 0, animated: true });
+  // Quem volta da tela do tempo recente estava no meio do treino: a confirmação está no alto.
+  useFocusEffect(
+    useCallback(() => {
+      if (lerRetrato().confirmacao) rolagem.current?.scrollTo({ y: 0, animated: false });
+    }, [lerRetrato]),
+  );
   const folha = useFolhaDeMudanca({ aoConcluir: irParaOAlto });
   const doAviso = useAcoesDoAviso(undefined, folha.abrir);
 
@@ -104,7 +108,7 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
     },
   };
 
-  const { situacao, corrida, blocos, nota } = treino;
+  const { situacao, trechos, blocos, nota, zona, relogio } = treino;
   const temAviso = confirmacao !== null || recado !== null || avisoNovo !== null;
   return (
     <>
@@ -128,7 +132,7 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
       >
         <TreinoNoTopo
           key={id}
-          trechos={corrida?.trechos ?? SEM_TRECHOS}
+          trechos={trechos}
           situacao={situacao}
           raias={ROTULOS_DAS_RAIAS}
           feito={
@@ -190,14 +194,35 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
         />
         <Margem>
           {blocos.length > 0 && (
-            <View style={estilos.secao}>
-              <Texto estilo="secao" cabecalho>
-                {DETALHE.blocos}
-              </Texto>
+            <View style={estilos.blocos}>
+              <View style={estilos.tituloDosBlocos}>
+                <Texto estilo="secao" cabecalho>
+                  {DETALHE.blocos}
+                </Texto>
+              </View>
               {blocos.map((bloco, i) => (
-                <LinhaDeBloco key={i} {...bloco} />
+                <BlocoNoDetalhe key={i} {...bloco} />
               ))}
             </View>
+          )}
+          {zona && (
+            <View style={estilos.zona} testID="explicacao-da-zona">
+              <Texto estilo="apoio" cor="textoSecundario">
+                {zona}
+              </Texto>
+            </View>
+          )}
+          {treino.ofereceOPace && (
+            <GrupoDeLinks>
+              <Link
+                rotulo={DETALHE.adicionarPace}
+                aoTocar={() => {
+                  comecarEdicao();
+                  navegar.abrirTempoRecente();
+                }}
+                testID="adicionar-pace"
+              />
+            </GrupoDeLinks>
           )}
           <View style={estilos.secao}>
             <Texto estilo="secao" cabecalho>
@@ -205,6 +230,14 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
             </Texto>
             <Texto>{treino.comoFazer}</Texto>
           </View>
+          {relogio && ehIPhone() && (
+            <NoAppleWatch
+              key={id}
+              id={id}
+              relogio={relogio}
+              aoMostrarFalha={() => rolagem.current?.scrollToEnd({ animated: true })}
+            />
+          )}
           {nota && (
             <View style={estilos.secao}>
               <Texto estilo="apoio" cor="textoSecundario">
@@ -275,5 +308,8 @@ const estilos = StyleSheet.create({
   situacao: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   medida: { marginTop: espaco[3] },
   apoioDoFeito: { marginTop: 14 },
+  blocos: { marginTop: espaco[5] },
+  tituloDosBlocos: { marginBottom: espaco[1] },
+  zona: { marginTop: espaco[2] },
   secao: { marginTop: espaco[5], gap: espaco[1] },
 });
