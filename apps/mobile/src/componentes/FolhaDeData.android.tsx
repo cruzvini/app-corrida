@@ -4,7 +4,13 @@ import { useEffect } from 'react';
 import type { PropsDaFolhaDeData } from './FolhaDeData.tipos';
 import { abrirDialogoDeData } from './SeletorDeData.android';
 
-export function FolhaDeData({ aberta, aoFechar, aoEscolher, ...props }: PropsDaFolhaDeData) {
+export function FolhaDeData({
+  aberta,
+  aoFechar,
+  aoEscolher,
+  nota: _,
+  ...props
+}: PropsDaFolhaDeData) {
   useEffect(() => {
     if (!aberta) return;
     abrirDialogoDeData({

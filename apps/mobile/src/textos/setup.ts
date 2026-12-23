@@ -286,16 +286,21 @@ const comVezes = (atividades: AtividadesPorSemana) =>
     return quantas > 0 ? [{ tipo, quantas }] : [];
   });
 
-/** "3 corridas, superiores 2 vezes, inferiores 1 vez e natação 1 vez". */
-export function semanaEmTexto({
+/** "3 corridas", "superiores 2 vezes". */
+export function partesDaSemana({
   corridasPorSemana,
   atividades,
-}: Pick<Respostas, 'corridasPorSemana' | 'atividades'>): string {
-  return lista([
+}: Pick<Respostas, 'corridasPorSemana' | 'atividades'>): string[] {
+  return [
     contar(corridasPorSemana, 'corrida'),
     ...comVezes(atividades).map(({ tipo, quantas }) => `${tipoNaFrase(tipo)} ${vezes(quantas)}`),
-  ]);
+  ];
 }
+
+/** "3 corridas, superiores 2 vezes, inferiores 1 vez e natação 1 vez". */
+export const semanaEmTexto = (
+  respostas: Pick<Respostas, 'corridasPorSemana' | 'atividades'>,
+): string => lista(partesDaSemana(respostas));
 
 /** Perfil: "Superiores 2, inferiores 1" ou "Nenhuma". */
 export function atividadesEmTexto(atividades: AtividadesPorSemana): string {
@@ -318,17 +323,12 @@ export function datasEmTexto(
   return `De ${comeco}, a ${dataCompleta(dataDoObjetivo, hoje)}. ${semanas}${curta}.`;
 }
 
-/** Em "Mudar o plano", sem o início: "Até domingo, 28 mar 2027". */
-export function dataFinalEmTexto(dataDoObjetivo: DataISO | null, hoje: DataISO): string {
-  return dataDoObjetivo === null ? 'Sem data final' : `Até ${dataCompleta(dataDoObjetivo, hoje)}`;
-}
-
 /** "5 km em 28:00". */
 export function tempoEmTexto({ distanciaKm, segundos }: TempoRecente): string {
   return `${distancia(distanciaKm)} em ${tempo(segundos)}`;
 }
 
-/** No resumo do setup e em "Mudar o plano". */
+/** No resumo do setup. */
 export function tempoNoResumo(tempoRecente: TempoRecente | null): string {
   return tempoRecente
     ? tempoEmTexto(tempoRecente)

@@ -42,5 +42,6 @@ export { RodapeDoEfeito } from './RodapeDoEfeito';
 export { Calendario } from './SeletorDeData';
 export { Margem, NavegacaoDoTopo, Rodape, Tela, Voltar } from './Tela';
 export { Texto } from './Texto';
+export { TituloComFoco } from './TituloComFoco';
 export { DataESemana, Topo } from './Topo';
 export type * from './tipos';

@@ -68,8 +68,12 @@ export interface EfeitoDaDataNova {
 }
 
 export interface FolhaDaPrevia {
-  /** Só em "O que muda": "Vale a partir de hoje. …" ou "O plano continua de onde está. …" */
+  /** Só na prévia do plano que continua: "Os dias abaixo mudam." */
   readonly apoio: string | null;
+  /** Data nova depois de uma pausa: por que os treinos continuam leves. */
+  readonly pausa: string | null;
+  /** O teto de horas do longão mudou com o ritmo. */
+  readonly notaDoLongao: string | null;
   /** Plano novo logo depois de um objetivo: quantas semanas são leves, e por quê (RN-41). */
   readonly recuperacao: string | null;
   /** "Limiar 8 km foi de quarta para sexta". */
@@ -79,7 +83,6 @@ export interface FolhaDaPrevia {
   readonly dias: readonly GrupoDeDiasMudados[];
   /** "Nenhum outro treino muda.", no lugar dos dias. */
   readonly nadaMais: string | null;
-  readonly linhasDoPlano: readonly textos.LinhaDoPlano[];
   readonly dataNova: EfeitoDaDataNova | null;
   readonly riscos: readonly textos.TextoDoRisco[];
   /** Tempo recente novo ou tirado: o que já foi para o Apple Watch fica como estava (RN-68). */
@@ -103,24 +106,27 @@ function porSemana(dias: readonly DiaMudadoDaTela[], hoje: DataISO): GrupoDeDias
   }));
 }
 
-function efeitoDaDataNova(
-  estado: Estado,
-  hoje: DataISO,
-  medidas: NonNullable<Previa['plano']>,
-  mudam: number,
-): EfeitoDaDataNova {
+/** Por que os treinos continuam leves com a data nova. Nula sem pausa que pese. */
+function notaDaPausa(estado: Estado, hoje: DataISO): string | null {
   const { dias, faixa } = pausaDeHoje(estado, hoje);
   const comCaminhada = caminhaNaSemana(estado, hoje);
   // Na corrida e caminhada, menos de 14 dias parado não muda a etapa (RN-40).
   const pesou =
     faixa >= (comCaminhada ? FAIXA_DA_PAUSA.longaoMenor : FAIXA_DA_PAUSA.semTreinoForte);
   const parada = faixa === FAIXA_DA_PAUSA.parada;
+  return pesou ? textos.notaDaPausa(dias, { parada, comCaminhada }) : null;
+}
+
+function efeitoDaDataNova(
+  estado: Estado,
+  hoje: DataISO,
+  medidas: NonNullable<Previa['plano']>,
+  mudam: number,
+): EfeitoDaDataNova {
+  const pausa = notaDaPausa(estado, hoje);
   return {
     dias: textos.diasQueMudam(mudam, comecou(estado, hoje)),
-    linhas: [
-      ...textos.linhasDaDataNova(medidas),
-      ...(pesou ? [textos.notaDaPausa(dias, { parada, comCaminhada })] : []),
-    ],
+    linhas: [...textos.linhasDaDataNova(medidas), ...(pausa ? [pausa] : [])],
   };
 }
 
@@ -166,16 +172,16 @@ export function montarPrevia(estado: Estado, previa: Previa): FolhaDaPrevia {
       ? textos.notaDoLongaoComRitmo(descricao.tempo.para !== null)
       : null;
   return {
-    apoio: novo
-      ? textos.apoioDoPlanoNovo(novo.respostas.inicio, hoje)
-      : ehDataNova
-        ? textos.apoioDaDataNova(queMudam.length > 0, comecou(estado, hoje))
-        : descricao.tipo === 'mudarRitmo'
-          ? textos.apoioDoRitmo(plano!, {
-              comCaminhada: caminhaAgora(estado, hoje),
-              mudaDistancia: mudaDistancia(estado, previa),
-            })
-          : null,
+    apoio: ehDataNova
+      ? textos.apoioDaDataNova(queMudam.length > 0, comecou(estado, hoje))
+      : descricao.tipo === 'mudarRitmo'
+        ? textos.apoioDoRitmo(plano!, {
+            comCaminhada: caminhaAgora(estado, hoje),
+            mudaDistancia: mudaDistancia(estado, previa),
+          })
+        : null,
+    pausa: ehDataNova ? notaDaPausa(estado, hoje) : null,
+    notaDoLongao,
     recuperacao: recuperacao && textos.notaDaRecuperacao(recuperacao),
     titulo: textos.tituloDaMudanca(descricao, hoje),
     ajustes: previa.ajustes.map((ajuste) => textos.fraseDoAjuste(ajuste, dia)),
@@ -185,17 +191,6 @@ export function montarPrevia(estado: Estado, previa: Previa): FolhaDaPrevia {
         ? [{ chave: 'dias', titulo: null, dias: queMudam }]
         : [],
     nadaMais: bastaConfirmar ? textos.NADA_MAIS_MUDA : null,
-    // Com data nova, semanas e maior longão estão em `dataNova`, com o que não muda.
-    linhasDoPlano: plano
-      ? textos
-          .linhasDoPlano(plano, hoje, descricao.tipo)
-          .filter(({ rotulo }) => !ehDataNova || rotulo === 'Data')
-          .map((linha) =>
-            linha.rotulo === 'Maior longão' && notaDoLongao
-              ? { ...linha, nota: notaDoLongao }
-              : linha,
-          )
-      : [],
     dataNova: plano && ehDataNova ? efeitoDaDataNova(estado, hoje, plano, queMudam.length) : null,
     riscos: textos.juntarRiscos(previa.riscos, hoje),
     copiaNoRelogio:
@@ -280,9 +275,12 @@ export function montarConfirmacao(
     mudanca.descricao.tipo === 'planoNovo' && estado.plano
       ? recuperacaoDoPlano(estado.plano)
       : null;
+  const comecaAmanha =
+    mudanca.descricao.tipo === 'planoNovo' && estado.plano?.respostas.inicio === somarDias(hoje, 1);
   return {
     texto: [
       `Pronto. ${textos.fraseDaMudanca(mudanca.descricao, hoje)}`,
+      ...(comecaAmanha ? [textos.ELE_COMECA_AMANHA] : []),
       ...(recuperacao ? [textos.notaDaRecuperacao(recuperacao)] : []),
     ].join(' '),
     podeDesfazer: estado.mudancas[0] === mudanca && recusaDeDesfazer(estado, hoje) === null,

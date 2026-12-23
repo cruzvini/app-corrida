@@ -1,5 +1,6 @@
 // "Editar": abre o passo de uma linha do resumo e volta a ele. Se a mudança pede um dado que ainda
-// não existe, os passos que faltam vêm em seguida. Serve ao setup e a "Mudar o plano".
+// não existe, os passos que faltam vêm em seguida. Só no setup: "Mudar o plano" não pergunta em
+// sequência (ADR 0261).
 import type { DataISO, RespostasParciais } from '@app-corrida/rules-engine';
 import { useState } from 'react';
 
@@ -9,8 +10,6 @@ interface Percurso {
   /** Como estava antes de abrir: é para onde o voltar leva. */
   readonly antes: RespostasParciais;
   readonly visitados: readonly Passo[];
-  /** A edição começou por este passo, sem passar pelo resumo: voltar é sair. */
-  readonly deEntrada?: boolean;
 }
 
 type Props = {
@@ -19,24 +18,16 @@ type Props = {
   trocar: (respostas: RespostasParciais) => void;
   /** O passo mudou; nulo é o resumo. */
   aoMudar?: (passo: Passo | null) => void;
-  /** Abre direto neste passo, e não no resumo. */
-  entrada?: Passo | null;
 };
 
-export function usePercurso({ respostas, hoje, trocar, aoMudar, entrada = null }: Props) {
-  const [percurso, setPercurso] = useState<Percurso | null>(
-    () => entrada && { antes: respostas, visitados: [entrada], deEntrada: true },
-  );
+export function usePercurso({ respostas, hoje, trocar, aoMudar }: Props) {
+  const [percurso, setPercurso] = useState<Percurso | null>(null);
   const ir = (novo: Percurso | null) => {
     setPercurso(novo);
     aoMudar?.(novo?.visitados.at(-1) ?? null);
   };
   return {
     passo: percurso?.visitados.at(-1) ?? null,
-    /** Está no passo de entrada, e nada foi salvo ainda. */
-    naEntrada: percurso?.deEntrada === true && percurso.visitados.length === 1,
-    /** Veio em seguida de outro passo, que passou a precisar deste. */
-    emSeguida: (percurso?.visitados.length ?? 0) > 1,
     editar: (passo: Passo) => ir({ antes: respostas, visitados: [passo] }),
     /** "Salvar". */
     seguir: () => {

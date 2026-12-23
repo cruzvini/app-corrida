@@ -569,25 +569,26 @@ export function criarLoja({
         const { hoje } = conferirODia();
         const { edicao, estado } = retrato;
         if (!edicao) return recusar(nao('nadaMudou'));
-        const { respostas, recomecar } = edicao;
-        const tipo = motor.classificarMudanca(estado, respostas, hoje);
-        if (tipo === 'nada' && !recomecar) return recusar(nao('nadaMudou'));
-        if (tipo === 'data' || tipo === 'ritmo') {
-          const completas = motor.completarRespostas(respostas, hoje);
-          if (!completas.ok) return nao({ tipo: 'respostas', erros: completas.erro });
-          if (tipo === 'ritmo') return recusar(prever(motor.pedidoDeRitmo(respostas)));
-          return recusar(prever({ tipo: 'mudarData', data: completas.valor.dataDoObjetivo! }));
+        const { respostas } = edicao;
+        // A mesma conta da linha acima do botão: a prévia não pode dizer outra coisa (UX-43).
+        const efeito = motor.efeitoDaEdicao(estado, respostas, hoje, edicao);
+        if (efeito.tipo === 'nada') return recusar(nao('nadaMudou'));
+        if (efeito.tipo === 'incompleta') return nao({ tipo: 'respostas', erros: efeito.erros });
+        if (efeito.tipo === 'recomeca') {
+          const montado = await montar(respostas);
+          return montado.ok
+            ? recusar(prever({ tipo: 'planoNovo', plano: montado.valor }))
+            : montado;
         }
-        const montado = await montar(respostas);
-        return montado.ok ? recusar(prever({ tipo: 'planoNovo', plano: montado.valor })) : montado;
+        const soAData = motor.classificarMudanca(estado, respostas, hoje) === 'data';
+        return recusar(
+          prever(
+            soAData
+              ? { tipo: 'mudarData', data: efeito.depois.dataDoObjetivo! }
+              : motor.pedidoDeRitmo(respostas),
+          ),
+        );
       });
-    },
-
-    /** "Ver o que muda" na tela do tempo recente: data, objetivo e nível não entram na conta. */
-    preverRitmo(): Resultado<Previa, MotivoDeRecusa> {
-      const { edicao } = retrato;
-      if (!edicao) return nao('nadaMudou');
-      return prever(motor.pedidoDeRitmo(edicao.respostas));
     },
 
     // Apple Watch

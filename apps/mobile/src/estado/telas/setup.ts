@@ -1,4 +1,4 @@
-// Os passos do setup, que servem também a "Mudar o plano" (2-ux.md, "Setup" e "Mudar o plano").
+// Os passos do setup, que servem também a "Mudar o plano" (2-ux.md, "Setup"; mudarPlano.ts).
 // Cada função recebe as respostas em construção e devolve o que o passo mostra.
 import {
   ATIVIDADES,
@@ -13,7 +13,6 @@ import {
   mudarRespostas,
   primeiroLongao,
   recuperacaoInicial,
-  respostasParaMudar,
   sugerirMeta,
   sugerirPrazo,
   validarResposta,
@@ -22,6 +21,7 @@ import {
   type Contexto,
   type DataISO,
   type Estado,
+  type PrazoSugerido,
   type Respostas,
   type RespostasParciais,
   type Risco,
@@ -349,6 +349,21 @@ export interface PassoDasDatas {
   } | null;
 }
 
+/** Por que esta data é a sugerida. */
+export function notaDoPrazo(
+  prazo: PrazoSugerido,
+  respostas: RespostasParciais,
+  hoje: DataISO,
+): string {
+  return textos.motivoDoPrazo(prazo, {
+    distanciaKm: respostas.distanciaKm!,
+    corridasPorSemana: respostas.corridasPorSemana!,
+    nivel: respostas.nivel!,
+    corridaMaisLongaKm: respostas.corridaMaisLongaKm ?? null,
+    depoisDaRecuperacao: vemDeObjetivoLongo(respostas, hoje),
+  });
+}
+
 export function montarDatas(respostas: RespostasParciais, hoje: DataISO): PassoDasDatas {
   const { inicio = hoje, objetivo, dataDoObjetivo, dataSugerida } = respostas;
   const escrever = (data: DataISO) => textos.maiuscula(textos.dataCompleta(data, hoje));
@@ -374,13 +389,7 @@ export function montarDatas(respostas: RespostasParciais, hoje: DataISO): PassoD
             sugestao: prazo && {
               data: prazo.data,
               escrita: escrever(prazo.data),
-              motivo: textos.motivoDoPrazo(prazo, {
-                distanciaKm: respostas.distanciaKm!,
-                corridasPorSemana: respostas.corridasPorSemana!,
-                nivel: respostas.nivel!,
-                corridaMaisLongaKm: respostas.corridaMaisLongaKm ?? null,
-                depoisDaRecuperacao: vemDeObjetivoLongo(respostas, hoje),
-              }),
+              motivo: notaDoPrazo(prazo, respostas, hoje),
               emUso: emUso || data === prazo.data,
             },
           },
@@ -479,8 +488,6 @@ export interface LinhaDoResumo {
   readonly valor: string;
   /** O objetivo, que é a maior coisa da tela. */
   readonly destaque: boolean;
-  /** "Mudar o plano": o que valia antes. Nulo se não mudou. */
-  readonly antes: string | null;
   readonly nota: string | null;
 }
 
@@ -489,12 +496,12 @@ export interface Resumo {
   readonly atencao: readonly AvisoDoPasso[];
 }
 
-type Linha = Omit<LinhaDoResumo, 'antes' | 'nota'>;
+type Linha = Omit<LinhaDoResumo, 'nota'>;
 
 function linhasDe(
   respostas: Respostas,
   hoje: DataISO,
-  { comInicio, comTempo }: { comInicio: boolean; comTempo: boolean },
+  { comTempo }: { comTempo: boolean },
 ): Linha[] {
   const linha = (passo: Passo, rotulo: string, valor: string): Linha => ({
     passo,
@@ -506,11 +513,8 @@ function linhasDe(
     linha('objetivo', 'Objetivo', textos.objetivoEmTexto(respostas)),
     linha('corrida', 'Sua corrida hoje', textos.corridaDeHoje(respostas)),
     linha('semana', 'Semana', textos.semanaEmTexto(respostas)),
+    linha('datas', 'Datas', textos.datasEmTexto(respostas, hoje)),
   ];
-  if (comInicio) linhas.push(linha('datas', 'Datas', textos.datasEmTexto(respostas, hoje)));
-  else if (respostas.objetivo !== 'semObjetivo') {
-    linhas.push(linha('datas', 'Data', textos.dataFinalEmTexto(respostas.dataDoObjetivo, hoje)));
-  }
   if (comTempo || respostas.objetivo === 'melhorarTempo' || respostas.tempoRecente) {
     linhas.push(linha('tempo', 'Tempo recente', textos.tempoNoResumo(respostas.tempoRecente)));
   }
@@ -520,7 +524,7 @@ function linhasDe(
 const JANELA_DO_OBJETIVO_DIAS = 28;
 
 /** Embaixo de "Sua corrida hoje": de onde veio o número e de onde o plano parte. */
-function notaDaCorridaDe(
+export function notaDaCorridaDe(
   { plano, anteriores }: Pick<Estado, 'plano' | 'anteriores'>,
   respostas: RespostasParciais,
   hoje: DataISO,
@@ -564,42 +568,10 @@ export function montarResumo(
   // O plano novo depois do concluído não passa pelo S2, onde o tempo recente é oferecido.
   const comTempo = estado.plano !== null;
   return {
-    linhas: linhasDe(completas.valor, hoje, { comInicio: true, comTempo }).map((linha) => ({
+    linhas: linhasDe(completas.valor, hoje, { comTempo }).map((linha) => ({
       ...linha,
-      antes: null,
       nota: linha.passo === 'corrida' ? notaDaCorridaDe(estado, respostas, hoje) : null,
     })),
     atencao: avisosDasRespostas(respostas, hoje),
-  };
-}
-
-/** "Mudar o plano": as mesmas linhas, com o que valia antes riscado (RN-46). */
-export function montarRespostasDoPlano(
-  estado: Estado,
-  { hoje }: Contexto,
-  emEdicao: RespostasParciais,
-  /** Sem mudança não há plano novo, e o prazo dele não é um risco. */
-  haPlanoNovo = true,
-): Resumo | null {
-  const { plano } = estado;
-  if (!plano) return null;
-  const quais = { comInicio: hoje < plano.respostas.inicio, comTempo: true };
-  const completar = (respostas: RespostasParciais): Respostas => {
-    const completas = completarRespostas(respostas, hoje);
-    // Uma resposta que deixou de valer (o objetivo é hoje) ainda aparece, para poder ser trocada.
-    const valem = completas.ok ? completas.valor : { ...plano.respostas, ...respostas };
-    return { ...valem, tempoRecente: respostas.tempoRecente ?? null };
-  };
-  const antes = linhasDe(completar(respostasParaMudar(estado, hoje) ?? {}), hoje, quais);
-  return {
-    linhas: linhasDe(completar(emEdicao), hoje, quais).map((linha) => {
-      const valiaAntes = antes.find(({ passo }) => passo === linha.passo)?.valor ?? null;
-      return {
-        ...linha,
-        antes: valiaAntes === linha.valor ? null : valiaAntes,
-        nota: linha.passo === 'corrida' ? notaDaCorridaDe(estado, emEdicao, hoje) : null,
-      };
-    }),
-    atencao: haPlanoNovo ? avisosDasRespostas(emEdicao, hoje) : [],
   };
 }

@@ -300,7 +300,7 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
           )}
         </Margem>
       </Tela>
-      <FolhaDeMudanca {...folha.props} origem={origem} />
+      <FolhaDeMudanca {...folha.props} />
       {comoFoi.folha}
       {dialogo}
     </>

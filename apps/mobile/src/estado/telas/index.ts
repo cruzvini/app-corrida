@@ -4,6 +4,7 @@ export * from './detalhe';
 export * from './faixa';
 export * from './hoje';
 export * from './mudancas';
+export * from './mudarPlano';
 export * from './mudarTreino';
 export * from './perfil';
 export * from './plano';

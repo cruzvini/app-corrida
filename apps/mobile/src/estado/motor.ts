@@ -22,6 +22,7 @@ export type Motor = Pick<
   | 'desmarcar'
   | 'dispensarAviso'
   | 'editarRespostas'
+  | 'efeitoDaEdicao'
   | 'estadoInicial'
   | 'exportarTreino'
   | 'guardarRascunho'

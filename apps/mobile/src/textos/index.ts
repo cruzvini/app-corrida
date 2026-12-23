@@ -5,6 +5,7 @@ export * from './falar';
 export * from './formatos';
 export * from './hoje';
 export * from './mudancas';
+export * from './mudarPlano';
 export * from './nomesCurtos';
 export * from './recusas';
 export * from './registro';

@@ -2,7 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { anunciar, vibrar } from '../../componentes';
-import { useAcoes } from '../../estado';
+import { useAcoes, useRetrato } from '../../estado';
 import { textoDaRecusa } from '../../textos';
 import { DialogoDoApp } from './DialogoDoApp';
 
@@ -11,6 +11,8 @@ export function useDesfazer(aoRecusar?: (texto: string) => void): {
   readonly dialogo: ReactNode;
 } {
   const { desfazer } = useAcoes();
+  const { registros } = useRetrato().estado;
+  const comComentarios = registros.some(({ comentario }) => comentario !== null);
   const [aberto, setAberto] = useState(false);
   const confirmar = () => {
     setAberto(false);
@@ -28,7 +30,7 @@ export function useDesfazer(aoRecusar?: (texto: string) => void): {
     pedir: () => setAberto(true),
     dialogo: (
       <DialogoDoApp
-        qual="desfazer"
+        qual={comComentarios ? 'desfazerComComentarios' : 'desfazer'}
         aberto={aberto}
         aoCancelar={() => setAberto(false)}
         aoConfirmar={confirmar}

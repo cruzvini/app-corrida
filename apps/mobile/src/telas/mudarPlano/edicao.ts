@@ -1,11 +1,11 @@
-// O que "Mudar o plano" e a tela do tempo recente têm em comum: as respostas em edição, que somem ao
-// sair, e a confirmação da prévia.
+// As respostas em edição, que somem ao sair, e a confirmação da prévia.
 import type { Previa } from '@app-corrida/rules-engine';
 import { useEffect, useState } from 'react';
 
 import { anunciar, vibrar } from '../../componentes';
 import { montarConfirmacao, useAcoes, useRetrato, type Edicao } from '../../estado';
-import { O_DIA_VIROU, textoDaRecusa } from '../../textos';
+import { NAO_SALVOU, O_DIA_VIROU, textoDaRecusa } from '../../textos';
+import type { Aviso } from './avisos';
 
 /** Nula só no primeiro desenho de quem chegou direto pelo endereço, na web. */
 export function useEdicaoEmCurso(): Edicao | null {
@@ -25,26 +25,35 @@ export function useEdicaoEmCurso(): Edicao | null {
 type Ligacoes = {
   /** O dia virou ou o plano mudou: a conta se refaz e aparece de novo. */
   refazer: () => void | Promise<void>;
-  avisar: (texto: string) => void;
-  /** A mudança valeu. */
+  avisar: (aviso: Aviso) => void;
+  /** A mudança valeu e está salva. */
   sair: () => void;
 };
 
+/** Só sai da prévia se salvou: senão, o plano é o de antes, e a prévia diz. */
 export function useConfirmarPrevia({ refazer, avisar, sair }: Ligacoes) {
-  const { aplicar, lerRetrato } = useAcoes();
-  return async (previa: Previa): Promise<void> => {
-    const resposta = aplicar(previa);
+  const { aplicarESalvar, lerRetrato } = useAcoes();
+  const [salvando, setSalvando] = useState(false);
+  const confirmar = async (previa: Previa): Promise<void> => {
+    if (salvando) return;
+    setSalvando(true);
+    const resposta = await aplicarESalvar(previa);
+    setSalvando(false);
     if (resposta.ok) {
       vibrar.sucesso();
       const agora = lerRetrato();
       const confirmacao = montarConfirmacao(agora.estado, agora.contexto, resposta.valor);
       if (confirmacao) anunciar(confirmacao.texto);
       sair();
+    } else if (resposta.erro === 'gravacao') {
+      anunciar(NAO_SALVOU);
+      avisar({ tipo: 'naoSalvou' });
     } else if (resposta.erro === 'previaVencida') {
       await refazer();
-      avisar(O_DIA_VIROU);
+      avisar({ tipo: 'recado', texto: O_DIA_VIROU });
     } else if (resposta.erro !== 'repetido') {
-      avisar(textoDaRecusa(resposta.erro));
+      avisar({ tipo: 'recado', texto: textoDaRecusa(resposta.erro) });
     }
   };
+  return { salvando, confirmar };
 }

@@ -28,7 +28,6 @@ import { AvisoDeErro } from '../comum/AvisoDeErro';
 import { AvisoNoTopo, useConfirmacao } from '../comum/AvisoNoTopo';
 import { LinhasDeDia } from '../comum/LinhasDeDia';
 import { useDesfazer } from '../comum/useDesfazer';
-import { FolhaDeMudanca, useFolhaDeMudanca } from '../folhas/FolhaDeMudanca';
 import { useNavegar } from '../navegacao';
 import { SemanasPorFase, SemanasQuePassaram } from './ListaDeSemanas';
 
@@ -39,15 +38,12 @@ export function TelaPlano() {
 
 function Plano({ tela }: { tela: Conteudo }) {
   const { estado } = useRetrato();
-  const { comecarPlanoNovo, dispensarAviso, sairDaTela } = useAcoes();
+  const { comecarEdicao, comecarPlanoNovo, dispensarAviso, sairDaTela } = useAcoes();
   const navegar = useNavegar();
   const confirmacao = useConfirmacao();
   const [recado, setRecado] = useState<string | null>(null);
   const { pedir: pedirParaDesfazer, dialogo } = useDesfazer(setRecado);
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
-  const folha = useFolhaDeMudanca({
-    aoConcluir: () => rolagem.current?.scrollTo({ y: 0, animated: true }),
-  });
   const [queVemAberta, setQueVemAberta] = useState(false);
   const { abertas, abrirOuFechar, aoMedir } = useAnteriores(rolagem);
 
@@ -63,6 +59,10 @@ function Plano({ tela }: { tela: Conteudo }) {
     }, [chave, dispensarAviso, sairDaTela]),
   );
 
+  const mudarOPlano = () => {
+    comecarEdicao();
+    navegar.abrirMudarOPlano('plano');
+  };
   const abrirTreino = (id: string) => navegar.abrirTreino(id, 'plano');
   const { objetivo, estaSemana, semanaQueVem, grafico, anteriores, grupos, notas, mudancas } = tela;
   return (
@@ -99,9 +99,7 @@ function Plano({ tela }: { tela: Conteudo }) {
               testID="mudar-o-plano"
               variante="secundario"
               tamanho="compacto"
-              aoTocar={() =>
-                tela.concluido ? comecarPlanoNovo('objetivo') : folha.abrir({ tipo: 'mudarPlano' })
-              }
+              aoTocar={() => (tela.concluido ? comecarPlanoNovo('objetivo') : mudarOPlano())}
             />
           </Margem>
         </Topo>
@@ -183,7 +181,6 @@ function Plano({ tela }: { tela: Conteudo }) {
           />
         </View>
       </Tela>
-      <FolhaDeMudanca {...folha.props} origem="plano" />
       {dialogo}
     </>
   );

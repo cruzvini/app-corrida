@@ -2,7 +2,7 @@
 import { View } from 'react-native';
 
 import { BlocoDeAviso, Texto } from '../../componentes';
-import { avisosDasRespostas, type Passo } from '../../estado';
+import { avisosDasRespostas, type AvisoDoPasso, type Passo } from '../../estado';
 import { espaco } from '../../tema';
 import { RODAPE_DO_RISCO } from '../../textos';
 import type { PropsDoPasso } from './tipos';
@@ -11,6 +11,13 @@ type Props = Pick<PropsDoPasso, 'respostas' | 'hoje' | 'trocar'> & { passo: Pass
 
 export function RiscosDoPasso({ passo, respostas, hoje, trocar }: Props) {
   const avisos = avisosDasRespostas(respostas, hoje).filter((aviso) => aviso.passo === passo);
+  return <Riscos avisos={avisos} trocar={trocar} />;
+}
+
+export function Riscos({
+  avisos,
+  trocar,
+}: Pick<PropsDoPasso, 'trocar'> & { avisos: readonly AvisoDoPasso[] }) {
   if (avisos.length === 0) return null;
   return (
     <View style={{ gap: espaco[2], marginTop: espaco[4] }}>

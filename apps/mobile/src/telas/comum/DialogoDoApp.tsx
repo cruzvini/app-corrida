@@ -14,7 +14,9 @@ export function DialogoDoApp({ qual, aberto, aoCancelar, aoConfirmar }: Props) {
   const apaga = qual === 'apagar' || qual === 'apagarNoIPhone';
   return (
     <Dialogo
-      testID={apaga ? 'dialogo-apagar' : `dialogo-${qual}`}
+      testID={
+        apaga ? 'dialogo-apagar' : qual === 'descartar' ? 'dialogo-descartar' : 'dialogo-desfazer'
+      }
       aberto={aberto}
       titulo={titulo}
       texto={texto}

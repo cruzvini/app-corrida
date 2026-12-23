@@ -38,8 +38,6 @@ import {
 } from '../../estado';
 import { espaco, medidas } from '../../tema';
 import { BOTOES, falar, FAZER_EM_OUTRO_DIA, O_DIA_VIROU, textoDaRecusa } from '../../textos';
-import type { Origem } from '../../textos';
-import { useNavegar } from '../navegacao';
 import { ConteudoDaPrevia } from './ConteudoDaPrevia';
 import { dadosDoPasso, type DadosDoPasso, type PassoDaFolha } from './passos';
 
@@ -70,10 +68,9 @@ type Props = {
   mudar: (situacao: Situacao | null) => void;
   /** A mudança valeu: a confirmação está no alto da tela. */
   aoConcluir: () => void;
-  origem: Origem | undefined;
 };
 
-export function FolhaDeMudanca({ situacao, mudar, aoConcluir, origem }: Props) {
+export function FolhaDeMudanca({ situacao, mudar, aoConcluir }: Props) {
   const { estado, contexto } = useRetrato();
   const passo = situacao?.pilha.at(-1) ?? null;
   const dados = useMemo(
@@ -87,11 +84,12 @@ export function FolhaDeMudanca({ situacao, mudar, aoConcluir, origem }: Props) {
   }
 
   const acoes = useAcoes();
-  const navegar = useNavegar();
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
   if (!ultima) return null;
 
   const { pilha, hoje, recusa } = ultima.situacao;
+  const [primeiro] = pilha;
+  const comVoltar = primeiro?.tipo === 'semanaMaisLeve' && primeiro.comVoltar;
   const fechar = () => mudar(null);
   const ir = (novo: PassoDaFolha) => mudar({ pilha: [...pilha, novo], hoje, recusa: null });
   const trocar = (novo: PassoDaFolha) =>
@@ -114,25 +112,21 @@ export function FolhaDeMudanca({ situacao, mudar, aoConcluir, origem }: Props) {
     // Prévia vencida: o dia virou, os dados já se refizeram, e a folha diz isso.
   };
 
-  const escolher = (opcao: OpcaoDeMudar, treinoId: string | null) => {
+  const escolher = (opcao: OpcaoDeMudar, treinoId: string) => {
     switch (opcao) {
       case 'fazerHoje':
         return ir({
           tipo: 'previa',
-          pedido: { tipo: 'mover', treinoId: treinoId!, para: contexto.hoje },
+          pedido: { tipo: 'mover', treinoId: treinoId, para: contexto.hoje },
         });
       case 'outroDia':
-        return ir({ tipo: 'dias', id: treinoId! });
+        return ir({ tipo: 'dias', id: treinoId });
       case 'naoVouFazer':
-        return ir({ tipo: 'naoVouFazer', id: treinoId! });
+        return ir({ tipo: 'naoVouFazer', id: treinoId });
       case 'semanaMaisLeve':
         return ir({ tipo: 'semanaMaisLeve' });
       case 'mudarData':
         return ir({ tipo: 'mudarData' });
-      case 'outrasRespostas':
-        fechar();
-        acoes.comecarEdicao();
-        return navegar.abrirMudarOPlano(origem);
     }
   };
 
@@ -154,7 +148,13 @@ export function FolhaDeMudanca({ situacao, mudar, aoConcluir, origem }: Props) {
       aoFechar={fechar}
       titulo={titulo}
       apoio={apoio}
-      voltar={pilha.length > 1 ? { rotulo: BOTOES.voltar, aoTocar: voltar } : undefined}
+      voltar={
+        pilha.length > 1
+          ? { rotulo: BOTOES.voltar, aoTocar: voltar }
+          : comVoltar
+            ? { rotulo: BOTOES.voltar, aoTocar: fechar }
+            : undefined
+      }
       rodape={rodape}
       refDaRolagem={rolagem}
     >
@@ -171,7 +171,7 @@ export function FolhaDeMudanca({ situacao, mudar, aoConcluir, origem }: Props) {
 // --- O desenho de cada passo ---------------------------------------------------------------------
 
 interface Comandos {
-  readonly escolher: (opcao: OpcaoDeMudar, treinoId: string | null) => void;
+  readonly escolher: (opcao: OpcaoDeMudar, treinoId: string) => void;
   readonly fechar: () => void;
   readonly prever: (pedido: Pedido) => void;
   readonly trocar: (passo: PassoDaFolha) => void;
@@ -199,7 +199,7 @@ function desenhar(dados: DadosDoPasso, comandos: Comandos): Desenho {
       const { folha, treinoId } = dados;
       return {
         titulo: folha.titulo,
-        apoio: folha.subtitulo ?? undefined,
+        apoio: folha.subtitulo,
         conteudo: (
           <>
             <View style={{ height: espaco[2] }} />
@@ -217,7 +217,6 @@ function desenhar(dados: DadosDoPasso, comandos: Comandos): Desenho {
                 />
               ))}
             </ListaComDivisorias>
-            {folha.nota && <Frase texto={folha.nota} apagada />}
           </>
         ),
         rodape: soFechar,
@@ -383,10 +382,10 @@ function EfeitoDaDataEscolhida({ data, folha }: { data: DataISO; folha: FolhaDaP
   );
 }
 
-function Frase({ texto, apagada = false }: { texto: string; apagada?: boolean }) {
+function Frase({ texto }: { texto: string }) {
   return (
     <Margem style={estilos.frase}>
-      <Texto {...(apagada ? { estilo: 'apoio', cor: 'textoSecundario' } : null)}>{texto}</Texto>
+      <Texto>{texto}</Texto>
     </Margem>
   );
 }

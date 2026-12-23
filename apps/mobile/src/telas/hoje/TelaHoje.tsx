@@ -229,7 +229,7 @@ function Hoje({ tela }: { tela: Conteudo }) {
         aoFechar={() => setDia((antes) => ({ ...antes, aberta: false }))}
         aoAbrir={abrirTreino}
       />
-      <FolhaDeMudanca {...folha.props} origem="hoje" />
+      <FolhaDeMudanca {...folha.props} />
       {comoFoi.folha}
       {dialogo}
     </>

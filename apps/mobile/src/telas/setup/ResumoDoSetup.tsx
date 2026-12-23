@@ -57,7 +57,7 @@ export function ResumoDoSetup({ resumo, montando, falhou, aoVoltar, aoEditar, ao
       }
       rodape={
         <Rodape>
-          {falhou && <BlocoDeAviso {...FALHA_AO_MONTAR} testID="falha-ao-montar" />}
+          {falhou && <BlocoDeAviso risco {...FALHA_AO_MONTAR} testID="falha-ao-montar" />}
           <Texto estilo="legenda" cor="textoSecundario">
             {RESUMO.aviso}
           </Texto>
