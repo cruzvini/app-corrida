@@ -1,9 +1,66 @@
 # 4. Desenvolvimento: Blocos, .workout e cores
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** desenvolvimento
 - **Partes:** motor em [`4a-motor.md`](4a-motor.md), componentes em [`4b-visual.md`](4b-visual.md) e, aqui, telas, tempo recente e compartilhamento. O que está nos dois primeiros não se repete.
+
+## Rodada 2
+
+Só as pendências e os dois ajustes do Design. Sem dependência nova. O que está abaixo desta seção é da rodada 1; onde diverge, vale esta.
+
+| Pendência | O que mudou | Onde | Teste |
+|---|---|---|---|
+| P-240 | "Voltar à sugestão" sobre a meta posta à mão diz a nova, na confirmação e no registro. Mesmo tempo, mesma meta ou sugestão igual: "Você ainda não mudou nada." O campo volta a mostrar a meta do plano | `ritmo.ts`, `replanejar.ts`, `metaQueFica` | CA-67 a 69: `ritmo`, `tempoRecente` |
+| P-241 | Faixa que o corte reduz a um número só vira palavras e zona. A folga de 10 s é só da meta. A frase aparece no campo e na prévia, de uma constante só | `pace.ts`, `workout.ts`, `tempoRecente.tsx` | CA-70: `ritmo`, `workout`, `tempoRecente`. `cortadoNoLimite` saiu do `mesmoTreino` |
+| P-242 | A nota do longão compara com o que a data sozinha daria | `ritmoMudaOLongao` | CA-71: `ritmo`, `tempoRecente` |
+| P-243 | Sem zona nos blocos, sem a seção "Como fazer" | `comoFazer` | CA-72: `blocos` |
+| P-244 | A cópia fica 1 min **com o app aberto** depois que a folha fecha | `compartilhamento.ios.ts`, `contarComOAppAberto.ts` | CA-73: `compartilhamento/iPhone` |
+| P-250 | Treino que não se refaz fica como estava. Outro erro ao abrir leva à tela de falha | `atualizacao.ts`, `loja.ts` | CA-74: `migracao`, `loja`, `blocos` |
+| P-251 | "Apagar tudo" tenta sempre os dois, e o S1 diz se a cópia ficou | `loja.ts`, `CopiaQueFicou.tsx` | CA-75: `appleWatch` |
+| P-260 | Um feito e outro previsto: círculo meio cheio | `marcaDoDia` | `estado/telas` |
+| Design | Nota da corrida e caminhada embaixo da ajuda do campo; rolagem até a frase, 12 acima do rodapé | `tempoRecente.tsx`, `campos.tsx` | `tempoRecente`, `campos` |
+
+Os testes novos de cada pendência falham no código da rodada 1: conferi trocando só o código. O oráculo do QA (`oraculo.ts`) mudou numa linha, a da regra nova da faixa cortada.
+
+### P-244 e as quatro condições de Segurança
+
+| Condição | Como ficou |
+|---|---|
+| 1. No cache | mesma pasta, `cache/apple-watch` |
+| 2. O prazo só apaga a cópia dele | toda cópia nova cancela o prazo anterior antes de gravar. Testado com a folha do segundo aberta por 5 min, além do minuto do primeiro |
+| 3. "Apagar tudo" e falha apagam na hora | cancelam o prazo. Apagar com a folha aberta não deixa prazo na volta, e apagar antes de ela abrir impede que abra |
+| 4. Nunca mais de um treino; falha muda | se a cópia anterior não sai, a nova não é criada, e a tela mostra a falha de hoje. Nada vai para log |
+
+Em segundo plano, a conta **para de verdade** e segue na volta de onde estava. O React Native, sozinho, poderia disparar o temporizador no fundo, enquanto o outro app ainda lê.
+
+### Conferido no navegador
+
+375 × 667 e 390 × 844, claro e escuro, sem erro no console.
+
+| Critério | Medido |
+|---|---|
+| DS-20 | 8 abaixo da ajuda, 63 de altura em 375, na cor `texto`; o fio não muda |
+| DS-21 | janela de 375 × 407 (667 menos 260 de teclado): frase inteira, 12 acima do rodapé, foco no campo, no S2 e na tela do tempo, com um e com dois botões |
+| DS-22 | o campo fica em 345 antes e depois da troca |
+| DS-23 | bloco de 133, 16 abaixo do topo; título e duas opções sem rolar, a terceira cortada; "Continuar" funciona; não volta |
+| DS-24 | depois do último bloco, o fim da tela |
+| DS-25 | letra em 200%: sem corte, e a tela rola |
+
+- **Simulado:** a cópia presa, trocando o módulo de compartilhar no JavaScript servido ao navegador, porque a web não o tem; e o teclado, pela altura da janela.
+- **Faixa em 375 × 667 (P-260):** com duas atividades no dia, a marca nasce meio coberta pela barra de abas, e rolar mostra inteira. A altura da faixa não mudou nesta rodada.
+- **Varredura:** 1.500 planos sorteados em `mesmoTreino`, já sem a exceção: nenhuma diferença entre tela, desenho e arquivo.
+- **Comandos:** lint, formatação, tipos e 1.324 testes verdes. Pacotes de iOS e web exportados.
+
+### Leituras que adotei
+
+- **"Voltar à sugestão" depois de digitar outra meta, sem confirmar:** se a do plano já era sugerida, volta a ela (56:50), e não à que se calcularia hoje (57:40). É a RN-68: a sugerida só se refaz quando o tempo muda ou quando a do plano foi posta à mão.
+- **Meta posta à mão igual à sugestão:** voltar à sugestão não é mudança, e ela continua como posta à mão.
+- **Quem abre a tela já com um tempo lento** lê a frase no lugar. O anúncio e a rolagem são só para quando ela aparece.
+
+### Falta no aparelho
+
+Se 1 min basta para o app Exercício ler (P-200 e P-211), a pausa em segundo plano com o app de verdade, o teclado, e o foco do VoiceOver na mensagem da P-251.
 
 ## O que a parte C fez
 
