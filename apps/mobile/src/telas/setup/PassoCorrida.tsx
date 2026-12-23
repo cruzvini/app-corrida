@@ -1,5 +1,5 @@
 // S2. Nível, corrida mais longa e idade.
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 import {
   CampoDeNumero,
@@ -9,8 +9,8 @@ import {
   Margem,
   OpcaoDeEscolha,
 } from '../../componentes';
-import { errosDoPasso } from '../../estado';
-import { espaco } from '../../tema';
+import { ajudaDaMaisLonga, errosDoPasso } from '../../estado';
+import { duracao, espaco } from '../../tema';
 import { OPCOES_DE_NIVEL, PASSO_CORRIDA, UNIDADES } from '../../textos';
 import { Campo, useCampos } from './campos';
 import { MolduraDoPasso } from './MolduraDoPasso';
@@ -23,6 +23,19 @@ export function PassoCorrida(props: PropsDoPasso) {
   const [maisLonga, setMaisLonga] = useState(() =>
     escreverNumero(respostas.corridaMaisLongaKm ?? null),
   );
+  const { irAte } = campos;
+  const { semMarcar = false } = moldura;
+  // Espera a tela chegar: o teclado subindo junto com ela dá um tranco.
+  useEffect(() => {
+    if (!semMarcar) return;
+    const espera = setTimeout(() => irAte('corridaMaisLongaKm'), duracao.encher);
+    return () => clearTimeout(espera);
+  }, [semMarcar, irAte]);
+  const apoio = !semMarcar
+    ? PASSO_CORRIDA.apoio
+    : respostas.nivel === 'naoPraticante'
+      ? PASSO_CORRIDA.semMarcarDoZero
+      : PASSO_CORRIDA.semMarcar;
   const [idade, setIdade] = useState(() => escreverNumero(respostas.idade ?? null, 0));
 
   return (
@@ -32,7 +45,7 @@ export function PassoCorrida(props: PropsDoPasso) {
       campos={campos}
       aoSeguir={seguir}
       titulo={PASSO_CORRIDA.titulo}
-      apoio={PASSO_CORRIDA.apoio}
+      apoio={apoio}
     >
       <Campo nome="nivel" campos={campos} comMensagem naMargem>
         <GrupoDeOpcoes rotulo={PASSO_CORRIDA.titulo}>
@@ -52,7 +65,7 @@ export function PassoCorrida(props: PropsDoPasso) {
                     {...UNIDADES.km}
                     ref={(campo) => campos.registrarEntrada('corridaMaisLongaKm', campo)}
                     rotulo={PASSO_CORRIDA.maisLonga}
-                    ajuda={PASSO_CORRIDA.ajudaDaMaisLonga}
+                    ajuda={ajudaDaMaisLonga(respostas)}
                     valor={maisLonga}
                     aoMudar={(texto) => {
                       setMaisLonga(texto);

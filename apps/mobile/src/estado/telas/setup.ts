@@ -4,10 +4,13 @@ import {
   ATIVIDADES,
   avisosDoSetup,
   completarRespostas,
+  diasEntre,
   LIMITES,
   limitesDaData,
   limitesDoInicio,
   mudarRespostas,
+  primeiroLongao,
+  recuperacaoInicial,
   respostasParaMudar,
   sugerirMeta,
   sugerirPrazo,
@@ -210,6 +213,16 @@ const comRotulo = (km: number): AtalhoDeDistancia => ({ km, rotulo: textos.dista
 export const DISTANCIAS_DO_OBJETIVO = [5, 10, 21.1, 42.2].map(comRotulo);
 export const DISTANCIAS_DO_TEMPO = [5, 10, 21.1].map(comRotulo);
 
+// --- S2: corrida mais longa ----------------------------------------------------------------------
+
+/** Embaixo do campo. Se o número passa do teto, diz de quanto é o primeiro longão (RN-15). */
+export function ajudaDaMaisLonga(respostas: RespostasParciais): string {
+  return (
+    textos.notaDoPrimeiroLongao(respostas.corridaMaisLongaKm, primeiroLongao(respostas)) ??
+    textos.PASSO_CORRIDA.ajudaDaMaisLonga
+  );
+}
+
 // --- S3: semana ----------------------------------------------------------------------------------
 
 type OutraAtividade = Exclude<TipoDeAtividade, 'superiores' | 'inferiores'>;
@@ -328,7 +341,7 @@ export function montarDatas(respostas: RespostasParciais, hoje: DataISO): PassoD
     outraData: botoes.some(({ marcado }) => marcado) ? null : escrever(inicio),
     inicio,
     limitesDoInicio: limitesDoInicio(hoje),
-    nota: textos.notaDoInicio(inicio),
+    nota: textos.notaDoInicio(inicio, recuperacaoInicial(respostas, hoje)),
     final:
       objetivo === 'semObjetivo'
         ? null
@@ -420,21 +433,58 @@ function linhasDe(respostas: Respostas, hoje: DataISO, comInicio: boolean): Linh
   return linhas;
 }
 
+const JANELA_DO_OBJETIVO_DIAS = 28;
+
+/** Embaixo de "Sua corrida hoje": de onde veio o número e de onde o plano parte. */
+function notaDaCorridaDe(
+  { plano, anteriores }: Pick<Estado, 'plano' | 'anteriores'>,
+  respostas: RespostasParciais,
+  hoje: DataISO,
+): string | null {
+  const { corridaMaisLongaKm = null, historico = null, nivel } = respostas;
+  const informadaKm = nivel === 'naoPraticante' ? null : corridaMaisLongaKm;
+  const comObjetivoFeito = [...anteriores, ...(plano ? [plano] : [])].some(({ semanas }) =>
+    semanas.some(({ treinos }) =>
+      treinos?.some(
+        ({ tipo, situacao, data }) =>
+          tipo === 'objetivo' &&
+          situacao === 'feito' &&
+          diasEntre(data, hoje) <= JANELA_DO_OBJETIVO_DIAS,
+      ),
+    ),
+  );
+  return textos.notaDaCorrida({
+    informadaKm,
+    primeiroKm: primeiroLongao(respostas),
+    historico,
+    // A que a pessoa informou no setup também pode ser a maior: aí não foi ela que marcou.
+    marcada:
+      informadaKm !== null &&
+      informadaKm > 0 &&
+      informadaKm === historico?.maiorCorridaKm &&
+      informadaKm !== plano?.respostas.corridaMaisLongaKm,
+    comObjetivoFeito,
+  });
+}
+
 /** Nulo se ainda falta uma resposta: `passosQueFaltam` diz qual passo abrir. */
-export function montarResumo(respostas: RespostasParciais, hoje: DataISO): Resumo | null {
+export function montarResumo(
+  respostas: RespostasParciais,
+  hoje: DataISO,
+  /** Num plano novo depois do concluído, o que já foi feito. */
+  estado: Pick<Estado, 'plano' | 'anteriores'> = { plano: null, anteriores: [] },
+): Resumo | null {
   const completas = completarRespostas(respostas, hoje);
   if (!completas.ok) return null;
   return {
     linhas: linhasDe(completas.valor, hoje, true).map((linha) => ({
       ...linha,
       antes: null,
-      nota: null,
+      nota: linha.passo === 'corrida' ? notaDaCorridaDe(estado, respostas, hoje) : null,
     })),
     atencao: avisosDasRespostas(respostas, hoje),
   };
 }
-
-const E_A_MAIOR_MARCADA = 'É a maior que você marcou nas últimas 4\u00A0semanas. Confira.';
 
 /** "Mudar o plano": as mesmas linhas, com o que valia antes riscado (RN-46). */
 export function montarRespostasDoPlano(
@@ -453,19 +503,13 @@ export function montarRespostasDoPlano(
     return completas.ok ? completas.valor : { ...plano.respostas, ...respostas };
   };
   const antes = linhasDe(completar(respostasParaMudar(estado, hoje) ?? {}), hoje, naoComecou);
-  // A que a pessoa informou no setup também pode ser a maior: aí não foi ela que marcou.
-  const corridaMudou =
-    emEdicao.corridaMaisLongaKm !== undefined &&
-    emEdicao.corridaMaisLongaKm !== plano.respostas.corridaMaisLongaKm &&
-    emEdicao.corridaMaisLongaKm > 0 &&
-    emEdicao.corridaMaisLongaKm === emEdicao.historico?.maiorCorridaKm;
   return {
     linhas: linhasDe(completar(emEdicao), hoje, naoComecou).map((linha) => {
       const valiaAntes = antes.find(({ passo }) => passo === linha.passo)?.valor ?? null;
       return {
         ...linha,
         antes: valiaAntes === linha.valor ? null : valiaAntes,
-        nota: linha.passo === 'corrida' && corridaMudou ? E_A_MAIOR_MARCADA : null,
+        nota: linha.passo === 'corrida' ? notaDaCorridaDe(estado, emEdicao, hoje) : null,
       };
     }),
     atencao: haPlanoNovo ? avisosDasRespostas(emEdicao, hoje) : [],

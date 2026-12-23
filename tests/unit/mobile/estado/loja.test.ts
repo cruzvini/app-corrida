@@ -9,7 +9,7 @@ import {
   criarRepositorioLocal,
   type Armazenamento,
 } from '../../../../apps/mobile/src/dados/repositorioLocal';
-import { TOQUE_DUPLO_MS } from '../../../../apps/mobile/src/estado/loja';
+import { TOQUE_DUPLO_MS } from '../../../../apps/mobile/src/toqueDuplo';
 import { comPlano, corridaDe, montarLoja, PLANO_B, respirar, sem, treinosDe, viver } from './apoio';
 
 // Sem fuso: vale a hora do aparelho em qualquer lugar em que o teste rode.

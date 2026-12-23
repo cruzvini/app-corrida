@@ -23,6 +23,7 @@ import {
   montarTelaDoPlano,
   textoDaSemanaMaisLeve,
   type CardDoTreino,
+  type FolhaDaPrevia,
 } from '../../../../apps/mobile/src/estado';
 import {
   comPlano,
@@ -43,6 +44,7 @@ const certo = <T,>(resultado: motor.Resultado<T, unknown>): T => {
 const hojeEm = (estado: Estado, data: string, respondidos?: string[]) =>
   montarHoje(motor.abrirODia(estado, contexto(data)), contexto(data), respondidos)!;
 const cardDe = (estado: Estado, data: string) => hojeEm(estado, data).principal as CardDoTreino;
+const diasDaFolha = ({ dias }: Pick<FolhaDaPrevia, 'dias'>) => dias.flatMap((grupo) => grupo.dias);
 const aplicar = (estado: Estado, pedido: motor.Pedido, data: string): Estado => {
   const previa = certo(motor.prever(estado, pedido, contexto(data)));
   return certo(motor.aplicar(estado, previa, contexto(data)));
@@ -139,7 +141,9 @@ describe('Hoje', () => {
     const tela = hojeEm(estado, '2026-12-31');
     expect(tela.principal).toMatchObject({ tipo: 'antesDoInicio' });
     if (tela.principal.tipo !== 'antesDoInicio') return;
-    expect(comum(tela.principal.titulo)).toBe('Seu plano começa segunda, 4 jan 2027');
+    // P-113: a data em destaque, e a frase que a apresenta, menor.
+    expect(tela.principal.sobre).toBe('Seu plano começa');
+    expect(comum(tela.principal.titulo)).toBe('segunda, 4 jan 2027');
     expect(comum(tela.principal.primeiro?.texto)).toBe('Corrida e caminhada 34 min');
     expect(comum(tela.rotulo)).toBe('Faltam 4 dias');
     expect(tela.faixa?.[0]).toMatchObject({ medida: '', figura: null, treinos: [] });
@@ -359,7 +363,11 @@ describe('Plano', () => {
     });
     expect(comum(tela.anteriores?.titulo)).toBe('Semanas anteriores, 1 e 2');
     expect(comum(tela.anteriores?.apoio)).toBe('38 de 38 km feitos');
-    expect(tela.anteriores?.semanas[0]?.dias).not.toBeNull();
+    // Um plano só: as semanas direto, da mais nova à mais antiga.
+    expect(tela.anteriores?.planos).toHaveLength(1);
+    expect(tela.anteriores?.planos[0]).toMatchObject({ titulo: null, apoio: null });
+    expect(tela.anteriores?.planos[0]?.semanas.map(({ chave }) => chave)).toEqual(['2', '1']);
+    expect(tela.anteriores?.planos[0]?.semanas[0]?.dias).not.toBeNull();
     expect(tela.grupos.map(({ titulo }) => comum(titulo))).toEqual([
       'Base, semanas 1 a 4',
       'Construção, semanas 5 a 7',
@@ -536,12 +544,12 @@ describe('Mudar treino', () => {
     expect(folha.botao).toBe('Mudar para sexta');
     expect(folha.nadaMais).toBeNull();
     expect(
-      folha.dias.map(({ dia, antes, depois }) =>
+      diasDaFolha(folha).map(({ dia, antes, depois }) =>
         comum(`${dia}: ${antes.texto} > ${depois?.texto}`),
       ),
     ).toContain('Sex: Leve 5,5 km > Progressivo 5,5 km');
     // Os blocos vêm do treino de verdade: o progressivo tem três trechos.
-    const sexta = folha.dias.find(({ chave }) => chave === '2027-01-22')!;
+    const sexta = diasDaFolha(folha).find(({ chave }) => chave === '2027-01-22')!;
     expect(sexta.depois?.corrida?.trechos).toHaveLength(3);
     expect(sexta.antes.corrida?.trechos).toHaveLength(1);
   });
@@ -570,7 +578,7 @@ describe('Mudar treino', () => {
     expect(comum(folha.ajustes[0])).toBe(
       'Progressivo de sábado vira leve, com a mesma distância, para não ter dois treinos puxados seguidos.',
     );
-    expect(comum(folha.dias.at(-1)?.depois?.texto)).toBe('Leve 5,5 km');
+    expect(comum(diasDaFolha(folha).at(-1)?.depois?.texto)).toBe('Leve 5,5 km');
   });
 
   test('CA-24: a qualidade de quarta pode passar para sexta', async () => {
@@ -595,20 +603,61 @@ describe('Mudar treino', () => {
     const estado = await preparar();
     const pedido = { tipo: 'mudarData', data: '2027-03-28' } as const;
     const folha = montarPrevia(estado, certo(motor.prever(estado, pedido, contexto(HOJE))));
-    expect(folha.linhasDaData.map(comum)).toEqual([
+    expect(folha.dataNova?.dias).toBe('Esta semana e a próxima: sem mudança');
+    expect(folha.dataNova?.linhas.map(comum)).toEqual([
       'Plano: 10 para 12 semanas',
       expect.stringMatching(/^Maior longão: /),
-      'Esta semana: sem mudança',
     ]);
+    expect(folha.dias).toEqual([]);
     expect(comum(folha.botao)).toBe('Mudar para 28 mar');
-    expect(folha.apoio).toBe('A semana atual não muda.');
+    expect(folha.apoio).toBe('O plano continua de onde está. Esta semana e a próxima não mudam.');
   });
 
-  test('semana mais leve na corrida e caminhada volta uma etapa', async () => {
+  test('P-72 e CA-36: data nova nesta semana diz quantos dias mudam e mostra cada um', async () => {
+    const quarta = '2027-01-13';
+    const estado = motor.abrirODia(
+      viver(await comPlano(PLANO_B, '2027-01-06'), '2027-01-06', '2027-01-12'),
+      contexto(quarta),
+    );
+    const folhaDe = (data: string) => {
+      const previa = certo(motor.prever(estado, { tipo: 'mudarData', data }, contexto(quarta)));
+      return { previa, folha: montarPrevia(estado, previa) };
+    };
+    const { folha } = folhaDe('2027-01-17');
+    const dias = diasDaFolha(folha);
+    // UX-12: o número é o das linhas de antes e depois.
+    expect(comum(folha.dataNova?.dias)).toBe(`Esta semana e a próxima: ${dias.length} dias mudam`);
+    expect(
+      dias.map(({ dia, antes, depois }) => comum(`${dia}: ${antes.texto} > ${depois?.texto}`)),
+    ).toEqual(
+      expect.arrayContaining([
+        'Qua: Leve 5 km > Leve 3,5 km',
+        'Sex: Leve 5 km > Leve 3,5 km',
+        expect.stringMatching(/^Dom: Longão .* > Objetivo 10 km$/),
+      ]),
+    );
+    expect(folha.dias.map(({ titulo }) => titulo)).toEqual(['Esta semana', 'Semana que vem']);
+    expect(folha.apoio).toBe('O plano continua de onde está. Os dias abaixo mudam.');
+    // Em qualquer data, dia que muda aparece, e nenhum texto diz que a semana não muda.
+    for (const data of ['2027-01-19', '2027-01-24', '2027-02-07', '2027-04-04']) {
+      const { previa, folha: outra } = folhaDe(data);
+      const mostrados = diasDaFolha(outra).map(({ chave }) => chave);
+      const diferentes = previa.dias.filter(
+        ({ antes, depois }) => JSON.stringify(antes) !== JSON.stringify(depois),
+      );
+      expect(mostrados).toEqual(diferentes.map((dia) => dia.data));
+      const textos = `${outra.apoio} ${outra.dataNova?.dias}`;
+      expect(/sem mudança|não mudam/.test(textos)).toBe(mostrados.length === 0);
+    }
+  });
+
+  test('P-81: semana mais leve na corrida e caminhada fala do tempo, e não de etapa', async () => {
     const estado = await comPlano(PLANO_A, '2027-01-04');
-    expect(textoDaSemanaMaisLeve(estado, contexto('2027-01-04')).texto).toMatch(/volta uma etapa/);
+    expect(textoDaSemanaMaisLeve(estado, contexto('2027-01-04')).texto).toMatch(
+      /você corre menos tempo em cada treino\. Os dias não mudam\.$/,
+    );
     expect(montarMudarPlano(estado, contexto('2027-01-04'))?.opcoes[1]?.apoio).toBe(
-      'As corridas até domingo voltam uma etapa.',
+      'Você corre menos tempo em cada treino até domingo.',
     );
     const emB = await preparar();
     expect(textoDaSemanaMaisLeve(emB, contexto(HOJE)).texto).toMatch(/30% menores/);
@@ -679,7 +728,7 @@ describe('folha do dia e data nova', () => {
     expect(montarMudarData(motor.estadoInicial(), contexto('2027-01-20'))).toBeNull();
   });
 
-  test('plano novo: só os dias da semana em que ele começa', async () => {
+  test('plano novo: os dias desta semana e da que vem, cada um no seu título', async () => {
     const HOJE = '2027-01-12';
     const estado = viver(await comPlano(PLANO_B, '2027-01-06'), '2027-01-06', '2027-01-11');
     const respostas = motor.mudarRespostas(motor.respostasParaMudar(estado, HOJE)!, {
@@ -688,9 +737,87 @@ describe('folha do dia e data nova', () => {
     const plano = (await comPlano(respostas, HOJE)).plano!;
     const previa = certo(motor.prever(estado, { tipo: 'planoNovo', plano }, contexto(HOJE)));
     const folha = montarPrevia(estado, previa);
-    expect(folha.apoio).toBe('Vale a partir de hoje. O que você já fez continua no histórico.');
-    expect(folha.dias.length).toBeGreaterThan(0);
-    expect(folha.dias.every(({ chave }) => chave >= HOJE && chave <= '2027-01-17')).toBe(true);
+    expect(folha.apoio).toBe(
+      'Vale a partir de hoje. O que você já fez continua no Plano, em Semanas anteriores.',
+    );
+    expect(folha.dias.map(({ titulo }) => titulo)).toEqual(['Esta semana', 'Semana que vem']);
+    const [esta, queVem] = folha.dias;
+    expect(esta!.dias.every(({ chave }) => chave >= HOJE && chave <= '2027-01-17')).toBe(true);
+    expect(queVem!.dias.every(({ chave }) => chave >= '2027-01-18')).toBe(true);
+    // Num plano refeito, só entra o dia em que algo muda.
+    expect(diasDaFolha(folha).every(({ depois }) => depois !== null)).toBe(true);
+  });
+
+  test('P-99 e UX-15: mesma data, e as semanas até o objetivo não viram outra conta', async () => {
+    const HOJE = '2027-02-10';
+    const estado = viver(await comPlano(PLANO_B, '2027-01-06'), '2027-01-06', '2027-02-09');
+    const linhasCom = async (mudanca: RespostasParciais) => {
+      const deAgora = motor.respostasParaMudar(estado, HOJE)!;
+      const plano = (await comPlano(motor.mudarRespostas(deAgora, mudanca), HOJE)).plano!;
+      const previa = certo(motor.prever(estado, { tipo: 'planoNovo', plano }, contexto(HOJE)));
+      return montarPrevia(estado, previa).linhasDoPlano;
+    };
+    const mesmaData = await linhasCom({ corridasPorSemana: 3 });
+    expect(mesmaData.map(({ rotulo }) => rotulo)).not.toContain('Semanas até o objetivo');
+    const outraData = await linhasCom({ corridasPorSemana: 3, dataDoObjetivo: '2027-03-28' });
+    // De 10/02 a 14/03 são 5 semanas, e a 28/03, 7: as duas contam de hoje.
+    expect(outraData.find(({ rotulo }) => rotulo === 'Semanas até o objetivo')).toMatchObject({
+      antes: expect.stringMatching(/^5\s/),
+      depois: expect.stringMatching(/^7\s/),
+    });
+    const semData = await linhasCom({ objetivo: 'semObjetivo', distanciaKm: undefined });
+    expect(semData.map(({ rotulo }) => rotulo)).toContain('Data');
+    expect(semData.map(({ rotulo }) => rotulo)).not.toContain('Semanas até o objetivo');
+  });
+});
+
+describe('depois de uma parada', () => {
+  const PARADO = '2027-02-05'; // sexta, 16 ou 17 dias depois da última corrida
+  const parado = async (respostas: RespostasParciais) => {
+    const inicio = respostas.inicio!;
+    const correu = viver(await comPlano(respostas, inicio), inicio, '2027-01-20');
+    return motor.abrirODia(correu, contexto(PARADO));
+  };
+
+  test('P-100 e UX-17: na corrida e caminhada, nenhum texto fala de treino forte', async () => {
+    const estado = await parado(PLANO_A);
+    const aviso = hojeEm(estado, PARADO).volta;
+    expect(comum(aviso?.texto)).toMatch(
+      /^Faz 17 dias desde a sua última corrida\. Os treinos desta semana voltam para uma etapa anterior\./,
+    );
+    const { mudancas } = montarMudancas(estado, contexto(PARADO));
+    expect(mudancas.flatMap(({ motivo }) => motivo).join(' ')).not.toContain('treino forte');
+  });
+
+  test('P-75: a folha da data diz por que a semana continua leve', async () => {
+    const linhas = async (respostas: RespostasParciais, data: string) => {
+      const estado = await parado(respostas);
+      const pedido = { tipo: 'mudarData', data } as const;
+      return montarPrevia(
+        estado,
+        certo(motor.prever(estado, pedido, contexto(PARADO))),
+      ).dataNova?.linhas.map(comum);
+    };
+    expect(await linhas(PLANO_B, '2027-03-21')).toContain(
+      'Faz 16 dias desde a sua última corrida, então esta semana continua sem treino forte.',
+    );
+    expect(await linhas(PLANO_A, '2027-06-27')).toContain(
+      'Faz 17 dias desde a sua última corrida, então esta semana continua numa etapa anterior.',
+    );
+  });
+
+  test('o que a versão anterior guardou continua abrindo, sem os campos novos', async () => {
+    const guardado = JSON.stringify(await parado(PLANO_B)).replaceAll(
+      /("tipo":"voltaAosPoucos"[^}]*),"etapa":null/g,
+      '$1',
+    );
+    expect(guardado).not.toMatch(/voltaAosPoucos"[^}]*etapa/);
+    const lido = certo(motor.lerEstado(guardado))!;
+    expect(comum(hojeEm(lido, PARADO).volta?.texto)).toMatch(
+      /Esta semana fica sem treino forte, e o longão, em [\d,]+ km\./,
+    );
+    expect(montarMudancas(lido, contexto(PARADO)).mudancas).toHaveLength(1);
+    expect(montarTelaDoPlano(lido, contexto(PARADO))?.anteriores).not.toBeNull();
   });
 });
 

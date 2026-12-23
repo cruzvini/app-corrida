@@ -2,8 +2,18 @@
 // do objetivo (RN-42 a RN-46). É uma folha só, que troca de passo por dentro: fechar em qualquer um
 // deles não muda nada (UX-06).
 import type { DataISO, Pedido } from '@app-corrida/rules-engine';
-import { useMemo, useState, type ReactNode } from 'react';
-import { StyleSheet, View } from 'react-native';
+import {
+  createContext,
+  useContext,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type RefObject,
+} from 'react';
+import { StyleSheet, View, type ScrollView } from 'react-native';
 
 import {
   anunciar,
@@ -14,6 +24,7 @@ import {
   LinhaDeLista,
   ListaComDivisorias,
   Margem,
+  ParDeAcoes,
   Texto,
   vibrar,
 } from '../../componentes';
@@ -21,11 +32,12 @@ import {
   montarConfirmacao,
   useAcoes,
   useRetrato,
+  type FolhaDaPrevia,
   type OpcaoDeMudar,
   type Resposta,
 } from '../../estado';
 import { espaco, medidas } from '../../tema';
-import { BOTOES, FAZER_EM_OUTRO_DIA, O_DIA_VIROU, textoDaRecusa } from '../../textos';
+import { BOTOES, falar, FAZER_EM_OUTRO_DIA, O_DIA_VIROU, textoDaRecusa } from '../../textos';
 import type { Origem } from '../../textos';
 import { useNavegar } from '../navegacao';
 import { ConteudoDaPrevia } from './ConteudoDaPrevia';
@@ -38,6 +50,11 @@ interface Situacao {
   readonly hoje: DataISO;
   readonly recusa: string | null;
 }
+
+/** O que rola na folha, para o passo que precisa levar a pessoa até o que acabou de aparecer. */
+const RolagemDaFolha = createContext<RefObject<ComponentRef<typeof ScrollView> | null> | null>(
+  null,
+);
 
 export function useFolhaDeMudanca({ aoConcluir }: { aoConcluir: () => void }) {
   const { hoje } = useRetrato().contexto;
@@ -71,6 +88,7 @@ export function FolhaDeMudanca({ situacao, mudar, aoConcluir, origem }: Props) {
 
   const acoes = useAcoes();
   const navegar = useNavegar();
+  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
   if (!ultima) return null;
 
   const { pilha, hoje, recusa } = ultima.situacao;
@@ -138,13 +156,14 @@ export function FolhaDeMudanca({ situacao, mudar, aoConcluir, origem }: Props) {
       apoio={apoio}
       voltar={pilha.length > 1 ? { rotulo: BOTOES.voltar, aoTocar: voltar } : undefined}
       rodape={rodape}
+      refDaRolagem={rolagem}
     >
       {avisos.map((texto) => (
         <Margem key={texto} style={estilos.aviso}>
           <BlocoDeAviso texto={texto} testID="aviso-da-folha" />
         </Margem>
       ))}
-      {conteudo}
+      <RolagemDaFolha value={rolagem}>{conteudo}</RolagemDaFolha>
     </Folha>
   );
 }
@@ -312,27 +331,56 @@ function desenhar(dados: DadosDoPasso, comandos: Comandos): Desenho {
             </Margem>
             {escolha &&
               (escolha.ok ? (
-                <ConteudoDaPrevia folha={escolha.folha} />
+                <EfeitoDaDataEscolhida data={data} folha={escolha.folha} />
               ) : (
                 <Frase texto={escolha.recusa} />
               ))}
           </>
         ),
-        rodape: (
-          <>
-            {escolha?.ok && (
+        // Lado a lado, sobra altura para os dias.
+        rodape: escolha?.ok ? (
+          <ParDeAcoes
+            principal={
               <Botao
                 rotulo={escolha.folha.botao}
                 testID="confirmar"
                 aoTocar={() => comandos.aplicar(escolha.previa)}
               />
-            )}
-            {cancelar}
-          </>
+            }
+            secundaria={cancelar}
+          />
+        ) : (
+          cancelar
         ),
       };
     }
   }
+}
+
+/**
+ * O calendário do iPhone ocupa quase a folha toda: depois de escolher a data, a folha rola até o que
+ * muda, e o leitor de tela lê a primeira linha.
+ */
+function EfeitoDaDataEscolhida({ data, folha }: { data: DataISO; folha: FolhaDaPrevia }) {
+  const rolagem = useContext(RolagemDaFolha);
+  const altura = useRef<number | null>(null);
+  const primeiraLinha = folha.dataNova?.dias ?? null;
+  useEffect(() => {
+    if (primeiraLinha) anunciar(falar(primeiraLinha));
+    if (altura.current !== null) rolagem?.current?.scrollTo({ y: altura.current, animated: true });
+  }, [data, primeiraLinha, rolagem]);
+  return (
+    <View
+      testID="efeito-da-data"
+      onLayout={({ nativeEvent: { layout } }) => {
+        if (altura.current === layout.y) return;
+        altura.current = layout.y;
+        rolagem?.current?.scrollTo({ y: layout.y, animated: true });
+      }}
+    >
+      <ConteudoDaPrevia folha={folha} />
+    </View>
+  );
 }
 
 function Frase({ texto, apagada = false }: { texto: string; apagada?: boolean }) {

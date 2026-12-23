@@ -130,11 +130,11 @@ export interface LinhaDoPlano {
 export function linhasDoPlano(
   { antes, depois }: NonNullable<Mudanca['plano']>,
   hoje: DataISO,
+  tipo: Descricao['tipo'],
 ): LinhaDoPlano[] {
   const data = (medida: MedidaDoPlano) =>
     medida.data === null ? 'Sem data final' : maiuscula(dataCompleta(medida.data, hoje));
-  const semanas = ({ semanas: total }: MedidaDoPlano) =>
-    total === null ? 'Sem fim marcado' : contar(total, 'semana');
+  const semanas = ({ semanas: total }: MedidaDoPlano) => contar(total!, 'semana');
   const longao = ({ maiorLongaoKm }: MedidaDoPlano) =>
     maiorLongaoKm === null ? 'Sem longão' : distancia(maiorLongaoKm);
 
@@ -142,15 +142,44 @@ export function linhasDoPlano(
     const [de, para] = [dizer(antes), dizer(depois)];
     return { rotulo, antes: de, depois: de === para ? null : para };
   };
+  // Sem objetivo de um dos lados, a linha "Data" já diz. Com a mesma data faltam as mesmas semanas,
+  // mesmo num registro antigo, que contava o plano trocado desde o início dele (P-99).
+  const comSemanas =
+    antes.semanas !== null &&
+    depois.semanas !== null &&
+    (tipo !== 'planoNovo' || antes.data !== depois.data);
   return [
     linha('Objetivo', objetivoEmTexto),
     linha('Data', data),
-    linha('Semanas', semanas),
+    ...(comSemanas
+      ? [linha(tipo === 'planoNovo' ? 'Semanas até o objetivo' : 'Semanas', semanas)]
+      : []),
     linha('Maior longão', longao),
   ].filter(({ depois: novo }) => novo !== null);
 }
 
-/** "Mudar a data": as três linhas, inclusive o que não muda. */
+/** "Mudar a data": quantos dias já detalhados mudam. É o que a pessoa sente primeiro (P-72). */
+export function diasQueMudam(quantos: number, comecou: boolean): string {
+  // Antes do início, os dias detalhados são os das duas primeiras semanas do plano.
+  const onde = comecou ? 'Esta semana e a próxima' : 'Primeiras semanas';
+  if (quantos === 0) return `${onde}: sem mudança`;
+  return `${onde}: ${contar(quantos, 'dia')} ${quantos === 1 ? 'muda' : 'mudam'}`;
+}
+
+/** Com 7 dias ou mais sem correr: por que a data nova não traz de volta os treinos fortes (P-75). */
+export function notaDaPausa(
+  dias: number,
+  { parada, comCaminhada }: { parada: boolean; comCaminhada: boolean },
+): string {
+  const faz = `Faz ${contar(dias, 'dia')} desde a sua última corrida`;
+  if (parada) {
+    const treinos = comCaminhada ? 'de corrida e caminhada' : `leves, de 3${NBSP}km`;
+    return `${faz}. Até você recomeçar, os treinos são ${treinos}.`;
+  }
+  return `${faz}, então esta semana continua ${comCaminhada ? 'numa etapa anterior' : 'sem treino forte'}.`;
+}
+
+/** "Mudar a data": o plano inteiro, inclusive o que não muda. */
 export function linhasDaDataNova({ antes, depois }: NonNullable<Mudanca['plano']>): string[] {
   const linhas: string[] = [];
   if (antes.semanas !== null && depois.semanas !== null) {
@@ -167,16 +196,25 @@ export function linhasDaDataNova({ antes, depois }: NonNullable<Mudanca['plano']
         : `Maior longão: ${distancia(antes.maiorLongaoKm).replace(`${NBSP}km`, '')} para ${distancia(depois.maiorLongaoKm)}`,
     );
   }
-  return [...linhas, 'Esta semana: sem mudança'];
+  return linhas;
 }
 
 // --- Folhas --------------------------------------------------------------------------------------
 
-export const SEMANA_ATUAL_NAO_MUDA = 'A semana atual não muda.';
+/** Embaixo de "Mudar a data do objetivo", nas folhas. */
+export const APOIO_DA_DATA_NOVA = 'O plano continua de onde está e se ajusta à data nova.';
 
-/** "Vale a partir de amanhã. O que você já fez continua no histórico." */
+/** Em "O que muda", quando só a data mudou. */
+export function apoioDaDataNova(mudam: boolean, comecou: boolean): string {
+  const dias = mudam
+    ? 'Os dias abaixo mudam.'
+    : `${comecou ? 'Esta semana e a próxima' : 'As primeiras semanas'} não mudam.`;
+  return `O plano continua de onde está. ${dias}`;
+}
+
+/** "Vale a partir de amanhã. O que você já fez continua no Plano, em Semanas anteriores." */
 export function apoioDoPlanoNovo(inicio: DataISO, hoje: DataISO): string {
-  return `Vale a partir de ${diaEmFrase(inicio, hoje)}. O que você já fez continua no histórico.`;
+  return `Vale a partir de ${diaEmFrase(inicio, hoje)}. O que você já fez continua no Plano, em Semanas anteriores.`;
 }
 
 export const NAO_SALVOU = 'Não consegui salvar. Tente de novo.';

@@ -1,4 +1,10 @@
-import type { Descricao, MotivoDoAjuste, OpcaoDeDia, TreinoNoDia } from '@app-corrida/rules-engine';
+import type {
+  Descricao,
+  MedidaDoPlano,
+  MotivoDoAjuste,
+  OpcaoDeDia,
+  TreinoNoDia,
+} from '@app-corrida/rules-engine';
 import { describe, expect, test } from '@jest/globals';
 
 import {
@@ -8,9 +14,9 @@ import {
   avisoDoAjuste,
   botaoDaMudanca,
   chegouAoObjetivo,
-  comecoDoPlano,
   diaDoRegistro,
   diaMudadoFalado,
+  diasQueMudam,
   faltam,
   fraseDaMudanca,
   fraseDoAjuste,
@@ -18,6 +24,8 @@ import {
   linhasDoPlano,
   marcarComoFeitoFalado,
   metaDoDia,
+  notaDaPausa,
+  notaDeOnde,
   proximoTreino,
   recusaDeFazerHoje,
   resumoDoConcluido,
@@ -174,7 +182,7 @@ describe('antes e depois', () => {
     } as const;
     const depois = { ...antes, data: '2027-03-28', semanas: 12, maiorLongaoKm: 13 };
     expect(
-      linhasDoPlano({ antes, depois }, HOJE).map((l) =>
+      linhasDoPlano({ antes, depois }, HOJE, 'mudarData').map((l) =>
         comum(`${l.rotulo}: ${l.antes} > ${l.depois}`),
       ),
     ).toEqual([
@@ -185,19 +193,56 @@ describe('antes e depois', () => {
     expect(linhasDaDataNova({ antes, depois }).map(comum)).toEqual([
       'Plano: 10 para 12 semanas',
       'Maior longão: 12 para 13 km',
-      'Esta semana: sem mudança',
     ]);
     expect(linhasDaDataNova({ antes, depois: antes }).map(comum)).toEqual([
       'Plano: 10 semanas, sem mudança',
       'Maior longão: 12 km, sem mudança',
-      'Esta semana: sem mudança',
     ]);
     const semData = { ...antes, data: null, semanas: null, maiorLongaoKm: null };
-    expect(linhasDoPlano({ antes, depois: semData }, HOJE).map((l) => l.depois)).toEqual([
-      'Sem data final',
-      'Sem fim marcado',
-      'Sem longão',
+    expect(
+      linhasDoPlano({ antes, depois: semData }, HOJE, 'planoNovo').map((l) => l.depois),
+    ).toEqual(['Sem data final', 'Sem longão']);
+  });
+
+  test('P-99: semanas até o objetivo, só quando a data muda', () => {
+    const medida = {
+      objetivo: 'completar',
+      distanciaKm: 10,
+      data: '2027-03-14',
+      metaSegundos: null,
+      semanas: 10,
+      maiorLongaoKm: 12,
+    } as const;
+    const rotulos = (depois: Partial<MedidaDoPlano>) =>
+      linhasDoPlano({ antes: medida, depois: { ...medida, ...depois } }, HOJE, 'planoNovo').map(
+        ({ rotulo }) => rotulo,
+      );
+    expect(rotulos({ data: '2027-03-28', semanas: 12 })).toEqual([
+      'Data',
+      'Semanas até o objetivo',
     ]);
+    // O registro da versão anterior guardou "10 semanas" e "2 semanas" com a mesma data.
+    expect(rotulos({ semanas: 2 })).toEqual([]);
+  });
+
+  test('P-72 e P-75: quantos dias mudam, e por que a semana continua leve', () => {
+    expect(comum(diasQueMudam(0, true))).toBe('Esta semana e a próxima: sem mudança');
+    expect(comum(diasQueMudam(1, true))).toBe('Esta semana e a próxima: 1 dia muda');
+    expect(comum(diasQueMudam(5, true))).toBe('Esta semana e a próxima: 5 dias mudam');
+    expect(comum(diasQueMudam(5, false))).toBe('Primeiras semanas: 5 dias mudam');
+    const nota = (dias: number, parada: boolean, comCaminhada: boolean) =>
+      comum(notaDaPausa(dias, { parada, comCaminhada }));
+    const faz = (dias: number) => `Faz ${dias} dias desde a sua última corrida`;
+    expect(nota(16, false, false)).toBe(`${faz(16)}, então esta semana continua sem treino forte.`);
+    expect(nota(16, false, true)).toBe(
+      `${faz(16)}, então esta semana continua numa etapa anterior.`,
+    );
+    expect(nota(37, true, false)).toBe(
+      `${faz(37)}. Até você recomeçar, os treinos são leves, de 3 km.`,
+    );
+    expect(nota(37, true, true)).toBe(
+      `${faz(37)}. Até você recomeçar, os treinos são de corrida e caminhada.`,
+    );
   });
 });
 
@@ -223,27 +268,73 @@ describe('avisos do Hoje', () => {
     );
   });
 
+  test('P-100: com 28 dias ou mais, a data nova não resolve, e o botão dela não aparece', () => {
+    const juntos = aviso([
+      { tipo: 'paradaLonga', dias: 30 },
+      { tipo: 'prazoCurto', data: '2027-03-14' },
+    ]);
+    expect(juntos.acoes).toEqual(['recomecar', 'corriENaoMarquei']);
+    expect(juntos.texto).toMatch(/Com isso, o prazo até 14 mar ficou curto\.$/);
+  });
+
+  test('P-100: na corrida e caminhada, o aviso de volta fala da etapa, e não de treino forte', () => {
+    const volta = { tipo: 'voltaAosPoucos', dias: 16, longaoKm: null } as const;
+    const esperado =
+      'Faz 16 dias desde a sua última corrida. Os treinos desta semana voltam para uma etapa anterior.';
+    expect(aviso([{ ...volta, etapa: 3 }]).texto).toBe(esperado);
+    expect(aviso([{ ...volta, etapa: null }], { comCaminhada: true }).texto).toBe(esperado);
+  });
+
   test('7 a 13 e 14 a 27 dias', () => {
     expect(aviso([{ tipo: 'voltaAosPoucos', dias: 9, longaoKm: null, etapa: null }]).texto).toBe(
-      'Faz 9 dias desde a sua última corrida. Os treinos fortes desta semana viraram leves.',
+      'Faz 9 dias desde a sua última corrida. Esta semana fica sem treino forte.',
     );
     const maior = aviso([{ tipo: 'voltaAosPoucos', dias: 16, longaoKm: 7, etapa: null }], {
       temPendentes: true,
     });
     expect(maior.texto).toBe(
-      'Faz 16 dias desde a sua última corrida. Os treinos fortes viraram leves, e o longão ficou em 7 km. Correu e não marcou? Responda abaixo, e a conta é refeita.',
+      'Faz 16 dias desde a sua última corrida. Esta semana fica sem treino forte, e o longão, em 7 km. Correu e não marcou? Responda abaixo, e a conta é refeita.',
     );
     expect(maior.acoes).toEqual(['verAntesEDepois', 'entendi']);
   });
 
+  const longaoMenor = {
+    tipo: 'longaoMenor',
+    data: '2027-01-10',
+    deKm: 12,
+    paraKm: 8.5,
+    maiorCorridaKm: 8,
+  } as const;
+
+  test('P-110: numa segunda frase, o longão diz qual é', () => {
+    const { titulo, texto } = aviso([
+      { tipo: 'voltaAosPoucos', dias: 7, longaoKm: null, etapa: null },
+      { ...longaoMenor, deKm: 9 },
+    ]);
+    expect(titulo).toBe('Semana para voltar aos poucos');
+    expect(texto).toBe(
+      'Faz 7 dias desde a sua última corrida. Esta semana fica sem treino forte. O longão de domingo passou de 9 para 8,5 km. A sua maior corrida das últimas 4 semanas foi de 8 km, e um salto grande aumenta o risco de lesão.',
+    );
+  });
+
+  test('P-71: dois longões menores na semana são um aviso só, com os dois dias', () => {
+    const deSegunda = { ...longaoMenor, data: '2027-01-04', deKm: 10 };
+    const doisMenores = aviso([{ ...longaoMenor, deKm: 13 }, deSegunda]);
+    expect(doisMenores.titulo).toBe('Os longões de segunda e domingo ficaram menores');
+    expect(doisMenores.texto).toBe(
+      'O de segunda passou de 10 para 8,5 km, e o de domingo, de 13 para 8,5 km. A sua maior corrida das últimas 4 semanas foi de 8 km, e um salto grande aumenta o risco de lesão.',
+    );
+    const depoisDaVolta = aviso([
+      { tipo: 'voltaAosPoucos', dias: 7, longaoKm: null, etapa: null },
+      deSegunda,
+      longaoMenor,
+    ]);
+    expect(depoisDaVolta.texto).toMatch(
+      /treino forte\. O longão de segunda passou de 10 para 8,5 km, e o de domingo, de 12 para 8,5 km\./,
+    );
+  });
+
   test('longão menor, com prazo curto junto', () => {
-    const longaoMenor = {
-      tipo: 'longaoMenor',
-      data: '2027-01-10',
-      deKm: 12,
-      paraKm: 8.5,
-      maiorCorridaKm: 8,
-    } as const;
     const juntos = aviso([{ tipo: 'prazoCurto', data: '2027-03-14' }, longaoMenor], {
       temPendentes: true,
     });
@@ -258,11 +349,11 @@ describe('avisos do Hoje', () => {
 
   test('dois motivos: o título do primeiro e as duas frases', () => {
     const { titulo, texto } = aviso([
-      { tipo: 'voltaAosPoucos', dias: 8, longaoKm: null, etapa: null },
+      { tipo: 'voltaAosPoucos', dias: 8, longaoKm: null, etapa: 2 },
       { tipo: 'etapaRepetida', feitas: 1, total: 3 },
     ]);
     expect(titulo).toBe('Semana para voltar aos poucos');
-    expect(texto).toMatch(/viraram leves\. Você fez 1 de 3 treinos\./);
+    expect(texto).toMatch(/uma etapa anterior\. Você fez 1 de 3 treinos\./);
   });
 
   test('plano pronto', () => {
@@ -349,7 +440,6 @@ describe('Hoje e detalhe', () => {
       'Meta de 56:50, ritmo de 5:41/km',
     );
     expect(metaDoDia({ metaSegundos: null, distanciaKm: 10 })).toBeNull();
-    expect(comum(comecoDoPlano('2027-01-11', HOJE))).toBe('Seu plano começa segunda, 11 jan');
     expect(comum(faltam(HOJE, '2027-01-07'))).toBe('Falta 1 dia');
     expect(comum(faltam(HOJE, '2027-01-09'))).toBe('Faltam 3 dias');
     const balanco = { semanas: 13, treinosFeitos: 38, treinos: 46, km: 214 };
@@ -359,6 +449,14 @@ describe('Hoje e detalhe', () => {
     expect(comum(resumoDoConcluido({ ...balanco, semanas: 1 }, 1, true))).toBe(
       'Foi 1 semana até o 1 km, com 38 de 46 treinos.',
     );
+  });
+
+  test('P-80: "veio de" nunca é "amanhã", nem "hoje" ou "ontem"', () => {
+    const vindoDe = (antes: string) =>
+      comum(notaDeOnde(treino({ antes: { ...leve, data: antes } }), HOJE));
+    expect(vindoDe('2027-01-07')).toBe('Veio de quinta.');
+    expect(vindoDe('2027-01-05')).toBe('Veio de terça.');
+    expect(vindoDe('2027-01-15')).toBe('Veio de sexta, 15 jan.');
   });
 
   test('pendentes e outra atividade', () => {

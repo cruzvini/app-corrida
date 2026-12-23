@@ -14,6 +14,8 @@ export interface Moldura {
   readonly primeiroPlano: boolean;
   /** "Mudar o plano" de um plano em curso: o passo das datas só tem a do objetivo (P-02). */
   readonly semInicio: boolean;
+  /** "Corri e não marquei": o passo da corrida diz por que pergunta e já abre no campo. */
+  readonly semMarcar?: boolean;
 }
 
 /** Os passos servem ao setup e a "Mudar o plano": só recebem respostas e devolvem mudanças. */

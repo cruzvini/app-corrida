@@ -3,6 +3,7 @@
 import * as motor from '@app-corrida/rules-engine';
 import type { Estado } from '@app-corrida/rules-engine';
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals';
+import { AccessibilityInfo } from 'react-native';
 
 import { comPlano, corridaDe, PLANO_B, treinosDe, viver } from '../estado/apoio';
 import {
@@ -35,6 +36,15 @@ beforeAll(async () => {
 const semRevisao = (estado: Estado) => estado.plano;
 
 describe('fazer em outro dia', () => {
+  test('P-79: toque duplo em "Mudar treino" abre a folha, e o segundo toque não a fecha', async () => {
+    await abrirApp(as7(QUARTA), { inicial: naQuarta });
+    await tocar('mudar', 200);
+    await tocar('veu');
+    expect(textoDe('folha-de-mudanca')).toContain('Mudar treino');
+    await tocar('veu');
+    expect(existe('folha-de-mudanca')).toBe(false);
+  });
+
   test('UX-03 e CA-22: do Hoje, passar para outro dia leva 4 toques, com o antes e o depois', async () => {
     const { repositorio } = await abrirApp(as7(QUARTA), { inicial: naQuarta });
     await tocar('mudar');
@@ -116,9 +126,9 @@ describe('fazer em outro dia', () => {
 
   test('se o dia vira com a folha aberta, a conta se refaz e a folha avisa', async () => {
     const { relogio } = await abrirApp(`${QUARTA}T23:59:00`, { inicial: naQuarta });
-    await tocar('mudar', 300);
-    await tocar('opcao-outroDia', 300);
-    await tocar('para-2027-01-22', 300);
+    await tocar('mudar', 600);
+    await tocar('opcao-outroDia', 600);
+    await tocar('para-2027-01-22', 600);
     expect(existe('aviso-da-folha')).toBe(false);
     relogio.irPara('2027-01-21T00:00:10');
     await tocar('confirmar', 600);
@@ -243,10 +253,41 @@ describe('data, plano novo e registro', () => {
     await passar();
     const folha = textoDe('folha-de-mudanca');
     expect(folha).toContain('Plano: 10 para 12 semanas');
-    expect(folha).toContain('Esta semana: sem mudança');
+    expect(folha).toContain('Esta semana e a próxima: sem mudança');
     await tocarEm('Mudar para 28 mar');
     expect(textoDe('confirmacao')).toContain('Pronto. O objetivo passou para 28 mar.');
     expect(daSemana(repositorio.guardado()!)).toEqual(daSemana(naQuarta));
+  });
+
+  test('P-72: data nova perto de hoje mostra na folha os dias que mudam', async () => {
+    const inicial = viver(planoB, '2027-01-06', '2027-01-12');
+    const { repositorio } = await abrirApp(as7('2027-01-13'), { inicial });
+    const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
+    await tocar('aba-plano');
+    await tocar('mudar-o-plano');
+    expect(textoDe('opcao-mudarData')).toContain(
+      'O plano continua de onde está e se ajusta à data nova.',
+    );
+    await tocar('opcao-mudarData');
+    await fireEvent(
+      screen.getByTestId('calendario'),
+      'onValueChange',
+      { nativeEvent: {} },
+      new Date(2027, 0, 17, 12),
+    );
+    await passar();
+    // O calendário do iPhone ocupa a folha: ela rola até o que muda, e o leitor de tela lê.
+    expect(anunciar).toHaveBeenCalledWith(
+      expect.stringMatching(/^Esta semana e a próxima: \d+ dias mudam$/),
+    );
+    const folha = textoDe('folha-de-mudanca');
+    expect(folha).toMatch(/Esta semana e a próxima: \d+ dias mudam/);
+    expect(folha).not.toMatch(/sem mudança|não muda/);
+    expect(folha).toMatch(/Esta semana \| Qua \| 13 \| Leve 5 km \| Leve 3,5 km/);
+    // O risco vem antes dos dias, para não ficar no fim da folha.
+    expect(folha.indexOf('Prazo curto')).toBeLessThan(folha.indexOf('Leve 5 km'));
+    await tocarEm('Mudar para 17 jan');
+    expect(corridaDe(repositorio.guardado()!, '2027-01-13').distanciaKm).toBe(3.5);
   });
 
   test('CA-27: mudar as corridas mostra o plano novo, e as marcações ficam', async () => {
@@ -288,7 +329,9 @@ describe('data, plano novo e registro', () => {
     await tocar('usar-data');
     await tocarEm('Salvar');
     await tocar('ver-o-que-muda');
-    expect(textoDe('tela-o-que-muda')).toContain('A semana atual não muda.');
+    expect(textoDe('tela-o-que-muda')).toContain(
+      'O plano continua de onde está. Esta semana e a próxima não mudam.',
+    );
     await tocarEm('Mudar para 28 mar');
     expect(repositorio.guardado()!.mudancas[0]!.descricao.tipo).toBe('mudarData');
   });

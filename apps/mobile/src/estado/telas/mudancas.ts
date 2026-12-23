@@ -2,8 +2,12 @@
 // depois" e "Mudanças no plano").
 import {
   domingoDe,
+  pausaDeHoje,
   prever,
+  recuperacaoDoPlano,
   recusaDeDesfazer,
+  segundaDe,
+  somarDias,
   type Ajuste,
   type Contexto,
   type DataISO,
@@ -21,6 +25,7 @@ import {
 import type { DiaMudado as DiaMudadoDaTela, LadoDaMudanca } from '../../componentes/AntesEDepois';
 import type { Corrida } from '../../componentes/tipos';
 import * as textos from '../../textos';
+import { caminhaNaSemana, FAIXA_DA_PAUSA } from './consultas';
 import { corridaDoTreino } from './desenho';
 
 /** O motor guarda só o resumo do treino: sem os blocos, o desenho é um trecho leve só. */
@@ -77,8 +82,8 @@ export function diasMudados(
   });
 }
 
-/** O plano novo muda todos os dias daqui em diante: mostra só os da semana em que ele começa. */
-function diasQueContam(
+/** O registro de um plano novo guarda só os dias da semana em que ele começou, para caber na lista. */
+function diasDoRegistro(
   dias: readonly DiaMudado[],
   { tipo }: Descricao,
   quando: DataISO,
@@ -93,24 +98,77 @@ function treinosConhecidos(estado: Estado, outro: Plano | null = null): Treino[]
 
 // --- Prévia --------------------------------------------------------------------------------------
 
+export interface GrupoDeDiasMudados {
+  readonly chave: string;
+  /** "Esta semana" e "Semana que vem", em data nova e plano novo. Nulo nas outras mudanças. */
+  readonly titulo: string | null;
+  readonly dias: readonly DiaMudadoDaTela[];
+}
+
+/** "Mudar a data": o que a pessoa sente primeiro vem primeiro (P-72). */
+export interface EfeitoDaDataNova {
+  /** "Esta semana e a próxima: 5 dias mudam". */
+  readonly dias: string;
+  /** O plano inteiro e, depois de uma pausa, por que os treinos continuam leves. */
+  readonly linhas: readonly string[];
+}
+
 export interface FolhaDaPrevia {
-  /** Plano novo: "Vale a partir de hoje. …". Data nova: "A semana atual não muda." */
+  /** Só em "O que muda": "Vale a partir de hoje. …" ou "O plano continua de onde está. …" */
   readonly apoio: string | null;
+  /** Plano novo logo depois de um objetivo: quantas semanas são leves, e por quê (RN-41). */
+  readonly recuperacao: string | null;
   /** "Limiar 8 km foi de quarta para sexta". */
   readonly titulo: string;
   /** Uma frase por ajuste que o plano fez para caber. */
   readonly ajustes: readonly string[];
-  readonly dias: readonly DiaMudadoDaTela[];
+  readonly dias: readonly GrupoDeDiasMudados[];
   /** "Nenhum outro treino muda.", no lugar dos dias. */
   readonly nadaMais: string | null;
   readonly linhasDoPlano: readonly textos.LinhaDoPlano[];
-  /** Só em "Mudar a data": inclui o que não muda. */
-  readonly linhasDaData: readonly string[];
+  readonly dataNova: EfeitoDaDataNova | null;
   readonly riscos: readonly textos.TextoDoRisco[];
   /** "Fazer na sexta", com o dia para prever de novo. */
   readonly diaMelhor: { readonly rotulo: string; readonly data: DataISO } | null;
   readonly botao: string;
 }
+
+/** Os dias que mudam, separados por semana. Semana sem dia não tem título. */
+function porSemana(dias: readonly DiaMudadoDaTela[], hoje: DataISO): GrupoDeDiasMudados[] {
+  const nomes = new Map([
+    [segundaDe(hoje), textos.PLANO.estaSemana],
+    [somarDias(segundaDe(hoje), 7), textos.PLANO.semanaQueVem],
+  ]);
+  return [...new Set(dias.map(({ chave }) => segundaDe(chave)))].map((segunda) => ({
+    chave: segunda,
+    // Plano que ainda não começou: os dias podem ser de mais longe.
+    titulo: nomes.get(segunda) ?? `Semana de ${textos.intervalo(segunda, domingoDe(segunda))}`,
+    dias: dias.filter(({ chave }) => segundaDe(chave) === segunda),
+  }));
+}
+
+function efeitoDaDataNova(
+  estado: Estado,
+  hoje: DataISO,
+  medidas: NonNullable<Previa['plano']>,
+  mudam: number,
+): EfeitoDaDataNova {
+  const { dias, faixa } = pausaDeHoje(estado, hoje);
+  const comCaminhada = caminhaNaSemana(estado, hoje);
+  // Na corrida e caminhada, menos de 14 dias parado não muda a etapa (RN-40).
+  const pesou =
+    faixa >= (comCaminhada ? FAIXA_DA_PAUSA.longaoMenor : FAIXA_DA_PAUSA.semTreinoForte);
+  const parada = faixa === FAIXA_DA_PAUSA.parada;
+  return {
+    dias: textos.diasQueMudam(mudam, comecou(estado, hoje)),
+    linhas: [
+      ...textos.linhasDaDataNova(medidas),
+      ...(pesou ? [textos.notaDaPausa(dias, { parada, comCaminhada })] : []),
+    ],
+  };
+}
+
+const comecou = ({ plano }: Estado, hoje: DataISO) => hoje >= plano!.respostas.inicio;
 
 export function montarPrevia(estado: Estado, previa: Previa): FolhaDaPrevia {
   const { hoje, descricao, pedido, plano } = previa;
@@ -119,20 +177,34 @@ export function montarPrevia(estado: Estado, previa: Previa): FolhaDaPrevia {
   const conhecidos = treinosConhecidos(estado, novo);
   // Se o próprio treino virou leve para caber, os dias mostram isso.
   const bastaConfirmar = previa.soOProprioTreino && previa.ajustes.length === 0;
+  const mudaOPlano = plano !== null;
+  const dias = bastaConfirmar ? [] : diasMudados(previa.dias, hoje, conhecidos);
+  // Num plano refeito, só interessa o dia em que a pessoa vê diferença; e o número é o das linhas.
+  const queMudam = mudaOPlano ? dias.filter(({ depois }) => depois) : dias;
+  const ehDataNova = descricao.tipo === 'mudarData';
+  const recuperacao = novo && recuperacaoDoPlano(novo);
   return {
     apoio: novo
       ? textos.apoioDoPlanoNovo(novo.respostas.inicio, hoje)
-      : descricao.tipo === 'mudarData'
-        ? textos.SEMANA_ATUAL_NAO_MUDA
+      : ehDataNova
+        ? textos.apoioDaDataNova(queMudam.length > 0, comecou(estado, hoje))
         : null,
+    recuperacao: recuperacao && textos.notaDaRecuperacao(recuperacao),
     titulo: textos.tituloDaMudanca(descricao, hoje),
     ajustes: previa.ajustes.map((ajuste) => textos.fraseDoAjuste(ajuste, dia)),
-    dias: bastaConfirmar
-      ? []
-      : diasMudados(diasQueContam(previa.dias, descricao, hoje), hoje, conhecidos),
+    dias: mudaOPlano
+      ? porSemana(queMudam, hoje)
+      : queMudam.length > 0
+        ? [{ chave: 'dias', titulo: null, dias: queMudam }]
+        : [],
     nadaMais: bastaConfirmar ? textos.NADA_MAIS_MUDA : null,
-    linhasDoPlano: plano ? textos.linhasDoPlano(plano, hoje) : [],
-    linhasDaData: plano && descricao.tipo === 'mudarData' ? textos.linhasDaDataNova(plano) : [],
+    // Com data nova, semanas e maior longão estão em `dataNova`, com o que não muda.
+    linhasDoPlano: plano
+      ? textos
+          .linhasDoPlano(plano, hoje, descricao.tipo)
+          .filter(({ rotulo }) => !ehDataNova || rotulo === 'Data')
+      : [],
+    dataNova: plano && ehDataNova ? efeitoDaDataNova(estado, hoje, plano, queMudam.length) : null,
     riscos: textos.juntarRiscos(previa.riscos, hoje),
     diaMelhor:
       previa.diaMelhor === null
@@ -165,9 +237,14 @@ export interface TelaMudancas {
   readonly nota: string | null;
 }
 
-function motivoDe({ descricao, ajustes }: Mudanca, hoje: DataISO): string[] {
-  if (descricao.tipo === 'ajusteDaSemana') return [textos.textoDoAjuste(descricao.motivos, hoje)];
+function motivoDe({ descricao, ajustes, dias }: Mudanca, hoje: DataISO): string[] {
   const dia = textos.diaDoRegistro(hoje);
+  if (descricao.tipo === 'ajusteDaSemana') {
+    const comCaminhada = dias.some(({ depois }) =>
+      depois.some(({ tipo }) => tipo === 'corridaECaminhada'),
+    );
+    return [textos.textoDoAjuste(descricao.motivos, { hoje, dia, comCaminhada })];
+  }
   return ajustes.map((ajuste: Ajuste) => textos.fraseDoAjuste(ajuste, dia));
 }
 
@@ -184,11 +261,13 @@ export function montarMudancas(estado: Estado, { hoje }: Contexto): TelaMudancas
       autoria: textos.autoriaDaMudanca(mudanca, hoje),
       motivo: motivoDe(mudanca, hoje),
       dias: diasMudados(
-        diasQueContam(mudanca.dias, mudanca.descricao, mudanca.data),
+        diasDoRegistro(mudanca.dias, mudanca.descricao, mudanca.data),
         hoje,
         conhecidos,
       ),
-      linhasDoPlano: mudanca.plano ? textos.linhasDoPlano(mudanca.plano, hoje) : [],
+      linhasDoPlano: mudanca.plano
+        ? textos.linhasDoPlano(mudanca.plano, hoje, mudanca.descricao.tipo)
+        : [],
       desfeita: desfeitaEm === null ? null : `Desfeita ${textos.quando(desfeitaEm, hoje)}`,
       podeDesfazer: ultima && recusa === null,
       recusa:
@@ -206,8 +285,15 @@ export function montarConfirmacao(
 ): { readonly texto: string; readonly podeDesfazer: boolean } | null {
   const mudanca = estado.mudancas.find((outra) => outra.id === id);
   if (!mudanca || mudanca.desfeitaEm !== null) return null;
+  const recuperacao =
+    mudanca.descricao.tipo === 'planoNovo' && estado.plano
+      ? recuperacaoDoPlano(estado.plano)
+      : null;
   return {
-    texto: `Pronto. ${textos.fraseDaMudanca(mudanca.descricao, hoje)}`,
+    texto: [
+      `Pronto. ${textos.fraseDaMudanca(mudanca.descricao, hoje)}`,
+      ...(recuperacao ? [textos.notaDaRecuperacao(recuperacao)] : []),
+    ].join(' '),
     podeDesfazer: estado.mudancas[0] === mudanca && recusaDeDesfazer(estado, hoje) === null,
   };
 }

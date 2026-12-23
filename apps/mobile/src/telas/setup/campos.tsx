@@ -1,6 +1,6 @@
 // "Continuar" fica sempre ativo: se falta algo, a tela rola até o primeiro campo com problema,
 // mostra o erro embaixo dele e põe o foco ali. O erro some quando o valor fica válido.
-import { useEffect, useState, type ComponentRef, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ComponentRef, type ReactNode } from 'react';
 import { View, type ScrollView, type TextInput } from 'react-native';
 
 import {
@@ -72,6 +72,8 @@ export interface Campos extends Pick<
 > {
   /** O erro a mostrar neste campo, se ele já foi cobrado. */
   readonly erroDe: (campo: string) => string | null;
+  /** Rola até o campo e põe o foco nele, sem erro. */
+  readonly irAte: (campo: string) => void;
   /** Verdadeiro se dá para seguir; senão, leva a pessoa ao primeiro erro. */
   readonly conferir: () => boolean;
 }
@@ -88,7 +90,10 @@ export function useCampos(erros: readonly ErroNaTela[]): Campos {
     alvos.focar(pedido.campo);
   }, [pedido, alvos]);
 
+  const irAte = useCallback((campo: string) => setPedido({ campo }), []);
+
   return {
+    irAte,
     registrarRolagem: alvos.registrarRolagem,
     registrarConteudo: alvos.registrarConteudo,
     registrarCaixa: alvos.registrarCaixa,

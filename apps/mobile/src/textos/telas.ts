@@ -49,7 +49,12 @@ export const PASSO_CORRIDA = {
   titulo: 'Como você corre hoje?',
   apoio: 'Na dúvida entre dois, fique com o mais leve.',
   maisLonga: 'Sua corrida mais longa nas últimas 4 semanas',
-  ajudaDaMaisLonga: 'Sem parar para caminhar. O plano começa daqui. Se não correu, coloque 0.',
+  ajudaDaMaisLonga: 'Sem parar para caminhar. É a base do plano. Se não correu, coloque 0.',
+  /** "Corri e não marquei", quando as semanas paradas não têm treinos para marcar (P-84). */
+  semMarcar:
+    'O app ficou fechado, e essas semanas não têm treinos para marcar. Diga qual foi a sua corrida mais longa, e o plano se refaz com ela.',
+  semMarcarDoZero:
+    'O app ficou fechado, e essas semanas não têm treinos para marcar. Se você já corre mais de 5 minutos sem parar, escolha Iniciante e diga qual foi a sua corrida mais longa.',
   idade: 'Sua idade',
   ajudaDaIdade: 'Antes dos 18 e a partir dos 60, o plano descansa mais vezes.',
 } as const;

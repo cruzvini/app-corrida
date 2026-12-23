@@ -54,7 +54,7 @@ export function TelaSetup() {
     percurso.editar(qual);
   };
 
-  const resumo = passo === 'resumo' ? montarResumo(respostas, hoje) : null;
+  const resumo = passo === 'resumo' ? montarResumo(respostas, hoje, estado) : null;
   if (passo === 'resumo') {
     return (
       resumo && (

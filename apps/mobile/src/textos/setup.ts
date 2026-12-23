@@ -7,15 +7,28 @@ import {
   type CampoDoSetup,
   type DataISO,
   type ErroDeResposta,
+  type Historico,
   type MetaSugerida,
   type PrazoSugerido,
+  type RecuperacaoInicial,
   type Respostas,
   type TempoRecente,
 } from '@app-corrida/rules-engine';
 
 import { semanasAte } from './calendario';
 import { dataComDiaCurto, dataCompleta, dataCurta, diaComData, nomeDoDia } from './datas';
-import { contar, distancia, lista, maiuscula, NBSP, numero, pace, tempo, vezes } from './formatos';
+import {
+  contar,
+  distancia,
+  lista,
+  maiuscula,
+  NBSP,
+  numero,
+  osKm,
+  pace,
+  tempo,
+  vezes,
+} from './formatos';
 import { NOME_DA_ATIVIDADE, NOME_DO_NIVEL, tipoNaFrase } from './treinos';
 
 // --- Erros ---------------------------------------------------------------------------------------
@@ -79,9 +92,11 @@ export function motivoDoPrazo(
 ): string {
   const semanas = contar(prazo.semanasCheias, 'semana cheia', 'semanas cheias');
   const corridas = `com ${contar(corridasPorSemana, 'corrida')} por semana`;
+  const { semanasDeRecuperacao: leves } = prazo;
+  const quais = leves > 0 ? `${semanas}, ${leves} delas de recuperação,` : semanas;
   return prazo.daCaminhada || prazo.aPartirDeKm === null
-    ? `Sugerida: ${semanas} para ir da caminhada até ${distancia(distanciaKm ?? 0)}, ${corridas}.`
-    : `Sugerida: ${semanas} para subir aos poucos a partir de ${distancia(prazo.aPartirDeKm)}, ${corridas}, no nível ${NOME_DO_NIVEL[nivel]}.`;
+    ? `Sugerida: ${quais} para ir da caminhada até ${distancia(distanciaKm ?? 0)}, ${corridas}.`
+    : `Sugerida: ${quais} para subir aos poucos a partir de ${distancia(prazo.aPartirDeKm)}, ${corridas}, no nível ${NOME_DO_NIVEL[nivel]}.`;
 }
 
 /** S5, abaixo da meta. */
@@ -104,13 +119,93 @@ export function notaDasAtividades(total: number): string | null {
   return `São ${contar(total, 'atividade')} por semana, então algum dia pode ter duas. O plano escolhe qual.`;
 }
 
-/** S4: a semana de entrada (RN-14). Nula com início na segunda. */
-export function notaDoInicio(inicio: DataISO): string | null {
+/**
+ * As semanas só de leves depois de um objetivo (RN-41). Vai no S4, em "O que muda" e na confirmação
+ * do plano novo.
+ */
+export function notaDaRecuperacao({
+  semanas,
+  distanciaKm,
+  daCaminhada,
+  ateOObjetivo,
+}: RecuperacaoInicial): string {
+  const porque = `para você se recuperar d${osKm(distanciaKm)}`;
+  const uma = semanas === 1;
+  const comoSao = daCaminhada
+    ? `${ateOObjetivo || !uma ? 'ficam' : 'fica'} na etapa em que você está`
+    : null;
+  if (ateOObjetivo) return `Até lá, os treinos ${comoSao ?? 'são só leves'}, ${porque}.`;
+  return uma
+    ? `A primeira semana ${comoSao ?? 'é só de treinos leves'}, ${porque}.`
+    : `As ${semanas} primeiras semanas ${comoSao ?? 'são só de treinos leves'}, ${porque}.`;
+}
+
+/** S4: a semana de entrada (RN-14) e a recuperação. Nula com início na segunda e sem ela. */
+export function notaDoInicio(
+  inicio: DataISO,
+  recuperacao: RecuperacaoInicial | null = null,
+): string | null {
   const dia = diaDaSemana(inicio);
-  if (dia === 1) return null;
-  return dia === 7
-    ? 'Sua primeira semana tem só o domingo, com um treino leve.'
-    : `Sua primeira semana é curta: vai de ${nomeDoDia(inicio)} a domingo, só com treinos leves.`;
+  const curta = `Sua primeira semana é curta: vai de ${nomeDoDia(inicio)} a domingo`;
+  const daEntrada =
+    dia === 1
+      ? null
+      : dia === 7
+        ? 'Sua primeira semana tem só o domingo, com um treino leve.'
+        : `${curta}${recuperacao ? '' : ', só com treinos leves'}.`;
+  const partes = [daEntrada, recuperacao && notaDaRecuperacao(recuperacao)].filter(Boolean);
+  return partes.length > 0 ? partes.join(' ') : null;
+}
+
+/** A corrida informada passa do teto da RN-15: o primeiro longão é menor. Com folga de 0,5 km. */
+function passaDoTeto(informadaKm: number | null | undefined, primeiroKm: number | null) {
+  return informadaKm != null && primeiroKm !== null && informadaKm - primeiroKm >= 0.5;
+}
+
+/** S2, no lugar da ajuda do campo. Nula se o plano parte do que a pessoa informou. */
+export function notaDoPrimeiroLongao(
+  informadaKm: number | null | undefined,
+  primeiroKm: number | null,
+): string | null {
+  if (!passaDoTeto(informadaKm, primeiroKm)) return null;
+  const vez = distancia(informadaKm!);
+  return `O primeiro longão é de ${distancia(primeiroKm!)}. Correr ${vez} uma vez não é o mesmo que correr ${vez} toda semana.`;
+}
+
+/** Embaixo de "Sua corrida hoje", no resumo e em "Mudar o plano" (RN-15, RN-40 e RN-46). */
+export function notaDaCorrida({
+  informadaKm,
+  primeiroKm,
+  historico,
+  marcada,
+  comObjetivoFeito,
+}: {
+  informadaKm: number | null;
+  primeiroKm: number | null;
+  historico: Historico | null;
+  /** O número é o da maior corrida que a pessoa marcou, e não o que ela informou. */
+  marcada: boolean;
+  /** O objetivo foi feito nas últimas 4 semanas, e não conta como a maior. */
+  comObjetivoFeito: boolean;
+}): string | null {
+  const pausa = historico?.pausa;
+  const partes: string[] = [];
+  if (pausa?.voltouEtapa) {
+    partes.push(
+      `Faz ${contar(pausa.dias, 'dia')} que você não corre. Por isso o plano volta uma etapa.`,
+    );
+  } else if (pausa?.km != null && informadaKm === pausa.km) {
+    partes.push(
+      `A sua maior corrida marcada foi de ${distancia(historico!.maiorCorridaKm)}, mas faz ${contar(pausa.dias, 'dia')} que você não corre. Por isso o plano parte de ${distancia(pausa.km)}. Se correu nesse tempo, corrija.`,
+    );
+  } else if (marcada) {
+    const semObjetivo = comObjetivoFeito ? ', sem contar o objetivo' : '';
+    partes.push(`É a maior que você marcou nas últimas 4${NBSP}semanas${semObjetivo}. Confira.`);
+  }
+  if (passaDoTeto(informadaKm, primeiroKm)) {
+    partes.push(`O primeiro longão é de ${distancia(primeiroKm!)}.`);
+  }
+  return partes.length > 0 ? partes.join(' ') : null;
 }
 
 export interface BotaoDeInicio {

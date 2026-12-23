@@ -14,7 +14,7 @@ import {
 } from '@app-corrida/rules-engine';
 
 import * as textos from '../../textos';
-import { acharTreino } from './consultas';
+import { acharTreino, caminhaNaSemana } from './consultas';
 
 export type OpcaoDeMudar =
   'fazerHoje' | 'outroDia' | 'naoVouFazer' | 'semanaMaisLeve' | 'mudarData' | 'outrasRespostas';
@@ -34,10 +34,6 @@ export interface FolhaDeOpcoes {
   readonly nota: string | null;
 }
 
-function caminhaNaSemana({ plano }: Estado, hoje: DataISO): boolean {
-  return plano !== null && (semanaDoDia(plano, hoje)?.etapa ?? null) !== null;
-}
-
 function opcaoDaSemanaMaisLeve(estado: Estado, hoje: DataISO): LinhaDeOpcao {
   const recusa = recusaDaSemanaMaisLeve(estado, hoje);
   return {
@@ -46,7 +42,7 @@ function opcaoDaSemanaMaisLeve(estado: Estado, hoje: DataISO): LinhaDeOpcao {
     apoio: recusa
       ? textos.textoDaRecusa(recusa)
       : caminhaNaSemana(estado, hoje)
-        ? 'As corridas até domingo voltam uma etapa.'
+        ? 'Você corre menos tempo em cada treino até domingo.'
         : 'As corridas até domingo ficam 30% menores.',
     inativa: recusa !== null,
   };
@@ -72,7 +68,7 @@ export function montarMudarTreino(
     const mudarData: LinhaDeOpcao = {
       opcao: 'mudarData',
       nome: 'Mudar a data do objetivo',
-      apoio: 'O plano é refeito até a data nova.',
+      apoio: textos.APOIO_DA_DATA_NOVA,
       inativa: false,
     };
     return { ...folha, opcoes: [mudarData] };
@@ -127,7 +123,7 @@ export function montarMudarPlano(estado: Estado, { hoje }: Contexto): FolhaDeOpc
     opcoes.unshift({
       opcao: 'mudarData',
       nome: 'Mudar a data do objetivo',
-      apoio: textos.SEMANA_ATUAL_NAO_MUDA,
+      apoio: textos.APOIO_DA_DATA_NOVA,
       inativa: false,
     });
   }
@@ -251,7 +247,7 @@ export function textoDaSemanaMaisLeve(
   return {
     titulo: 'Deixar a semana mais leve?',
     texto: caminhaNaSemana(estado, hoje)
-      ? 'De hoje a domingo, você volta uma etapa. Os dias não mudam.'
+      ? 'De hoje a domingo, você corre menos tempo em cada treino. Os dias não mudam.'
       : 'De hoje a domingo, as corridas ficam 30% menores e sem treino forte. Os dias não mudam.',
   };
 }

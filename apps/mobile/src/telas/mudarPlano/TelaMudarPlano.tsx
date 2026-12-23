@@ -3,11 +3,10 @@
 import type { Previa } from '@app-corrida/rules-engine';
 import { useLocalSearchParams, usePreventRemove } from 'expo-router';
 import { useEffect, useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import { StyleSheet } from 'react-native';
 
 import {
   anunciar,
-  AntesEDepois,
   BlocoDeAviso,
   Botao,
   Margem,
@@ -40,6 +39,7 @@ import {
 import { AvisoDeErro } from '../comum/AvisoDeErro';
 import { DialogoDoApp } from '../comum/DialogoDoApp';
 import { LinhasDoPlano } from '../comum/LinhasDoPlano';
+import { ConteudoDaPrevia } from '../folhas/ConteudoDaPrevia';
 import { useNavegar } from '../navegacao';
 import { LinhasDoResumo } from '../setup/LinhasDoResumo';
 import { PassoDoSetup, type PassoDePerguntas } from '../setup/PassoDoSetup';
@@ -76,10 +76,12 @@ function MudarPlano({ edicao }: { edicao: Edicao }) {
     hoje,
     trocar: trocarEdicao,
     aoMudar: () => setAviso(null),
+    entrada: edicao.semMarcar ? 'corrida' : null,
   });
   const { perguntar, dialogo, liberar } = useSaida({
-    temPassos: previa !== null || percurso.passo !== null,
-    mudou,
+    temPassos: previa !== null || (percurso.passo !== null && !percurso.naEntrada),
+    // Na entrada de "Corri e não marquei", nada foi salvo: voltar sai sem perguntar.
+    mudou: mudou && !percurso.naEntrada,
     voltarUmPasso: () => (previa ? setPrevia(null) : percurso.voltar()),
     sair: voltar,
   });
@@ -138,6 +140,7 @@ function MudarPlano({ edicao }: { edicao: Edicao }) {
             botao: BOTOES.salvar,
             primeiroPlano: false,
             semInicio: hoje >= estado.plano!.respostas.inicio,
+            semMarcar: percurso.naEntrada,
           }}
         />
         {dialogo}
@@ -277,18 +280,14 @@ function OQueMuda({ previa, aviso, aoVoltar, aoConfirmar }: PropsDaPrevia) {
             {folha.apoio}
           </Texto>
         )}
+        {folha.recuperacao && (
+          <Texto estilo="apoio" cor="textoSecundario">
+            {folha.recuperacao}
+          </Texto>
+        )}
       </Margem>
       <LinhasDoPlano linhas={folha.linhasDoPlano} />
-      {folha.dias.length > 0 && (
-        <View style={estilos.dias}>
-          <AntesEDepois dias={folha.dias} />
-        </View>
-      )}
-      {folha.riscos.map(({ titulo, frase }) => (
-        <Margem key={titulo} style={estilos.risco}>
-          <BlocoDeAviso risco titulo={titulo} texto={frase} />
-        </Margem>
-      ))}
+      <ConteudoDaPrevia folha={folha} />
     </Tela>
   );
 }
@@ -339,6 +338,4 @@ function useSaida({
 
 const estilos = StyleSheet.create({
   titulo: { marginTop: 6, marginBottom: espaco[3], gap: 6 },
-  dias: { marginTop: espaco[3] },
-  risco: { marginTop: espaco[3] },
 });

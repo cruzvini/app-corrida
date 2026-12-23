@@ -9,6 +9,8 @@ interface Percurso {
   /** Como estava antes de abrir: é para onde o voltar leva. */
   readonly antes: RespostasParciais;
   readonly visitados: readonly Passo[];
+  /** A edição começou por este passo, sem passar pelo resumo: voltar é sair. */
+  readonly deEntrada?: boolean;
 }
 
 type Props = {
@@ -17,16 +19,22 @@ type Props = {
   trocar: (respostas: RespostasParciais) => void;
   /** O passo mudou; nulo é o resumo. */
   aoMudar?: (passo: Passo | null) => void;
+  /** Abre direto neste passo, e não no resumo. */
+  entrada?: Passo | null;
 };
 
-export function usePercurso({ respostas, hoje, trocar, aoMudar }: Props) {
-  const [percurso, setPercurso] = useState<Percurso | null>(null);
+export function usePercurso({ respostas, hoje, trocar, aoMudar, entrada = null }: Props) {
+  const [percurso, setPercurso] = useState<Percurso | null>(
+    () => entrada && { antes: respostas, visitados: [entrada], deEntrada: true },
+  );
   const ir = (novo: Percurso | null) => {
     setPercurso(novo);
     aoMudar?.(novo?.visitados.at(-1) ?? null);
   };
   return {
     passo: percurso?.visitados.at(-1) ?? null,
+    /** Está no passo de entrada, e nada foi salvo ainda. */
+    naEntrada: percurso?.deEntrada === true && percurso.visitados.length === 1,
     editar: (passo: Passo) => ir({ antes: respostas, visitados: [passo] }),
     /** "Salvar". */
     seguir: () => {
@@ -35,7 +43,7 @@ export function usePercurso({ respostas, hoje, trocar, aoMudar }: Props) {
       const proximo = passosQueFaltam(antes, respostas, hoje).find(
         (passo) => !visitados.includes(passo),
       );
-      ir(proximo ? { antes, visitados: [...visitados, proximo] } : null);
+      ir(proximo ? { ...percurso, visitados: [...visitados, proximo] } : null);
     },
     /** Sai sem salvar: do primeiro passo, as respostas voltam ao que eram. */
     voltar: () => {

@@ -20,6 +20,7 @@ import type {
 import type { FalhaAoGerar } from '@app-corrida/ai-provider';
 
 import type { Repositorio } from '../dados';
+import { TOQUE_DUPLO_MS } from '../toqueDuplo';
 import type { Motor } from './motor';
 import { contextoDe, type Relogio } from './relogio';
 import { respostasDoSetup } from './telas/setup';
@@ -38,8 +39,12 @@ export interface Dependencias {
 /** "Mudar o plano": as respostas em edição. Não vão para o disco: sair descarta. */
 export interface Edicao {
   readonly respostas: RespostasParciais;
-  /** Aberta por "Recomeçar do meu ponto de hoje": refaz o plano mesmo sem mudar resposta. */
+  /** Depois de uma parada longa: refaz o plano mesmo sem mudar resposta. */
   readonly recomecar: boolean;
+  /**
+   * "Corri e não marquei" sem treinos para marcar: começa pela corrida mais longa, em branco (P-84).
+   */
+  readonly semMarcar: boolean;
   readonly mudou: boolean;
 }
 
@@ -71,9 +76,6 @@ export type FalhaAoMontar =
 /** `recusa` com `nadaMudou` é "Você ainda não mudou nada." */
 export type FalhaAoPrever =
   FalhaAoMontar | { readonly tipo: 'recusa'; readonly motivo: MotivoDeRecusa };
-
-/** Dois toques no mesmo alvo em menos tempo que isto são um só. */
-export const TOQUE_DUPLO_MS = 500;
 
 const sim = <T>(valor: T) => ({ ok: true, valor }) as const;
 const nao = <E>(erro: E) => ({ ok: false, erro }) as const;
@@ -425,11 +427,20 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
 
     // Mudar o plano (RN-46)
 
-    comecarEdicao({ recomecar = false }: { recomecar?: boolean } = {}): void {
+    comecarEdicao({
+      recomecar = false,
+      semMarcar = false,
+    }: { recomecar?: boolean; semMarcar?: boolean } = {}): void {
       if (!ativo()) return;
       const { hoje } = conferirODia();
-      const respostas = motor.respostasParaMudar(retrato.estado, hoje);
-      if (respostas) mostrar({ edicao: { respostas, recomecar, mudou: false } });
+      const deAgora = motor.respostasParaMudar(retrato.estado, hoje);
+      if (!deAgora) return;
+      const respostas = semMarcar
+        ? motor.mudarRespostas(deAgora, { corridaMaisLongaKm: undefined })
+        : deAgora;
+      mostrar({
+        edicao: { respostas, recomecar: recomecar || semMarcar, semMarcar, mudou: false },
+      });
     },
 
     editar(mudanca: RespostasParciais): void {

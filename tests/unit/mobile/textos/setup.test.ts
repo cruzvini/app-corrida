@@ -13,9 +13,12 @@ import {
   fraseDoRisco,
   juntarRiscos,
   motivoDoPrazo,
+  notaDaCorrida,
   notaDaMeta,
+  notaDaRecuperacao,
   notaDasAtividades,
   notaDoInicio,
+  notaDoPrimeiroLongao,
   objetivoEmTexto,
   riscosAceitos,
   rotuloDaMeta,
@@ -85,6 +88,88 @@ describe('sugestões e notas', () => {
       comum(motivoDoPrazo({ ...prazo, daCaminhada: true, aPartirDeKm: null }, respostas)),
     ).toBe(
       'Sugerida: 13 semanas cheias para ir da caminhada até 10 km, com 3 corridas por semana.',
+    );
+  });
+
+  test('P-70: a data sugerida conta as semanas de recuperação', () => {
+    const respostas = { distanciaKm: 10, corridasPorSemana: 4, nivel: 'intermediario' } as const;
+    const prazo = {
+      data: '2027-08-01',
+      semanasCheias: 7,
+      semanasDeRecuperacao: 3,
+      daCaminhada: false,
+      aPartirDeKm: 12,
+    };
+    expect(comum(motivoDoPrazo(prazo, respostas))).toMatch(
+      /^Sugerida: 7 semanas cheias, 3 delas de recuperação, para subir aos poucos a partir de 12 km/,
+    );
+  });
+
+  test('P-70: a nota da recuperação diz quantas semanas e por quê', () => {
+    const base = { semanas: 3, distanciaKm: 42.2, daCaminhada: false, ateOObjetivo: false };
+    const nota = (mudancas: Partial<typeof base>) =>
+      comum(notaDaRecuperacao({ ...base, ...mudancas }));
+    const porque = 'para você se recuperar dos 42,2 km.';
+    expect(nota({})).toBe(`As 3 primeiras semanas são só de treinos leves, ${porque}`);
+    expect(nota({ semanas: 1 })).toBe(`A primeira semana é só de treinos leves, ${porque}`);
+    expect(nota({ ateOObjetivo: true })).toBe(`Até lá, os treinos são só leves, ${porque}`);
+    expect(nota({ semanas: 2, daCaminhada: true, distanciaKm: 1 })).toBe(
+      'As 2 primeiras semanas ficam na etapa em que você está, para você se recuperar do 1 km.',
+    );
+    expect(nota({ semanas: 1, daCaminhada: true })).toBe(
+      `A primeira semana fica na etapa em que você está, ${porque}`,
+    );
+    expect(nota({ daCaminhada: true, ateOObjetivo: true })).toBe(
+      `Até lá, os treinos ficam na etapa em que você está, ${porque}`,
+    );
+    // Com a semana de entrada curta, as duas notas, sem repetir "leves".
+    expect(comum(notaDoInicio('2026-12-23', base))).toBe(
+      `Sua primeira semana é curta: vai de quarta a domingo. As 3 primeiras semanas são só de treinos leves, ${porque}`,
+    );
+    expect(comum(notaDoInicio('2026-12-28', base))).toBe(
+      `As 3 primeiras semanas são só de treinos leves, ${porque}`,
+    );
+  });
+
+  test('P-70: o primeiro longão, quando é menor que a corrida informada', () => {
+    expect(comum(notaDoPrimeiroLongao(30, 18))).toBe(
+      'O primeiro longão é de 18 km. Correr 30 km uma vez não é o mesmo que correr 30 km toda semana.',
+    );
+    expect(notaDoPrimeiroLongao(18.4, 18)).toBeNull();
+    expect(notaDoPrimeiroLongao(null, 18)).toBeNull();
+    expect(notaDoPrimeiroLongao(3, null)).toBeNull();
+  });
+
+  test('P-75: a nota de "Sua corrida hoje" diz de onde o plano parte', () => {
+    const base = {
+      informadaKm: 9,
+      primeiroKm: 9,
+      historico: { maiorCorridaKm: 9, etapa: null },
+      marcada: true,
+      comObjetivoFeito: false,
+    };
+    const nota = (mudancas: Partial<Parameters<typeof notaDaCorrida>[0]>) =>
+      comum(notaDaCorrida({ ...base, ...mudancas }));
+    expect(nota({})).toBe('É a maior que você marcou nas últimas 4 semanas. Confira.');
+    expect(nota({ informadaKm: 30, primeiroKm: 12, comObjetivoFeito: true })).toBe(
+      'É a maior que você marcou nas últimas 4 semanas, sem contar o objetivo. Confira. O primeiro longão é de 12 km.',
+    );
+    const pausa = { dias: 15, km: 6, voltouEtapa: false };
+    const parado = { informadaKm: 6, primeiroKm: 6, historico: { ...base.historico, pausa } };
+    expect(nota(parado)).toBe(
+      'A sua maior corrida marcada foi de 9 km, mas faz 15 dias que você não corre. Por isso o plano parte de 6 km. Se correu nesse tempo, corrija.',
+    );
+    // Corrigida à mão, vale o que a pessoa disse, e a nota sai.
+    expect(
+      notaDaCorrida({ ...base, ...parado, informadaKm: 9, primeiroKm: 9, marcada: false }),
+    ).toBeNull();
+    const naEtapa = {
+      maiorCorridaKm: 0,
+      etapa: 2,
+      pausa: { dias: 15, km: null, voltouEtapa: true },
+    };
+    expect(nota({ informadaKm: null, primeiroKm: null, historico: naEtapa, marcada: false })).toBe(
+      'Faz 15 dias que você não corre. Por isso o plano volta uma etapa.',
     );
   });
 
@@ -231,7 +316,13 @@ describe('riscos', () => {
     [
       { codigo: 'RK-7', motivo: 'longaoAcimaDoPasso', data: '2026-12-27', diferencaKm: 2 },
       'Semana puxada',
-      'O longão fica 2 km maior que a sua maior corrida das últimas 4 semanas.',
+      'O longão fica 2 km maior que qualquer corrida das 4 semanas antes dele.',
+    ],
+    [
+      // P-76: o primeiro já passou, às vezes no plano anterior.
+      { codigo: 'RK-7', motivo: 'puxadosSeguidos', dias: ['2026-12-21', '2026-12-22'] },
+      'Semana puxada',
+      'Ontem já tinha treino puxado, e hoje fica com outro.',
     ],
   ];
 
@@ -263,10 +354,10 @@ describe('riscos', () => {
   });
 
   test('riscos do mesmo título viram um aviso só', () => {
-    const semanaPuxada = casos.slice(-3).map(([risco]) => risco);
+    const semanaPuxada = casos.slice(-4, -1).map(([risco]) => risco);
     const juntos = juntarRiscos(semanaPuxada, HOJE);
     expect(juntos).toHaveLength(1);
-    expect(comum(juntos[0]?.frase)).toMatch(/seguidos\. Inferiores fica .* 4 semanas\.$/);
+    expect(comum(juntos[0]?.frase)).toMatch(/seguidos\. Inferiores fica .* antes dele\.$/);
   });
 
   test('riscos aceitos no Plano', () => {
