@@ -268,7 +268,7 @@ function comentarioSumiu(antes: Estado, depois: Estado, livre?: string): string[
 }
 
 /** RN-89: todo treino está na faixa, uma vez, e dia sem detalhe nunca vira descanso. */
-function problemasDaFaixa(estado: Estado, hoje: DataISO): string[] {
+function problemasDaFaixa(estado: Estado, hoje: DataISO, abertos: ReadonlySet<DataISO>): string[] {
   const { semanas } = faixaDoHoje(estado, hoje);
   const dias = semanas.flatMap((semana) => semana.dias);
   const erros: string[] = [];
@@ -282,6 +282,20 @@ function problemasDaFaixa(estado: Estado, hoje: DataISO): string[] {
       tipo === 'descanso' && semDetalhe.some(({ inicio, fim }) => data >= inicio && data <= fim),
   );
   if (errado) erros.push(`RN-89: ${errado.data} parece descanso`);
+  // Os dias ganham treinos quando o app abre neles, antes deles na semana ou na semana anterior.
+  const comTreinos = (data: DataISO) =>
+    diasDe(somarDias(segundaDe(data), -7), data).some((dia) => abertos.has(dia));
+  // As duas primeiras semanas de um plano já nascem com treinos.
+  const nasceuAssim = (data: DataISO) =>
+    [...estado.anteriores, ...(estado.plano ? [estado.plano] : [])].some(({ semanas }) =>
+      semanas.slice(0, 2).some(({ inicio, fim }) => data >= inicio && data <= fim),
+    );
+  for (const { data, tipo } of dias) {
+    if (tipo === 'appFechado' && comTreinos(data)) erros.push(`RN-89: o app abriu em ${data}`);
+    if (tipo === 'descanso' && !comTreinos(data) && !nasceuAssim(data)) {
+      erros.push(`RN-89: ${data} passou com o app fechado, e diz descanso`);
+    }
+  }
   return erros;
 }
 
@@ -295,6 +309,7 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
   let estado = inicial;
   let hoje = comeco;
   const historia: string[] = [];
+  const abertos = new Set([comeco]);
   const acoes = new Map<string, number>();
   const falhar = (erros: string[]): Resumo => ({
     erros: erros.map((erro) => `${erro} | hoje ${hoje} | ${historia.slice(-6).join(' > ')}`),
@@ -317,7 +332,7 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
     ];
     // Gravar e ler custa caro: uma vez a cada 4 passos basta.
     if (historia.length % 4 === 0) {
-      erros.push(...problemasDaFaixa(novo, hoje));
+      erros.push(...problemasDaFaixa(novo, hoje, abertos));
       const lido = lerEstado(JSON.stringify(novo));
       if (!lido.ok) erros.push(`não leu: ${lido.erro}`);
       else if (!isDeepStrictEqual(lido.valor.registros, novo.registros)) {
@@ -420,6 +435,7 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
     const acao = s.inteiro(1, concluido ? 58 : 100);
     if (acao <= 30) {
       hoje = somarDias(hoje, s.chance(0.08) ? s.inteiro(5, 40) : s.inteiro(1, 3));
+      abertos.add(hoje);
       const aberto = abrirODia(estado, em(hoje));
       return [...trocar('abrir', aberto), ...longaoAcimaDoLimite(aberto, hoje)];
     }

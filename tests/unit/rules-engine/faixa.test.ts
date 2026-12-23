@@ -3,12 +3,15 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   abrirODia,
+  desfazer,
   diaDaSemana,
   estadoInicial,
   faixaDoHoje,
   iniciarPlano,
+  lerEstado,
   marcarFeito,
   marcarNaoFeito,
+  montarPlano,
   somarDias,
   type DiaDaFaixa,
   type Estado,
@@ -31,6 +34,10 @@ import {
 const situacoes = ({ treinos }: DiaDaFaixa) =>
   treinos.map(({ treino, situacao }) => `${treino.tipo} ${situacao}`);
 const tipos = (dias: readonly DiaDaFaixa[]) => dias.map(({ tipo }) => tipo);
+
+/** Como a versão de antes gravava. */
+const semDetalhadaEm = (campo: string, dado: unknown) =>
+  campo === 'detalhadaEm' ? undefined : dado;
 
 /** Plano de 5 km até 24/01 e, dele, um de 10 km a partir de `troca`. */
 function comPlanoAnterior(troca: string): Estado {
@@ -143,6 +150,75 @@ describe('outras semanas', () => {
       '2027-02-08',
     ]);
     expect(fechadas.every(({ semana }) => semana !== null)).toBe(true);
+  });
+
+  describe('CA-107: app fechado e aberto no meio da semana', () => {
+    // Terça, 12/01, foi a última vez. Sexta, 12/02, é a volta.
+    const [ultima, volta] = ['2027-01-12', '2027-02-12'];
+    const fechado = () => abrirODia(viver(comecar(PLANO_B), HOJE, ultima), em(volta));
+    const daSemana = (estado: Estado, hoje: string, segunda = '2027-02-08') =>
+      tipos(faixaDoHoje(estado, hoje).semanas.find((s) => s.segunda === segunda)!.dias);
+    const quatroFechados = ['appFechado', 'appFechado', 'appFechado', 'appFechado'];
+
+    it('segunda a quinta não são descanso, na semana e ao abrir', () => {
+      const estado = fechado();
+      expect(daSemana(estado, volta).slice(0, 4)).toEqual(quatroFechados);
+      expect(tipos(faixaDoHoje(estado, volta).aoAbrir).slice(0, 3)).toEqual(
+        quatroFechados.slice(1),
+      );
+      // De hoje em diante, a semana é a de sempre: treino, ou descanso de verdade.
+      expect(daSemana(estado, volta).slice(4)).not.toContain('appFechado');
+      expect(daSemana(estado, volta).slice(4)).toContain('treino');
+    });
+
+    it('continua assim quando a semana passa, é refeita, vira plano anterior ou é relida', () => {
+      const estado = fechado();
+      const depois = '2027-02-17';
+      const alivio = mudar(estado, { tipo: 'semanaMaisLeve' }, volta);
+      const outraData = mudar(estado, { tipo: 'mudarData', data: '2027-02-20' }, volta);
+      const respostas = { ...BASE, inicio: volta, dataDoObjetivo: '2027-05-30' };
+      const novo = mudar(
+        estado,
+        { tipo: 'planoNovo', plano: planoDe(completas(respostas, volta)) },
+        volta,
+      );
+      const casos = {
+        passou: daSemana(viver(estado, volta, depois), depois),
+        alivio: daSemana(alivio, volta),
+        outraData: daSemana(outraData, volta),
+        desfeita: daSemana(valor(desfazer(outraData, em(volta))), volta),
+        anterior: daSemana(novo, volta),
+        relido: daSemana(valor(lerEstado(JSON.stringify(estado))), volta),
+      };
+      for (const [caso, dias] of Object.entries(casos)) {
+        expect([caso, dias.slice(0, 4)]).toEqual([caso, quatroFechados]);
+      }
+    });
+
+    it('estado salvo sem essa informação fica como está, e nada dele se perde', () => {
+      const antigo = JSON.parse(JSON.stringify(fechado(), semDetalhadaEm)) as Estado;
+      const lido = valor(lerEstado(JSON.stringify(antigo)));
+      expect(lido).toEqual(antigo);
+      expect(abrirODia(lido, em(volta))).toBe(lido);
+      expect(daSemana(lido, volta).slice(0, 4)).toEqual(Array(4).fill('descanso'));
+    });
+
+    it('semana que o app detalhou antes de fechar mantém o descanso dela', () => {
+      const estado = abrirODia(viver(comecar(PLANO_B), HOJE, ultima), em('2027-01-22'));
+      expect(daSemana(estado, '2027-01-22', '2027-01-18')).toContain('descanso');
+      expect(daSemana(estado, '2027-01-22', '2027-01-18')).not.toContain('appFechado');
+    });
+
+    it('um provedor não diz quando a semana ganhou treinos', () => {
+      const respostas = completas(BASE);
+      const { semanas } = planoDe(respostas);
+      const proposta = {
+        versao: 1,
+        semanas: semanas.map((semana) => ({ ...semana, detalhadaEm: '2027-01-08' })),
+      };
+      const plano = valor(montarPlano(respostas, proposta, em(HOJE)));
+      expect(plano.semanas.some((semana) => 'detalhadaEm' in semana)).toBe(false);
+    });
   });
 
   it('sem objetivo: esta e as próximas 4 semanas', () => {

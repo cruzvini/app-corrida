@@ -26,6 +26,18 @@ export function situacaoDoTreino({ situacao, data }: Treino, hoje: DataISO): Sit
   return situacao === 'previsto' && data < hoje ? 'pendente' : situacao;
 }
 
+/**
+ * RN-89: o dia passou com o app fechado, e o plano não chegou a ter treinos para ele. Não é descanso. Num
+ * estado salvo antes de a semana guardar `detalhadaEm`, não dá para saber, e a resposta é não.
+ */
+export function passouComOAppFechado(
+  { treinos, detalhadaEm }: Semana,
+  data: DataISO,
+  hoje: DataISO,
+): boolean {
+  return treinos === null ? data < hoje : detalhadaEm !== undefined && data < detalhadaEm;
+}
+
 /** Do plano atual e dos anteriores, a corrida primeiro. */
 export function treinosDoDia(estado: Estado, data: DataISO): Treino[] {
   return todosOsTreinos(estado).filter((treino) => treino.data === data);

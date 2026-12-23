@@ -419,6 +419,11 @@ export interface Semana {
   /** Nulo até a semana ganhar detalhe (RN-30). */
   readonly treinos: readonly Treino[] | null;
   /**
+   * O dia em que a semana ganhou os treinos, só se ela já tinha começado: o app passou fechado os dias
+   * antes dele (RN-89). Ausente nas outras e no que foi salvo antes de o app guardar isso.
+   */
+  readonly detalhadaEm?: DataISO;
+  /**
    * Os dias não são mais os da regra: a pessoa mexeu, ou o app só abriu no meio da semana. Os
    * itens 1 e 4 da RN-31 deixam de valer, e o RK-7 avisa.
    */
@@ -808,7 +813,7 @@ export interface TreinoDaFaixa {
  * - `treino`: há pelo menos um, mesmo não feito.
  * - `descanso`: dia de plano, com a semana detalhada e nada previsto.
  * - `semDetalhe`: o plano ainda não tem os treinos do dia.
- * - `appFechado`: a semana passou sem ninguém abrir o app.
+ * - `appFechado`: passou com o app fechado, e nunca teve treinos.
  * - `semPlano`: antes, depois ou entre dois planos.
  */
 export type TipoDeDiaDaFaixa = 'treino' | 'descanso' | 'semDetalhe' | 'appFechado' | 'semPlano';

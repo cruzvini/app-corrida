@@ -303,7 +303,7 @@ const treino = objeto<Treino>({
   passouPara: nulo(data),
 });
 
-const semana = objeto<Semana>({
+const camposDaSemana = objeto<Omit<Semana, 'detalhadaEm'>>({
   numero: inteiro(1, 10_000),
   inicio: data,
   fim: data,
@@ -320,6 +320,10 @@ const semana = objeto<Semana>({
   retomada: booleano,
   limiteRecusadoKm: nulo(km),
 });
+const semana: Leitor<Semana> = comOpcionais(
+  camposDaSemana,
+  parcial<Pick<Semana, 'detalhadaEm'>>({ detalhadaEm: data }),
+);
 
 const risco = variante<'motivo', Risco>('motivo', {
   prazoCurto: objeto({
@@ -586,7 +590,8 @@ const estado: Leitor<Estado> = (valor) => {
   return { ...lido, registros: registrosEmUso(lido) };
 };
 
-const proposta = objeto<PropostaDePlano>({ versao: umDe(1), semanas: lista(semana) });
+/** Quando a semana ganhou treinos é o app que sabe, e não o provedor. */
+const proposta = objeto<PropostaDePlano>({ versao: umDe(1), semanas: lista(camposDaSemana) });
 
 // --- Migração ------------------------------------------------------------------------------------
 

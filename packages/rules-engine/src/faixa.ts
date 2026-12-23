@@ -1,6 +1,6 @@
 // A faixa do Hoje (RN-87 e RN-89): a situação de cada treino e as semanas para os dois lados, do primeiro
 // plano guardado ao objetivo. Só lê o estado; quem anda é a tela.
-import { situacaoDoTreino } from './consultas';
+import { passouComOAppFechado, situacaoDoTreino } from './consultas';
 import { diasDe, domingoDe, maiorData, menorData, segundaDe, somarDias } from './datas';
 import { horizonteSemData } from './estrutura';
 import { agrupar, todosOsTreinos } from './treinos';
@@ -40,8 +40,8 @@ function lerDias(estado: Estado, hoje: DataISO): OQueHa {
   const tipoDe = (data: DataISO, treinos: readonly Treino[], lugar: Lugar | null) => {
     if (treinos.length > 0) return 'treino';
     if (!lugar) return 'semPlano';
-    if (lugar.semana.treinos !== null) return 'descanso';
-    return data < hoje ? 'appFechado' : 'semDetalhe';
+    if (passouComOAppFechado(lugar.semana, data, hoje)) return 'appFechado';
+    return lugar.semana.treinos === null ? 'semDetalhe' : 'descanso';
   };
   return (data) => {
     const treinos = porDia.get(data) ?? [];

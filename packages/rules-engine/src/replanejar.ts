@@ -493,7 +493,12 @@ function comOObjetivoPerto(
     respostas,
     semanas: [
       ...antes,
-      { ...detalhada, treinos: emOrdem([...fixos, ...novos]), replanejada: true },
+      {
+        ...detalhada,
+        ...(semana.detalhadaEm ? { detalhadaEm: semana.detalhadaEm } : {}),
+        treinos: emOrdem([...fixos, ...novos]),
+        replanejada: true,
+      },
       ...seguintes,
     ],
   };

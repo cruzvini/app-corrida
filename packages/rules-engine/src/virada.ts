@@ -309,6 +309,7 @@ function mesmaEstrutura(a: Semana, b: Semana): boolean {
   const essencia = (semana: Semana) => ({
     ...semana,
     treinos: null,
+    detalhadaEm: null,
     replanejada: false,
     maisLeve: false,
     limiteRecusadoKm: null,
@@ -354,7 +355,13 @@ export function garantirDetalhe(
           plano.id,
           semana.inicio < hoje ? hoje : undefined,
         );
-    semanas[i] = semRepetirId(semanas[i]!, semanas, i);
+    // Refeita, continua contando de quando ganhou treinos pela primeira vez.
+    const detalhadaEm =
+      antiga?.detalhadaEm ?? (antiga?.treinos == null && semana.inicio < hoje ? hoje : undefined);
+    semanas[i] = {
+      ...semRepetirId(semanas[i]!, semanas, i),
+      ...(detalhadaEm === undefined ? {} : { detalhadaEm }),
+    };
   }
   return { ...plano, semanas };
 }
