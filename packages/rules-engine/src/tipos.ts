@@ -46,9 +46,14 @@ export interface TempoRecente {
 export interface Historico {
   /**
    * Maior corrida contínua marcada como feita nos últimos 28 dias, sem contar o objetivo. Levanta o
-   * teto da RN-15 até o pico do plano novo.
+   * teto da RN-15 até o pico do plano novo, a não ser que haja `maiorNaVoltaKm`.
    */
   readonly maiorCorridaKm: number;
+  /**
+   * Com `objetivo`: a mesma medida, nos 28 dias antes da segunda-feira em que os longões voltam. É
+   * ela que levanta o teto (RN-15). Ausente em quem gravou o plano antes da regra.
+   */
+  readonly maiorNaVoltaKm?: number;
   /** De 14 a 27 dias sem correr (RN-40). Ausente fora disso. */
   readonly pausa?: {
     readonly dias: number;

@@ -662,6 +662,15 @@ function fimDaRecuperacao({ data, distanciaKm }: NonNullable<Historico['objetivo
   return somarDias(data, diasDeRecuperacao(distanciaKm));
 }
 
+/** A maior corrida marcada que ainda estará nos 28 dias quando os longões voltarem (RN-15). */
+function maiorNaVolta(
+  treinos: readonly Treino[],
+  objetivo: NonNullable<Historico['objetivo']>,
+): number {
+  const volta = somarDias(domingoDe(fimDaRecuperacao(objetivo)), 1);
+  return maiorCorrida(treinos, null, volta, { comPendentes: false });
+}
+
 /** Dias desde a última corrida marcada em qualquer plano. */
 function diasSemMarcar(treinos: readonly Treino[], hoje: DataISO): number {
   const ultima = treinos.findLast(
@@ -710,7 +719,7 @@ function oQueOPlanoSabe(estado: Estado, { respostas, ...plano }: Plano, hoje: Da
       ...(pausou
         ? { pausa: { dias, km: emEtapas ? null : daMarcada, voltouEtapa: nova !== etapa } }
         : {}),
-      ...(objetivo ? { objetivo } : {}),
+      ...(objetivo ? { objetivo, maiorNaVoltaKm: maiorNaVolta(treinos, objetivo) } : {}),
       etapa: faixa === 3 ? null : nova,
     },
   };

@@ -171,7 +171,8 @@ const historico: Leitor<Historico> = comOpcionais(
     maiorCorridaKm: km,
     etapa: nulo(inteiro(1, 10)),
   }),
-  parcial<Pick<Historico, 'pausa' | 'objetivo'>>({
+  parcial<Pick<Historico, 'maiorNaVoltaKm' | 'pausa' | 'objetivo'>>({
+    maiorNaVoltaKm: km,
     pausa: objeto<NonNullable<Historico['pausa']>>({
       dias: inteiro(0, 100_000),
       km: nulo(km),

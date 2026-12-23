@@ -66,12 +66,15 @@ function pico({ objetivo, distanciaKm, nivel, tempoRecente }: Respostas): number
   return Math.max(completar, Math.min(teto, maisProximo(km <= 10 ? km + 5 : 15 + (km - 10) / 2)));
 }
 
-/** Teto do primeiro longão (RN-15): o do nível ou, com corrida marcada, até o pico novo. */
+/**
+ * Teto do primeiro longão (RN-15): o do nível ou, com corrida marcada, até o pico novo. Depois de um
+ * objetivo, a marcada é a que ainda estará nos 28 dias quando os longões voltarem.
+ */
 export function tetoInicial(respostas: Respostas): number {
   const { nivel, historico, distanciaKm } = respostas;
   const doNivel = { naoPraticante: 6, iniciante: 6, intermediario: 12, avancado: 18 }[nivel];
   const semData = { naoPraticante: 8, iniciante: 8, intermediario: 14, avancado: 18 }[nivel];
-  const marcada = paraBaixo(historico?.maiorCorridaKm ?? 0);
+  const marcada = paraBaixo(historico?.maiorNaVoltaKm ?? historico?.maiorCorridaKm ?? 0);
   return Math.max(doNivel, Math.min(marcada, distanciaKm === null ? semData : pico(respostas)));
 }
 
@@ -261,6 +264,7 @@ export function sortearHistorico(s: Sorteio, inicio: DataISO): RespostasParciais
             data: somarDias(inicio, -s.inteiro(1, 24)),
             distanciaKm: s.um(DISTANCIAS),
           },
+          maiorNaVoltaKm: Math.min(maiorCorridaKm, s.um([0, 5, 7.5, 11.5, 17, 32])),
         }
       : {}),
   };

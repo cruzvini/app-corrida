@@ -46,12 +46,13 @@ export function etapaDaPartida(dados: DadosDaEtapa): number | null {
 
 /**
  * RN-15: o teto do nível. Corrida marcada no app o levanta, até o pico do plano novo ou, sem
- * objetivo definido, até o teto da RN-29.
+ * objetivo definido, até o teto da RN-29. Depois de um objetivo, só a que ainda estiver nos 28 dias
+ * quando os longões voltarem.
  */
 export function tetoDaPartida(respostas: DadosDaPartida): number {
   const { nivel, distanciaKm, historico } = respostas;
   const { max } = LONGAO_INICIAL_KM[nivel];
-  const marcada = kmParaBaixo(historico?.maiorCorridaKm ?? 0);
+  const marcada = kmParaBaixo(historico?.maiorNaVoltaKm ?? historico?.maiorCorridaKm ?? 0);
   if (marcada <= max) return max;
   const pico = distanciaKm === null ? SEM_OBJETIVO.tetoKm[nivel] : picoDoPlano(respostas);
   return Math.max(max, Math.min(marcada, pico));
