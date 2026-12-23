@@ -111,6 +111,16 @@ export const POLIMENTO = {
   repeticoesDeLimiar: 2,
 } as const;
 
+/** RN-41: a semana que começa até tantos dias depois do objetivo é só de leves. */
+export const RECUPERACAO = {
+  dias: [
+    { ateKm: 10, dias: 7 },
+    { ateKm: 30, dias: 14 },
+    { ateKm: Infinity, dias: 21 },
+  ],
+  leveMaximaKm: 5,
+} as const;
+
 /** RN-21. */
 export const FASES = {
   especifica: { fracao: 0.25, maximo: 6 },

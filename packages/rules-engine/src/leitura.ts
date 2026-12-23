@@ -119,6 +119,16 @@ function parcial<T>(campos: Campos<T>): Leitor<T> {
   };
 }
 
+/** Campo que a versão 1 ganhou depois: quem gravou antes não o tem. */
+function novo<T>(leitor: Leitor<T>, padrao: T): Leitor<T> {
+  return (valor) => (valor === undefined ? padrao : leitor(valor));
+}
+
+/** Junta campos obrigatórios e opcionais do mesmo objeto. */
+function comOpcionais<T, O>(obrigatorios: Leitor<T>, opcionais: Leitor<O>): Leitor<T & O> {
+  return (valor) => ({ ...obrigatorios(valor), ...opcionais(valor) });
+}
+
 /** Escolhe o leitor pelo campo que distingue os tipos. */
 function variante<C extends string, T extends Record<C, string>>(
   chave: C,
@@ -156,7 +166,20 @@ const tempoRecente = objeto<TempoRecente>({
   segundos,
 });
 
-const historico = objeto<Historico>({ maiorCorridaKm: km, etapa: nulo(inteiro(1, 10)) });
+const historico: Leitor<Historico> = comOpcionais(
+  objeto<Pick<Historico, 'maiorCorridaKm' | 'etapa'>>({
+    maiorCorridaKm: km,
+    etapa: nulo(inteiro(1, 10)),
+  }),
+  parcial<Pick<Historico, 'pausa' | 'objetivo'>>({
+    pausa: objeto<NonNullable<Historico['pausa']>>({
+      dias: inteiro(0, 100_000),
+      km: nulo(km),
+      voltouEtapa: booleano,
+    }),
+    objetivo: objeto<NonNullable<Historico['objetivo']>>({ data, distanciaKm: km }),
+  }),
+);
 
 /**
  * Rascunho: só o tipo de cada campo é conferido. Um número fora da faixa é resposta por corrigir,
@@ -268,7 +291,7 @@ const semana = objeto<Semana>({
   numero: inteiro(1, 10_000),
   inicio: data,
   fim: data,
-  tipo: umDe('entrada', 'carga', 'descarga', 'polimento', 'objetivo'),
+  tipo: umDe('entrada', 'recuperacao', 'carga', 'descarga', 'polimento', 'objetivo'),
   fase: nulo(umDe('base', 'construcao', 'especifica', 'polimento')),
   etapa,
   longaoKm: nulo(km),
@@ -396,6 +419,7 @@ const motivo = variante<'tipo', MotivoDoAjuste>('tipo', {
     tipo: umDe('voltaAosPoucos'),
     dias: inteiro(0, 100_000),
     longaoKm: nulo(km),
+    etapa: novo(etapa, null),
   }),
   longaoMenor: objeto({
     tipo: umDe('longaoMenor'),

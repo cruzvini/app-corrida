@@ -71,7 +71,13 @@ describe('erros', () => {
 describe('sugestões e notas', () => {
   test('de onde saiu a data', () => {
     const respostas = { distanciaKm: 10, corridasPorSemana: 3, nivel: 'iniciante' } as const;
-    const prazo = { data: '2027-03-28', semanasCheias: 13, daCaminhada: false, aPartirDeKm: 5 };
+    const prazo = {
+      data: '2027-03-28',
+      semanasCheias: 13,
+      semanasDeRecuperacao: 0,
+      daCaminhada: false,
+      aPartirDeKm: 5,
+    };
     expect(comum(motivoDoPrazo(prazo, respostas))).toBe(
       'Sugerida: 13 semanas cheias para subir aos poucos a partir de 5 km, com 3 corridas por semana, no nível Iniciante.',
     );

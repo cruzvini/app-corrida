@@ -44,8 +44,24 @@ export interface TempoRecente {
 
 /** O que o plano atual já sabe da pessoa. Só existe em "Mudar o plano" (RN-46). */
 export interface Historico {
-  /** Maior corrida contínua marcada como feita nos últimos 28 dias. Afrouxa o teto da RN-15. */
+  /**
+   * Maior corrida contínua marcada como feita nos últimos 28 dias, sem contar o objetivo. Levanta o
+   * teto da RN-15 até o pico do plano novo.
+   */
   readonly maiorCorridaKm: number;
+  /** De 14 a 27 dias sem correr (RN-40). Ausente fora disso. */
+  readonly pausa?: {
+    readonly dias: number;
+    /**
+     * De onde o plano parte: 70% da maior marcada, já em `corridaMaisLongaKm`. Nulo em corrida e
+     * caminhada, ou quando nada foi marcado.
+     */
+    readonly km: number | null;
+    /** Corrida e caminhada: `etapa` já é uma antes da que a pessoa estava. */
+    readonly voltouEtapa: boolean;
+  };
+  /** Objetivo feito ou sem resposta há até 7, 14 ou 21 dias: abre a recuperação (RN-41). */
+  readonly objetivo?: { readonly data: DataISO; readonly distanciaKm: number };
   /** Etapa de corrida e caminhada em que a pessoa está. 10 = já passou da última. */
   readonly etapa: number | null;
 }
@@ -131,11 +147,26 @@ export interface ErroDeResposta {
 
 export interface PrazoSugerido {
   readonly data: DataISO;
+  /** Com as de recuperação. */
   readonly semanasCheias: number;
+  /** Quantas das semanas cheias são de recuperação (RN-41). */
+  readonly semanasDeRecuperacao: number;
   /** O plano parte da corrida e caminhada, e não de uma distância. */
   readonly daCaminhada: boolean;
   /** De onde o plano parte, em km. Nulo na corrida e caminhada. */
   readonly aPartirDeKm: number | null;
+}
+
+/** As semanas só de leves no começo do plano, depois de um objetivo (RN-41). */
+export interface RecuperacaoInicial {
+  /** Contando a de entrada e a do objetivo novo, se ela estiver nesse prazo. */
+  readonly semanas: number;
+  /** Do objetivo de que a pessoa se recupera. */
+  readonly distanciaKm: number;
+  /** Corrida e caminhada: as semanas ficam na etapa em que a pessoa está. */
+  readonly daCaminhada: boolean;
+  /** Vai até o objetivo novo: nenhuma semana dele fica fora da recuperação. */
+  readonly ateOObjetivo: boolean;
 }
 
 export interface MetaSugerida {
@@ -326,7 +357,14 @@ export interface Treino extends ResumoDoTreino {
 
 export type Fase = 'base' | 'construcao' | 'especifica' | 'polimento';
 
-export type TipoDeSemana = 'entrada' | 'carga' | 'descarga' | 'polimento' | 'objetivo';
+export type TipoDeSemana =
+  | 'entrada'
+  /** Só leves, depois de um objetivo. Vale também para a primeira, mesmo parcial (RN-41). */
+  | 'recuperacao'
+  | 'carga'
+  | 'descarga'
+  | 'polimento'
+  | 'objetivo';
 
 export interface Semana {
   /** A de entrada é a 1. */
@@ -411,7 +449,10 @@ export type MotivoDoAjuste =
       readonly dias: number;
       /** Longão novo, só de 14 dias em diante. */
       readonly longaoKm: number | null;
+      /** Etapa anterior, na corrida e caminhada. Nula na corrida contínua. */
+      readonly etapa: number | null;
     }
+  /** Um para cada longão que baixou na semana. */
   | {
       readonly tipo: 'longaoMenor';
       readonly data: DataISO;
@@ -462,7 +503,10 @@ export interface MedidaDoPlano {
   readonly distanciaKm: number | null;
   readonly data: DataISO | null;
   readonly metaSegundos: number | null;
-  /** Nulo sem objetivo definido. */
+  /**
+   * Nulo sem objetivo definido. Em plano novo, conta dos dois lados a partir do começo dele, e o
+   * maior longão do plano antigo é o do que faltava.
+   */
   readonly semanas: number | null;
   /** Nulo quando o plano é só de corrida e caminhada. */
   readonly maiorLongaoKm: number | null;
@@ -517,6 +561,8 @@ export type MotivoDeRecusa =
   | 'jaTreinou'
   /** Objetivo, véspera ou, para puxado e perna, os 3 dias antes. */
   | 'pertoDoObjetivo'
+  /** Puxado de outra semana numa semana de volta depois de uma pausa (RN-40). */
+  | 'semanaDeVolta'
   | 'semanaJaMaisLeve'
   | 'semCorridaAteDomingo'
   | 'semanaDoObjetivo'
@@ -638,7 +684,7 @@ export interface PropostaDePlano {
 
 /** Item da RN-31 que falhou, e onde. Sem nenhum valor de resposta. */
 export interface Incoerencia {
-  readonly item: 1 | 2 | 3 | 4 | 5 | 6 | 7;
+  readonly item: 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8;
   readonly semana: number;
   readonly data: DataISO | null;
 }

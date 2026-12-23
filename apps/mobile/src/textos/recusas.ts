@@ -27,6 +27,7 @@ const RECUSA: Readonly<Record<MotivoDeRecusa, string>> = {
   soNoLugarDeLeve: 'Só no lugar de um leve.',
   jaTreinou: 'Já tem corrida feita.',
   pertoDoObjetivo: 'Perto demais do objetivo.',
+  semanaDeVolta: 'Semana para voltar aos poucos.',
   semanaJaMaisLeve: 'Esta semana já está mais leve.',
   semCorridaAteDomingo: 'Não falta nenhuma corrida até domingo.',
   semanaDoObjetivo: 'Não vale na semana do objetivo.',

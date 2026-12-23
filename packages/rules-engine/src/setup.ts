@@ -13,6 +13,7 @@ import {
   VEZES_A_DISTANCIA_DO_TEMPO,
 } from './parametros';
 import { pontoDePartida } from './partida';
+import { recuperacaoEmSemanasCheias } from './recuperacao';
 import type {
   AtividadesPorSemana,
   CampoDoSetup,
@@ -268,8 +269,12 @@ function paraCalcular(respostas: RespostasParciais, dataDoObjetivo: DataISO): Re
   ) {
     return null;
   }
+  // O tempo recente muda o pace, e com ele o teto do longão em horas (RN-18): a sugestão usa o
+  // mesmo que o plano e o RK-1.
+  const melhorar = respostas.objetivo === 'melhorarTempo';
+  const tempoRecente = (melhorar && !validarTempo(respostas) && respostas.tempoRecente) || null;
   return {
-    objetivo: 'completar',
+    objetivo: melhorar ? 'melhorarTempo' : 'completar',
     distanciaKm,
     nivel,
     corridaMaisLongaKm: respostas.corridaMaisLongaKm ?? null,
@@ -279,7 +284,7 @@ function paraCalcular(respostas: RespostasParciais, dataDoObjetivo: DataISO): Re
     inicio,
     dataDoObjetivo,
     dataSugerida: true,
-    tempoRecente: null,
+    tempoRecente,
     metaSegundos: null,
     metaSugerida: false,
     historico: respostas.historico ?? null,
@@ -307,14 +312,36 @@ export function sugerirPrazo(respostas: RespostasParciais, hoje: DataISO): Prazo
   const primeira = primeiraSegundaCheia(inicio);
   const ultimoDia = limitesDaData(inicio).max;
   const maximo = paraBaixo((diasEntre(primeira, ultimoDia) + 1) / 7);
-  const semanasCheias = Math.min(maximo, semanasAteOPico(completas));
+  const semanasDeRecuperacao = recuperacaoEmSemanasCheias(completas);
+  const semanasCheias = Math.min(maximo, semanasDeRecuperacao + semanasAteOPico(completas));
   const { etapa, longaoKm } = pontoDePartida(completas);
   return {
     data: somarDias(primeira, semanasCheias * 7 - 1),
     semanasCheias,
+    semanasDeRecuperacao,
     daCaminhada: etapa !== null,
     aPartirDeKm: etapa === null ? longaoKm : null,
   };
+}
+
+/**
+ * O primeiro longão com as respostas dadas até ali (RN-15): menor que a corrida informada quando
+ * ela passa do teto. Nulo em corrida e caminhada ou se falta resposta.
+ */
+export function primeiroLongao(respostas: RespostasParciais): number | null {
+  const { nivel, corridaMaisLongaKm = null, objetivo = 'completar', historico = null } = respostas;
+  if (nivel === undefined) return null;
+  if (nivel !== 'naoPraticante' && corridaMaisLongaKm === null) return null;
+  const { etapa, longaoKm } = pontoDePartida({
+    nivel,
+    corridaMaisLongaKm,
+    historico,
+    objetivo,
+    distanciaKm: objetivo === 'semObjetivo' ? null : (respostas.distanciaKm ?? null),
+    tempoRecente: (objetivo === 'melhorarTempo' && respostas.tempoRecente) || null,
+    metaSegundos: null,
+  });
+  return etapa === null ? longaoKm : null;
 }
 
 /** Semanas até o objetivo, contando a dele e sem a de entrada. */

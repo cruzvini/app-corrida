@@ -1,8 +1,28 @@
 # 4a. Desenvolvimento: motor de regras e provedor local
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-22
 - **Etapa do SDLC:** desenvolvimento (parte A). As telas estão na parte C.
+
+## Rodada 2
+
+**O que mudou na API** (só acréscimos, fora a lista de recusas):
+
+| Para | O que usar |
+|---|---|
+| Nota de recuperação no S4, no resumo e em "O que muda" (RN-41) | `recuperacaoInicial(respostasParciais, hoje)` no setup e `recuperacaoDoPlano(plano)` num plano pronto: `{ semanas, distanciaKm, daCaminhada, ateOObjetivo }`, ou nulo sem recuperação |
+| Data sugerida "{3} delas de recuperação" | `sugerirPrazo(...).semanasDeRecuperacao`, já dentro de `semanasCheias` |
+| Rótulo da semana | tipo de semana novo, `recuperacao`. Vale também para a primeira, mesmo parcial. A do objetivo continua `objetivo` |
+| "O primeiro longão é de {12} km" (RN-15) | `primeiroLongao(respostasParciais)`: compare com `corridaMaisLongaKm`. Nulo em corrida e caminhada |
+| Nota de "Sua corrida hoje" depois de 14 a 27 dias parado (RN-40) | `historico.pausa`: `{ dias, km, voltouEtapa }`. `km` já está em `corridaMaisLongaKm`; a maior marcada está em `historico.maiorCorridaKm`. `voltouEtapa` separa "o plano volta uma etapa" de quem já está na 1 |
+| "…sem contar o objetivo" | `historico.objetivo` presente |
+| Semanas anteriores (RN-53) | `semanasAnteriores(estado, hoje)`: por plano, do mais novo ao mais antigo, com as semanas da mais nova à mais antiga |
+| "Corri e não marquei" (RN-40) | `temSemanaSemTreinos(estado, hoje)`: verdadeiro leva a informar a corrida mais longa |
+| Aviso do Hoje (RN-39) | `ajusteDaSemana(estado, hoje)` já volta nulo quando o plano não está mais como o aviso diz. Depois de uma data nova, só a parada de 28 dias fica, sem o motivo `prazoCurto`. Dois longões menores são dois motivos `longaoMenor` |
+| Volta na corrida e caminhada (P-100) | `voltaAosPoucos.etapa`: a etapa a que a semana voltou. Nula na corrida contínua |
+| "Você seguiu com" | `riscosEmVigor(plano, hoje, estado.anteriores)`: o terceiro argumento é novo, para ver o longão de ontem no plano que saiu |
+| "Semanas até o objetivo" (P-99) | `previa.plano` já conta os dois lados a partir do começo do plano novo. Se der o mesmo número, a linha não aparece |
+| Recusa nova | `semanaDeVolta`: treino puxado que a pausa tirou não entra na semana por mudança (RN-40) |
 
 ## Como está organizado
 

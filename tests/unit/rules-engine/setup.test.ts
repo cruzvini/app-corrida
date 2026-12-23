@@ -213,6 +213,7 @@ describe('prazo sugerido (RN-09)', () => {
       // Quarta: a primeira semana cheia começa em 11/01.
       data: '2027-04-11',
       semanasCheias: 13,
+      semanasDeRecuperacao: 0,
       daCaminhada: false,
       aPartirDeKm: 5,
     });

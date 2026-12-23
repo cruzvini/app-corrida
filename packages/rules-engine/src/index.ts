@@ -9,11 +9,13 @@ export {
   limitesDaData,
   limitesDoInicio,
   mudarRespostas,
+  primeiroLongao,
   sugerirMeta,
   sugerirPrazo,
   validarResposta,
   validarSetup,
 } from './setup';
+export { recuperacaoDoPlano, recuperacaoInicial } from './recuperacao';
 export { avisosDoSetup } from './riscos';
 export { ATIVIDADES, LIMITES, NIVEIS } from './parametros';
 

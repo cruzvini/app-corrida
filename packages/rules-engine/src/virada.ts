@@ -474,7 +474,7 @@ function ajustarEtapa({ plano, medida, emCurso, pausa }: Medicao, indice: number
     pausa.faixa === 3
       ? { tipo: 'paradaLonga', dias: pausa.dias }
       : pausa.faixa === 2
-        ? { tipo: 'voltaAosPoucos', dias: pausa.dias, longaoKm: null }
+        ? { tipo: 'voltaAosPoucos', dias: pausa.dias, longaoKm: null, etapa }
         : {
             tipo: 'etapaRepetida',
             ...(anterior
@@ -528,6 +528,7 @@ function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number) 
       tipo: 'voltaAosPoucos',
       dias: pausa.dias,
       longaoKm: pelaVolta ? limite : null,
+      etapa: null,
     });
   }
   if (!retomada && baixa && limiteDaVirada < limiteDaVolta) {

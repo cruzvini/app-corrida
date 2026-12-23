@@ -3,8 +3,7 @@
 import { montarCaminhada } from './blocos';
 import { diaDaSemana, domingoDe, somarDias } from './datas';
 import { diasDeCorrida, ehDeEntrada, ehVespera, quadro, quadrosAte, type Quadro } from './dias';
-import { arredondar, kmMaisProximo, kmParaBaixo, somarKm } from './numeros';
-import { paceEstimado } from './pace';
+import { arredondar, kmParaBaixo, somarKm } from './numeros';
 import {
   CORRIDA_MINIMA_KM,
   DESCARGA,
@@ -12,7 +11,6 @@ import {
   FASES,
   ORDEM_DAS_FASES,
   PASSO_KM,
-  PICO,
   POLIMENTO,
   PROGRESSAO_DO_LONGAO,
   RISCO,
@@ -27,6 +25,7 @@ import {
   pontoDePartida,
   semanasPorEtapa,
 } from './partida';
+import { picoDeCompletar, picoDoPlano } from './pico';
 import type { DataISO, Fase, Respostas, Semana } from './tipos';
 
 /** Onde a pessoa está na sequência, para o plano continuar dali. */
@@ -68,28 +67,6 @@ export function distribuir<T>(passos: readonly T[], semanas: number): T[] {
     { length: semanas },
     (_, i) => passos[arredondar((i * (passos.length - 1)) / (semanas - 1))]!,
   );
-}
-
-function tetoDoLongao(respostas: Respostas): number {
-  const { objetivoAteKm, ate, acima } = PICO.tetoMin;
-  const minutos = respostas.distanciaKm! <= objetivoAteKm ? ate : acima;
-  return Math.min(PICO.tetoKm, kmParaBaixo((minutos * 60) / paceEstimado('leve', respostas)));
-}
-
-export function picoDeCompletar(respostas: Respostas): number {
-  const distancia = respostas.distanciaKm!;
-  const { ateKm, fracaoAcima } = PICO.completar;
-  const pico = distancia <= ateKm ? distancia : ateKm + fracaoAcima * (distancia - ateKm);
-  return Math.min(kmMaisProximo(pico), tetoDoLongao(respostas));
-}
-
-export function picoDoPlano(respostas: Respostas): number {
-  const completar = picoDeCompletar(respostas);
-  if (respostas.objetivo !== 'melhorarTempo') return completar;
-  const distancia = respostas.distanciaKm!;
-  const { ateKm, somaKm, baseKm, fracaoAcima } = PICO.melhorar;
-  const pico = distancia <= ateKm ? distancia + somaKm : baseKm + fracaoAcima * (distancia - ateKm);
-  return Math.max(completar, Math.min(kmMaisProximo(pico), tetoDoLongao(respostas)));
 }
 
 // --- Descarga e polimento (RN-17 e RN-20) --------------------------------------------------------

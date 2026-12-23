@@ -142,6 +142,7 @@ function levar(
 
 /** Reorganiza a semana depois do movimento e monta o plano (RN-42.3). */
 function acomodar(
+  { anteriores }: Estado,
   plano: Plano,
   { treinos, movidoId, naoFeito }: Movimento,
   datas: readonly DataISO[],
@@ -149,7 +150,8 @@ function acomodar(
   hoje: DataISO,
 ): Simulacao {
   const antes = treinosDoPlano(plano);
-  const reorganizado = reorganizar(antes, treinos, movidoId, plano, hoje);
+  const vizinhos = anteriores.flatMap(treinosDoPlano);
+  const reorganizado = reorganizar(antes, treinos, movidoId, plano, hoje, vizinhos);
   // Um ajuste pode cair na semana vizinha, como a perna de domingo antes de um longão na segunda.
   const mexidas = reorganizado.ajustes.map((ajuste) =>
     ajuste.tipo === 'pernaMudouDeDia' ? ajuste.de : ajuste.data,
@@ -162,7 +164,13 @@ function acomodar(
   return { plano: { ...plano, semanas }, descricao, ajustes: reorganizado.ajustes, naoFeito };
 }
 
-function mover(plano: Plano, treino: Treino, para: DataISO, hoje: DataISO): Resposta<Simulacao> {
+function mover(
+  estado: Estado,
+  plano: Plano,
+  treino: Treino,
+  para: DataISO,
+  hoje: DataISO,
+): Resposta<Simulacao> {
   const { inicio, dataDoObjetivo } = plano.respostas;
   if (treino.situacao !== 'previsto' || treino.tipo === 'objetivo') return nao('treinoNaoMuda');
   if (para === treino.data) return nao('mesmoDia');
@@ -181,6 +189,7 @@ function mover(plano: Plano, treino: Treino, para: DataISO, hoje: DataISO): Resp
   const simples = () =>
     sim(
       acomodar(
+        estado,
         plano,
         levar(treino, para, treinos, hoje),
         [de, para],
@@ -204,6 +213,7 @@ function mover(plano: Plano, treino: Treino, para: DataISO, hoje: DataISO): Resp
     if (ehPuxado(corrida.tipo)) return nao('temPuxado');
     return sim(
       acomodar(
+        estado,
         plano,
         levar(treino, para, treinos, hoje, { sai: corrida }),
         [de, para],
@@ -215,6 +225,7 @@ function mover(plano: Plano, treino: Treino, para: DataISO, hoje: DataISO): Resp
   if (objetivoImpede(corrida, de, dataDoObjetivo)) return nao('pertoDoObjetivo');
   return sim(
     acomodar(
+      estado,
       plano,
       levar(treino, para, treinos, hoje, { troca: corrida }),
       [de, para],
@@ -225,7 +236,12 @@ function mover(plano: Plano, treino: Treino, para: DataISO, hoje: DataISO): Resp
 }
 
 /** RN-43: o primeiro dia da semana em que o puxado cabe no lugar de uma leve, sem conflito. */
-function encaixar(plano: Plano, treino: Treino, hoje: DataISO): Resposta<Simulacao> {
+function encaixar(
+  estado: Estado,
+  plano: Plano,
+  treino: Treino,
+  hoje: DataISO,
+): Resposta<Simulacao> {
   if (treino.tipo !== 'longao' && !ehQualidade(treino.tipo)) return nao('treinoNaoMuda');
   const { dataDoObjetivo } = plano.respostas;
   const treinos = treinosDoPlano(plano);
@@ -236,11 +252,13 @@ function encaixar(plano: Plano, treino: Treino, hoje: DataISO): Resposta<Simulac
       segundaDe(leve.data) === segundaDe(treino.data) &&
       !objetivoImpede(treino, leve.data, dataDoObjetivo),
   );
-  const conflitos = riscosDeReplanejar(plano, hoje).length;
+  const { anteriores } = estado;
+  const conflitos = riscosDeReplanejar(plano, hoje, anteriores).length;
   for (const leve of leves) {
     const { data: de } = treino;
     const { data: para } = leve;
     const simulacao = acomodar(
+      estado,
       plano,
       levar(treino, para, treinos, hoje, { sai: leve }),
       [de, para],
@@ -249,20 +267,21 @@ function encaixar(plano: Plano, treino: Treino, hoje: DataISO): Resposta<Simulac
     );
     const limpo =
       simulacao.ajustes.every(({ tipo }) => tipo === 'pernaMudouDeDia') &&
-      riscosDeReplanejar(simulacao.plano, hoje).length <= conflitos;
+      riscosDeReplanejar(simulacao.plano, hoje, anteriores).length <= conflitos;
     if (limpo) return sim(simulacao);
   }
   return nao('soNoLugarDeLeve');
 }
 
 function tirar(
+  estado: Estado,
   plano: Plano,
   treino: Treino,
   querEncaixar: boolean,
   hoje: DataISO,
 ): Resposta<Simulacao> {
   if (treino.situacao !== 'previsto' || treino.tipo === 'objetivo') return nao('treinoNaoMuda');
-  if (querEncaixar) return encaixar(plano, treino, hoje);
+  if (querEncaixar) return encaixar(estado, plano, treino, hoje);
   // "Não fiz" sem mais nada mudar é marcação, e não mudança: ver `marcarNaoFeito`.
   if (treino.data < hoje) return nao('treinoNaoMuda');
   const semanas = plano.semanas.map((semana) => ({
@@ -583,8 +602,8 @@ function simular(estado: Estado, pedido: Pedido, hoje: DataISO): Resposta<Simula
   if (!treino)
     return nao(acharTreino(estado, pedido.treinoId) ? 'treinoNaoMuda' : 'treinoNaoExiste');
   return pedido.tipo === 'mover'
-    ? mover(plano, treino, pedido.para, hoje)
-    : tirar(plano, treino, pedido.encaixar, hoje);
+    ? mover(estado, plano, treino, pedido.para, hoje)
+    : tirar(estado, plano, treino, pedido.encaixar, hoje);
 }
 
 /** A última barreira: nada incoerente é mostrado nem guardado (RN-31). */
@@ -606,8 +625,10 @@ function diferencaDe(estado: Estado, { plano, arquivado }: Simulacao) {
 function riscosNovos(estado: Estado, simulacao: Simulacao, hoje: DataISO): Risco[] {
   const { plano, descricao } = simulacao;
   if (descricao.tipo === 'planoNovo') return [...plano.riscos];
-  const jaHavia = [...estado.plano!.riscos, ...riscosDeReplanejar(estado.plano!, hoje)];
-  const agora = [...plano.riscos, ...riscosDeReplanejar(plano, hoje)];
+  const { anteriores } = estado;
+  const antes = estado.plano!;
+  const jaHavia = [...antes.riscos, ...riscosDeReplanejar(antes, hoje, anteriores)];
+  const agora = [...plano.riscos, ...riscosDeReplanejar(plano, hoje, anteriores)];
   return agora.filter(
     (risco) => risco.codigo === 'RK-1' || !jaHavia.some((outro) => iguais(outro, risco)),
   );

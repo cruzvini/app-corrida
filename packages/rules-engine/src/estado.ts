@@ -337,8 +337,8 @@ export function voltarParaOPlano(
   if (estado.retorno && estado.mudancas[0]?.naoFeito === id) return desfazer(estado, contexto);
 
   const devolvido = comTreino(estado, id, (atual) => ({ ...atual, situacao: 'previsto' }));
-  const antes = treinosDoPlano(estado.plano!);
-  const depois = treinosDoPlano(devolvido.plano!);
+  const antes = todosOsTreinos(estado);
+  const depois = todosOsTreinos(devolvido);
   const conflitos = conflitosDosDias(depois, hoje).length > conflitosDosDias(antes, hoje).length;
   // O dia de hoje pode estar num trecho de plano anterior.
   if (diaCheioDemais(todosOsTreinos(devolvido)) || conflitos) return nao('lugarOcupado');

@@ -224,10 +224,10 @@ describe('avisos do Hoje', () => {
   });
 
   test('7 a 13 e 14 a 27 dias', () => {
-    expect(aviso([{ tipo: 'voltaAosPoucos', dias: 9, longaoKm: null }]).texto).toBe(
+    expect(aviso([{ tipo: 'voltaAosPoucos', dias: 9, longaoKm: null, etapa: null }]).texto).toBe(
       'Faz 9 dias desde a sua última corrida. Os treinos fortes desta semana viraram leves.',
     );
-    const maior = aviso([{ tipo: 'voltaAosPoucos', dias: 16, longaoKm: 7 }], {
+    const maior = aviso([{ tipo: 'voltaAosPoucos', dias: 16, longaoKm: 7, etapa: null }], {
       temPendentes: true,
     });
     expect(maior.texto).toBe(
@@ -258,7 +258,7 @@ describe('avisos do Hoje', () => {
 
   test('dois motivos: o título do primeiro e as duas frases', () => {
     const { titulo, texto } = aviso([
-      { tipo: 'voltaAosPoucos', dias: 8, longaoKm: null },
+      { tipo: 'voltaAosPoucos', dias: 8, longaoKm: null, etapa: null },
       { tipo: 'etapaRepetida', feitas: 1, total: 3 },
     ]);
     expect(titulo).toBe('Semana para voltar aos poucos');

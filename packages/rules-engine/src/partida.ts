@@ -9,7 +9,9 @@ import {
   LEVE,
   LONGAO_INICIAL_KM,
   QUALIDADE,
+  SEM_OBJETIVO,
 } from './parametros';
+import { picoDoPlano, type DadosDoPico } from './pico';
 import type { Nivel, Respostas } from './tipos';
 
 /** Etapa nula: o plano já começa em corrida contínua. */
@@ -19,30 +21,57 @@ export interface Partida {
   readonly longaoKm: number;
 }
 
-/** RN-15 e RN-22, com a RN-46: o histórico do plano atual afrouxa o teto e guarda a etapa. */
-export function pontoDePartida({
-  nivel,
-  corridaMaisLongaKm,
-  historico,
-}: Pick<Respostas, 'nivel' | 'corridaMaisLongaKm' | 'historico'>): Partida {
-  const maiorMarcada = historico?.maiorCorridaKm ?? 0;
-  const corrida = nivel === 'naoPraticante' ? maiorMarcada : (corridaMaisLongaKm ?? 0);
-  const comecaCaminhando =
-    nivel === 'naoPraticante'
-      ? corrida < CAMINHADA.longaoDepoisKm
-      : nivel === 'iniciante' && corrida < CAMINHADA.inicianteAbaixoDeKm;
+type DadosDaEtapa = Pick<Respostas, 'nivel' | 'corridaMaisLongaKm' | 'historico'>;
 
-  if (comecaCaminhando) {
-    const primeira = nivel === 'iniciante' ? CAMINHADA.etapaDoIniciante : 1;
-    const etapa = Math.max(primeira, historico?.etapa ?? primeira);
-    return {
-      etapa: etapa > ETAPAS.length ? null : etapa,
-      longaoKm: CAMINHADA.longaoDepoisKm,
-    };
-  }
-  const { min, max } = LONGAO_INICIAL_KM[nivel];
-  const teto = Math.max(max, kmParaBaixo(maiorMarcada));
-  return { etapa: null, longaoKm: limitar(kmParaBaixo(corrida), min, teto) };
+/** A corrida de que o plano parte, antes dos limites. Quem não corre só tem a marcada no app. */
+function corridaDePartida({ nivel, corridaMaisLongaKm, historico }: DadosDaEtapa): number {
+  if (nivel !== 'naoPraticante') return corridaMaisLongaKm ?? 0;
+  return historico?.pausa?.km ?? historico?.maiorCorridaKm ?? 0;
+}
+
+function correPoucoDemais(dados: DadosDaEtapa): boolean {
+  const corrida = corridaDePartida(dados);
+  return dados.nivel === 'naoPraticante'
+    ? corrida < CAMINHADA.longaoDepoisKm
+    : dados.nivel === 'iniciante' && corrida < CAMINHADA.inicianteAbaixoDeKm;
+}
+
+/** RN-22, com a RN-46: em que etapa o plano começa. Nula na corrida contínua. */
+export function etapaDaPartida(dados: DadosDaEtapa): number | null {
+  if (!correPoucoDemais(dados)) return null;
+  const primeira = dados.nivel === 'iniciante' ? CAMINHADA.etapaDoIniciante : 1;
+  const etapa = Math.max(primeira, dados.historico?.etapa ?? primeira);
+  return etapa > ETAPAS.length ? null : etapa;
+}
+
+/**
+ * RN-15: o teto do nível. Corrida marcada no app o levanta, até o pico do plano novo ou, sem
+ * objetivo definido, até o teto da RN-29.
+ */
+export function tetoDaPartida(respostas: DadosDaPartida): number {
+  const { nivel, distanciaKm, historico } = respostas;
+  const { max } = LONGAO_INICIAL_KM[nivel];
+  const marcada = kmParaBaixo(historico?.maiorCorridaKm ?? 0);
+  if (marcada <= max) return max;
+  const pico = distanciaKm === null ? SEM_OBJETIVO.tetoKm[nivel] : picoDoPlano(respostas);
+  return Math.max(max, Math.min(marcada, pico));
+}
+
+/** O que decide de onde o plano parte. */
+export type DadosDaPartida = DadosDaEtapa & DadosDoPico;
+
+/** RN-15 e RN-22. */
+export function pontoDePartida(respostas: DadosDaPartida): Partida {
+  const etapa = etapaDaPartida(respostas);
+  const { nivel, historico } = respostas;
+  // Quem acabou as etapas parte de 4 km, a não ser que uma pausa mande partir de menos.
+  const depoisDasEtapas = correPoucoDemais(respostas) && !historico?.pausa;
+  if (etapa !== null || depoisDasEtapas) return { etapa, longaoKm: CAMINHADA.longaoDepoisKm };
+  const { min } = LONGAO_INICIAL_KM[nivel];
+  return {
+    etapa,
+    longaoKm: limitar(kmParaBaixo(corridaDePartida(respostas)), min, tetoDaPartida(respostas)),
+  };
 }
 
 /** RN-15 e RN-16: a corrida leve acompanha o longão, sem subir mais de 0,5 km por vez. */
@@ -93,11 +122,11 @@ export function etapasAPartirDe(etapa: number, corridasPorSemana: number): numbe
 
 /** Quem começa caminhando e quer até 4 km termina na última etapa, sem longão nem polimento. */
 export function acabaNaCaminhada(
-  respostas: Pick<Respostas, 'nivel' | 'corridaMaisLongaKm' | 'historico' | 'distanciaKm'>,
+  respostas: DadosDaEtapa & Pick<Respostas, 'distanciaKm'>,
 ): boolean {
   return (
     respostas.distanciaKm !== null &&
     respostas.distanciaKm <= CAMINHADA.objetivoSemLongaoKm &&
-    pontoDePartida(respostas).etapa !== null
+    etapaDaPartida(respostas) !== null
   );
 }

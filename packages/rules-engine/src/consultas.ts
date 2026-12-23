@@ -146,6 +146,58 @@ export function fasesDoPlano({ semanas }: Plano): TrechoDeFase[] {
   return trechos;
 }
 
+export interface SemanasDeUmPlano {
+  /** De qual plano são: o objetivo dele está em `plano.respostas`. */
+  readonly plano: Plano;
+  /** É o plano em andamento, ou o último concluído. */
+  readonly atual: boolean;
+  /** Primeiro e último dia que passaram neste plano. */
+  readonly inicio: DataISO;
+  readonly fim: DataISO;
+  /** Da mais nova à mais antiga. Sem treinos: o app passou a semana fechado. */
+  readonly semanas: readonly Semana[];
+}
+
+/**
+ * RN-53: todas as semanas que passaram, separadas por plano, do mais novo ao mais antigo. A semana
+ * em que o plano foi trocado aparece em cada plano só com os dias dele, e só depois que ela acaba:
+ * até lá, os dias dos dois estão juntos na semana de hoje. Sem semana de hoje no plano (concluído
+ * ou por começar), ela já aparece.
+ */
+export function semanasAnteriores(
+  { plano, anteriores }: Estado,
+  hoje: DataISO,
+): SemanasDeUmPlano[] {
+  const temSemanaDeHoje =
+    plano !== null &&
+    hoje >= plano.respostas.inicio &&
+    !planoConcluido(plano, hoje) &&
+    semanaDoDia(plano, hoje) !== null;
+  const passou = ({ fim }: Semana, deUm: Plano) => {
+    if (temSemanaDeHoje) return domingoDe(fim) < hoje;
+    return deUm === plano ? fim < hoje : fim <= hoje;
+  };
+  return [...(plano ? [plano] : []), ...[...anteriores].reverse()].flatMap((deUm) => {
+    const semanas = deUm.semanas.filter((semana) => passou(semana, deUm)).reverse();
+    if (semanas.length === 0) return [];
+    const [inicio, fim] = [semanas.at(-1)!.inicio, semanas[0]!.fim];
+    return [{ plano: deUm, atual: deUm === plano, inicio, fim, semanas }];
+  });
+}
+
+/**
+ * RN-40, "Corri e não marquei": alguma semana dos últimos 28 dias passou com o app fechado e não
+ * tem treinos para marcar. O caminho, então, é informar a corrida mais longa.
+ */
+export function temSemanaSemTreinos(estado: Estado, hoje: DataISO): boolean {
+  return semanasAnteriores(estado, hoje).some(({ semanas }) =>
+    semanas.some(
+      ({ treinos, fim }) =>
+        treinos === null && diasEntre(fim, hoje) <= DIA_A_DIA.janelaDaMaiorCorrida,
+    ),
+  );
+}
+
 export type MomentoDoPlano = 'semPlano' | 'antesDoInicio' | 'emAndamento' | 'concluido';
 
 export function momentoDoPlano({ plano }: Estado, hoje: DataISO): MomentoDoPlano {
@@ -176,9 +228,16 @@ export function balancoDoPlano({ semanas }: Plano): BalancoDoPlano {
   };
 }
 
-/** O que o Plano mostra como "Você seguiu com": riscos aceitos e o que sobrou de replanejar. */
-export function riscosEmVigor(plano: Plano, hoje: DataISO): Risco[] {
-  return [...plano.riscos, ...riscosDeReplanejar(plano, hoje)];
+/**
+ * O que o Plano mostra como "Você seguiu com": riscos aceitos e o que sobrou de replanejar. Passe
+ * `estado.anteriores`: o longão de ontem pode ser do plano que acabou de sair (RN-42.3).
+ */
+export function riscosEmVigor(
+  plano: Plano,
+  hoje: DataISO,
+  anteriores: readonly Plano[] = [],
+): Risco[] {
+  return [...plano.riscos, ...riscosDeReplanejar(plano, hoje, anteriores)];
 }
 
 /** O ajuste automático desta semana, para o aviso do Hoje. Nulo se não houve ou foi desfeito. */

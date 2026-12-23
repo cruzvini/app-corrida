@@ -400,7 +400,7 @@ describe('volta depois de parar (RN-40)', () => {
   it('RN-40: de 7 a 13 dias, a semana fica sem qualidade', () => {
     const estado = parar(8);
     expect(motivos(estado, '2027-02-08')).toEqual([
-      { tipo: 'voltaAosPoucos', dias: 8, longaoKm: null },
+      { tipo: 'voltaAosPoucos', dias: 8, longaoKm: null, etapa: null },
     ]);
     const semana = semanaDoDia(estado.plano!, '2027-02-08')!;
     expect(semana.treinos!.map(({ tipo }) => tipo)).toEqual(['leve', 'leve', 'leve', 'longao']);
@@ -424,6 +424,7 @@ describe('volta depois de parar (RN-40)', () => {
       tipo: 'voltaAosPoucos',
       dias: 15,
       longaoKm: 6,
+      etapa: null,
     });
     const hoje = semana.treinos!.filter(({ data }) => data >= '2027-02-15');
     expect(hoje.some(({ tipo }) => ['progressivo', 'limiar'].includes(tipo))).toBe(false);
