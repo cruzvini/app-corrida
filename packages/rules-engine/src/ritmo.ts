@@ -11,7 +11,12 @@ type Meta = Pick<Respostas, 'metaSegundos' | 'metaSugerida'>;
 
 const SEM_META: Meta = { metaSegundos: null, metaSugerida: false };
 
-/** Nula quando a meta pedida está fora da RN-10. `desde` é o dia em que o tempo passa a valer. */
+/**
+ * Nula quando a meta pedida está fora da RN-10. `desde` é o dia em que o tempo passa a valer.
+ *
+ * Vale o resultado, e não o toque (P-240): com o mesmo tempo, a sugerida não é refeita, e pedir a meta
+ * que já vale, digitando ou voltando à sugestão, não é mudança.
+ */
 function metaNova(
   respostas: Respostas,
   { tempoRecente, meta, data }: PedidoDeRitmo,
@@ -19,14 +24,16 @@ function metaNova(
 ): Meta | null {
   const { objetivo, distanciaKm, dataDoObjetivo, nivel, metaSegundos, metaSugerida } = respostas;
   if (objetivo !== 'melhorarTempo' || tempoRecente === null) return SEM_META;
+  const atual: Meta = { metaSegundos, metaSugerida };
+  const tempoMudou = !iguais(tempoRecente, respostas.tempoRecente);
   if (typeof meta === 'number') {
     if (validarPace(meta, distanciaKm!)) return null;
-    return { metaSegundos: meta, metaSugerida: false };
+    return !tempoMudou && meta === metaSegundos
+      ? atual
+      : { metaSegundos: meta, metaSugerida: false };
   }
-  const tempoMudou = !iguais(tempoRecente, respostas.tempoRecente);
-  const daPessoa = metaSegundos !== null && !metaSugerida;
-  // Escolhida à mão, fica. A sugerida só é refeita com o tempo, como já era com a data (P-40).
-  if (meta === undefined && (daPessoa || !tempoMudou)) return { metaSegundos, metaSugerida };
+  // Escolhida à mão, fica até a pessoa pedir a sugestão.
+  if (metaEscolhida(respostas) ? meta === undefined : !tempoMudou) return atual;
   const { metaS } = metaPossivel({
     nivel,
     distanciaKm: distanciaKm!,
@@ -34,7 +41,14 @@ function metaNova(
     dataDoObjetivo: data ?? dataDoObjetivo!,
     tempoRecente,
   });
-  return paceAceito(metaS / distanciaKm!) ? { metaSegundos: metaS, metaSugerida: true } : SEM_META;
+  const aceita = paceAceito(metaS / distanciaKm!);
+  if (!tempoMudou && (!aceita || metaS === metaSegundos)) return atual;
+  return aceita ? { metaSegundos: metaS, metaSugerida: true } : SEM_META;
+}
+
+/** Há meta, e foi a pessoa que a pôs, e não o app. */
+export function metaEscolhida({ metaSegundos, metaSugerida }: Meta): boolean {
+  return metaSegundos !== null && !metaSugerida;
 }
 
 /** As respostas do plano com outro tempo e outra meta, ainda com a data de antes. */

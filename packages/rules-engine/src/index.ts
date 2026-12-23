@@ -54,6 +54,7 @@ export {
   prever,
   recusaDaSemanaMaisLeve,
   respostasParaMudar,
+  ritmoMudaOLongao,
 } from './replanejar';
 
 // Blocos

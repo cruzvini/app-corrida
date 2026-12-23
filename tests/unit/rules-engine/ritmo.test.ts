@@ -14,12 +14,14 @@ import {
   primeiroLongao,
   recusaDeDesfazer,
   respostasParaMudar,
+  ritmoMudaOLongao,
   sugerirMeta,
   sugerirPrazo,
   validarResposta,
   type Estado,
   type FaixaDePace,
   type PedidoDeRitmo,
+  type Previa,
   type RespostasParciais,
   type Treino,
 } from '@app-corrida/rules-engine';
@@ -306,6 +308,87 @@ describe('tempo recente com o plano em andamento (RN-68)', () => {
     });
     const semana10 = viver(mudar(antes, pedido, SEG), SEG, '2027-03-08');
     expect(treinoEm(semana10, '2027-03-14', 'objetivo').blocos[0]!.pace!.rapido).toBe(330);
+  });
+
+  describe('P-240: o que vale é o resultado, e não o toque', () => {
+    const NADA = { ok: false, erro: 'nadaMudou' };
+    const pedir = (estado: Estado, mais: Partial<PedidoDeRitmo>) =>
+      prever(estado, comTempo(28, mais), em(SEG));
+
+    it('CA-67: voltar à sugestão troca a meta posta à mão, e a mudança diz a nova', () => {
+      const aMao = mudar(planoB(), comTempo(28, { meta: 3300 }), SEG);
+      const previa = verPrevia(aMao, comTempo(28, { meta: 'sugerida' }), SEG);
+      expect(previa.descricao).toEqual({
+        tipo: 'mudarRitmo',
+        tempo: null,
+        meta: { de: 3300, para: 3460 },
+        data: null,
+      });
+      const depois = mudar(aMao, previa.pedido, SEG);
+      expect(depois.mudancas[0]!.descricao).toEqual(previa.descricao);
+      expect(depois.plano!.respostas).toMatchObject({ metaSegundos: 3460, metaSugerida: true });
+      // Com o tempo junto, as duas mudanças são dela.
+      expect(verPrevia(aMao, comTempo(27, { meta: 'sugerida' }), SEG).descricao).toMatchObject({
+        tempo: { para: cinco(27) },
+        meta: { de: 3300, para: 3340 },
+      });
+    });
+
+    it('CA-68: o mesmo tempo não refaz a sugerida, e a mesma meta não é mudança', () => {
+      expect(pedir(planoB(), { meta: 'sugerida' })).toEqual(NADA);
+      expect(pedir(planoB(), { meta: 3410 })).toEqual(NADA);
+      const igualASugestao = mudar(planoB(), comTempo(28, { meta: 3460 }), SEG);
+      expect(pedir(igualASugestao, { meta: 'sugerida' })).toEqual(NADA);
+    });
+
+    it('CA-69: só a data mantém a sugerida; a data e o tempo a refazem', () => {
+      const data = '2027-04-11';
+      const meta = (pedido: PedidoDeRitmo) =>
+        verPrevia(planoB(), pedido, SEG).plano!.depois.metaSegundos;
+      expect(meta(comTempo(28, { data, meta: 'sugerida' }))).toBe(3410);
+      expect(verPrevia(planoB(), { tipo: 'mudarData', data }, SEG).plano!.depois.metaSegundos).toBe(
+        3410,
+      );
+      expect(meta(comTempo(27, { data, meta: 'sugerida' }))).toBe(3300);
+    });
+  });
+
+  describe('CA-71: de quem é a culpa do maior longão', () => {
+    const longoes = ({ plano }: Previa) => [
+      plano!.antes.maiorLongaoKm,
+      plano!.depois.maiorLongaoKm,
+    ];
+
+    it('com a data e o tempo juntos, só é do ritmo se a data sozinha daria outro', () => {
+      const dia = '2027-01-27';
+      const estado = viver(comecar(PLANO_B), HOJE, dia);
+      const pedido: PedidoDeRitmo = {
+        tipo: 'mudarRitmo',
+        tempoRecente: { distanciaKm: 5, segundos: 1679 },
+        data: '2027-03-28',
+      };
+      const previa = verPrevia(estado, pedido, dia);
+      expect(longoes(previa)).toEqual([12, 13]);
+      expect(ritmoMudaOLongao(estado, previa)).toBe(false);
+    });
+
+    it('sem outra data, é do ritmo; com ela, também, se ele passa do que a data daria', () => {
+      const estado = comecar({
+        ...BASE,
+        nivel: 'iniciante',
+        corridaMaisLongaKm: 5,
+        distanciaKm: 42.2,
+        dataDoObjetivo: '2027-12-19',
+      });
+      const soOTempo = verPrevia(estado, comTempo(28), HOJE);
+      expect(longoes(soOTempo)).toEqual([26, 29]);
+      expect(ritmoMudaOLongao(estado, soOTempo)).toBe(true);
+      const juntos = verPrevia(estado, comTempo(28, { data: '2027-12-26' }), HOJE);
+      expect(longoes(juntos)).toEqual([26, 29]);
+      expect(ritmoMudaOLongao(estado, juntos)).toBe(true);
+      const soAData = verPrevia(estado, { tipo: 'mudarData', data: '2027-12-26' }, HOJE);
+      expect(ritmoMudaOLongao(estado, soAData)).toBe(false);
+    });
   });
 
   it('tirar o tempo tira o pace e a meta; em "Completar", nunca há meta', () => {

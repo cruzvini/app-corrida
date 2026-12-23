@@ -25,7 +25,7 @@ import { etapasAPartirDe, leveDoLongao, pontoDePartida } from './partida';
 import { diasDeRecuperacao, emRecuperacao } from './recuperacao';
 import { pontoDeRetorno } from './retorno';
 import { riscoDePrazo, riscosDoPlano } from './riscos';
-import { comPacesNovos, mudaOPico, respostasComRitmo } from './ritmo';
+import { comPacesNovos, metaEscolhida, mudaOPico, respostasComRitmo } from './ritmo';
 import { detalharSemana, ehPuxado, ehQualidade } from './semana';
 import { completarRespostas, limitesDaData, paraEditar } from './setup';
 import {
@@ -639,16 +639,19 @@ function mudarRitmo(
 
   const { tempoRecente, metaSegundos } = respostas;
   const mudouOTempo = !iguais(antes.tempoRecente, tempoRecente);
+  // A pessoa trocou a meta, digitando ou voltando à sugestão. A sugerida que mudou só porque o tempo é
+  // outro não entra: a frase do tempo já diz o que houve.
+  const pediuOutra =
+    typeof pedido.meta === 'number' || (pedido.meta === 'sugerida' && metaEscolhida(antes));
   // Sem tempo recente não há meta, nem a escolhida à mão.
-  const metaDaPessoa =
-    typeof pedido.meta === 'number' && metaSegundos !== null && metaSegundos !== antes.metaSegundos;
+  const trocouAMeta = pediuOutra && metaSegundos !== null && metaSegundos !== antes.metaSegundos;
   const dataNova = pedido.data === antes.dataDoObjetivo ? undefined : pedido.data;
   if (!dataNova && iguais(antes, respostas)) return nao('nadaMudou');
 
   const descricao: Descricao = {
     tipo: 'mudarRitmo',
     tempo: mudouOTempo ? { de: antes.tempoRecente, para: tempoRecente } : null,
-    meta: metaDaPessoa ? { de: antes.metaSegundos, para: metaSegundos } : null,
+    meta: trocouAMeta ? { de: antes.metaSegundos, para: metaSegundos } : null,
     data: dataNova ? { de: antes.dataDoObjetivo!, para: dataNova } : null,
   };
   const comPaces = comPacesNovos(plano, respostas, hoje);
@@ -671,6 +674,22 @@ function mudarRitmo(
     ajustes: [],
     naoFeito: null,
   });
+}
+
+/**
+ * O maior longão da prévia é outro por causa do ritmo? Com a data nova junto, só se ele seria diferente
+ * do que a data, com o tempo antigo, já daria (P-242).
+ */
+export function ritmoMudaOLongao(
+  estado: Estado,
+  { descricao, plano, hoje }: Pick<Previa, 'descricao' | 'plano' | 'hoje'>,
+): boolean {
+  if (descricao.tipo !== 'mudarRitmo' || !descricao.tempo || !plano) return false;
+  const { antes, depois } = plano;
+  if (antes.maiorLongaoKm === depois.maiorLongaoKm) return false;
+  if (!descricao.data) return true;
+  const soAData = simular(estado, { tipo: 'mudarData', data: descricao.data.para }, hoje);
+  return !soAData.ok || medidaDoPlano(soAData.valor.plano).maiorLongaoKm !== depois.maiorLongaoKm;
 }
 
 // --- Plano novo (RN-46) --------------------------------------------------------------------------

@@ -527,7 +527,7 @@ export type Descricao =
         readonly de: TempoRecente | null;
         readonly para: TempoRecente | null;
       } | null;
-      /** Só a escolhida à mão. A sugerida que mudou junto está em `plano`. */
+      /** A que a pessoa trocou, digitando ou voltando à sugestão. A que mudou com o tempo está em `plano`. */
       readonly meta: { readonly de: number | null; readonly para: number } | null;
       readonly data: { readonly de: DataISO; readonly para: DataISO } | null;
     }
@@ -646,8 +646,9 @@ export interface PedidoDeRitmo {
   /** Nulo tira o tempo recente e, com ele, a meta. */
   readonly tempoRecente: TempoRecente | null;
   /**
-   * Um número é a meta escolhida à mão. Ausente, a escolhida à mão continua, e a sugerida é refeita.
-   * Só vale em "Melhorar o tempo".
+   * Um número é a meta escolhida à mão; `sugerida` troca a escolhida à mão pela sugestão de agora.
+   * Ausente, a escolhida à mão continua. A sugerida só é refeita se o tempo muda. Só vale em "Melhorar
+   * o tempo".
    */
   readonly meta?: number | 'sugerida';
   /** Data nova junto. Ausente, continua a mesma. */
