@@ -1,6 +1,6 @@
 # ADR 0241: Plano em uma tela só, com a semana atual primeiro
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0261)
 - **Data:** 2026-12-22
 - **Revisa:** [ADR 0081](0081-tela-inicial-do-plano.md), [ADR 0082](0082-fases-em-faixa-com-rolagem.md), [ADR 0083](0083-detalhe-do-plano.md), [ADR 0167](0167-card-do-objetivo.md), [ADR 0168](0168-faixa-de-fases.md), [ADR 0170](0170-linhas-de-semana.md) e [ADR 0173](0173-cabecalho-do-detalhe-do-plano.md)
 - **Complementa:** [ADR 0171](0171-grafico-de-volume-semanal.md) e [ADR 0236](0236-replanejar-por-regras-sem-ia.md)

@@ -9,6 +9,10 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-302 | 1 | produto | desenvolvedor | média | Comentário e grupos no estado salvo: caminhos em que se perderiam, se repetiriam ou voltariam depois de apagados (RN-85 e 93) | aberta |
 | P-303 | 1 | produto | desenvolvedor | média | O motor descarta a data sugerida ao mudar uma resposta com o plano em andamento, e a tela mostra uma meta que não será gravada (RN-78 e 81; traz a P-270 da 002) | aberta |
 | P-304 | 1 | produto | seguranca | média | Primeiro texto livre do app, que pode ter dado de saúde (RN-84 e 86) | aberta |
+| P-310 | 1 | ux | desenvolvedor | média | A prévia não mostra corridas por semana, atividades nem "Sua corrida hoje" quando mudam, e não diz o que ficou igual (UX-44) | aberta |
+| P-311 | 1 | ux | desenvolvedor | média | A folha não trata teclado, diálogo por cima nem perda de texto ao fechar (UX-52 e 53) | aberta |
+| P-312 | 1 | ux | desenvolvedor e qa | média | O gesto da faixa só se confere em aparelho: borda do Android, rolagem vertical e impulso (UX-58 a 60) | aberta |
+| P-313 | 1 | ux | design | média | Medir em 375 × 667: a tela "Mudar o plano", a do objetivo com o rodapé e a faixa com o cabeçalho novo (UX-20, 42 e 55) | aberta |
 
 As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) continuam lá, porque só fecham no aparelho.
 
@@ -44,6 +48,31 @@ As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) co
 ### P-304: texto livre
 
 - Conferir: o texto não aparece em log, em mensagem de erro, no registro de mudanças nem no `.workout`; apagar tira também a cópia de desfazer; "Apagar tudo" não deixa resto; e os textos da RN-52 continuam verdadeiros com esse dado.
+- UX: o apoio do campo é "Fica neste celular e não muda o plano." Conferir se "fica neste celular" basta, já que a cópia de segurança do aparelho pode levar o texto.
+
+### Resposta de UX à P-300 e à P-301
+
+- P-300: seção 1 de [`2-ux.md`](2-ux.md) e ADR 0261.
+- P-301: seção 3 e ADR 0263. Falta o Design escolher o desenho das marcas e do ícone.
+
+### P-310: o que a prévia mostra
+
+- `linhasDoPlano` (`textos/mudancas.ts`) compara `MedidaDoPlano`, que não tem corridas por semana, atividades, nível, idade nem corrida mais longa. Trocar de 3 para 4 corridas abre uma prévia que não cita as corridas.
+- Esperado: antes e depois de cada resposta trocada, e a linha "Não muda:" (seção 1.6). Dá para comparar as respostas em edição com as do plano, sem mudar o que o registro guarda.
+
+### P-311: a folha com texto
+
+- `Folha.tsx` fecha ao arrastar, tocar no véu ou usar o voltar do Android, sem perguntar, e não desvia do teclado. O iPhone de 375 × 667 é o pior caso.
+- No iOS, o diálogo precisa ser filho da folha, como o próprio arquivo já diz.
+
+### P-312: gesto da faixa
+
+- Passos: deslizar a partir da borda, na diagonal e com impulso forte; tocar com a faixa andando; repetir com o leitor de tela.
+- Esperado: seção 4 de `2-ux.md`. Na web, confere-se só o comportamento das setas e das paradas.
+
+### P-313: medidas
+
+- As alturas de `2-ux.md` são conta sobre as capturas. Se a tela "Mudar o plano" não couber em 375 × 667 sem mudança feita, a semana mais leve é a que pode rolar. "Marcar como feito" não pode sair da primeira tela.
 
 <!--
 ### P-01: título
