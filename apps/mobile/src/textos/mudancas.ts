@@ -16,6 +16,7 @@ import { falar } from './falar';
 import { contar, distancia, faixaDePace, lista, maiuscula, NBSP, tempo } from './formatos';
 import { NOME_DO_TIPO, nomeDoTreino, tipoNaFrase, treinoFalado, treinoNaFrase } from './treinos';
 import { objetivoEmTexto, tempoEmTexto } from './setup';
+import { PASSO_TEMPO, PERFIL } from './telas';
 
 /** Como dizer um dia. No registro vai sempre a data, porque "ontem" muda de sentido depois. */
 export type DizerODia = (data: DataISO) => string;
@@ -143,6 +144,8 @@ export interface LinhaDoPlano {
   readonly antes: string;
   /** Nulo quando não muda. */
   readonly depois: string | null;
+  /** Embaixo do valor, na prévia. */
+  readonly nota?: string;
 }
 
 /** "Mudar o plano": só o que muda no plano inteiro, com antes e depois. */
@@ -171,7 +174,7 @@ export function linhasDoPlano(
     return [
       linha('Data', data),
       linha('Tempo recente', ({ tempoRecente }) =>
-        tempoRecente ? tempoEmTexto(tempoRecente) : 'Não informado',
+        tempoRecente ? tempoEmTexto(tempoRecente) : PERFIL.semTempo,
       ),
       linha('Pace do leve', ({ paceDoLeve }) =>
         paceDoLeve ? faixaDePace(paceDoLeve) : 'Sem pace',
@@ -229,6 +232,34 @@ export function linhasDaDataNova({ antes, depois }: NonNullable<Mudanca['plano']
     );
   }
   return linhas;
+}
+
+// --- Tempo recente e meta com o plano em andamento (RN-68) ---------------------------------------
+
+/**
+ * "O plano continua de onde está, e as corridas que faltam ganham pace. Os dias e as distâncias não
+ * mudam." A segunda frase só aparece quando nenhum dia, nem dos que ainda vêm, muda (UX-30).
+ */
+export function apoioDoRitmo(
+  { antes, depois }: NonNullable<Mudanca['plano']>,
+  { comCaminhada, mudaDistancia }: { comCaminhada: boolean; mudaDistancia: boolean },
+): string {
+  const continua = 'O plano continua de onde está';
+  if (comCaminhada) return `${continua}. ${PASSO_TEMPO.notaDaCaminhada}`;
+  const igual = JSON.stringify(antes.paceDoLeve) === JSON.stringify(depois.paceDoLeve);
+  const pace = !antes.paceDoLeve
+    ? 'ganham pace'
+    : depois.paceDoLeve
+      ? 'mudam de pace'
+      : 'ficam sem pace, com o esforço e a zona';
+  // Só com outra meta, o leve continua com o pace de antes, e "as corridas mudam" não seria verdade.
+  const primeira = igual ? `${continua}.` : `${continua}, e as corridas que faltam ${pace}.`;
+  return mudaDistancia ? primeira : `${primeira} Os dias e as distâncias não mudam.`;
+}
+
+/** Embaixo de "Maior longão", quando o ritmo mudou o teto dele em horas (RN-18). */
+export function notaDoLongaoComRitmo(temTempo: boolean): string {
+  return `O longão tem um limite de horas, e agora ele usa o ${temTempo ? 'seu ritmo' : 'ritmo do seu nível'}.`;
 }
 
 // --- Folhas --------------------------------------------------------------------------------------

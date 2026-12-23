@@ -24,23 +24,26 @@ import {
   type Treino,
 } from '@app-corrida/rules-engine';
 
-import type { FiguraDoDia, SituacaoComMarca } from '../../componentes/tipos';
+import type { Atividade, SituacaoComMarca } from '../../componentes/tipos';
 import * as textos from '../../textos';
 import { contaDaSemanaDoDia } from './consultas';
-import { figuraDoTreino, marcaDoTreino } from './desenho';
+import { atividadeDoTreino, marcaDoTreino } from './desenho';
 import { montarMudancas } from './mudancas';
 
 export interface LinhaDoDia {
   readonly chave: string;
   /** Nulo no segundo treino do mesmo dia: a coluna fica vazia. */
   readonly dia: { readonly nome: string; readonly numero: number } | null;
-  /** "Intervalado 7 km" ou "Descanso". */
+  /** "Intervalado" ou "Descanso". */
   readonly nome: string;
+  /** À direita, e não no nome: "7 km" (ADR 0252). Nula em outra atividade e no descanso. */
+  readonly medida: textos.MedidaDoTreino | null;
+  /** O ícone, no lugar da medida. Nula em corrida e no descanso. */
+  readonly atividade: Atividade | null;
   /** "Feito", "Não feito", "Sem resposta", "Hoje", "Veio de quarta". */
   readonly apoio: string | null;
   readonly marca: SituacaoComMarca | undefined;
   readonly hoje: boolean;
-  readonly figura: FiguraDoDia | null;
   /** Nulo no descanso, que não abre nada. */
   readonly treinoId: string | null;
   readonly rotuloDeAcessibilidade: string;
@@ -140,9 +143,10 @@ function linhasDoDia(data: DataISO, treinos: readonly Treino[], hoje: DataISO): 
         chave: data,
         dia,
         nome: 'Descanso',
+        medida: null,
+        atividade: null,
         apoio: comum.hoje ? 'Hoje' : null,
         marca: undefined,
-        figura: null,
         treinoId: null,
         rotuloDeAcessibilidade: `${diaFalado}, descanso${comum.hoje ? ', hoje' : ''}`,
       },
@@ -154,10 +158,11 @@ function linhasDoDia(data: DataISO, treinos: readonly Treino[], hoje: DataISO): 
       ...comum,
       chave: `${data}-${treino.id}`,
       dia: i === 0 ? dia : null,
-      nome: textos.nomeDoTreino(treino),
+      nome: textos.NOME_DO_TIPO[treino.tipo],
+      medida: textos.medidaDoTreino(treino),
+      atividade: atividadeDoTreino(treino),
       apoio,
       marca: marcaDoTreino(treino, hoje),
-      figura: figuraDoTreino(treino, hoje),
       treinoId: treino.id,
       rotuloDeAcessibilidade: [
         diaFalado,

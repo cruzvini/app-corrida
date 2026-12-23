@@ -1,5 +1,5 @@
 // O que o Perfil mostra (2-ux.md, "Perfil"; RN-50).
-import type { Estado } from '@app-corrida/rules-engine';
+import { planoConcluido, type Contexto, type Estado } from '@app-corrida/rules-engine';
 
 import * as textos from '../../textos';
 
@@ -8,17 +8,36 @@ export interface DadoDoPerfil {
   readonly valor: string;
 }
 
+export interface TelaPerfil {
+  readonly dados: readonly DadoDoPerfil[];
+  /** Sempre visível, com ou sem tempo (P-204). */
+  readonly tempoRecente: DadoDoPerfil & {
+    /** "Informar" ou "Editar". Nula no plano concluído, em que não há corrida para mudar. */
+    readonly acao: {
+      readonly rotulo: string;
+      readonly rotuloDeAcessibilidade: string;
+    } | null;
+  };
+}
+
 /** Nulo sem plano: a tela é o setup. */
-export function montarPerfil({ plano }: Estado): readonly DadoDoPerfil[] | null {
+export function montarPerfil({ plano }: Estado, { hoje }: Contexto): TelaPerfil | null {
   if (!plano) return null;
   const { nivel, idade, corridasPorSemana, atividades, tempoRecente } = plano.respostas;
-  return [
-    { rotulo: 'Nível', valor: textos.NOME_DO_NIVEL[nivel] },
-    { rotulo: 'Idade', valor: textos.contar(idade, 'ano') },
-    { rotulo: 'Corridas por semana', valor: String(corridasPorSemana) },
-    { rotulo: 'Outras atividades', valor: textos.atividadesEmTexto(atividades) },
-    ...(tempoRecente
-      ? [{ rotulo: 'Tempo recente', valor: textos.tempoEmTexto(tempoRecente) }]
-      : []),
-  ];
+  const acao = tempoRecente ? textos.PERFIL.editar : textos.PERFIL.informar;
+  return {
+    dados: [
+      { rotulo: 'Nível', valor: textos.NOME_DO_NIVEL[nivel] },
+      { rotulo: 'Idade', valor: textos.contar(idade, 'ano') },
+      { rotulo: 'Corridas por semana', valor: String(corridasPorSemana) },
+      { rotulo: 'Outras atividades', valor: textos.atividadesEmTexto(atividades) },
+    ],
+    tempoRecente: {
+      rotulo: textos.PERFIL.tempoRecente,
+      valor: tempoRecente ? textos.tempoEmTexto(tempoRecente) : textos.PERFIL.semTempo,
+      acao: planoConcluido(plano, hoje)
+        ? null
+        : { rotulo: acao, rotuloDeAcessibilidade: `${acao} tempo recente` },
+    },
+  };
 }

@@ -5,7 +5,6 @@ import { describe, expect, test } from '@jest/globals';
 
 import {
   acharTreino,
-  corridaDoTreino,
   diasDesdeAUltimaCorrida,
   montarConfirmacao,
   montarDetalhe,
@@ -21,6 +20,7 @@ import {
   montarPrevia,
   montarTelaDoPlano,
   textoDaSemanaMaisLeve,
+  trechosDoTreino,
   type CardDoTreino,
   type FolhaDaPrevia,
 } from '../../../../apps/mobile/src/estado';
@@ -53,7 +53,7 @@ describe('Hoje', () => {
   test('sem plano não há tela: é o setup', () => {
     expect(montarHoje(motor.estadoInicial(), contexto('2027-01-06'))).toBeNull();
     expect(montarTelaDoPlano(motor.estadoInicial(), contexto('2027-01-06'))).toBeNull();
-    expect(montarPerfil(motor.estadoInicial())).toBeNull();
+    expect(montarPerfil(motor.estadoInicial(), contexto('2027-01-06'))).toBeNull();
     expect(montarMudarPlano(motor.estadoInicial(), contexto('2027-01-06'))).toBeNull();
     expect(diasDesdeAUltimaCorrida(motor.estadoInicial(), '2027-01-06')).toBeNull();
   });
@@ -68,9 +68,9 @@ describe('Hoje', () => {
       titulo: 'Leve',
       medida: { numero: '5', unidade: 'km' },
       blocos: [
-        { valor: '7:20 a 8:10/km' },
-        { valor: '6:45 a 7:35/km' },
-        { valor: '7:20 a 8:10/km' },
+        { valor: 'Bem leve', tipoDoValor: 'apagado' },
+        { valor: '6:45 a 7:35/km', tipoDoValor: 'pace', zona: 'zona\u00A02' },
+        { valor: 'Bem leve', tipoDoValor: 'apagado' },
       ],
     });
     expect(tela.outras).toMatchObject([
@@ -122,20 +122,28 @@ describe('Hoje', () => {
     const { principal, faixa } = hojeEm(estado, '2027-01-09');
     expect(principal).toMatchObject({ tipo: 'descanso', titulo: 'Dia de descanso' });
     if (principal.tipo !== 'descanso') return;
-    expect(comum(principal.proximo?.texto)).toBe('Amanhã, leve 5 km');
+    expect(comum(principal.proximo?.texto)).toBe('Próximo treino: amanhã, leve 5 km');
     expect(principal.proximo?.rotuloDeAcessibilidade).toBe(
       'Próximo treino: amanhã, leve 5 quilômetros. Abre o detalhe',
     );
     const dias = faixa!;
-    expect(dias.map(({ dia, numero, medida }) => comum(`${dia} ${numero} ${medida}`))).toEqual([
-      'Qua 6 5 km',
-      'Qui 7 ',
-      'Sex 8 5 km',
-      'Sáb 9 –',
-      'Dom 10 5 km',
-      'Seg 11 5 km',
-      'Ter 12 ',
+    expect(
+      dias.map(({ dia, numero, medida, nomes }) =>
+        [dia, numero, medida?.numero ?? '-', ...nomes.map(({ texto }) => texto)].join(' '),
+      ),
+    ).toEqual([
+      'Qua 6 5 Leve Força',
+      'Qui 7 - Força',
+      'Sex 8 5 Leve',
+      'Hoje 9 - Descanso',
+      'Dom 10 5 Leve',
+      'Seg 11 5 Leve Força',
+      'Ter 12 - Força',
     ]);
+    // P-220: o leitor de tela diz o nome inteiro, e não o da coluna.
+    expect(dias[0]?.rotuloDeAcessibilidade).toBe(
+      'Quarta, 6 de janeiro. Leve, 5 quilômetros, feito. Inferiores, feito',
+    );
     expect(dias.find(({ hoje }) => hoje)?.numero).toBe(9);
   });
 
@@ -147,9 +155,16 @@ describe('Hoje', () => {
     // P-113: a data em destaque, e a frase que a apresenta, menor.
     expect(tela.principal.sobre).toBe('Seu plano começa');
     expect(comum(tela.principal.titulo)).toBe('segunda, 4 jan 2027');
-    expect(comum(tela.principal.primeiro?.texto)).toBe('Corrida e caminhada 34 min');
+    expect(comum(tela.principal.primeiro?.texto)).toBe(
+      'Primeiro treino: corrida e caminhada 34 min',
+    );
     expect(comum(tela.rotulo)).toBe('Faltam 4 dias');
-    expect(tela.faixa?.[0]).toMatchObject({ medida: '', figura: null, treinos: [] });
+    expect(tela.faixa?.[0]).toMatchObject({
+      medida: null,
+      nomes: [],
+      treinos: [],
+      rotuloDeAcessibilidade: 'Segunda, 28 de dezembro. O plano ainda não começou',
+    });
     expect(comum(hojeEm(estado, '2027-01-03').rotulo)).toBe('Falta 1 dia');
   });
 
@@ -239,7 +254,11 @@ describe('Hoje', () => {
     const vespera = viver(await comPlano(PLANO_B, '2027-01-06'), '2027-01-06', '2027-03-13');
     const oDia = cardDe(vespera, '2027-03-14');
     expect(oDia).toMatchObject({ titulo: 'É hoje:', medida: { numero: '10' }, blocos: [] });
-    expect(comum(oDia.objetivo?.meta)).toBe('Meta de 56:50, ritmo de 5:41/km');
+    expect(oDia.objetivo?.map(comum)).toEqual([
+      'Meta de 56:50, ritmo de 5:41/km',
+      'Forte, só palavras soltas, zona 4',
+      'Comece mais devagar do que dá vontade.',
+    ]);
     expect(oDia.rotuloDeAcessibilidade).toMatch(/^É hoje: 10 quilômetros\. Meta de 56 minutos/);
 
     const chegou = viver(vespera, '2027-03-14', '2027-03-14');
@@ -344,18 +363,20 @@ describe('Plano', () => {
     expect(comum(tela.estaSemana?.progresso)).toBe('11 de 25 km feitos');
     expect(comum(tela.estaSemana?.apoio)).toBe('18 a 24 jan. Semana 3 de 10, fase de base');
     expect(
-      tela.estaSemana?.dias.map(({ dia, nome, apoio }) =>
-        comum(`${dia ? `${dia.nome} ${dia.numero}` : '-'} ${nome} ${apoio ?? ''}`).trim(),
+      tela.estaSemana?.dias.map(({ dia, nome, medida, atividade, apoio }) =>
+        [dia ? `${dia.nome} ${dia.numero}` : '-', nome, medida?.numero ?? atividade, apoio]
+          .filter(Boolean)
+          .join(' '),
       ),
     ).toEqual([
-      'Seg 18 Leve 5,5 km Feito',
-      '- Superiores Feito',
-      'Ter 19 Superiores Feito',
-      'Qua 20 Progressivo 5,5 km Feito',
-      'Qui 21 Inferiores Hoje',
-      'Sex 22 Leve 5,5 km',
+      'Seg 18 Leve 5,5 Feito',
+      '- Superiores musculacao Feito',
+      'Ter 19 Superiores musculacao Feito',
+      'Qua 20 Progressivo 5,5 Feito',
+      'Qui 21 Inferiores musculacao Hoje',
+      'Sex 22 Leve 5,5',
       'Sáb 23 Descanso',
-      'Dom 24 Longão 8,5 km',
+      'Dom 24 Longão 8,5',
     ]);
     expect(comum(tela.semanaQueVem?.apoio)).toBe('25 a 31 jan. 4 corridas, 27 km.');
     expect(tela.semanaQueVem?.dias).toHaveLength(8);
@@ -551,10 +572,6 @@ describe('Mudar treino', () => {
         comum(`${dia}: ${antes.texto} > ${depois?.texto}`),
       ),
     ).toContain('Sex: Leve 5,5 km > Progressivo 5,5 km');
-    // Os blocos vêm do treino de verdade: o progressivo tem cinco trechos, e o leve, três.
-    const sexta = diasDaFolha(folha).find(({ chave }) => chave === '2027-01-22')!;
-    expect(sexta.depois?.corrida?.trechos).toHaveLength(5);
-    expect(sexta.antes.corrida?.trechos).toHaveLength(3);
   });
 
   test('CA-23: só o próprio treino muda', async () => {
@@ -718,10 +735,14 @@ describe('folha do dia e data nova', () => {
     const estado = viver(await comPlano(PLANO_B, '2027-01-06'), '2027-01-06', '2027-01-06');
     const { titulo, linhas } = montarDia(estado, contexto('2027-01-07'), '2027-01-06');
     expect(comum(titulo)).toBe('Quarta, 6 jan');
-    expect(linhas.map(({ nome, apoio, dia }) => [comum(nome), apoio, dia])).toEqual([
-      ['Leve 5 km', 'Feito', null],
-      ['Inferiores', 'Feito', null],
+    expect(linhas).toMatchObject([
+      { nome: 'Leve', medida: { numero: '5', unidade: 'km' }, apoio: 'Feito', dia: null },
+      { nome: 'Inferiores', medida: null, atividade: 'musculacao', apoio: 'Feito', dia: null },
     ]);
+    // Na tela, a medida fica à direita; para o leitor de tela, ela segue o nome.
+    expect(linhas[0]?.rotuloDeAcessibilidade).toBe(
+      'Quarta, 6 de janeiro, leve, 5 quilômetros, feito',
+    );
   });
 
   test('limites do seletor', async () => {
@@ -825,25 +846,61 @@ describe('depois de uma parada', () => {
 });
 
 describe('Perfil e desenho', () => {
-  test('dados do perfil', async () => {
+  test('dados do perfil, com o tempo recente sempre visível (P-204)', async () => {
+    const hoje = contexto('2027-01-06');
     const estado = await comPlano(PLANO_B, '2027-01-06');
-    expect(montarPerfil(estado)?.map(({ rotulo, valor }) => comum(`${rotulo}: ${valor}`))).toEqual([
+    const perfil = montarPerfil(estado, hoje);
+    expect(perfil?.dados.map(({ rotulo, valor }) => comum(`${rotulo}: ${valor}`))).toEqual([
       'Nível: Intermediário',
       'Idade: 34 anos',
       'Corridas por semana: 4',
       'Outras atividades: Superiores 2, inferiores 1',
-      'Tempo recente: 5 km em 28:00',
     ]);
-    expect(montarPerfil(await comPlano(PLANO_A, '2027-01-04'))).toHaveLength(4);
+    expect(comum(perfil?.tempoRecente.valor)).toBe('5 km em 28:00');
+    expect(perfil?.tempoRecente.acao).toEqual({
+      rotulo: 'Editar',
+      rotuloDeAcessibilidade: 'Editar tempo recente',
+    });
+    expect(
+      montarPerfil(await comPlano(PLANO_A, '2027-01-04'), contexto('2027-01-04'))?.tempoRecente,
+    ).toMatchObject({ valor: 'Não informado', acao: { rotulo: 'Informar' } });
+    // Concluído: só o valor, porque não há corrida para mudar.
+    expect(montarPerfil(estado, contexto('2027-03-15'))?.tempoRecente.acao).toBeNull();
   });
 
-  test('a linha da corrida e caminhada tem um trecho por minuto andado e corrido', async () => {
+  test('os trechos levam a zona e o papel de cada um, com as repetições abertas', async () => {
+    const estado = viver(await comPlano(PLANO_B, '2027-01-06'), '2027-01-06', '2027-03-02');
+    const trechos = trechosDoTreino(corridaDe(estado, '2027-03-03'));
+    // Limiar de 7,5 km: aquecimento, leve, 3 × 1 km com dois trotes e desaquecimento.
+    expect(
+      trechos.map(({ esforco, tamanho, zona, papel }) =>
+        [esforco, tamanho, zona ? `${zona.de}-${zona.ate}` : '-', papel ?? '-'].join(' '),
+      ),
+    ).toEqual([
+      'bemLeve 1.5 1-2 -',
+      'leve 1.5 2-2 -',
+      'forte 1 4-4 repeticao',
+      'bemLeve 0.25 - trote',
+      'forte 1 4-4 repeticao',
+      'bemLeve 0.25 - trote',
+      'forte 1 4-4 repeticao',
+      'bemLeve 1 1-2 -',
+    ]);
+    const natacao = { tipo: 'natacao', blocos: [] } as const;
+    expect(trechosDoTreino(natacao)).toEqual([]);
+  });
+
+  test('corrida e caminhada: um trecho por minuto andado e corrido, os dois como repetição', async () => {
     const estado = await comPlano(PLANO_A, '2027-01-04');
-    const corrida = corridaDoTreino(corridaDe(estado, '2027-01-04'))!;
-    expect(corrida.porTempo).toBe(true);
+    const trechos = trechosDoTreino(corridaDe(estado, '2027-01-04'));
     // 5 min andando, 8 × (1 + 2) e 5 min andando.
-    expect(corrida.trechos).toHaveLength(18);
-    expect(corrida.trechos.reduce((soma, { tamanho }) => soma + tamanho, 0)).toBe(34);
+    expect(trechos).toHaveLength(18);
+    expect(trechos.reduce((soma, { tamanho }) => soma + tamanho, 0)).toBe(34);
+    expect(trechos.slice(0, 3)).toEqual([
+      { esforco: 'caminhada', tamanho: 5, zona: { de: 1, ate: 1 } },
+      { esforco: 'leve', tamanho: 1, zona: { de: 2, ate: 2 }, papel: 'repeticao' },
+      { esforco: 'caminhada', tamanho: 2, zona: { de: 1, ate: 1 }, papel: 'repeticao' },
+    ]);
     expect(acharTreino(estado, 'nao-existe')).toBeNull();
   });
 });

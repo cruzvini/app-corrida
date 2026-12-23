@@ -85,6 +85,12 @@ export const contador = {
   icone: 18,
 } as const;
 
+/** O bloco escuro do alto das telas (ADR 0251). */
+export const topo = {
+  /** Embaixo do botão, no Plano, que não termina na linha do treino. */
+  respiroNoPlano: 18,
+} as const;
+
 export const progresso = {
   altura: 6,
   raio: 3,
@@ -122,6 +128,8 @@ export const faixa = {
   marca: 18,
   acimaDaMarca: 4,
   bordaDeHoje: 1.5,
+  /** Da última linha à barra de abas, quando a faixa encosta nela. */
+  acimaDaBarra: 10,
   /** Coluna quando a letra do sistema passa de 130%: cresce com ela, e nunca é menor que isto. */
   colunaGrande: 100,
   colunaPorEscala: 56,

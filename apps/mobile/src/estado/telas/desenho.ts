@@ -1,21 +1,14 @@
-// Do treino do motor para o desenho dos componentes: a linha, a silhueta e a marca.
+// Do treino do motor para o desenho dos componentes: a linha, o ícone e a marca.
 import {
   situacaoDoTreino,
+  type Bloco,
   type DataISO,
-  type Intensidade,
   type Situacao as SituacaoDoMotor,
   type TipoDeAtividade,
   type Treino,
 } from '@app-corrida/rules-engine';
 
-import type {
-  Atividade,
-  Corrida,
-  FiguraDoDia,
-  Situacao,
-  SituacaoComMarca,
-  Trecho,
-} from '../../componentes/tipos';
+import type { Atividade, Situacao, SituacaoComMarca, Trecho } from '../../componentes/tipos';
 import { ehAtividade } from '../../textos';
 
 const ATIVIDADE: Readonly<Record<TipoDeAtividade, Atividade>> = {
@@ -28,15 +21,6 @@ const ATIVIDADE: Readonly<Record<TipoDeAtividade, Atividade>> = {
   iogaOuPilates: 'iogaOuPilates',
 };
 
-/** O desenho da entrega 001 tem três alturas. As cinco raias entram com as telas da 002. */
-const ESFORCO: Readonly<Record<Intensidade, Trecho['esforco']>> = {
-  bemLeve: 'leve',
-  leve: 'leve',
-  moderado: 'moderado',
-  forte: 'forte',
-  muitoForte: 'forte',
-};
-
 const SITUACAO: Readonly<Record<SituacaoDoMotor, Situacao>> = {
   previsto: 'previsto',
   feito: 'feito',
@@ -44,29 +28,47 @@ const SITUACAO: Readonly<Record<SituacaoDoMotor, Situacao>> = {
   pendente: 'semResposta',
 };
 
-/** Os trechos na ordem em que se corre, com as repetições abertas. Nulo em outra atividade. */
-export function corridaDoTreino({ tipo, blocos }: Pick<Treino, 'tipo' | 'blocos'>): Corrida | null {
-  if (ehAtividade(tipo)) return null;
-  const trechos = blocos.flatMap((bloco): Trecho[] => {
-    const principal: Trecho = {
-      esforco: bloco.papel === 'caminhada' ? 'caminhada' : ESFORCO[bloco.intensidade],
-      tamanho: bloco.distanciaKm ?? bloco.duracaoMin ?? 0,
-    };
-    const { recuperacao } = bloco;
-    return Array.from({ length: bloco.vezes }, (_, i): Trecho[] =>
-      recuperacao && i < recuperacao.vezes
-        ? [
-            principal,
-            {
-              esforco:
-                recuperacao.tipo === 'caminhada' ? 'caminhada' : ESFORCO[recuperacao.intensidade],
-              tamanho: recuperacao.distanciaKm ?? recuperacao.duracaoMin ?? 0,
-            },
-          ]
-        : [principal],
-    ).flat();
-  });
-  return tipo === 'corridaECaminhada' ? { trechos, porTempo: true } : { trechos };
+const trecho = (
+  { intensidade, zona, distanciaKm, duracaoMin }: Trechavel,
+  resto: Partial<Trecho> = {},
+): Trecho => ({
+  esforco: intensidade,
+  tamanho: distanciaKm ?? duracaoMin ?? 0,
+  zona,
+  ...resto,
+});
+
+type Trechavel = Pick<Bloco, 'intensidade' | 'zona' | 'distanciaKm' | 'duracaoMin'>;
+
+const CAMINHANDO: Partial<Trecho> = { esforco: 'caminhada' };
+
+/** O bloco com as repetições abertas uma a uma, e o que há entre elas. */
+function trechosDoBloco(bloco: Bloco): Trecho[] {
+  const { papel, vezes, recuperacao } = bloco;
+  if (papel === 'caminhada') return [trecho(bloco, CAMINHANDO)];
+  if (papel !== 'repeticoes') return [trecho(bloco)];
+  const principal = trecho(bloco, { papel: 'repeticao' });
+  const pausa =
+    recuperacao &&
+    trecho(
+      recuperacao,
+      recuperacao.tipo === 'caminhada'
+        ? { ...CAMINHANDO, papel: 'repeticao' }
+        : { papel: 'trote', zona: null },
+    );
+  return Array.from({ length: vezes }, (_, i) =>
+    pausa && i < recuperacao!.vezes ? [principal, pausa] : [principal],
+  ).flat();
+}
+
+/** O treino para a linha e as raias, na ordem em que se corre. Vazio em outra atividade. */
+export function trechosDoTreino({ tipo, blocos }: Pick<Treino, 'tipo' | 'blocos'>): Trecho[] {
+  return ehAtividade(tipo) ? [] : blocos.flatMap(trechosDoBloco);
+}
+
+/** O ícone da outra atividade. Nulo em corrida, que mostra a medida (ADR 0252). */
+export function atividadeDoTreino({ tipo }: Pick<Treino, 'tipo'>): Atividade | null {
+  return ehAtividade(tipo) ? ATIVIDADE[tipo] : null;
 }
 
 export function situacaoNaTela(treino: Treino, hoje: DataISO): Situacao {
@@ -77,15 +79,6 @@ export function situacaoNaTela(treino: Treino, hoje: DataISO): Situacao {
 export function marcaDoTreino(treino: Treino, hoje: DataISO): SituacaoComMarca | undefined {
   const situacao = situacaoNaTela(treino, hoje);
   return situacao === 'previsto' ? undefined : situacao;
-}
-
-export function figuraDoTreino(treino: Treino, hoje: DataISO): FiguraDoDia {
-  if (ehAtividade(treino.tipo)) return { tipo: 'atividade', atividade: ATIVIDADE[treino.tipo] };
-  return {
-    tipo: 'corrida',
-    corrida: corridaDoTreino(treino)!,
-    situacao: situacaoNaTela(treino, hoje),
-  };
 }
 
 /**

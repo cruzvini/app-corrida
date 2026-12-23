@@ -23,7 +23,7 @@ import {
   riscosAceitos,
   rotuloDaMeta,
   semanaEmTexto,
-  tempoDeHoje,
+  tempoNoResumo,
   tituloDoRisco,
 } from '../../../../apps/mobile/src/textos';
 import { comum } from './fabrica';
@@ -263,8 +263,8 @@ describe('resumo', () => {
       'Superiores 2, inferiores 1',
     );
     expect(atividadesEmTexto({})).toBe('Nenhuma');
-    expect(comum(tempoDeHoje({ distanciaKm: 5, segundos: 1680 }))).toBe('5 km em 28:00');
-    expect(tempoDeHoje(null)).toBe('Sem tempo recente, treinos por esforço');
+    expect(comum(tempoNoResumo({ distanciaKm: 5, segundos: 1680 }))).toBe('5 km em 28:00');
+    expect(tempoNoResumo(null)).toBe('Sem tempo recente, treinos por esforço e zona');
   });
 
   test('datas contam a semana de entrada', () => {

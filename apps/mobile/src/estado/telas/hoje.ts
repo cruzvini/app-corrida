@@ -9,6 +9,7 @@ import {
   pendentesRecentes,
   proximoTreino,
   rotuloDaSemana,
+  situacaoDoTreino,
   somarDias,
   volumeDaSemana,
   voltarParaOPlano,
@@ -19,7 +20,13 @@ import {
   type Treino,
 } from '@app-corrida/rules-engine';
 
-import type { Corrida, FiguraDoDia, SituacaoComMarca } from '../../componentes/tipos';
+import type {
+  Atividade,
+  MedidaCurta,
+  NomeNaFaixa,
+  SituacaoComMarca,
+  Trecho,
+} from '../../componentes/tipos';
 import * as textos from '../../textos';
 import {
   acharTreino,
@@ -29,15 +36,13 @@ import {
   emOrdemDeTela,
   FAIXA_DA_PAUSA,
 } from './consultas';
-import { corridaDoTreino, figuraDoTreino, marcaDoDia } from './desenho';
+import { atividadeDoTreino, marcaDoDia, trechosDoTreino } from './desenho';
 
 /** Um treino para onde a pessoa pode ir: o próximo ou o primeiro. */
 export interface AtalhoDeTreino {
   readonly id: string;
-  readonly rotulo: 'Próximo treino' | 'Primeiro treino';
-  /** "Amanhã, longão 11 km" ou, no primeiro, só "Leve 5 km": o título já diz o dia. */
+  /** "Próximo treino: amanhã, longão 11 km" ou "Primeiro treino: leve 5 km": o título diz o dia. */
   readonly texto: string;
-  readonly corrida: Corrida | null;
   readonly rotuloDeAcessibilidade: string;
 }
 
@@ -53,12 +58,13 @@ export interface CardDoTreino {
   readonly medida: textos.MedidaDoTreino | null;
   /** "cerca de 50 min", só enquanto previsto. */
   readonly apoio: string | null;
-  readonly corrida: Corrida | null;
-  readonly blocos: readonly textos.LinhaDoBloco[];
+  /** Vazios em outra atividade. */
+  readonly trechos: readonly Trecho[];
+  readonly blocos: readonly textos.LinhaNoHoje[];
   /** "Era longão 12 km." */
   readonly nota: string | null;
-  /** Dia do objetivo: a meta e o conselho entram no lugar dos blocos. */
-  readonly objetivo: { readonly meta: string | null; readonly conselho: string } | null;
+  /** Dia do objetivo, no lugar dos blocos: a meta ou o ritmo, o esforço e o conselho. */
+  readonly objetivo: readonly string[] | null;
   /** Feito: "Na semana: …". Não feito: "Tudo bem. O próximo é …". */
   readonly texto: string | null;
   /** Feito: "Próximo treino: …". */
@@ -95,7 +101,7 @@ export interface Concluido {
 export interface OutraAtividade {
   readonly id: string;
   readonly nome: string;
-  readonly figura: FiguraDoDia;
+  readonly atividade: Atividade | null;
   readonly situacao: 'previsto' | 'feito' | 'naoFeito';
   /** "Marcar superiores como feito". */
   readonly rotuloDeMarcar: string;
@@ -125,11 +131,14 @@ export interface Pendentes {
 
 export interface DiaDaTela {
   readonly chave: DataISO;
+  /** "Qua" ou "Hoje". */
   readonly dia: string;
   readonly numero: number;
   readonly hoje: boolean;
-  readonly figura: FiguraDoDia | null;
-  readonly medida: string;
+  /** A da corrida. Nula em outra atividade, no descanso e antes do início. */
+  readonly medida: MedidaCurta | null;
+  /** A corrida primeiro. Vazio antes do início do plano. */
+  readonly nomes: readonly NomeNaFaixa[];
   readonly marca: SituacaoComMarca | undefined;
   readonly rotuloDeAcessibilidade: string;
   /** Um abre o detalhe; dois abrem a folha do dia; nenhum não é tocável. */
@@ -157,19 +166,13 @@ export interface TelaHoje {
   } | null;
 }
 
-function atalho(
-  treino: Treino | null,
-  rotulo: AtalhoDeTreino['rotulo'],
-  dizer: (treino: Treino) => string,
-): AtalhoDeTreino | null {
+function atalho(treino: Treino | null, dizer: (treino: Treino) => string): AtalhoDeTreino | null {
   if (!treino) return null;
   const texto = dizer(treino);
   return {
     id: treino.id,
-    rotulo,
     texto,
-    corrida: corridaDoTreino(treino),
-    rotuloDeAcessibilidade: textos.falar(`${rotulo}: ${textos.minuscula(texto)}. Abre o detalhe`),
+    rotuloDeAcessibilidade: textos.falar(`${texto}. Abre o detalhe`),
   };
 }
 
@@ -194,21 +197,17 @@ export function cardDoTreino(estado: Estado, treino: Treino, contexto: Contexto)
   const comBlocos = situacao !== 'naoFeito';
   const objetivo =
     ehObjetivo && comBlocos
-      ? {
-          meta: textos.metaDoDia(acharTreino(estado, treino.id)!.plano.respostas),
-          conselho: textos.CONSELHO_DO_OBJETIVO,
-        }
+      ? [
+          textos.metaDoDia(acharTreino(estado, treino.id)!.plano.respostas) ??
+            textos.ritmoDoDia(treino),
+          textos.esforcoDoDia(treino),
+          textos.CONSELHO_DO_OBJETIVO,
+        ].filter((linha) => linha !== null)
       : null;
   const texto = textoDoTreino(estado, treino, hoje);
   const falado = previsto
     ? objetivo
-      ? textos.falar(
-          textos.juntar([
-            `É hoje: ${textos.medidaEmTexto(treino)}`,
-            objetivo.meta,
-            objetivo.conselho,
-          ]),
-        )
+      ? textos.falar(textos.juntar([`É hoje: ${textos.medidaEmTexto(treino)}`, ...objetivo]))
       : textos.treinoInteiroFalado(treino)
     : `${textos.treinoFalado(treino)}, ${textos.NOME_DA_SITUACAO[situacao].toLocaleLowerCase('pt-BR')}`;
   return {
@@ -219,8 +218,8 @@ export function cardDoTreino(estado: Estado, treino: Treino, contexto: Contexto)
     comSeta: !ehObjetivo,
     medida: textos.medidaDoTreino(treino),
     apoio: previsto && !ehObjetivo ? textos.apoioDaMedida(treino) : null,
-    corrida: corridaDoTreino(treino),
-    blocos: comBlocos && !ehObjetivo ? textos.linhasDosBlocos(treino) : [],
+    trechos: trechosDoTreino(treino),
+    blocos: comBlocos && !ehObjetivo ? textos.linhasNoHoje(treino) : [],
     nota: textos.notaDoQueEra(treino),
     objetivo,
     texto,
@@ -358,28 +357,37 @@ export function diaDaTela(
   { data, treinos }: { data: DataISO; treinos: readonly Treino[] },
   hoje: DataISO,
 ): DiaDaTela {
-  const [principal] = emOrdemDeTela(treinos);
+  // A corrida vem primeiro, mesmo não feita: a medida em cima dos nomes é dela.
+  const emOrdem = [...treinos].sort(
+    (a, b) => Number(textos.ehCorrida(b.tipo)) - Number(textos.ehCorrida(a.tipo)),
+  );
+  const [principal] = emOrdem;
   const vazio = !principal && semPlano(estado, data);
+  const porComecar = estado.plano !== null && data < primeiroInicio(estado);
   return {
     chave: data,
-    dia: textos.maiuscula(textos.diaCurto(data)),
+    dia: data === hoje ? 'Hoje' : textos.maiuscula(textos.diaCurto(data)),
     numero: textos.numeroDoDia(data),
     hoje: data === hoje,
-    figura: principal ? figuraDoTreino(principal, hoje) : null,
-    medida: principal ? textos.medidaEmTexto(principal) : vazio ? '' : '–',
+    medida: principal ? textos.medidaDoTreino(principal) : null,
+    nomes: principal
+      ? emOrdem.map(({ tipo }) => textos.NOME_NA_FAIXA[tipo])
+      : vazio
+        ? []
+        : [textos.NOME_NA_FAIXA.descanso],
     marca: marcaDoDia(treinos, hoje),
     rotuloDeAcessibilidade: textos.diaFalado(
       data,
-      treinos.map((treino) => ({ treino, situacao: situacaoFalada(treino, hoje) })),
+      emOrdem.map((treino) => ({ treino, situacao: situacaoDoTreino(treino, hoje) })),
       hoje,
-      vazio ? 'sem plano' : 'descanso',
+      vazio ? (porComecar ? textos.PLANO_POR_COMECAR : 'Sem plano') : 'Descanso',
     ),
     treinos: treinos.map(({ id }) => id),
   };
 }
 
-const situacaoFalada = (treino: Treino, hoje: DataISO) =>
-  treino.situacao === 'previsto' && treino.data < hoje ? 'pendente' : treino.situacao;
+const primeiroInicio = ({ plano, anteriores }: Estado): DataISO =>
+  (anteriores[0] ?? plano!).respostas.inicio;
 
 // --- A tela --------------------------------------------------------------------------------------
 
@@ -417,16 +425,14 @@ export function montarHoje(
       tipo: 'antesDoInicio',
       sobre: textos.SEU_PLANO_COMECA,
       titulo: textos.dataCompleta(plano.respostas.inicio, hoje),
-      primeiro: atalho(proximoTreino(estado, hoje), 'Primeiro treino', textos.nomeDoTreino),
+      primeiro: atalho(proximoTreino(estado, hoje), textos.primeiroTreino),
     };
     rotulo = textos.faltam(hoje, plano.respostas.inicio);
   } else {
     principal = {
       tipo: 'descanso',
       titulo: 'Dia de descanso',
-      proximo: atalho(proximoTreino(estado, hoje), 'Próximo treino', (treino) =>
-        textos.treinoComDia(treino, hoje),
-      ),
+      proximo: atalho(proximoTreino(estado, hoje), (treino) => textos.proximoTreino(treino, hoje)),
     };
     rotulo = daSemana && textos.rotuloEmTexto(daSemana);
   }
@@ -442,7 +448,7 @@ export function montarHoje(
         : outros.map((treino) => ({
             id: treino.id,
             nome: textos.nomeDoTreino(treino),
-            figura: figuraDoTreino(treino, hoje),
+            atividade: atividadeDoTreino(treino),
             situacao: treino.situacao,
             rotuloDeMarcar: textos.marcarComoFeitoFalado(treino),
           })),

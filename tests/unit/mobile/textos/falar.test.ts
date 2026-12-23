@@ -4,7 +4,8 @@ import {
   diaFalado,
   distancia,
   falar,
-  linhasDosBlocos,
+  linhasNoDetalhe,
+  linhasNoHoje,
   mudarTreinoFalado,
   respostaFalada,
   treinoInteiroFalado,
@@ -12,6 +13,7 @@ import {
 import { bloco, resumo, treino, trote } from './fabrica';
 
 const HOJE = '2026-12-22';
+const DE_1_A_2 = { de: 1, ate: 2 } as const;
 
 describe('versão para leitor de tela', () => {
   test.each([
@@ -44,41 +46,66 @@ describe('versão para leitor de tela', () => {
     expect(falar(distancia(5))).toBe('5 quilômetros');
   });
 
-  test('bloco com pace', () => {
-    const [, repeticoes] = linhasDosBlocos({
-      tipo: 'limiar',
-      blocos: [
-        bloco({ papel: 'aquecimento', distanciaKm: 2.5 }),
-        bloco({
-          papel: 'repeticoes',
-          vezes: 3,
-          distanciaKm: 1,
-          intensidade: 'moderado',
-          pace: { rapido: 350, lento: 370 },
-          recuperacao: trote(0.25, 2),
-        }),
-      ],
-    });
-    expect(repeticoes?.rotuloDeAcessibilidade).toBe(
-      '3 repetições de 1 quilômetro, de 5 minutos e 50 a 6 minutos e 10 por quilômetro',
-    );
+  const limiar = {
+    tipo: 'limiar',
+    blocos: [
+      bloco({ papel: 'aquecimento', distanciaKm: 1.5, intensidade: 'bemLeve', zona: DE_1_A_2 }),
+      bloco({
+        papel: 'repeticoes',
+        vezes: 3,
+        distanciaKm: 1,
+        intensidade: 'forte',
+        zona: { de: 4, ate: 4 },
+        pace: { rapido: 350, lento: 370 },
+        recuperacao: { ...trote(0.25, 2), intensidade: 'bemLeve' },
+      }),
+    ],
+  } as const;
+
+  test('no detalhe, o bloco se lê na ordem nome, esforço, zona e pace', () => {
+    expect(linhasNoDetalhe(limiar).map((linha) => linha.rotuloDeAcessibilidade)).toEqual([
+      'Aquecimento 1,5 quilômetro. Bem leve, dá para cantar. Zona 1 ou 2',
+      '3 repetições de 1 quilômetro. Forte, só palavras soltas. Zona 4. De 5 minutos e 50 a 6 minutos e 10 por quilômetro',
+      'Trote de 250 metros entre elas. Bem leve, dá para cantar',
+    ]);
+  });
+
+  test('no Hoje, lê-se o que está na tela', () => {
+    expect(linhasNoHoje(limiar).map((linha) => linha.rotuloDeAcessibilidade)).toEqual([
+      'Aquecimento 1,5 quilômetro. Bem leve',
+      '3 repetições de 1 quilômetro. Forte, com trote de 250 metros entre elas. Zona 4. De 5 minutos e 50 a 6 minutos e 10 por quilômetro',
+    ]);
   });
 
   test('o treino inteiro numa frase', () => {
     expect(treinoInteiroFalado(treino({ distanciaKm: 8.5, duracaoMin: 60 }))).toBe(
-      'Leve, 8,5 quilômetros, cerca de 1 hora. Ritmo, leve, dá para conversar',
+      'Leve, 8,5 quilômetros, cerca de 1 hora. Leve 5 quilômetros. Dá para conversar',
     );
     expect(treinoInteiroFalado(treino({ ...resumo('natacao'), blocos: [] }))).toBe('Natação');
   });
 
-  test('dia da faixa', () => {
-    const leve = { treino: resumo('leve', 5), situacao: 'pendente' } as const;
-    const superiores = { treino: resumo('superiores'), situacao: 'previsto' } as const;
-    expect(diaFalado('2026-12-25', [leve], HOJE)).toBe(
-      'Sexta, 25 de dezembro, leve, 5 quilômetros, sem resposta',
+  test('dia da faixa: data, o que há, a medida, se é puxado e a situação', () => {
+    const leve = { treino: resumo('leve', 5), situacao: 'previsto' } as const;
+    expect(diaFalado(HOJE, [leve], HOJE)).toBe(
+      'Hoje, terça, 22 de dezembro. Leve, 5 quilômetros. Previsto',
     );
-    expect(diaFalado(HOJE, [superiores], HOJE)).toBe('Hoje, terça, 22 de dezembro, superiores');
-    expect(diaFalado('2026-12-26', [], HOJE)).toBe('Sábado, 26 de dezembro, descanso');
+    const limiarDeOntem = { treino: resumo('limiar', 7.5), situacao: 'pendente' } as const;
+    expect(diaFalado('2026-12-21', [limiarDeOntem], HOJE)).toBe(
+      'Segunda, 21 de dezembro. Limiar, 7,5 quilômetros, treino puxado. Sem resposta',
+    );
+    const objetivo = { treino: resumo('objetivo', 10), situacao: 'previsto' } as const;
+    expect(diaFalado('2027-03-14', [objetivo], '2027-03-12')).toBe(
+      'Domingo, 14 de março. Dia do objetivo, 10 quilômetros. Previsto',
+    );
+    expect(diaFalado('2026-12-23', [], HOJE)).toBe('Quarta, 23 de dezembro. Descanso');
+  });
+
+  test('dois treinos na faixa: cada um com a sua situação', () => {
+    const leve = { treino: resumo('leve', 5), situacao: 'feito' } as const;
+    const superiores = { treino: resumo('superiores'), situacao: 'naoFeito' } as const;
+    expect(diaFalado('2026-12-20', [leve, superiores], HOJE)).toBe(
+      'Domingo, 20 de dezembro. Leve, 5 quilômetros, feito. Superiores, não feito',
+    );
   });
 
   test('ações dizem o treino e o dia', () => {

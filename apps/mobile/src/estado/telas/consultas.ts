@@ -41,6 +41,12 @@ export function caminhaNaSemana({ plano }: Estado, data: DataISO): boolean {
   return plano !== null && (semanaDoDia(plano, data)?.etapa ?? null) !== null;
 }
 
+/** O plano está na corrida e caminhada, que não tem pace. Antes do início, vale a primeira semana. */
+export function caminhaAgora(estado: Estado, hoje: DataISO): boolean {
+  const { inicio } = estado.plano?.respostas ?? { inicio: hoje };
+  return caminhaNaSemana(estado, hoje < inicio ? inicio : hoje);
+}
+
 /** Desde a última corrida marcada como feita ou, sem nenhuma, desde o início do plano (P-03). */
 export function diasDesdeAUltimaCorrida(
   { plano, anteriores }: Estado,

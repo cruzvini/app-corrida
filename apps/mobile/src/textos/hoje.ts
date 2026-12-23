@@ -11,10 +11,11 @@ import {
 } from '@app-corrida/rules-engine';
 
 import { dataCompleta, diaDeOrigem, diaEmFrase } from './datas';
-import { falar } from './falar';
+import { falar, juntar } from './falar';
 import { contar, distancia, maiuscula, NBSP, numero, osKm, pace, tempo } from './formatos';
+import { NOME_NA_FAIXA } from './nomesCurtos';
 import type { ContaDaSemana } from './semanas';
-import { nomeDoTreino, treinoFalado, treinoNaFrase } from './treinos';
+import { medidaEmTexto, NOME_DO_TIPO, nomeDoTreino, treinoNaFrase } from './treinos';
 
 export const NOME_DA_SITUACAO: Readonly<Record<Situacao, string>> = {
   previsto: 'Previsto',
@@ -45,7 +46,12 @@ export function proximoTreino(treino: NoDia, hoje: DataISO): string {
   return `Próximo treino: ${diaETreino(treino, hoje)}`;
 }
 
-/** Em duas linhas, no descanso: "Amanhã, longão 11 km". */
+/** Antes do início, quando o título já diz o dia: "Primeiro treino: leve 5 km". */
+export function primeiroTreino(treino: ResumoDoTreino): string {
+  return `Primeiro treino: ${treinoNaFrase(treino)}`;
+}
+
+/** "Amanhã, longão 11 km", numa linha dos pendentes. */
 export function treinoComDia(treino: NoDia, hoje: DataISO): string {
   return maiuscula(diaETreino(treino, hoje));
 }
@@ -127,23 +133,43 @@ export function marcarComoFeitoFalado(treino: ResumoDoTreino): string {
   return falar(`Marcar ${treinoNaFrase(treino)} como feito`);
 }
 
-/** "Sexta, 25 de dezembro, leve, 5 quilômetros, sem resposta". Hoje começa com "Hoje". */
+type NoDiaDaFaixa = { readonly treino: ResumoDoTreino; readonly situacao: Situacao };
+
+/** "Limiar, 7,5 quilômetros, treino puxado", com o nome completo, e não o da faixa. */
+function treinoNaFaixaFalado(treino: ResumoDoTreino): string {
+  const ehObjetivo = treino.tipo === 'objetivo';
+  const nome = ehObjetivo ? 'Dia do objetivo' : NOME_DO_TIPO[treino.tipo];
+  const puxado = !ehObjetivo && NOME_NA_FAIXA[treino.tipo].tom === 'puxada' && 'treino puxado';
+  return falar([nome, medidaEmTexto(treino), puxado].filter(Boolean).join(', '));
+}
+
+export const PLANO_POR_COMECAR = 'O plano ainda não começou';
+
+/**
+ * Um dia da faixa: data, o que há, se é puxado e a situação. "Hoje, terça, 22 de dezembro. Leve,
+ * 5 quilômetros. Previsto" ou, com dois treinos, "Leve, 5 quilômetros, feito. Superiores, não feito".
+ */
 export function diaFalado(
   data: DataISO,
-  treinos: readonly { readonly treino: ResumoDoTreino; readonly situacao: Situacao }[],
+  treinos: readonly NoDiaDaFaixa[],
   hoje: DataISO,
-  semTreino = 'descanso',
+  semTreino = 'Descanso',
 ): string {
   const dia = dataCompleta(data, hoje);
-  const doDia = treinos.map(({ treino, situacao }) =>
-    situacao === 'previsto'
-      ? treinoFalado(treino)
-      : `${treinoFalado(treino)}, ${NOME_DA_SITUACAO[situacao].toLocaleLowerCase('pt-BR')}`,
-  );
-  return [
+  const doDia =
+    treinos.length === 1
+      ? treinos.flatMap(({ treino, situacao }) => [
+          treinoNaFaixaFalado(treino),
+          NOME_DA_SITUACAO[situacao],
+        ])
+      : treinos.map(
+          ({ treino, situacao }) =>
+            `${treinoNaFaixaFalado(treino)}, ${NOME_DA_SITUACAO[situacao].toLocaleLowerCase('pt-BR')}`,
+        );
+  return juntar([
     falar(data === hoje ? `Hoje, ${dia}` : maiuscula(dia)),
     ...(doDia.length > 0 ? doDia : [semTreino]),
-  ].join(', ');
+  ]);
 }
 
 // --- Nota do treino que mudou --------------------------------------------------------------------

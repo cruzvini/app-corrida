@@ -28,6 +28,7 @@ import {
 } from '@app-corrida/rules-engine';
 
 import * as textos from '../../textos';
+import { caminhaAgora } from './consultas';
 
 export type Passo = 'objetivo' | 'corrida' | 'semana' | 'datas' | 'tempo' | 'resumo';
 
@@ -73,6 +74,8 @@ export function ehPlanoNovo({ plano, rascunho }: Estado): boolean {
 export function passoAtual(estado: Estado): Passo {
   const { rascunho } = estado;
   const passos = passosDoSetup(rascunho?.respostas.objetivo, ehPlanoNovo(estado));
+  // Fora de "Melhorar o tempo", o tempo recente só se edita pelo resumo: é para lá que volta.
+  if (rascunho?.passo === 'tempo' && !passos.includes('tempo')) return 'resumo';
   return passos.find((passo) => passo === rascunho?.passo) ?? 'objetivo';
 }
 
@@ -382,6 +385,30 @@ export function montarDatas(respostas: RespostasParciais, hoje: DataISO): PassoD
   };
 }
 
+// --- Tempo recente (S2, S5 e com o plano em andamento) -------------------------------------------
+
+/** No S2, o tempo é uma oferta, menos para quem começa do zero e onde o S5 já pergunta (RN-67). */
+export function ofereceOTempo({ objetivo, nivel }: RespostasParciais): boolean {
+  return objetivo !== 'melhorarTempo' && nivel !== undefined && nivel !== 'naoPraticante';
+}
+
+/**
+ * O tempo ou a meta em edição já não são os do plano. Antes disso, não há risco a avisar: a conta do
+ * setup mediria o prazo de hoje até o objetivo com um tempo que é do começo do plano.
+ */
+export function mudouOTempo({ plano }: Estado, respostas: RespostasParciais): boolean {
+  const { tempoRecente = null, metaSegundos = null } = respostas;
+  return (
+    metaSegundos !== (plano?.respostas.metaSegundos ?? null) ||
+    JSON.stringify(tempoRecente) !== JSON.stringify(plano?.respostas.tempoRecente ?? null)
+  );
+}
+
+/** Embaixo do apoio, com o plano na corrida e caminhada: o pace só vem depois. */
+export function notaDoTempo(estado: Estado, { hoje }: Contexto): string | null {
+  return caminhaAgora(estado, hoje) ? textos.PASSO_TEMPO.notaDaCaminhada : null;
+}
+
 // --- S5: tempo e meta ----------------------------------------------------------------------------
 
 export interface PassoDaMeta {
@@ -403,7 +430,8 @@ export function montarMeta(respostas: RespostasParciais, hoje: DataISO): PassoDa
   const trocada = metaSegundos !== undefined && metaSugerida !== true;
   return {
     rotulo: textos.rotuloDaMeta(respostas.distanciaKm),
-    segundos: trocada ? metaSegundos : sugestao.metaSegundos,
+    // Com o plano em andamento, a sugerida de antes vale até o tempo mudar, e é ela que se vê.
+    segundos: metaSegundos ?? sugestao.metaSegundos,
     nota: textos.notaDaMeta(sugestao),
     trocada: trocada && metaSegundos !== sugestao.metaSegundos,
     previsaoLonge: sugestao.menosPrecisa ? textos.NOTA_DA_PREVISAO_LONGE : null,
@@ -430,7 +458,11 @@ export interface Resumo {
 
 type Linha = Omit<LinhaDoResumo, 'antes' | 'nota'>;
 
-function linhasDe(respostas: Respostas, hoje: DataISO, comInicio: boolean): Linha[] {
+function linhasDe(
+  respostas: Respostas,
+  hoje: DataISO,
+  { comInicio, comTempo }: { comInicio: boolean; comTempo: boolean },
+): Linha[] {
   const linha = (passo: Passo, rotulo: string, valor: string): Linha => ({
     passo,
     rotulo,
@@ -446,8 +478,8 @@ function linhasDe(respostas: Respostas, hoje: DataISO, comInicio: boolean): Linh
   else if (respostas.objetivo !== 'semObjetivo') {
     linhas.push(linha('datas', 'Data', textos.dataFinalEmTexto(respostas.dataDoObjetivo, hoje)));
   }
-  if (respostas.objetivo === 'melhorarTempo') {
-    linhas.push(linha('tempo', 'Tempo de hoje', textos.tempoDeHoje(respostas.tempoRecente)));
+  if (comTempo || respostas.objetivo === 'melhorarTempo' || respostas.tempoRecente) {
+    linhas.push(linha('tempo', 'Tempo recente', textos.tempoNoResumo(respostas.tempoRecente)));
   }
   return linhas;
 }
@@ -496,8 +528,10 @@ export function montarResumo(
 ): Resumo | null {
   const completas = completarRespostas(respostas, hoje);
   if (!completas.ok) return null;
+  // O plano novo depois do concluído não passa pelo S2, onde o tempo recente é oferecido.
+  const comTempo = estado.plano !== null;
   return {
-    linhas: linhasDe(completas.valor, hoje, true).map((linha) => ({
+    linhas: linhasDe(completas.valor, hoje, { comInicio: true, comTempo }).map((linha) => ({
       ...linha,
       antes: null,
       nota: linha.passo === 'corrida' ? notaDaCorridaDe(estado, respostas, hoje) : null,
@@ -516,15 +550,16 @@ export function montarRespostasDoPlano(
 ): Resumo | null {
   const { plano } = estado;
   if (!plano) return null;
-  const naoComecou = hoje < plano.respostas.inicio;
+  const quais = { comInicio: hoje < plano.respostas.inicio, comTempo: true };
   const completar = (respostas: RespostasParciais): Respostas => {
     const completas = completarRespostas(respostas, hoje);
     // Uma resposta que deixou de valer (o objetivo é hoje) ainda aparece, para poder ser trocada.
-    return completas.ok ? completas.valor : { ...plano.respostas, ...respostas };
+    const valem = completas.ok ? completas.valor : { ...plano.respostas, ...respostas };
+    return { ...valem, tempoRecente: respostas.tempoRecente ?? null };
   };
-  const antes = linhasDe(completar(respostasParaMudar(estado, hoje) ?? {}), hoje, naoComecou);
+  const antes = linhasDe(completar(respostasParaMudar(estado, hoje) ?? {}), hoje, quais);
   return {
-    linhas: linhasDe(completar(emEdicao), hoje, naoComecou).map((linha) => {
+    linhas: linhasDe(completar(emEdicao), hoje, quais).map((linha) => {
       const valiaAntes = antes.find(({ passo }) => passo === linha.passo)?.valor ?? null;
       return {
         ...linha,

@@ -4,6 +4,7 @@ import { gerarPlano, provedorLocal } from '@app-corrida/ai-provider';
 import * as motor from '@app-corrida/rules-engine';
 import type { Contexto, Estado, RespostasParciais, Treino } from '@app-corrida/rules-engine';
 
+import type { Compartilhamento } from '../../../../apps/mobile/src/compartilhamento';
 import type { Repositorio } from '../../../../apps/mobile/src/dados';
 import { criarLoja, type Dependencias } from '../../../../apps/mobile/src/estado/loja';
 
@@ -53,6 +54,35 @@ export function repositorioNaMemoria(inicial: Estado | null = null) {
   };
 }
 
+/**
+ * A folha de compartilhar do iPhone: fica aberta até o teste a fechar. Compartilhar e cancelar chegam
+ * iguais ao app, como no aparelho.
+ */
+export function folhaDeCompartilhar() {
+  let fechar: () => void = () => undefined;
+  const controle = {
+    falhar: false,
+    falharAoLimpar: false,
+    limpezas: 0,
+    abertas: [] as Parameters<Compartilhamento['abrirFolha']>[0][],
+  };
+  const compartilhamento: Compartilhamento = {
+    novoIdentificador: () => '11111111-1111-4111-8111-111111111111',
+    abrirFolha: async (arquivo) => {
+      if (controle.falhar) throw new Error('sem espaço');
+      controle.abertas.push(arquivo);
+      await new Promise<void>((resolver) => {
+        fechar = resolver;
+      });
+    },
+    limpar: () => {
+      controle.limpezas++;
+      return !controle.falharAoLimpar;
+    },
+  };
+  return { ...compartilhamento, controle, fechar: () => fechar() };
+}
+
 /** Deixa as gravações em curso terminarem. */
 export async function respirar(): Promise<void> {
   for (let i = 0; i < 10; i++) await Promise.resolve();
@@ -69,6 +99,7 @@ export function montarLoja(
     gerarPlano: (respostas, contexto) => gerarPlano(provedorLocal, respostas, contexto),
     repositorio,
     relogio,
+    compartilhamento: null,
     ...outras,
   });
   return { loja, relogio, repositorio, acoes: loja.acoes, retrato: loja.retrato };

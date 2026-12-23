@@ -19,6 +19,7 @@ import type {
 
 import type { FalhaAoGerar } from '@app-corrida/ai-provider';
 
+import type { Compartilhamento } from '../compartilhamento';
 import type { Repositorio } from '../dados';
 import { TOQUE_DUPLO_MS } from '../toqueDuplo';
 import type { Motor } from './motor';
@@ -34,6 +35,8 @@ export interface Dependencias {
   ) => Promise<Resultado<Plano, FalhaAoGerar>>;
   readonly repositorio: Repositorio;
   readonly relogio: Relogio;
+  /** A folha de compartilhar do iPhone. Nulo onde ela não existe: Android e web (RN-75). */
+  readonly compartilhamento: Compartilhamento | null;
 }
 
 /** "Mudar o plano": as respostas em edição. Não vão para o disco: sair descarta. */
@@ -77,13 +80,22 @@ export type FalhaAoMontar =
 export type FalhaAoPrever =
   FalhaAoMontar | { readonly tipo: 'recusa'; readonly motivo: MotivoDeRecusa };
 
+/** `falha`: não deu para preparar a cópia ou abrir a folha. `repetido`: outro toque em curso. */
+export type FalhaAoCompartilhar = 'falha' | 'repetido';
+
 const sim = <T>(valor: T) => ({ ok: true, valor }) as const;
 const nao = <E>(erro: E) => ({ ok: false, erro }) as const;
 
 export type Loja = ReturnType<typeof criarLoja>;
 export type Acoes = Loja['acoes'];
 
-export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependencias) {
+export function criarLoja({
+  motor,
+  gerarPlano,
+  repositorio,
+  relogio,
+  compartilhamento,
+}: Dependencias) {
   let retrato: Retrato = {
     carga: 'abrindo',
     estado: motor.estadoInicial(),
@@ -101,6 +113,7 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
   /** Sobe ao apagar tudo e ao reler: resposta de antes disso não mexe mais no estado. */
   let geracao = 0;
   let apagando = false;
+  let compartilhando = false;
   let ultimoToque: { readonly alvo: string } | null = null;
   const ouvintes = new Set<() => void>();
 
@@ -256,6 +269,8 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
     async abrir(): Promise<void> {
       if (apagando) return;
       const daGeracao = ++geracao;
+      // O app pode ter fechado com a folha de compartilhar aberta (RN-76).
+      compartilhamento?.limpar();
       const lido = await repositorio.ler();
       if (daGeracao !== geracao) return;
       const contexto = contextoDe(relogio.agora());
@@ -485,6 +500,41 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
       });
     },
 
+    /** "Ver o que muda" na tela do tempo recente: data, objetivo e nível não entram na conta. */
+    preverRitmo(): Resultado<Previa, MotivoDeRecusa> {
+      const { edicao } = retrato;
+      if (!edicao) return nao('nadaMudou');
+      return prever(motor.pedidoDeRitmo(edicao.respostas));
+    },
+
+    // Apple Watch
+
+    /**
+     * Cria a cópia do treino, abre a folha do iPhone e apaga a cópia quando ela fecha. O app não sabe
+     * se a pessoa compartilhou ou cancelou, e não guarda nada disso (RN-74 e RN-76).
+     */
+    async compartilharTreino(id: string): Promise<Resultado<null, FalhaAoCompartilhar>> {
+      if (!compartilhamento || !ativo() || compartilhando) return nao('repetido');
+      const contexto = conferirODia();
+      compartilhando = true;
+      try {
+        const arquivo = motor.exportarTreino(
+          retrato.estado,
+          id,
+          contexto,
+          compartilhamento.novoIdentificador(),
+        );
+        if (!arquivo.ok) return nao('falha');
+        await compartilhamento.abrirFolha(arquivo.valor);
+        return sim(null);
+      } catch {
+        // O motivo fica de fora: pode trazer o nome do arquivo.
+        return nao('falha');
+      } finally {
+        compartilhando = false;
+      }
+    },
+
     // Avisos e sistema
 
     /** "Entendi": o aviso não volta. */
@@ -509,7 +559,9 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
       apagando = true;
       // Leitura e montagem em curso deixam de valer agora, e não depois de apagar (P-91).
       geracao++;
-      const apagado = await repositorio.apagar();
+      // Primeiro a cópia que tenha sobrado: se ela não sai, nada foi apagado, e dá para repetir.
+      const semCopias = compartilhamento?.limpar() ?? true;
+      const apagado = semCopias ? await repositorio.apagar() : nao('gravacao' as const);
       apagando = false;
       if (!apagado.ok) {
         mostrar({ erro: 'gravacao', montando: false });

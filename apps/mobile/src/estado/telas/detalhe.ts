@@ -2,6 +2,7 @@
 import {
   diasDe,
   planoConcluido,
+  prepararParaORelogio,
   prever,
   rotuloDaSemana,
   situacaoDoTreino,
@@ -12,10 +13,10 @@ import {
   type Treino,
 } from '@app-corrida/rules-engine';
 
-import type { Corrida, Situacao, SituacaoComMarca } from '../../componentes/tipos';
+import type { Situacao, SituacaoComMarca, Trecho } from '../../componentes/tipos';
 import * as textos from '../../textos';
 import { acharTreino } from './consultas';
-import { corridaDoTreino, marcaDoTreino, situacaoNaTela } from './desenho';
+import { marcaDoTreino, situacaoNaTela, trechosDoTreino } from './desenho';
 
 /** Os botões do rodapé, na ordem. O primeiro é o principal. */
 export type AcaoDoDetalhe =
@@ -43,9 +44,16 @@ export interface TelaDetalhe {
   readonly apoioDaSituacao: string | null;
   readonly medida: textos.MedidaDoTreino | null;
   readonly apoio: string | null;
-  readonly corrida: Corrida | null;
-  readonly blocos: readonly textos.LinhaDoBloco[];
+  /** Vazios em outra atividade. */
+  readonly trechos: readonly Trecho[];
+  readonly blocos: readonly textos.LinhaNoDetalhe[];
+  /** Embaixo dos blocos. Nula em treino sem zona, de antes da entrega 002. */
+  readonly zona: string | null;
+  /** "Adicionar pace aos treinos": corrida que ainda vem, sem tempo recente informado. */
+  readonly ofereceOPace: boolean;
   readonly comoFazer: string;
+  /** A seção "Apple Watch". Nula se o treino não dá para levar; esconder fora do iPhone é da tela. */
+  readonly relogio: textos.TextoDoRelogio | null;
   /** "Veio de quarta. Era limiar 8 km." com "Ver mudança". */
   readonly nota: { readonly texto: string; readonly mudancaId: string | null } | null;
   readonly acoes: readonly AcaoDoDetalhe[];
@@ -104,6 +112,17 @@ function notaDo(estado: Estado, treino: Treino, hoje: string): TelaDetalhe['nota
   return { texto, mudancaId: mudanca?.id ?? null };
 }
 
+function relogioDo(
+  estado: Estado,
+  treino: Treino,
+  contexto: Contexto,
+): textos.TextoDoRelogio | null {
+  const pronto = prepararParaORelogio(estado, treino.id, contexto);
+  if (!pronto.ok) return null;
+  // Treino que só mudou de dia não tem a nota "Era": a cópia antiga ainda serve (UX-27).
+  return textos.textoDoRelogio(treino, pronto.valor.alertas, textos.notaDoQueEra(treino) !== null);
+}
+
 /** Nula se o treino não existe mais: outra mudança o tirou, e a tela deve voltar. */
 export function montarDetalhe(estado: Estado, contexto: Contexto, id: string): TelaDetalhe | null {
   const achado = acharTreino(estado, id);
@@ -112,6 +131,7 @@ export function montarDetalhe(estado: Estado, contexto: Contexto, id: string): T
   const { hoje } = contexto;
   const situacao = situacaoDoTreino(treino, hoje);
   const semana = rotuloDaSemana(plano, treino.data);
+  const mudaPlano = plano === estado.plano && !planoConcluido(plano, hoje);
   const ehObjetivoFeito = treino.tipo === 'objetivo' && situacao === 'feito';
   return {
     id,
@@ -129,16 +149,19 @@ export function montarDetalhe(estado: Estado, contexto: Contexto, id: string): T
       : textos.apoioDaSituacao(situacao, treino.data > hoje),
     medida: textos.medidaDoTreino(treino),
     apoio: textos.apoioDaMedida(treino),
-    corrida: corridaDoTreino(treino),
-    blocos: textos.linhasDosBlocos(treino),
+    trechos: trechosDoTreino(treino),
+    blocos: textos.linhasNoDetalhe(treino),
+    zona: textos.explicacaoDaZona(treino),
+    ofereceOPace:
+      mudaPlano &&
+      situacao === 'previsto' &&
+      textos.ehCorrida(treino.tipo) &&
+      treino.tipo !== 'corridaECaminhada' &&
+      plano.respostas.tempoRecente === null,
     comoFazer: textos.comoFazer(treino),
+    relogio: relogioDo(estado, treino, contexto),
     nota: notaDo(estado, treino, hoje),
-    acoes: acoesDo(
-      estado,
-      treino,
-      contexto,
-      plano === estado.plano && !planoConcluido(plano, hoje),
-    ),
+    acoes: acoesDo(estado, treino, contexto, mudaPlano),
     rotuloDeMudar: textos.mudarTreinoFalado(treino, hoje),
   };
 }

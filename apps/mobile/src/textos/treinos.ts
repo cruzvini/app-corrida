@@ -2,6 +2,7 @@
 import {
   acabaModerado,
   type Bloco,
+  type FaixaDePace,
   type Intensidade,
   type Nivel,
   type ResumoDoTreino,
@@ -10,9 +11,10 @@ import {
   type TipoDeObjetivo,
   type TipoDeTreino,
   type Treino,
+  type Zona,
 } from '@app-corrida/rules-engine';
 
-import { falar } from './falar';
+import { falar, juntar } from './falar';
 import {
   contar,
   distancia,
@@ -195,6 +197,10 @@ export function comoFazer(treino: Pick<Treino, 'tipo' | 'blocos'>): string {
 }
 
 // --- Blocos --------------------------------------------------------------------------------------
+//
+// O mesmo bloco sai em dois formatos (ADR 0250): no Hoje, uma linha com o que segurar; no detalhe,
+// duas, com o esforço e a zona embaixo. Bloco sem zona é de treino de antes da entrega 002 e mostra
+// só o que está salvo (RN-69).
 
 const NOME_DA_INTENSIDADE: Readonly<Record<Intensidade, string>> = {
   bemLeve: 'Bem leve',
@@ -218,103 +224,212 @@ export function intensidadeEmPalavras(intensidade: Intensidade): string {
   return `${NOME_DA_INTENSIDADE[intensidade]}, ${COMO_SENTIR[intensidade]}`;
 }
 
-export interface LinhaDoBloco {
+/** "zona 2" ou "zona 1 ou 2", sempre por extenso. Nula em treino antigo e no trote. */
+export function zonaEmTexto(zona: Zona | null | undefined): string | null {
+  if (!zona) return null;
+  const qual = zona.de === zona.ate ? String(zona.de) : `${zona.de} ou${NBSP}${zona.ate}`;
+  return `zona${NBSP}${qual}`;
+}
+
+const emLista = (partes: readonly (string | null)[]) => partes.filter(Boolean).join(', ');
+
+/** "Forte, só palavras soltas, zona 4". */
+const esforcoEZona = ({ intensidade, zona }: Pick<Bloco, 'intensidade' | 'zona'>) =>
+  emLista([intensidadeEmPalavras(intensidade), zonaEmTexto(zona)]);
+
+/** "De 5 minutos e 50 a 6 minutos e 10 por quilômetro". O da meta é um só, e não tem o "De". */
+const paceFalado = (pace: FaixaDePace) =>
+  pace.rapido === pace.lento ? faixaDePace(pace) : `De ${faixaDePace(pace)}`;
+
+/** Para o leitor de tela, na ordem nome, esforço, zona e pace. */
+const blocoFalado = (
+  nome: string,
+  { esforco, zona, pace }: { esforco?: string; zona?: Zona | null; pace?: FaixaDePace | null },
+) => {
+  const daZona = zonaEmTexto(zona);
+  return falar(
+    juntar([
+      nome,
+      esforco && maiuscula(esforco),
+      daZona && maiuscula(daZona),
+      pace && paceFalado(pace),
+    ]),
+  );
+};
+
+/** O que o bloco é e quanto: "Aquecimento 1,5 km", "3 × 1 km", "Corrida 25 min". */
+function nomeDoBloco(bloco: Bloco): string {
+  const { papel, distanciaKm, duracaoMin, recuperacao, vezes, intensidade } = bloco;
+  if (distanciaKm === null) {
+    const duracao = minutosDoTrecho(duracaoMin ?? 0);
+    if (papel === 'caminhada') return `Caminhada ${duracao}`;
+    if (!recuperacao) return `Corrida ${duracao}`;
+    const caminhe = minutosDoTrecho(recuperacao.duracaoMin ?? 0);
+    return `Corra ${duracao}, caminhe ${caminhe}, ${contar(vezes, 'vez', 'vezes')}`;
+  }
+  switch (papel) {
+    case 'aquecimento':
+      return `Aquecimento ${distancia(distanciaKm)}`;
+    case 'desaquecimento':
+      return `Desaquecimento ${distancia(distanciaKm)}`;
+    case 'repeticoes':
+      return `${vezes}${NBSP}×${NBSP}${distanciaDeRepeticao(distanciaKm)}`;
+    default:
+      return `${NOME_DA_INTENSIDADE[intensidade]} ${distancia(distanciaKm)}`;
+  }
+}
+
+/** Trecho da corrida e caminhada, com a caminhada no meio. */
+const ehAlternado = ({ distanciaKm, papel, recuperacao }: Bloco) =>
+  distanciaKm === null && papel !== 'caminhada' && recuperacao !== null;
+
+/** "Correndo: leve, dá para conversar, zona 2" */
+const correndo = (bloco: Bloco) => `Correndo: ${minuscula(esforcoEZona(bloco))}`;
+
+type DoTreino = Pick<Treino, 'tipo' | 'blocos'>;
+
+export interface LinhaNoHoje {
   readonly nome: string;
-  /** Pace ou intensidade, à direita. Vazio na caminhada. */
-  readonly valor: string;
+  /** O que segurar, à direita. */
+  readonly valor?: string;
+  readonly tipoDoValor?: 'pace' | 'palavra' | 'apagado';
+  /** "zona 2", depois do valor. */
+  readonly zona?: string;
+  /** Segunda linha das repetições e da corrida e caminhada. */
+  readonly apoio?: string;
   readonly rotuloDeAcessibilidade: string;
 }
 
-function linha(nome: string, bloco: Pick<Bloco, 'pace' | 'intensidade'>, valor: string) {
-  const falado = bloco.pace
-    ? `de ${faixaDePace(bloco.pace)}`
-    : minuscula(intensidadeEmPalavras(bloco.intensidade));
-  return { nome, valor, rotuloDeAcessibilidade: falar(`${nome}, ${falado}`) };
-}
-
-/** Pace ou, sem ele, só o nome do esforço, que cabe ao lado do nome do bloco. */
-function comEsforco(nome: string, bloco: Bloco): LinhaDoBloco {
-  const valor = bloco.pace ? faixaDePace(bloco.pace) : NOME_DA_INTENSIDADE[bloco.intensidade];
-  return linha(nome, bloco, valor);
-}
-
-/** Bloco que já se chama "Leve 4 km": à direita, sem pace, vai o que se sente. */
-function comNomeDoEsforco(bloco: Bloco): LinhaDoBloco {
-  const nome = `${NOME_DA_INTENSIDADE[bloco.intensidade]} ${distancia(bloco.distanciaKm ?? 0)}`;
-  if (bloco.pace) return linha(nome, bloco, faixaDePace(bloco.pace));
-  const sentir = COMO_SENTIR[bloco.intensidade];
+function linhaNoHoje(bloco: Bloco): LinhaNoHoje {
+  const { papel, intensidade, pace, zona, recuperacao } = bloco;
+  const nome = nomeDoBloco(bloco);
+  if (papel === 'caminhada') return { nome, rotuloDeAcessibilidade: blocoFalado(nome, {}) };
+  if (ehAlternado(bloco)) {
+    const apoio = correndo(bloco);
+    return { nome, apoio, rotuloDeAcessibilidade: blocoFalado(nome, { esforco: apoio }) };
+  }
+  // Ali ninguém confere o ritmo, e o relógio também não avisa: a zona e o pace estão no detalhe.
+  if (papel === 'aquecimento' || papel === 'desaquecimento') {
+    const valor = NOME_DA_INTENSIDADE[intensidade];
+    return {
+      nome,
+      valor,
+      tipoDoValor: 'apagado',
+      rotuloDeAcessibilidade: blocoFalado(nome, { esforco: valor }),
+    };
+  }
+  const sentir = maiuscula(COMO_SENTIR[intensidade]);
+  const daZona = zonaEmTexto(zona);
+  const trote =
+    recuperacao && `com trote de ${distanciaDeRepeticao(recuperacao.distanciaKm ?? 0)} entre elas`;
+  const apoio =
+    papel === 'repeticoes' ? emLista([NOME_DA_INTENSIDADE[intensidade], trote]) : undefined;
   return {
     nome,
-    valor: maiuscula(sentir),
-    rotuloDeAcessibilidade: falar(`${nome}, ${sentir}`),
+    ...(pace
+      ? { valor: faixaDePace(pace), tipoDoValor: 'pace' }
+      : { valor: sentir, tipoDoValor: 'palavra' }),
+    ...(daZona ? { zona: daZona } : null),
+    ...(apoio ? { apoio } : null),
+    rotuloDeAcessibilidade: blocoFalado(nome, {
+      esforco: juntar([apoio, !pace && sentir]),
+      zona,
+      pace,
+    }),
   };
 }
 
-function blocoUnico(bloco: Bloco, tipo: TipoDeTreino): LinhaDoBloco {
-  // A meta é um pace só. Sem meta, o objetivo tem uma faixa, que não é meta (P-201).
-  if (tipo === 'objetivo' && bloco.pace && bloco.pace.rapido === bloco.pace.lento)
-    return comEsforco('Ritmo da meta', bloco);
-  return bloco.pace
-    ? comEsforco('Ritmo', bloco)
-    : linha('Ritmo', bloco, intensidadeEmPalavras(bloco.intensidade));
+/** No Hoje, uma linha por bloco, na ordem em que se corre. Vazio em outra atividade. */
+export function linhasNoHoje({ blocos }: DoTreino): LinhaNoHoje[] {
+  return blocos.map(linhaNoHoje);
 }
 
-function repeticoes(bloco: Bloco): LinhaDoBloco[] {
-  const { recuperacao, vezes } = bloco;
-  const principal = comEsforco(
-    `${vezes}${NBSP}×${NBSP}${distanciaDeRepeticao(bloco.distanciaKm ?? 0)}`,
+export interface LinhaNoDetalhe {
+  readonly nome: string;
+  readonly pace?: string;
+  /** O esforço e a zona, embaixo. */
+  readonly apoio: string;
+  readonly rotuloDeAcessibilidade: string;
+}
+
+function linhaNoDetalhe(
+  nome: string,
+  esforco: string,
+  { zona, pace }: Pick<Bloco, 'zona' | 'pace'>,
+): LinhaNoDetalhe {
+  return {
+    nome,
+    ...(pace ? { pace: faixaDePace(pace) } : null),
+    apoio: emLista([maiuscula(esforco), zonaEmTexto(zona)]),
+    rotuloDeAcessibilidade: blocoFalado(nome, { esforco, zona, pace }),
+  };
+}
+
+function noDetalhe(bloco: Bloco, tipo: TipoDeTreino): LinhaNoDetalhe[] {
+  const { papel, intensidade, pace, zona, recuperacao } = bloco;
+  const nome = nomeDoBloco(bloco);
+  if (papel === 'caminhada') {
+    const apoio = maiuscula(zonaEmTexto(zona) ?? '');
+    return [{ nome, apoio, rotuloDeAcessibilidade: blocoFalado(nome, { zona }) }];
+  }
+  if (ehAlternado(bloco)) {
+    const caminhando = zonaEmTexto(recuperacao?.zona);
+    const apoio = caminhando
+      ? `${correndo(bloco)}. Caminhando: ${caminhando}.`
+      : `${correndo(bloco)}.`;
+    return [{ nome, apoio, rotuloDeAcessibilidade: blocoFalado(nome, { esforco: apoio }) }];
+  }
+  if (tipo === 'objetivo') {
+    // A meta é um pace só. Sem meta, o objetivo tem uma faixa, que não é meta (P-201).
+    const daMeta = pace !== null && pace.rapido === pace.lento;
+    return [
+      linhaNoDetalhe(daMeta ? 'Ritmo da meta' : 'Ritmo', intensidadeEmPalavras(intensidade), bloco),
+    ];
+  }
+  // Bloco que já se chama "Leve 4 km" não repete o nome do esforço.
+  const jaDizOEsforco = papel === 'corrida' && bloco.distanciaKm !== null;
+  const principal = linhaNoDetalhe(
+    nome,
+    jaDizOEsforco ? COMO_SENTIR[intensidade] : intensidadeEmPalavras(intensidade),
     bloco,
   );
   if (!recuperacao) return [principal];
-  const trote = { ...bloco, intensidade: recuperacao.intensidade, pace: recuperacao.pace };
+  const doTrote = `Trote de ${distanciaDeRepeticao(recuperacao.distanciaKm ?? 0)} entre elas`;
   return [
     principal,
-    comEsforco(
-      `Trote de ${distanciaDeRepeticao(recuperacao.distanciaKm ?? 0)} entre as repetições`,
-      trote,
-    ),
+    linhaNoDetalhe(doTrote, intensidadeEmPalavras(recuperacao.intensidade), recuperacao),
   ];
 }
 
-function daCaminhada(bloco: Bloco): LinhaDoBloco {
-  const { papel, duracaoMin, recuperacao, vezes } = bloco;
-  const duracao = minutosDoTrecho(duracaoMin ?? 0);
-  if (papel === 'caminhada') {
-    const nome = `Caminhada ${duracao}`;
-    return { nome, valor: '', rotuloDeAcessibilidade: falar(nome) };
-  }
-  if (!recuperacao) return comEsforco(`Corrida ${duracao}`, bloco);
-  const caminhe = minutosDoTrecho(recuperacao.duracaoMin ?? 0);
-  return comEsforco(
-    `Corra ${duracao}, caminhe ${caminhe}, ${contar(vezes, 'vez', 'vezes')}`,
-    bloco,
-  );
+/** No detalhe, com o esforço e a zona em todo bloco, e o trote em linha própria. */
+export function linhasNoDetalhe({ tipo, blocos }: DoTreino): LinhaNoDetalhe[] {
+  return blocos.flatMap((bloco) => noDetalhe(bloco, tipo));
 }
 
-/** As linhas do treino, na ordem em que se corre. Vazio em outra atividade. */
-export function linhasDosBlocos({ tipo, blocos }: Pick<Treino, 'tipo' | 'blocos'>): LinhaDoBloco[] {
-  const unico = blocos.length === 1;
-  return blocos.flatMap((bloco) => {
-    if (bloco.distanciaKm === null) return [daCaminhada(bloco)];
-    switch (bloco.papel) {
-      case 'aquecimento':
-        return [comEsforco(`Aquecimento ${distancia(bloco.distanciaKm)}`, bloco)];
-      case 'desaquecimento':
-        return [comEsforco(`Desaquecimento ${distancia(bloco.distanciaKm)}`, bloco)];
-      case 'repeticoes':
-        return repeticoes(bloco);
-      default:
-        return [unico ? blocoUnico(bloco, tipo) : comNomeDoEsforco(bloco)];
-    }
-  });
+/** Embaixo do último bloco, uma vez só (RN-64). Nula em treino sem zona. */
+export function explicacaoDaZona({ blocos }: Pick<Treino, 'blocos'>): string | null {
+  if (!blocos.some(({ zona }) => zona)) return null;
+  const comPace = blocos.some(({ pace }) => pace);
+  return `Zona é a faixa da frequência cardíaca, de 1 a 5, que o relógio mostra. Sem relógio ou na dúvida, siga as palavras: se dá para conversar, está leve, mesmo em outra zona${comPace ? ' ou pace' : ''}.`;
 }
 
-/** O treino inteiro numa frase, para o leitor de tela. */
+/** Dia do objetivo, no Hoje, sem meta: "Ritmo de 6:10 a 6:40/km". Nulo sem pace. */
+export function ritmoDoDia({ blocos }: Pick<Treino, 'blocos'>): string | null {
+  const pace = blocos[0]?.pace;
+  return pace ? `Ritmo de ${faixaDePace(pace)}` : null;
+}
+
+/** Dia do objetivo, no Hoje: "Forte, só palavras soltas, zona 4". */
+export function esforcoDoDia({ blocos }: Pick<Treino, 'blocos'>): string {
+  return blocos[0] ? esforcoEZona(blocos[0]) : '';
+}
+
+/** O treino inteiro numa frase, para o leitor de tela: o que está na tela do Hoje. */
 export function treinoInteiroFalado(treino: Treino): string {
   const apoio = apoioDaMedida(treino);
   const cabeca = [NOME_DO_TIPO[treino.tipo], medidaEmTexto(treino), apoio].filter(Boolean);
   return [
     falar(cabeca.join(', ')),
-    ...linhasDosBlocos(treino).map((bloco) => bloco.rotuloDeAcessibilidade),
+    ...linhasNoHoje(treino).map((bloco) => bloco.rotuloDeAcessibilidade),
   ].join('. ');
 }
