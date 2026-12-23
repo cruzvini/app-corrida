@@ -385,6 +385,17 @@ describe('a edição em "Mudar o plano" (RN-46 e RN-68)', () => {
     expect(tipoDe({ tempoRecente: cinco(27), idade: 40 })).toBe('plano');
   });
 
+  it('sem mudança, a meta sugerida do plano fica, mesmo com menos semanas pela frente', () => {
+    const inicio = comecar(PLANO_B);
+    const estado = viver(inicio, HOJE, '2027-02-14');
+    const respostas = respostasParaMudar(estado, '2027-02-15')!;
+    expect(pedidoDeRitmo(respostas)).not.toHaveProperty('meta');
+    expect(prever(estado, pedidoDeRitmo(respostas), em('2027-02-15'))).toEqual({
+      ok: false,
+      erro: 'nadaMudou',
+    });
+  });
+
   it('o pedido leva a meta só se foi escolhida à mão', () => {
     const estado = comecar(PLANO_B);
     expect(pedidoDeRitmo(editar(estado, { tempoRecente: cinco(27) }))).toEqual(

@@ -862,11 +862,13 @@ export function classificarMudanca(
 /** O pedido para as respostas editadas, quando `classificarMudanca` diz `ritmo`. */
 export function pedidoDeRitmo(respostas: RespostasParciais): PedidoDeRitmo {
   const { tempoRecente, metaSegundos, metaSugerida, dataDoObjetivo } = respostas;
-  const daPessoa = metaSegundos !== undefined && metaSugerida !== true;
+  // A sugerida que ficou nas respostas é a do plano: pedir outra a trocaria só porque o tempo passou.
+  const meta =
+    metaSegundos === undefined ? 'sugerida' : metaSugerida === true ? undefined : metaSegundos;
   return {
     tipo: 'mudarRitmo',
     tempoRecente: tempoRecente ?? null,
-    meta: daPessoa ? metaSegundos : 'sugerida',
+    ...(meta === undefined ? {} : { meta }),
     ...(dataDoObjetivo === undefined ? {} : { data: dataDoObjetivo }),
   };
 }
