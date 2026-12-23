@@ -1,8 +1,30 @@
 # 6. Segurança: Blocos, .workout e cores
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** segurança
+
+## Rodada 2
+
+**Tudo o que pedi foi feito, e nenhuma pendência nova.** Analisei só o código de `4289bcd..fc26eca`. O que está abaixo desta seção é da rodada 1.
+
+| Pendência | Prova | Resultado |
+|---|---|---|
+| P-244, condição 1: no cache | Mesma pasta, só do app | passa |
+| Condição 2: o prazo só apaga a cópia dele | Toda cópia nova cancela o prazo anterior antes de gravar | passa |
+| Condição 3: apagar na hora | "Apagar tudo" e falha antes da folha cancelam o prazo. Apagar durante a gravação impede a folha de abrir, e nada fica | passa |
+| Condição 4: um treino só, falha muda | Cópia que não sai impede a nova. Nada em log | passa |
+| P-250 | 39 mil adulterações dos quatro planos da 001, com 3.557 aceitas: nenhuma derruba a abertura nem a exportação. Eram 20 na rodada 1. Outro erro leva à tela de falha, que deixa apagar e não regrava o arquivo | passa |
+| P-251 | O plano sai mesmo com a cópia presa, e a tela diz o que ficou | passa |
+| P-203 | Fecha com as de cima | passa |
+
+- **Efeito novo, aceito:** se a cópia anterior não sai do disco, compartilhar falha com "Não consegui preparar o treino. Tente de novo." Prefiro assim: perde-se o compartilhamento, e não o controle do que ficou guardado. Cada toque e cada abertura tentam apagar de novo.
+- **A conta para em segundo plano.** Com o app esquecido no fundo, a cópia dura mais que um minuto. Aceito pelo mesmo motivo da rodada 1: ela tem menos do que o plano, na mesma área privada.
+- **Dependências, permissões, rede, log, segredo e dado pessoal:** nada novo no diff nem nos 16 commits. O lock não mudou, então não repeti o `npm audit` (P-96 da 001).
+
+Continua com o usuário a decisão sobre os paces, no fim deste parecer. Não verificado: iPhone, Expo Go e Apple Watch de verdade.
+
+## Rodada 1
 
 **Nenhuma vulnerabilidade.** O arquivo leva só o treino, e nada sai sem a pessoa escolher para onde. Analisei só o que mudou desde a 001. Achei dois defeitos de robustez, os dois baixos: [P-250 e P-251](pendencias.md). A P-244, do QA, continua valendo como devolução.
 
