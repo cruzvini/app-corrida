@@ -183,6 +183,18 @@ export function criarLoja({
     return contexto;
   }
 
+  /**
+   * Um arquivo estragado pode passar na leitura e derrubar a conta do dia. Nulo leva à tela de falha,
+   * que deixa apagar: sem ela, o app ficaria preso na abertura (RN-69).
+   */
+  function abrirODiaOuNada(estado: Estado, contexto: Contexto): Estado | null {
+    try {
+      return motor.abrirODia(estado, contexto);
+    } catch {
+      return null;
+    }
+  }
+
   /** O plano novo começa hoje: se o dia virou durante a edição, o começo e o histórico viram. */
   function comODiaNovo(edicao: Edicao, estado: Estado, hoje: string): Edicao {
     const deHoje = motor.respostasParaMudar(estado, hoje);
@@ -271,15 +283,16 @@ export function criarLoja({
       const daGeracao = ++geracao;
       // O app pode ter fechado com a folha de compartilhar aberta (RN-76).
       compartilhamento?.limpar();
-      const lido = await repositorio.ler();
+      // O motivo de uma falha não vai para log: pode trazer dado do plano.
+      const lido = await repositorio.ler().catch(() => nao('leitura' as const));
       if (daGeracao !== geracao) return;
       const contexto = contextoDe(relogio.agora());
-      if (!lido.ok) {
+      const guardado = lido.ok ? (lido.valor ?? motor.estadoInicial()) : null;
+      const estado = guardado && abrirODiaOuNada(guardado, contexto);
+      if (!guardado || !estado) {
         mostrar({ carga: 'falhou', contexto });
         return;
       }
-      const guardado = lido.valor ?? motor.estadoInicial();
-      const estado = motor.abrirODia(guardado, contexto);
       salvo = guardado;
       mostrar({ carga: 'pronto', contexto, estado, erro: null });
       if (estado !== guardado) void gravar(estado);

@@ -7,15 +7,20 @@ import type { DataISO, Estado, Plano, Respostas, Treino } from './tipos';
 
 /**
  * O mesmo treino, com os blocos, as zonas e os paces que ele teria hoje. A duração estimada muda
- * junto. Se a conta não fechar com a distância salva, fica como estava: nenhum treino se perde.
+ * junto. Se a conta não sair, ou não fechar com a distância salva, fica como estava: nenhum treino se
+ * perde, e um estragado não segura os outros (P-250).
  */
 export function comBlocosDeAgora(treino: Treino, respostas: Respostas): Treino {
   if (!ehDeCorrida(treino)) return treino;
-  const novo = { ...treino, ...refazerBlocos(treino, respostas) };
-  return novo.tipo !== treino.tipo || conteudoErrado(novo) ? treino : novo;
+  try {
+    const novo = { ...treino, ...refazerBlocos(treino, respostas) };
+    return novo.tipo !== treino.tipo || conteudoErrado(novo) ? treino : novo;
+  } catch {
+    return treino;
+  }
 }
 
-/** De antes da entrega 002. */
+/** Corrida com os blocos de antes da entrega 002. */
 export function semZona({ blocos }: Pick<Treino, 'blocos'>): boolean {
   return blocos.some(({ zona }) => zona === null);
 }

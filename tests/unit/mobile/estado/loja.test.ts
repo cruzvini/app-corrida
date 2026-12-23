@@ -10,7 +10,17 @@ import {
   type Armazenamento,
 } from '../../../../apps/mobile/src/dados/repositorioLocal';
 import { TOQUE_DUPLO_MS } from '../../../../apps/mobile/src/toqueDuplo';
-import { comPlano, corridaDe, montarLoja, PLANO_B, respirar, sem, treinosDe, viver } from './apoio';
+import {
+  comPlano,
+  corridaDe,
+  montarLoja,
+  PLANO_B,
+  repositorioNaMemoria,
+  respirar,
+  sem,
+  treinosDe,
+  viver,
+} from './apoio';
 
 // Sem fuso: vale a hora do aparelho em qualquer lugar em que o teste rode.
 const MANHA = 'T07:42:00';
@@ -62,6 +72,33 @@ describe('abrir', () => {
     await acoes.apagarTudo();
     expect(retrato()).toMatchObject({ carga: 'pronto', estado: motor.estadoInicial() });
     expect(repositorio.guardado()).toBeNull();
+  });
+
+  test('CA-74: se a conta do dia quebra, aparece a falha, e apagar funciona', async () => {
+    const inicial = await comPlano(PLANO_B, '2027-01-06');
+    const quebrar = () => {
+      throw new TypeError('estragado');
+    };
+    const { acoes, retrato, repositorio } = await aberta(`2027-01-06${MANHA}`, {
+      inicial,
+      motor: { ...motor, abrirODia: quebrar },
+    });
+    expect(retrato().carga).toBe('falhou');
+    // Nunca apaga sozinho.
+    expect(repositorio.guardado()).toEqual(inicial);
+    expect((await acoes.apagarTudo()).ok).toBe(true);
+    expect(retrato()).toMatchObject({ carga: 'pronto', estado: motor.estadoInicial() });
+    expect(repositorio.guardado()).toBeNull();
+  });
+
+  test('CA-74: se a própria leitura quebra, também', async () => {
+    const repositorio = {
+      ...repositorioNaMemoria(),
+      ler: async () => {
+        throw new TypeError('estragado');
+      },
+    };
+    expect((await aberta(`2027-01-06${MANHA}`, { repositorio })).retrato().carga).toBe('falhou');
   });
 
   test('CA-19: 30 dias depois, a virada acontece ao abrir e é gravada', async () => {

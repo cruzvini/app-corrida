@@ -177,6 +177,30 @@ describe('o que volta depois da atualização (RN-69)', () => {
     expect(problemasDoTreino(treinoEm(estado, '2027-03-05', 'leve'))).toEqual([]);
   });
 
+  it('CA-74: corrida e caminhada sem etapa fica como estava, e as outras se atualizam', () => {
+    const quebrado = JSON.parse(gravado('caminhada')) as Estado;
+    const estragar = ({ semanas }: Pick<Plano, 'semanas'>) => {
+      const treino = semanas
+        .flatMap(({ treinos }) => treinos ?? [])
+        .find((t) => ehCorrida(t) && t.data > '2027-01-06')!;
+      Object.assign(treino, { etapa: null });
+      return structuredClone(treino);
+    };
+    const doPlanoSalvo = estragar(quebrado.plano!);
+    const deDesfazer = estragar(quebrado.retorno!.plano);
+    const estado = abrirODia(valor(lerEstado(JSON.stringify(quebrado))), em('2027-01-06'));
+    const achar = (onde: Pick<Plano, 'semanas'>, id: string) =>
+      doPlano(onde).find((treino) => treino.id === id)!;
+    expect(semCamposNovos(achar(estado.plano!, doPlanoSalvo.id))).toEqual(doPlanoSalvo);
+    expect(semCamposNovos(achar(estado.retorno!.plano, deDesfazer.id))).toEqual(deDesfazer);
+    const outros = todos(estado).filter(
+      (t) => ehCorrida(t) && t.id !== doPlanoSalvo.id && t.data >= '2027-01-06',
+    );
+    expect(outros.length).toBeGreaterThan(2);
+    expect(outros.flatMap(problemasDoTreino)).toEqual([]);
+    expect(estado.blocosPorAtualizar).toBe(false);
+  });
+
   it('com o relógio do aparelho atrasado, espera em vez de refazer dia passado', () => {
     const guardado = valor(lerEstado(gravado('plano-b')));
     expect(abrirODia(guardado, em('2027-02-10'))).toBe(guardado);
