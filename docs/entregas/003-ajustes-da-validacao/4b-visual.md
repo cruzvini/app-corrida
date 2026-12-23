@@ -42,7 +42,7 @@ Tudo sai de `apps/mobile/src/componentes`. Exemplos montados em `src/galeria/daE
 
 ## Conferido
 
-- Na galeria exportada para a web, contra o protótipo: 375 × 667 claro e escuro; 390 × 844 em parte das peças; 200% nas telas de mudar o plano, na folha e nas respostas; 130 e 200% na faixa. As letras grandes, só no claro.
+- Na galeria exportada para a web, contra o protótipo: 375 × 667 claro e escuro; 390 × 844 em parte das peças; 200% nas telas de mudar o plano, na folha e nas respostas, só no claro; 130% na folha, no objetivo, em "Mudar o plano" e no Hoje feito, só no escuro; 130 e 200% na faixa, no claro.
 - Medido em 375, igual ao Design: "Deixar a semana mais leve" termina em 658; "Sua corrida hoje", em 553; data de 417 a 511; título do tempo de 526 a 547 ou 550; rodapés em 559 e 530; faixa de 190 em toda parada, na letra padrão; grupos de 174 a 422.
 - Toque simulado na faixa, na web: arrasto curto, longo, rápido e vertical; três setas seguidas; "Voltar a hoje"; limite; troca de largura.
 - No app exportado: setup, Hoje e marcar como feito, sem erro no console.
