@@ -1,4 +1,5 @@
-// Oráculo do QA: calcula o plano esperado direto do texto de 1-produto.md (RN-14 a RN-29), sem usar
+// Oráculo do QA: calcula o plano esperado direto do texto de 1-produto.md (RN-14 a RN-29, e as
+// RN-40, 41 e 46 no plano que vem depois de outro), sem usar
 // nenhuma conta do motor. Diferente de `invariantes.ts`, que confere o que nunca pode acontecer,
 // aqui cada semana tem um só resultado certo: tipo, fase, distâncias, dias, qualidade, blocos e pace.
 // Onde a regra deixa dúvida, vale a leitura adotada em pendencias.md, citada pelo número.
@@ -39,6 +40,13 @@ const TETO_DO_LONGAO: Record<Nivel, number> = {
   naoPraticante: 6,
   iniciante: 6,
   intermediario: 12,
+  avancado: 18,
+};
+/** RN-29: até onde o longão sobe sem objetivo definido. */
+const TETO_SEM_OBJETIVO: Record<Nivel, number> = {
+  naoPraticante: 8,
+  iniciante: 8,
+  intermediario: 14,
   avancado: 18,
 };
 const TETO_DA_LEVE: Record<Nivel, number> = {
@@ -129,14 +137,37 @@ const leveDe = (longaoKm: number, nivel: Nivel) =>
 const passo = (km: number) => (km * 0.1 >= 0.5 ? paraBaixo(km * 1.1) : km + 0.5);
 const reduzir = (km: number, fracao: number) => Math.max(2, paraBaixo(km * fracao));
 
-function partida({ nivel, corridaMaisLongaKm }: Respostas): {
-  etapa: number | null;
-  longaoKm: number;
-} {
-  if (nivel === 'naoPraticante') return { etapa: 1, longaoKm: 4 };
-  if (nivel === 'iniciante' && corridaMaisLongaKm! < 3) return { etapa: 5, longaoKm: 4 };
-  const longaoKm = entre(paraBaixo(corridaMaisLongaKm!), 3, TETO_DO_LONGAO[nivel]);
-  return { etapa: null, longaoKm };
+/** RN-15: o do nível; corrida marcada no app o levanta, até o pico do objetivo novo. */
+function tetoDaPartida(respostas: Respostas): number {
+  const { nivel, historico, objetivo } = respostas;
+  const pode = objetivo === 'semObjetivo' ? TETO_SEM_OBJETIVO[nivel] : pico(respostas);
+  const marcada = paraBaixo(historico?.maiorCorridaKm ?? 0);
+  return Math.max(TETO_DO_LONGAO[nivel], Math.min(marcada, pode));
+}
+
+function partida(respostas: Respostas): { etapa: number | null; longaoKm: number } {
+  const { nivel, historico, corridaMaisLongaKm } = respostas;
+  const comecaDoZero = nivel === 'naoPraticante';
+  // Quem não corre não informa nada: vale o que marcou, 70% disso depois de uma pausa (RN-40).
+  const corrida = comecaDoZero
+    ? (historico?.pausa?.km ?? historico?.maiorCorridaKm ?? 0)
+    : corridaMaisLongaKm!;
+  if (comecaDoZero ? corrida < 4 : nivel === 'iniciante' && corrida < 3) {
+    // RN-22 e RN-46: da primeira etapa do nível, ou daquela em que a pessoa está.
+    const primeira = comecaDoZero ? 1 : 5;
+    const etapa = Math.max(primeira, historico?.etapa ?? primeira);
+    if (etapa <= 9) return { etapa, longaoKm: 4 };
+    if (!historico?.pausa) return { etapa: null, longaoKm: 4 };
+  }
+  return { etapa: null, longaoKm: entre(paraBaixo(corrida), 3, tetoDaPartida(respostas)) };
+}
+
+/** RN-41: a semana que começa até 7, 14 ou 21 dias depois do objetivo é de recuperação. */
+function recupera(inicio: DataISO, { historico }: Respostas): boolean {
+  if (!historico?.objetivo) return false;
+  const { data, distanciaKm } = historico.objetivo;
+  const dias = distanciaKm <= 10 ? 7 : distanciaKm <= 30 ? 14 : 21;
+  return numeroDoDia(inicio) - numeroDoDia(data) <= dias;
 }
 
 function pico(respostas: Respostas): number {
@@ -164,8 +195,12 @@ const esticar = <T>(passos: readonly T[], semanas: number): T[] =>
         (_, i) => passos[inteiro((i * (passos.length - 1)) / (semanas - 1))]!,
       );
 
-function fases(semanas: SemanaEsperada[], antesDoPolimento: number, caminhou: boolean): void {
-  const r = antesDoPolimento;
+function fases(todas: SemanaEsperada[], antesDoPolimento: number, caminhou: boolean): void {
+  // As de recuperação são base, e a conta vale para as que vêm depois (RN-21).
+  const recuperando = todas.filter(({ tipo }) => tipo === 'recuperacao');
+  recuperando.forEach((semana) => (semana.fase = 'base'));
+  const semanas = todas.slice(recuperando.length);
+  const r = Math.max(0, antesDoPolimento - recuperando.length);
   const especifica = Math.min(6, inteiro(0.25 * r));
   const construcao = Math.min(8, inteiro(0.35 * r));
   semanas.forEach((semana, i) => {
@@ -206,6 +241,15 @@ export function estruturaEsperada(respostas: Respostas): SemanaEsperada[] {
   if (diaDaSemana(inicio) > 0 && semanas.length > 1) {
     Object.assign(semanas[0]!, { tipo: 'entrada', etapa, leveKm: leveDe(longaoInicial, nivel) });
     primeira = 1;
+  }
+
+  // RN-41: só leves de até 5 km. Não contam como carga, nem no polimento; a do objetivo continua dele.
+  const daRecuperacao = Math.min(5, leveDe(longaoInicial, nivel));
+  const objetivoRecuperando = recupera(semanas.at(-1)!.inicio, respostas);
+  for (const semana of semanas.slice(0, -1)) {
+    if (!recupera(semana.inicio, respostas)) break;
+    Object.assign(semana, { tipo: 'recuperacao', etapa, leveKm: daRecuperacao });
+    primeira = Math.max(primeira, semanas.indexOf(semana) + 1);
   }
 
   // Até 4 km de quem começa caminhando: acaba na etapa 9, sem polimento (RN-22).
@@ -259,7 +303,11 @@ export function estruturaEsperada(respostas: Respostas): SemanaEsperada[] {
       semana.etapa =
         semanas.length === 1 && diaDaSemana(inicio) > 0 ? etapa : Math.max(1, atual - 1);
     } else if (faltam === 0) {
-      semana.leveKm = Math.min(8, reduzir(ultima.leveKm, 0.7));
+      semana.leveKm = Math.min(
+        objetivoRecuperando ? daRecuperacao : 8,
+        8,
+        reduzir(ultima.leveKm, 0.7),
+      );
     } else {
       const antes = polimento - 1;
       const [longao, leve] = POLIMENTO[antes]![antes - faltam]!;
@@ -307,11 +355,14 @@ export function qualidadesEsperadas(
 ): Treino['tipo'][] {
   const { nivel, corridasPorSemana, idade, objetivo } = respostas;
   if (corridasPorSemana < 3 || indice < 2 || semana.etapa !== null) return [];
+  if (recupera(semana.inicio, respostas)) return [];
   const melhorar = objetivo === 'melhorarTempo';
   const duas = nivel === 'avancado' && corridasPorSemana >= 5 && !cuidado(idade);
   if (semana.tipo === 'objetivo') {
-    // A 4 dias ou mais do objetivo, e nunca na segunda depois de um longão.
-    const depoisDeLongao = semanas[indice - 1]!.longaoKm !== null;
+    // A 4 dias ou mais do objetivo, e nunca na segunda depois de um longão nem de uma semana de
+    // recuperação, que pode ter perna no domingo (RN-24.2).
+    const antes = semanas[indice - 1]!;
+    const depoisDeLongao = antes.longaoKm !== null || antes.tipo === 'recuperacao';
     const dias = diasEsperados(semana, indice, respostas).map(numeroDoDia);
     const cabe = dias.some(
       (dia) => dias.at(-1)! - dia >= 4 && !(depoisDeLongao && diaDaSemana(dia) === 0),

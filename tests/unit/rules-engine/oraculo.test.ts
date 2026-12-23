@@ -2,7 +2,13 @@
 // fora da CI: PLANOS=100000 SEMENTE=7 npx jest tests/unit/rules-engine/oraculo
 import { describe, expect, it } from '@jest/globals';
 
-import type { Respostas, RespostasParciais, Semana, Treino } from '@app-corrida/rules-engine';
+import {
+  somarDias,
+  type Respostas,
+  type RespostasParciais,
+  type Semana,
+  type Treino,
+} from '@app-corrida/rules-engine';
 
 import { comDetalhe, completas, planoDe, sorteio } from './apoio';
 import { ehCorrida, sortearRespostas } from './invariantes';
@@ -79,21 +85,54 @@ function sortearComData(s: ReturnType<typeof sorteio>): RespostasParciais {
   }
 }
 
+/** Quem vem de outro plano: o que marcou, em que etapa está, pausa e objetivo recente. */
+function sortearDepoisDeOutro(s: ReturnType<typeof sorteio>): RespostasParciais {
+  const respostas = sortearComData(s);
+  const maiorCorridaKm = s.um([0, 0.9, 2.9, 4, 5, 8, 12.5, 17, 21, 27.5, 32]);
+  const pausou = s.chance(0.25);
+  const daPausa = Math.floor(maiorCorridaKm * 0.7 * 2) / 2;
+  const objetivo = {
+    data: somarDias(respostas.inicio!, -s.inteiro(1, 24)),
+    distanciaKm: s.um([1, 5, 10, 10.1, 21.1, 30, 30.1, 42.2, 100]),
+  };
+  const vemPreenchida = pausou ? daPausa : maiorCorridaKm;
+  return {
+    ...respostas,
+    ...(respostas.nivel === 'naoPraticante'
+      ? {}
+      : { corridaMaisLongaKm: s.chance(0.7) ? vemPreenchida : s.inteiro(0, 30) }),
+    historico: {
+      maiorCorridaKm,
+      etapa: s.um([null, 1, 3, 5, 7, 9, 10]),
+      ...(pausou ? { pausa: { dias: 15, km: daPausa, voltouEtapa: false } } : {}),
+      ...(s.chance(0.75) ? { objetivo } : {}),
+    },
+  };
+}
+
+function comparar(sortear: (s: ReturnType<typeof sorteio>) => RespostasParciais, semente: number) {
+  const s = sorteio(semente);
+  for (let i = 0; i < PLANOS; i++) {
+    const parciais = sortear(s);
+    const respostas = completas(parciais, HOJE);
+    try {
+      conferir(comDetalhe(planoDe(respostas)), respostas);
+    } catch (erro) {
+      throw new Error(`Caso ${i}: ${JSON.stringify(parciais)}\n${String(erro)}`);
+    }
+  }
+}
+
 describe('oráculo do QA', () => {
   it(
     `RN-14 a RN-28: ${PLANOS} planos iguais aos calculados à parte`,
-    () => {
-      const s = sorteio(SEMENTE * 31);
-      for (let i = 0; i < PLANOS; i++) {
-        const parciais = sortearComData(s);
-        const respostas = completas(parciais, HOJE);
-        try {
-          conferir(comDetalhe(planoDe(respostas)), respostas);
-        } catch (erro) {
-          throw new Error(`Caso ${i}: ${JSON.stringify(parciais)}\n${String(erro)}`);
-        }
-      }
-    },
+    () => comparar(sortearComData, SEMENTE * 31),
+    LIMITE_MS,
+  );
+
+  it(
+    `RN-15, 40, 41 e 46: ${PLANOS} planos depois de outro iguais aos calculados à parte (P-70)`,
+    () => comparar(sortearDepoisDeOutro, SEMENTE * 37),
     LIMITE_MS,
   );
 });
