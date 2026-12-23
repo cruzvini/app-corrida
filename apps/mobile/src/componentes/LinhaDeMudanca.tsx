@@ -140,12 +140,15 @@ export function LinhaDeAssunto({ rotulo, valor, nota, acao, link, testID }: Prop
         {link && <Link {...link} />}
       </View>
       {acao && (
-        <Botao
-          {...acao}
-          variante="secundario"
-          tamanho="compacto"
-          {...(testID ? { testID: `${testID}-acao` } : null)}
-        />
+        // A oferta tem o texto longo: o botão acompanha o título, e não o meio dele.
+        <View style={!rotulo && !grande && estilos.noAlto}>
+          <Botao
+            {...acao}
+            variante="secundario"
+            tamanho="compacto"
+            {...(testID ? { testID: `${testID}-acao` } : null)}
+          />
+        </View>
       )}
     </View>
   );
@@ -168,5 +171,6 @@ const estilos = StyleSheet.create({
     paddingVertical: medidas.mudanca.respiroDoAssunto,
     paddingHorizontal: margemDaTela,
   },
+  noAlto: { alignSelf: 'flex-start' },
   assuntoEmpilhado: { flexDirection: 'column', alignItems: 'flex-start', gap: espaco[2] },
 });

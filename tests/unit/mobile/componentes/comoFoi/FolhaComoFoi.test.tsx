@@ -50,7 +50,9 @@ const passar = (tempo: number) =>
   });
 
 async function abrir(props: Props = {}) {
-  const aoSalvar = jest.fn((_: MudancaDoRegistro<string>): boolean | Promise<boolean> => true);
+  const aoSalvar = jest.fn<(mudanca: MudancaDoRegistro<string>) => boolean | Promise<boolean>>(
+    () => true,
+  );
   const aoFechar = jest.fn();
   const folha = (outras: Props = {}) => (
     <SafeAreaProvider
