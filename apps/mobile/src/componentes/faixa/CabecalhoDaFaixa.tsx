@@ -1,8 +1,10 @@
 // As setas e o nome da semana, em cima da faixa. A altura é a mesma em toda parada: as setas não
 // saem de baixo do dedo (UX-59 e DS-34).
+import { useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import { alvoDeToque, medidas, useEscalaDaLetra } from '../../tema';
+import { useIndisponivelNaWeb, type AlvoDeFoco } from '../acessibilidade';
 import { Icone } from '../Icone';
 import { aumentoMaximoDo, Texto } from '../Texto';
 
@@ -57,8 +59,11 @@ function Seta({
   rotulo: string;
   aoTocar: (() => void) | null;
 }) {
+  const botao = useRef<AlvoDeFoco>(null);
+  useIndisponivelNaWeb(botao, !aoTocar);
   return (
     <Pressable
+      ref={botao}
       testID={sentido === 'voltar' ? 'semana-anterior' : 'proxima-semana'}
       accessibilityRole="button"
       accessibilityLabel={rotulo}

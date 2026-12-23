@@ -42,6 +42,22 @@ export function focarNoLeitor(alvo: RefObject<AlvoDeFoco | null>): void {
   else AccessibilityInfo.sendAccessibilityEvent(alvo.current, 'focus');
 }
 
+/**
+ * Na web, o `Pressable` troca o `aria-disabled` pelo `disabled` dele, que tiraria o foco do botão. Aqui
+ * ele vai direto no elemento, e quem está com o foco continua com ele (P-346).
+ */
+export function useIndisponivelNaWeb(
+  alvo: RefObject<AlvoDeFoco | null>,
+  indisponivel: boolean,
+): void {
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const elemento = alvo.current as unknown as Partial<HTMLElement> | null;
+    if (indisponivel) elemento?.setAttribute?.('aria-disabled', 'true');
+    else elemento?.removeAttribute?.('aria-disabled');
+  }, [alvo, indisponivel]);
+}
+
 export function useMovimentoReduzido(): boolean {
   const [reduzido, setReduzido] = useState(false);
   useEffect(() => {
