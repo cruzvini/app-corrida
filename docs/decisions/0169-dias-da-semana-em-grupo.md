@@ -1,6 +1,6 @@
 # ADR 0169: Dias da semana num grupo, com o dia em miniatura
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelos ADRs 0242 e 0244)
 - **Data:** 2026-11-12
 - **Revisa:** [ADR 0081](0081-tela-inicial-do-plano.md) ("um card por dia")
 - **Complementa:** [ADR 0142](0142-tons-de-status-e-selos.md), [ADR 0144](0144-dia-atual-com-barra-embaixo.md) e [ADR 0165](0165-secoes-em-grupo-sem-contorno.md)

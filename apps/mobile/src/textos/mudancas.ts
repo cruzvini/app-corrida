@@ -1,0 +1,250 @@
+// O que mudou no plano, em frases (2-ux.md, "Mudar treino" e "Frases das mudanças"). As mesmas
+// frases servem ao antes e depois, à confirmação no Hoje, ao detalhe e ao registro.
+import type {
+  Ajuste,
+  DataISO,
+  Descricao,
+  DiaMudado,
+  MedidaDoPlano,
+  Mudanca,
+  TreinoNoDia,
+} from '@app-corrida/rules-engine';
+
+import { tituloDoAjuste } from './avisos';
+import { dataCompleta, dataCurta, diaEmFrase, quando } from './datas';
+import { falar } from './falar';
+import { contar, distancia, lista, maiuscula, NBSP } from './formatos';
+import { NOME_DO_TIPO, nomeDoTreino, tipoNaFrase, treinoFalado, treinoNaFrase } from './treinos';
+import { objetivoEmTexto } from './setup';
+
+/** Como dizer um dia. No registro vai sempre a data, porque "ontem" muda de sentido depois. */
+export type DizerODia = (data: DataISO) => string;
+
+export const diaDeAgora =
+  (hoje: DataISO): DizerODia =>
+  (data) =>
+    diaEmFrase(data, hoje);
+
+export const diaDoRegistro =
+  (hoje: DataISO): DizerODia =>
+  (data) =>
+    dataCompleta(data, hoje);
+
+export function fraseDaMudanca(
+  descricao: Descricao,
+  hoje: DataISO,
+  dia = diaDeAgora(hoje),
+): string {
+  switch (descricao.tipo) {
+    case 'mover':
+      return `${nomeDoTreino(descricao.treino)} foi de ${dia(descricao.de)} para ${dia(descricao.para)}.`;
+    case 'trocar':
+      return `${nomeDoTreino(descricao.treino)} e ${treinoNaFrase(descricao.com)} trocaram de dia.`;
+    case 'tirar':
+      return `${nomeDoTreino(descricao.treino)} de ${dia(descricao.data)} saiu do plano.`;
+    case 'encaixar':
+      return `${nomeDoTreino(descricao.treino)} passou de ${dia(descricao.de)} para ${dia(descricao.para)}, no lugar de ${treinoNaFrase(descricao.noLugarDe)}.`;
+    case 'semanaMaisLeve':
+      return `A semana${NBSP}${descricao.semana} ficou mais leve.`;
+    case 'mudarData':
+      return `O objetivo passou para ${dataCurta(descricao.para, hoje)}.`;
+    case 'planoNovo':
+      if (descricao.data === null || descricao.distanciaKm === null) {
+        return 'Plano novo, sem data final.';
+      }
+      return `Plano novo: ${distancia(descricao.distanciaKm)} até ${dataCurta(descricao.data, hoje)}.`;
+    case 'ajusteDaSemana':
+      return `${tituloDoAjuste(descricao.motivos, dia)}.`;
+  }
+}
+
+/** Título da folha: a frase, sem o ponto. */
+export function tituloDaMudanca(descricao: Descricao, hoje: DataISO): string {
+  return fraseDaMudanca(descricao, hoje).replace(/\.$/, '');
+}
+
+/** O que o plano fez sozinho para a mudança caber (RN-42.3). */
+export function fraseDoAjuste(ajuste: Ajuste, dia: DizerODia): string {
+  if (ajuste.tipo === 'pernaMudouDeDia') {
+    return `${NOME_DO_TIPO[ajuste.treino.tipo]} vai para ${dia(ajuste.para)}, para não pesar antes do ${tipoNaFrase(ajuste.antesDe.tipo)}.`;
+  }
+  const motivo =
+    ajuste.motivo === 'puxadosSeguidos'
+      ? 'para não ter dois treinos puxados seguidos'
+      : 'para não ser puxado com as pernas cansadas';
+  return `${NOME_DO_TIPO[ajuste.treino.tipo]} de ${dia(ajuste.data)} vira leve, com a mesma distância, ${motivo}.`;
+}
+
+/** "Você mudou, hoje às 7:42" ou "Ajuste da semana, segunda, 4 jan". */
+export function autoriaDaMudanca(
+  { automatica, quando: instante, data }: Pick<Mudanca, 'automatica' | 'quando' | 'data'>,
+  hoje: DataISO,
+): string {
+  return automatica
+    ? `Ajuste da semana, ${dataCompleta(data, hoje)}`
+    : `Você mudou, ${quando(instante, hoje)}`;
+}
+
+// --- Antes e depois ------------------------------------------------------------------------------
+
+const valem = (treinos: readonly TreinoNoDia[]) =>
+  treinos.filter(({ situacao }) => situacao !== 'naoFeito');
+
+/**
+ * Um dia, antes ou depois: "Leve 5 km e inferiores". Treino não feito não entra, porque deixou de
+ * valer; se só sobrou ele, o dia que passou diz "Não feito", e o que vem, "Descanso".
+ */
+export function treinosDoLado(
+  treinos: readonly TreinoNoDia[],
+  data: DataISO,
+  hoje: DataISO,
+): string {
+  const doDia = valem(treinos);
+  if (doDia.length > 0) {
+    return maiuscula(lista(doDia.map(treinoNaFrase)));
+  }
+  return treinos.length > 0 && data < hoje ? 'Não feito' : 'Descanso';
+}
+
+function ladoFalado(treinos: readonly TreinoNoDia[], data: DataISO, hoje: DataISO): string {
+  const doDia = valem(treinos);
+  return doDia.length > 0
+    ? lista(doDia.map(treinoFalado))
+    : treinosDoLado(treinos, data, hoje).toLocaleLowerCase('pt-BR');
+}
+
+/** "Quarta, 6 de janeiro. Antes: limiar, 8 quilômetros. Depois: descanso". */
+export function diaMudadoFalado({ data, antes, depois }: DiaMudado, hoje: DataISO): string {
+  const dia = falar(maiuscula(dataCompleta(data, hoje)));
+  return `${dia}. Antes: ${ladoFalado(antes, data, hoje)}. Depois: ${ladoFalado(depois, data, hoje)}`;
+}
+
+export interface LinhaDoPlano {
+  readonly rotulo: string;
+  readonly antes: string;
+  /** Nulo quando não muda. */
+  readonly depois: string | null;
+}
+
+/** "Mudar o plano": só o que muda no plano inteiro, com antes e depois. */
+export function linhasDoPlano(
+  { antes, depois }: NonNullable<Mudanca['plano']>,
+  hoje: DataISO,
+  tipo: Descricao['tipo'],
+): LinhaDoPlano[] {
+  const data = (medida: MedidaDoPlano) =>
+    medida.data === null ? 'Sem data final' : maiuscula(dataCompleta(medida.data, hoje));
+  const semanas = ({ semanas: total }: MedidaDoPlano) => contar(total!, 'semana');
+  const longao = ({ maiorLongaoKm }: MedidaDoPlano) =>
+    maiorLongaoKm === null ? 'Sem longão' : distancia(maiorLongaoKm);
+
+  const linha = (rotulo: string, dizer: (medida: MedidaDoPlano) => string): LinhaDoPlano => {
+    const [de, para] = [dizer(antes), dizer(depois)];
+    return { rotulo, antes: de, depois: de === para ? null : para };
+  };
+  // Sem objetivo de um dos lados, a linha "Data" já diz. Com a mesma data faltam as mesmas semanas,
+  // mesmo num registro antigo, que contava o plano trocado desde o início dele (P-99).
+  const comSemanas =
+    antes.semanas !== null &&
+    depois.semanas !== null &&
+    (tipo !== 'planoNovo' || antes.data !== depois.data);
+  return [
+    linha('Objetivo', objetivoEmTexto),
+    linha('Data', data),
+    ...(comSemanas
+      ? [linha(tipo === 'planoNovo' ? 'Semanas até o objetivo' : 'Semanas', semanas)]
+      : []),
+    linha('Maior longão', longao),
+  ].filter(({ depois: novo }) => novo !== null);
+}
+
+/** "Mudar a data": quantos dias já detalhados mudam. É o que a pessoa sente primeiro (P-72). */
+export function diasQueMudam(quantos: number, comecou: boolean): string {
+  // Antes do início, os dias detalhados são os das duas primeiras semanas do plano.
+  const onde = comecou ? 'Esta semana e a próxima' : 'Primeiras semanas';
+  if (quantos === 0) return `${onde}: sem mudança`;
+  return `${onde}: ${contar(quantos, 'dia')} ${quantos === 1 ? 'muda' : 'mudam'}`;
+}
+
+/** Com 7 dias ou mais sem correr: por que a data nova não traz de volta os treinos fortes (P-75). */
+export function notaDaPausa(
+  dias: number,
+  { parada, comCaminhada }: { parada: boolean; comCaminhada: boolean },
+): string {
+  const faz = `Faz ${contar(dias, 'dia')} desde a sua última corrida`;
+  if (parada) {
+    const treinos = comCaminhada ? 'de corrida e caminhada' : `leves, de 3${NBSP}km`;
+    return `${faz}. Até você recomeçar, os treinos são ${treinos}.`;
+  }
+  return `${faz}, então esta semana continua ${comCaminhada ? 'numa etapa anterior' : 'sem treino forte'}.`;
+}
+
+/** "Mudar a data": o plano inteiro, inclusive o que não muda. */
+export function linhasDaDataNova({ antes, depois }: NonNullable<Mudanca['plano']>): string[] {
+  const linhas: string[] = [];
+  if (antes.semanas !== null && depois.semanas !== null) {
+    linhas.push(
+      antes.semanas === depois.semanas
+        ? `Plano: ${contar(depois.semanas, 'semana')}, sem mudança`
+        : `Plano: ${antes.semanas} para ${contar(depois.semanas, 'semana')}`,
+    );
+  }
+  if (antes.maiorLongaoKm !== null && depois.maiorLongaoKm !== null) {
+    linhas.push(
+      antes.maiorLongaoKm === depois.maiorLongaoKm
+        ? `Maior longão: ${distancia(depois.maiorLongaoKm)}, sem mudança`
+        : `Maior longão: ${distancia(antes.maiorLongaoKm).replace(`${NBSP}km`, '')} para ${distancia(depois.maiorLongaoKm)}`,
+    );
+  }
+  return linhas;
+}
+
+// --- Folhas --------------------------------------------------------------------------------------
+
+/** Embaixo de "Mudar a data do objetivo", nas folhas. */
+export const APOIO_DA_DATA_NOVA = 'O plano continua de onde está e se ajusta à data nova.';
+
+/** Em "O que muda", quando só a data mudou. */
+export function apoioDaDataNova(mudam: boolean, comecou: boolean): string {
+  const dias = mudam
+    ? 'Os dias abaixo mudam.'
+    : `${comecou ? 'Esta semana e a próxima' : 'As primeiras semanas'} não mudam.`;
+  return `O plano continua de onde está. ${dias}`;
+}
+
+/** "Vale a partir de amanhã. O que você já fez continua no Plano, em Semanas anteriores." */
+export function apoioDoPlanoNovo(inicio: DataISO, hoje: DataISO): string {
+  return `Vale a partir de ${diaEmFrase(inicio, hoje)}. O que você já fez continua no Plano, em Semanas anteriores.`;
+}
+
+export const NAO_SALVOU = 'Não consegui salvar. Tente de novo.';
+export const NADA_MAIS_MUDA = 'Nenhum outro treino muda.';
+export const O_DIA_VIROU = 'O dia virou. Confira antes de confirmar.';
+export const FEITO_E_DESFEITA = 'Feito. A mudança que ele tinha causado foi desfeita.';
+export const SEM_MUDANCAS = {
+  noPlano: 'Nenhuma mudança até agora.',
+  titulo: 'Nenhuma mudança até agora',
+  texto: 'Quando você mudar um treino ou o plano se ajustar, o antes e o depois ficam aqui.',
+} as const;
+export const SO_A_MAIS_RECENTE = 'Só a mudança mais recente pode ser desfeita.';
+export const VOCE_NAO_MUDOU_NADA = 'Você ainda não mudou nada.';
+
+/** "Mudar para sexta", "Passar para sexta". */
+export function botaoDaMudanca(descricao: Descricao, hoje: DataISO): string {
+  switch (descricao.tipo) {
+    case 'mover':
+    case 'trocar':
+      return `Mudar para ${diaEmFrase(descricao.para, hoje)}`;
+    case 'encaixar':
+      return `Passar para ${diaEmFrase(descricao.para, hoje)}`;
+    case 'tirar':
+      return 'Tirar este treino';
+    case 'semanaMaisLeve':
+      return 'Deixar mais leve';
+    case 'mudarData':
+      return `Mudar para ${dataCurta(descricao.para, hoje)}`;
+    case 'planoNovo':
+    case 'ajusteDaSemana':
+      return 'Confirmar o plano novo';
+  }
+}

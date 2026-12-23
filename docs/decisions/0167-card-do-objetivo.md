@@ -1,6 +1,6 @@
 # ADR 0167: Card do objetivo com a distância em destaque
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelos ADRs 0241 e 0244)
 - **Data:** 2026-11-12
 - **Complementa:** [ADR 0081](0081-tela-inicial-do-plano.md), [ADR 0153](0153-numero-em-destaque-no-card-do-treino.md) e [ADR 0165](0165-secoes-em-grupo-sem-contorno.md)
 

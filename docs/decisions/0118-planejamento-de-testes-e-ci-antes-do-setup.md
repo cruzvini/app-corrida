@@ -1,6 +1,6 @@
 # ADR 0118: Planejamento de testes e CI antes do setup do monorepo
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0231)
 - **Data:** 2026-10-23
 - **Revisa:** [ADR 0011](0011-estrategia-de-testes-piramide.md)
 

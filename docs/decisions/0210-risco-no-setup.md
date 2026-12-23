@@ -1,6 +1,6 @@
 # ADR 0210: Risco no setup com o AvisoDeRisco abaixo dos campos e as alternativas em botões secundários
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelos ADRs 0239 e 0244)
 - **Data:** 2026-11-13
 - **Complementa:** [ADR 0017](0017-avisar-riscos-sem-bloquear-plano.md), [ADR 0103](0103-objetivo-em-tres-opcoes.md) e [ADR 0190](0190-aviso-de-risco-na-proposta.md)
 

@@ -4,7 +4,14 @@
     "lib": ["DOM", "ESNext"],
     "module": "preserve",
     "target": "ESNext",
-    "jsx": "react-jsx"
+    "jsx": "react-jsx",
+    // O pacote publica o fonte de cada ícone, que não passa na nossa config estrita: o TypeScript lê
+    // as declarações dele, e o Metro, o fonte.
+    "paths": {
+      "phosphor-react-native/src/icons/*": [
+        "../../node_modules/phosphor-react-native/lib/typescript/icons/*"
+      ]
+    }
   },
   "include": ["**/*.ts", "**/*.tsx", "../../tests/unit/mobile/**/*.tsx"]
 }

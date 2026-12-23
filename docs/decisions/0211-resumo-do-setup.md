@@ -1,6 +1,6 @@
 # ADR 0211: Resumo do setup com a LinhaDeDado e um botão de lápis em cada linha
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0244)
 - **Data:** 2026-11-13
 - **Complementa:** [ADR 0037](0037-onboarding-e-setup-em-fluxo-linear.md), [ADR 0166](0166-linhas-de-apoio-em-frases.md) e [ADR 0194](0194-linhas-de-dados-do-perfil.md)
 

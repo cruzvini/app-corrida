@@ -1,0 +1,303 @@
+// O dia a dia pela tela: marcar, pendentes, faixa, avisos e o fim do plano.
+import * as motor from '@app-corrida/rules-engine';
+import type { Estado } from '@app-corrida/rules-engine';
+import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals';
+import { AppState, BackHandler } from 'react-native';
+
+import { comPlano, contexto, corridaDe, PLANO_A, PLANO_B, treinosDe, viver } from '../estado/apoio';
+import {
+  abrirApp,
+  act,
+  existe,
+  passar,
+  reabrirApp,
+  screen,
+  textoDe,
+  tocar,
+  tocarEm,
+  within,
+} from './apoio';
+
+afterEach(() => {
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
+let planoB: Estado;
+beforeAll(async () => {
+  planoB = await comPlano(PLANO_B, '2027-01-06');
+});
+const as7 = (dia: string) => `${dia}T07:42:00`;
+
+describe('marcar', () => {
+  test('CA-14: marcar e desmarcar mudam a semana na hora e continuam depois de reabrir', async () => {
+    const { repositorio } = await abrirApp(as7('2027-01-06'), { inicial: planoB });
+    await tocar('marcar');
+    expect(textoDe('campo-de-feito')).toContain('Na semana: 1 de 3 corridas, 5 de 15 km.');
+    expect(textoDe('campo-de-feito')).toContain('Próximo treino: sexta, leve 5 km');
+    await tocar('aba-plano');
+    expect(textoDe('esta-semana')).toContain('5 de 15 km feitos');
+
+    await reabrirApp(as7('2027-01-06'), repositorio);
+    await tocarEm('Desmarcar');
+    expect(existe('marcar')).toBe(true);
+    await tocar('aba-plano');
+    expect(textoDe('esta-semana')).toContain('0 de 15 km feitos');
+  });
+
+  test('a outra atividade do dia se marca na própria linha', async () => {
+    await abrirApp(as7('2027-01-06'), { inicial: planoB });
+    await tocarEm('Marcar inferiores como feito');
+    expect(textoDe('tela-hoje')).toMatch(/Inferiores \| Feito/);
+  });
+});
+
+describe('pendentes', () => {
+  test('CA-16: ontem sem resposta aparece no Hoje, sem mudar o plano, e se responde ali', async () => {
+    const inicial = viver(planoB, '2027-01-06', '2027-01-07');
+    const { repositorio } = await abrirApp(as7('2027-01-09'), { inicial });
+    const id = corridaDe(planoB, '2027-01-08').id;
+    expect(textoDe('pendentes')).toContain('Você fez este treino?');
+    expect(textoDe('pendentes')).toContain('Ontem, leve 5 km');
+    expect(repositorio.guardado()?.mudancas ?? []).toEqual([]);
+
+    await tocar(`pendente-${id}-fiz`);
+    expect(textoDe('pendentes')).toMatch(/Feito \| Trocar/);
+    await tocar(`pendente-${id}-trocar`);
+    expect(textoDe('pendentes')).toMatch(/Não feito \| Trocar/);
+    expect(corridaDe(repositorio.guardado()!, '2027-01-08').situacao).toBe('naoFeito');
+    // Ao sair e voltar, o que foi respondido some.
+    await tocar('aba-perfil');
+    await tocar('aba-hoje');
+    expect(existe('pendentes')).toBe(false);
+  });
+
+  test('mostra três, e o resto em "Ver mais"', async () => {
+    await abrirApp(as7('2027-01-11'), { inicial: planoB });
+    expect(textoDe('ver-mais')).toBe('Ver mais 2');
+    await tocar('ver-mais');
+    expect(existe('ver-mais')).toBe(false);
+    expect(textoDe('pendentes')).toContain('Quarta, leve 5 km');
+  });
+
+  test('"Não fiz" num puxado que ainda cabe oferece encaixar; fechar deixa sem resposta', async () => {
+    const inicial = viver(planoB, '2027-01-06', '2027-01-19');
+    const { repositorio } = await abrirApp(as7('2027-01-21'), { inicial });
+    const { id } = corridaDe(repositorio.guardado()!, '2027-01-20');
+    await tocar(`pendente-${id}-nao-fiz`);
+    expect(textoDe('folha-de-mudanca')).toContain('Dá para encaixar amanhã');
+    await tocar('veu');
+    expect(existe('folha-de-mudanca')).toBe(false);
+    expect(existe(`pendente-${id}-fiz`)).toBe(true);
+
+    await tocar(`pendente-${id}-nao-fiz`);
+    await tocarEm('Seguir sem esse treino');
+    expect(textoDe('pendentes')).toContain('Não feito');
+    // Num dia que passou, é só a resposta: não entra no registro.
+    expect(repositorio.guardado()!.mudancas).toEqual([]);
+  });
+});
+
+describe('a semana vira', () => {
+  test('CA-17: longões perdidos baixam o próximo, com o antes, o depois e o motivo', async () => {
+    const semLongoes = viver(planoB, '2027-01-06', '2027-02-07', ({ tipo }) => tipo !== 'longao');
+    const longoes = treinosDe(semLongoes).filter(
+      ({ tipo, data }) => tipo === 'longao' && data < '2027-02-08',
+    );
+    const inicial = longoes.reduce((estado, { id }) => {
+      const resposta = motor.marcarNaoFeito(estado, id, contexto('2027-02-08'));
+      return resposta.ok ? resposta.valor : estado;
+    }, semLongoes);
+    await abrirApp(as7('2027-02-08'), { inicial });
+    const aviso = textoDe('aviso-da-semana');
+    expect(aviso).toContain('O longão de domingo ficou menor');
+    expect(aviso).toContain('Passou de 9,5 para 6,5 km. A sua maior corrida das últimas 4 semanas');
+    expect(textoDe('tela-hoje')).toContain('Era leve 6 km.');
+    await tocarEm('Ver antes e depois');
+    expect(textoDe('tela-mudancas')).toMatch(/Longão 9,5 km \| Longão 6,5 km/);
+    await tocar('voltar');
+    await tocarEm('Entendi');
+    expect(existe('aviso-da-semana')).toBe(false);
+  });
+
+  test('CA-18: com tudo feito, a semana vira sem aviso, e a próxima ganha os dias', async () => {
+    const inicial = viver(planoB, '2027-01-06', '2027-01-17');
+    await abrirApp(as7('2027-01-18'), { inicial });
+    expect(existe('aviso-da-semana')).toBe(false);
+    await tocar('aba-plano');
+    await tocar('semana-que-vem');
+    expect(textoDe('tela-plano')).toContain('Longão 9 km');
+  });
+
+  test('CA-19: depois de 30 dias, propõe recomeçar e não mostra o longão que estava previsto', async () => {
+    const inicial = viver(planoB, '2027-01-06', '2027-01-31');
+    await abrirApp(as7('2027-03-02'), { inicial });
+    expect(textoDe('aviso-da-semana')).toContain('Faz 30 dias desde a sua última corrida');
+    expect(textoDe('tela-hoje')).not.toContain('Longão');
+    await tocarEm('Recomeçar do meu ponto de hoje');
+    expect(textoDe('resposta-corrida')).toContain('sem corrida nas últimas 4 semanas');
+    await tocar('ver-o-que-muda');
+    expect(textoDe('tela-o-que-muda')).toContain('Confirmar o plano novo');
+  });
+
+  test('CA-20: à meia-noite com o app aberto, o Hoje e a barra mostram o dia novo', async () => {
+    const { relogio } = await abrirApp('2027-01-06T23:59:30', { inicial: planoB });
+    expect(textoDe('tela-hoje')).toContain('Quarta, 6 jan');
+    relogio.irPara('2027-01-07T00:00:05');
+    await passar(35_000);
+    expect(textoDe('tela-hoje')).toContain('Quinta, 7 jan');
+    expect(screen.getByRole('tab', { name: 'Hoje, dia 7' })).toBeOnTheScreen();
+  });
+});
+
+describe('outros dias', () => {
+  test('descanso leva ao próximo treino', async () => {
+    const inicial = viver(planoB, '2027-01-06', '2027-01-08');
+    const { endereco } = await abrirApp(as7('2027-01-09'), { inicial });
+    expect(textoDe('tela-hoje')).toContain('Dia de descanso');
+    await tocar('proximo-treino');
+    expect(textoDe('tela-detalhe')).toContain('Domingo, 10 jan');
+    await tocar('voltar');
+    expect(endereco()).toBe('/');
+  });
+
+  test('P-113: antes do início, quando começa, o primeiro treino e "Mudar o plano"', async () => {
+    const inicial = await comPlano(PLANO_B, '2027-01-02');
+    await abrirApp(as7('2027-01-02'), { inicial });
+    const hoje = textoDe('tela-hoje');
+    expect(hoje).toContain('Faltam 4 dias');
+    // P-113: duas linhas na tela, um cabeçalho só para o leitor.
+    expect(
+      screen.getByRole('header', { name: 'Seu plano começa quarta, 6 de janeiro' }),
+    ).toBeOnTheScreen();
+    expect(hoje).toContain('Leve 5 km');
+    await tocarEm('Mudar o plano');
+    // P-02: antes de começar, dá para mudar também o início.
+    expect(textoDe('resposta-datas')).toContain('De quarta, 6 jan, a domingo, 14 mar.');
+  });
+
+  test('faixa: um treino abre o detalhe; dois, a folha do dia; descanso, nada', async () => {
+    await abrirApp(as7('2027-01-06'), { inicial: planoB });
+    await tocar('dia-2027-01-06');
+    expect(textoDe('folha-do-dia')).toContain('Quarta, 6 jan');
+    const [leve] = motor.treinosDoDia(planoB, '2027-01-06');
+    await tocar(`linha-2027-01-06-${leve!.id}`);
+    expect(existe('folha-do-dia')).toBe(false);
+    expect(textoDe('tela-detalhe')).toContain('Leve');
+    await tocar('voltar');
+    await tocar('dia-2027-01-09');
+    expect(existe('tela-detalhe')).toBe(false);
+    await tocar('dia-2027-01-08');
+    expect(textoDe('tela-detalhe')).toContain('Sexta, 8 jan');
+  });
+
+  test('P-111: no detalhe de outra atividade, o chão fica longe do texto', async () => {
+    await abrirApp(as7('2027-01-07'), { inicial: planoB });
+    await tocar('abrir-treino');
+    expect(textoDe('tela-detalhe')).toContain('O plano só reserva o dia');
+    expect(screen.getByTestId('acima-da-linha')).toHaveStyle({ height: 22 });
+    await tocar('voltar');
+    await tocar('dia-2027-01-08');
+    expect(screen.getByTestId('acima-da-linha')).toHaveStyle({ height: 4 });
+  });
+
+  test('P-115: dia do objetivo, sem seta, com a meta, o conselho e a chegada', async () => {
+    const inicial = viver(planoB, '2027-01-06', '2027-03-13');
+    await abrirApp(as7('2027-03-14'), { inicial });
+    const card = textoDe('treino-de-hoje-previsto');
+    expect(card).toContain('É hoje:');
+    expect(card).toContain('Meta de 56:50, ritmo de 5:41/km');
+    // P-115: a seta quebraria a frase. O toque continua abrindo o detalhe.
+    const abrir = within(screen.getByTestId('abrir-treino'));
+    expect(abrir.queryByTestId('icone-avancar', { includeHiddenElements: true })).toBeNull();
+    await tocar('abrir-treino');
+    expect(textoDe('tela-detalhe')).toContain('Objetivo');
+    await tocar('voltar');
+    await tocar('marcar');
+    expect(textoDe('campo-de-feito')).toContain('Você chegou aos 10 km.');
+  });
+
+  test('CA-21: no dia seguinte, o plano está concluído, com o objetivo sem resposta em cima', async () => {
+    const inicial = viver(planoB, '2027-01-06', '2027-03-13');
+    await abrirApp(as7('2027-03-15'), { inicial });
+    const hoje = textoDe('tela-hoje');
+    expect(hoje.indexOf('Ontem, objetivo 10 km')).toBeLessThan(hoje.indexOf('Plano concluído'));
+    expect(existe('faixa')).toBe(false);
+    await tocarEm('Ver o plano que terminou');
+    expect(textoDe('tela-plano')).toContain('Domingo, 14 mar. Plano concluído.');
+    expect(existe('esta-semana')).toBe(false);
+  });
+
+  test('CA-10: corrida e caminhada mostra a duração e os trechos', async () => {
+    const inicial = await comPlano(PLANO_A, '2027-01-04');
+    await abrirApp(as7('2027-01-04'), { inicial });
+    const card = textoDe('treino-de-hoje-previsto');
+    expect(card).toContain('34 | min | cerca de 3,5 km');
+    expect(card).toMatch(
+      /Caminhada 5 min \| Corra 1 min, caminhe 2 min, 8 vezes \| Leve \| Caminhada 5 min/,
+    );
+  });
+
+  test('"Seu plano está pronto" some ao abrir o Plano', async () => {
+    await abrirApp(as7('2027-01-06'), { inicial: planoB });
+    await tocarEm('Ver o plano inteiro');
+    expect(existe('tela-plano')).toBe(true);
+    await tocar('aba-hoje');
+    expect(existe('plano-pronto')).toBe(false);
+  });
+});
+
+describe('sistema', () => {
+  test('se não salva, a marcação volta atrás, e o aviso fica no alto', async () => {
+    const { repositorio } = await abrirApp(as7('2027-01-06'), { inicial: planoB });
+    repositorio.controle.falharAoGravar = true;
+    await tocar('marcar');
+    expect(textoDe('nao-salvou')).toBe('Não consegui salvar. Tente de novo.');
+    expect(existe('marcar')).toBe(true);
+    repositorio.controle.falharAoGravar = false;
+    await tocar('marcar');
+    expect(existe('nao-salvou')).toBe(false);
+    expect(existe('campo-de-feito')).toBe(true);
+  });
+
+  test('se não lê, a tela cheia deixa tentar de novo ou apagar tudo', async () => {
+    const repositorio = (await abrirApp(as7('2027-01-06'), { inicial: planoB })).repositorio;
+    repositorio.controle.falharAoLer = true;
+    await reabrirApp(as7('2027-01-06'), repositorio);
+    expect(textoDe('tela-falha')).toContain('Não consegui abrir o seu plano');
+    await tocarEm('Tentar de novo');
+    expect(existe('tela-falha')).toBe(true);
+    repositorio.controle.falharAoLer = false;
+    await tocarEm('Tentar de novo');
+    expect(existe('tela-hoje')).toBe(true);
+  });
+
+  test('voltar do Android: passo anterior no setup, e o sistema decide fora dele', async () => {
+    const ouvintes: Parameters<typeof BackHandler.addEventListener>[1][] = [];
+    jest.spyOn(BackHandler, 'addEventListener').mockImplementation((_, ouvir) => {
+      ouvintes.push(ouvir);
+      return { remove: () => void ouvintes.splice(ouvintes.indexOf(ouvir), 1) };
+    });
+    await abrirApp(as7('2027-01-06'));
+    expect(ouvintes.at(-1)!({} as never)).toBe(false);
+    await tocar('objetivo-semObjetivo');
+    await tocar('seguir');
+    expect(existe('passo-corrida')).toBe(true);
+    await act(async () => {
+      expect(ouvintes.at(-1)!({} as never)).toBe(true);
+    });
+    expect(existe('passo-objetivo')).toBe(true);
+  });
+
+  test('o dia que virou no fundo aparece na volta', async () => {
+    let mudar: (situacao: 'active' | 'background') => void = () => undefined;
+    jest.spyOn(AppState, 'addEventListener').mockImplementation((_, ouvir) => {
+      mudar = ouvir as typeof mudar;
+      return { remove: () => undefined } as ReturnType<typeof AppState.addEventListener>;
+    });
+    const { relogio } = await abrirApp(as7('2027-01-06'), { inicial: planoB });
+    relogio.irPara(as7('2027-01-08'));
+    await act(async () => mudar('active'));
+    expect(textoDe('tela-hoje')).toContain('Sexta, 8 jan');
+  });
+});

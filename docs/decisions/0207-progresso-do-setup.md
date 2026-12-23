@@ -1,6 +1,6 @@
 # ADR 0207: Progresso do setup com o voltar e a contagem na mesma linha e uma barra fina embaixo
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0244)
 - **Data:** 2026-11-13
 - **Complementa:** [ADR 0101](0101-progresso-do-setup-com-passos.md)
 

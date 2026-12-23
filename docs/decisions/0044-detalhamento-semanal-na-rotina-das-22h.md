@@ -1,6 +1,6 @@
 # ADR 0044: Detalhamento da próxima semana na rotina das 22h do último dia da semana
 
-- **Status:** Aceita (revisada pelo ADR 0139)
+- **Status:** Aceita (revisada pelos ADRs 0139, 0235 e 0237)
 - **Data:** 2026-10-20
 
 ## Contexto

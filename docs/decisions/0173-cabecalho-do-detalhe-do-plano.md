@@ -1,6 +1,6 @@
 # ADR 0173: Cabeçalho do detalhe do plano igual ao card do objetivo
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0241)
 - **Data:** 2026-11-12
 - **Complementa:** [ADR 0083](0083-detalhe-do-plano.md), [ADR 0154](0154-cabecalho-e-secoes-do-detalhe.md) e [ADR 0167](0167-card-do-objetivo.md)
 

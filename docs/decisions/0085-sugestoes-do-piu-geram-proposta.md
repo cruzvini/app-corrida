@@ -1,6 +1,6 @@
 # ADR 0085: Sugestões de pedido no Piu geram uma proposta do Piu
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0236)
 - **Data:** 2026-11-10
 
 ## Contexto

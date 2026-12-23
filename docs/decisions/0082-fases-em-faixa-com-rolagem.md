@@ -1,6 +1,6 @@
 # ADR 0082: Fases do plano em retângulos de mesma largura, com rolagem horizontal
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0241)
 - **Data:** 2026-11-10
 
 ## Contexto

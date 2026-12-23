@@ -26,6 +26,7 @@ coverage/
 .expo/
 .expo-shared/
 web-build/
+dist-web/
 expo-env.d.ts
 ios/
 android/

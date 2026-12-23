@@ -1,6 +1,6 @@
 # ADR 0212: Montando o plano com o ícone Ritmo, o objetivo numa frase e a barra de progresso; falha no AvisoNeutro
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0239)
 - **Data:** 2026-11-13
 - **Complementa:** [ADR 0102](0102-plano-ativo-direto-apos-gerar.md), [ADR 0150](0150-aviso-neutro-de-falha-do-strava.md), [ADR 0192](0192-ia-indisponivel-na-conversa.md) e [ADR 0202](0202-boas-vindas-com-a-marca-no-alto.md)
 

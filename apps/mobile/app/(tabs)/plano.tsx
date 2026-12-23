@@ -1,5 +1,1 @@
-import { Tela } from '../../src/componentes';
-
-export default function TelaPlano() {
-  return <Tela titulo="Plano" testID="tela-plano" />;
-}
+export { TelaPlano as default } from '../../src/telas/plano/TelaPlano';

@@ -1,6 +1,6 @@
 # ADR 0202: Boas-vindas com a marca à esquerda, no alto, e o campo de e-mail logo abaixo
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0244)
 - **Data:** 2026-11-13
 - **Complementa:** [ADR 0100](0100-boas-vindas-so-com-frase-e-email.md), [ADR 0138](0138-identidade-visual.md) e [ADR 0199](0199-campo-que-mudou.md)
 

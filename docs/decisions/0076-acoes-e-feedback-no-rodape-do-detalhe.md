@@ -1,6 +1,6 @@
 # ADR 0076: Ações, feedback e Piu ficam numa área fixa no rodapé do detalhe do treino
 
-- **Status:** Aceita (revisada pelo ADR 0157)
+- **Status:** Aceita (revisada pelos ADRs 0157 e 0240)
 - **Data:** 2026-11-10
 
 ## Contexto

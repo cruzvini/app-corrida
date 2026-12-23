@@ -1,0 +1,104 @@
+// Ícones Phosphor, pelo nome do que significam no app.
+//
+// Cada ícone vem do próprio arquivo do pacote. Pelo índice, os mais de 1.500 ícones entram no app,
+// porque o Metro não descarta o que não é usado.
+import type { Icon, IconWeight } from 'phosphor-react-native';
+import { ArrowElbowDownRight } from 'phosphor-react-native/src/icons/ArrowElbowDownRight';
+import { Barbell } from 'phosphor-react-native/src/icons/Barbell';
+import { CalendarBlank } from 'phosphor-react-native/src/icons/CalendarBlank';
+import { CaretDown } from 'phosphor-react-native/src/icons/CaretDown';
+import { CaretLeft } from 'phosphor-react-native/src/icons/CaretLeft';
+import { CaretRight } from 'phosphor-react-native/src/icons/CaretRight';
+import { CaretUp } from 'phosphor-react-native/src/icons/CaretUp';
+import { Check } from 'phosphor-react-native/src/icons/Check';
+import { CheckCircle } from 'phosphor-react-native/src/icons/CheckCircle';
+import { CircleHalf } from 'phosphor-react-native/src/icons/CircleHalf';
+import { Lightning } from 'phosphor-react-native/src/icons/Lightning';
+import { Minus } from 'phosphor-react-native/src/icons/Minus';
+import { PersonSimpleBike } from 'phosphor-react-native/src/icons/PersonSimpleBike';
+import { PersonSimpleSwim } from 'phosphor-react-native/src/icons/PersonSimpleSwim';
+import { PersonSimpleTaiChi } from 'phosphor-react-native/src/icons/PersonSimpleTaiChi';
+import { Plus } from 'phosphor-react-native/src/icons/Plus';
+import { Question } from 'phosphor-react-native/src/icons/Question';
+import { SoccerBall } from 'phosphor-react-native/src/icons/SoccerBall';
+import { User } from 'phosphor-react-native/src/icons/User';
+import { Warning } from 'phosphor-react-native/src/icons/Warning';
+import { XCircle } from 'phosphor-react-native/src/icons/XCircle';
+import { View } from 'react-native';
+
+import { useEscalaDaLetra, useTheme, type NomeDaCor } from '../tema';
+import { FORA_DO_LEITOR } from './acessibilidade';
+import type { Atividade, SituacaoComMarca } from './tipos';
+
+type Desenho = { readonly Figura: Icon; readonly peso: IconWeight };
+
+const desenhos = {
+  avancar: { Figura: CaretRight, peso: 'bold' },
+  voltar: { Figura: CaretLeft, peso: 'bold' },
+  abrir: { Figura: CaretDown, peso: 'bold' },
+  recolher: { Figura: CaretUp, peso: 'bold' },
+  depois: { Figura: ArrowElbowDownRight, peso: 'bold' },
+  marcado: { Figura: Check, peso: 'bold' },
+  mais: { Figura: Plus, peso: 'bold' },
+  menos: { Figura: Minus, peso: 'bold' },
+  aviso: { Figura: Warning, peso: 'fill' },
+  plano: { Figura: CalendarBlank, peso: 'regular' },
+  planoAtual: { Figura: CalendarBlank, peso: 'fill' },
+  perfil: { Figura: User, peso: 'regular' },
+  perfilAtual: { Figura: User, peso: 'fill' },
+  feito: { Figura: CheckCircle, peso: 'fill' },
+  naoFeito: { Figura: XCircle, peso: 'regular' },
+  semResposta: { Figura: Question, peso: 'fill' },
+  misto: { Figura: CircleHalf, peso: 'fill' },
+  musculacao: { Figura: Barbell, peso: 'regular' },
+  natacao: { Figura: PersonSimpleSwim, peso: 'regular' },
+  ciclismo: { Figura: PersonSimpleBike, peso: 'regular' },
+  funcional: { Figura: Lightning, peso: 'regular' },
+  esporteComBola: { Figura: SoccerBall, peso: 'regular' },
+  iogaOuPilates: { Figura: PersonSimpleTaiChi, peso: 'regular' },
+} as const satisfies Record<string, Desenho> & Record<Atividade | SituacaoComMarca, Desenho>;
+
+export type NomeDoIcone = keyof typeof desenhos;
+
+type Props = {
+  nome: NomeDoIcone;
+  tamanho: number;
+  cor?: NomeDaCor;
+  /** Ícone preso a uma caixa de tamanho fixo, que não cresce com a letra do sistema. */
+  fixo?: boolean;
+};
+
+/** Sempre decorativo: o que o ícone diz também está escrito ou no rótulo de quem o contém. */
+export function Icone({ nome, tamanho, cor = 'texto', fixo = false }: Props) {
+  const { cores } = useTheme();
+  const { doIcone } = useEscalaDaLetra();
+  const { Figura, peso }: Desenho = desenhos[nome];
+  return (
+    <View {...FORA_DO_LEITOR}>
+      <Figura
+        size={fixo ? tamanho : tamanho * doIcone}
+        weight={peso}
+        color={cores[cor]}
+        testID={`icone-${nome}`}
+      />
+    </View>
+  );
+}
+
+const corDaMarca: Readonly<Record<SituacaoComMarca, NomeDaCor>> = {
+  feito: 'traco',
+  naoFeito: 'textoSecundario',
+  semResposta: 'texto',
+  misto: 'traco',
+};
+
+/** Marca de situação da faixa e das listas (ADR 0242): a forma diz a situação, e não só a cor. */
+export function MarcaDaSituacao({
+  situacao,
+  tamanho,
+}: {
+  situacao: SituacaoComMarca;
+  tamanho: number;
+}) {
+  return <Icone nome={situacao} tamanho={tamanho} cor={corDaMarca[situacao]} />;
+}

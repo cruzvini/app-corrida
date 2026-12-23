@@ -1,5 +1,7 @@
 # Fluxos das jornadas (épico #2, card 3)
 
+> **Entrega 001 (sem login, Strava nem IA):** valem os fluxos de [`2-ux.md`](entregas/001-meu-plano-no-celular/2-ux.md). Os daqui descrevem o app completo e serão revistos quando cada parte entrar.
+
 As 6 jornadas validadas em [`concepcao.md`](concepcao.md), desenhadas passo a passo, com os caminhos de erro. A navegação segue os ADRs 0034 a 0038. Os números entre parênteses apontam os critérios de aceitação (ex.: 1.3 é o critério 3 da jornada 1).
 
 ## Jornada 1: onboarding

@@ -1,6 +1,6 @@
 # ADR 0171: Gráfico de volume semanal com a semana atual em faixa
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0242)
 - **Data:** 2026-11-12
 - **Complementa:** [ADR 0083](0083-detalhe-do-plano.md) e [ADR 0165](0165-secoes-em-grupo-sem-contorno.md)
 

@@ -1,6 +1,6 @@
 # ADR 0193: Cabeçalho do Perfil com avatar, nome e e-mail, e Conta só com "Sair"
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0238)
 - **Data:** 2026-11-13
 - **Revisa:** [ADR 0094](0094-perfil-so-com-dados-pessoais.md) (seção Conta)
 - **Complementa:** [ADR 0099](0099-nome-no-perfil.md) e [ADR 0184](0184-cabecalho-da-conversa.md)

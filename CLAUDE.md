@@ -14,8 +14,9 @@ App Corrida: app para reunir dados de treinos de corrida e interagir com eles pa
 - Ao propor ou executar algo, dizer a etapa do SDLC a que a ação pertence (concepção, design, desenvolvimento, segurança, banco de dados, testes, etc.).
 - Não usar a skill `treinador-corrida` como base do projeto.
 - Antes de implementar uma decisão, registrá-la como ADR em `docs/decisions/` e atualizar o índice em `docs/decisions/README.md`.
-- Perguntar as decisões em aberto uma por vez, até que cada ramo esteja resolvido.
-- Não criar papéis rotulados (como product owner). O usuário atua em todo o projeto e é dono dos critérios de aceitação.
+- Perguntar as decisões em aberto uma por vez, até que cada ramo esteja resolvido. Dentro de uma entrega, os agentes decidem e registram, e vai para o usuário só o que o ADR 0230 reserva a ele.
+- **Toda mudança no app passa pela esteira de agentes** (ADR 0230): `produto`, `ux`, `design`, `desenvolvedor`, `qa`, `seguranca` e `tech-lead`, em sequência, conduzidos pela skill `entrega`. Se uma etapa pedir alteração, a entrega volta a Produto e passa por todos de novo. Vale mesmo quando o usuário não citar os agentes.
+- O usuário atua em todo o projeto e é dono dos critérios de aceitação e da decisão final.
 - Fazer commits pequenos, no padrão Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`...), com mensagens claras para que o usuário consiga ler cada entrega.
 - Descrever nos PRs o que mudou e por quê.
 - Acompanhar o andamento no GitHub Project "App Corrida" (https://github.com/users/cruzvini/projects/1), que é a fonte da verdade (ADR 0175). Toda entrega tem issue e branch e entra por PR com `Closes #n`, inclusive lotes de ADRs. Nada de commit direto na `main`. Ao abrir o PR que fecha a issue, movê-la para "Revisão" (ADR 0176).
@@ -46,6 +47,8 @@ packages/ai-provider/   Interface e implementações de IA
 supabase/               Migrations e configuração
 tests/                  Testes (pasta dedicada)
 docs/decisions/         ADRs
+docs/entregas/          Pedido, pareceres e pendências de cada entrega
+.claude/agents/         Os sete agentes da esteira
 ```
 
 ## Comandos
@@ -57,7 +60,8 @@ Todos rodam na raiz, com o Node 24 (ADR 0130). O `.npmrc` tem `engine-strict`, e
 - Lint: `npm run lint`
 - Formatação: `npm run format:check` (checa) e `npm run format` (corrige). `docs/` e os `.md` ficam de fora (ADR 0222).
 - Typecheck: `npm run typecheck` (raiz e cada workspace)
-- Rodar o app: `npm run start -w @app-corrida/mobile` e ler o QR code com o Expo Go no iPhone. No emulador Android: `npm run android -w @app-corrida/mobile`.
+- Rodar o app: `npm run start -w @app-corrida/mobile` e ler o QR code com o Expo Go no iPhone. No emulador Android: `npm run android -w @app-corrida/mobile`. Só em rede de confiança e nunca com `--tunnel`: com o túnel, quem souber o endereço executa código no app aberto e lê o plano. Sempre no mesmo computador: em outro, o app abre vazio, e o plano antigo fica no iPhone sem aparecer.
+- Exportar para a web, só para conferir e mostrar (ADR 0232): `npm run exportar:web -w @app-corrida/mobile`, que sai em `apps/mobile/dist-web`. Depois de mexer em `app.json`, limpar o cache: `npm run exportar:web -w @app-corrida/mobile -- --clear`.
 - Testes unitários: `npm run test:unit` (Jest, com cobertura mínima por pacote; ADRs 0119, 0124 e 0225). Os testes ficam em `tests/unit/<pacote>/`; os do app, em `tests/unit/mobile/`, usam o React Native Testing Library, em que `render` e `fireEvent` são assíncronos (`await`).
 - Supabase local: com o Docker Desktop no ar, `npx supabase start` sobe o ambiente, `npx supabase status` mostra as URLs e as chaves locais, e `npx supabase stop` derruba tudo. O CLI é uma devDependency fixada (ADR 0227). Migrations: TBD (épico #4).
 - Testes de integração: `npm run test:integration`, com o Supabase local no ar. Os testes ficam em `tests/integration/` e usam o `criarClienteAdmin()` de `tests/integration/supabase.ts` (ADR 0228). A URL e a chave vêm de `SUPABASE_URL` e `SUPABASE_SECRET_KEY` ou, sem elas, do `supabase status` (ADR 0229).

@@ -1,50 +1,68 @@
-// Cores do design system Live Run, nos temas claro e escuro (ADRs 0138 e 0142).
-// Os valores vêm do tokens.json do design system e precisam ficar em sincronia com ele (ADR 0133).
+// Cores do Live Run nos temas claro e escuro (ADR 0243). Valores, usos e contraste em
+// docs/entregas/001-meu-plano-no-celular/3-design.md.
+//
+// `cor` é só preenchimento, e `traco`, só linha, ícone e texto: no escuro são tons diferentes, e
+// trocar um pelo outro quebra o contraste.
 
 const claro = {
-  fundo: '#f6f8f8',
-  superficie: '#ffffff',
-  neutroSuave: '#eceff0',
-  borda: '#d9dee0',
-  bordaForte: '#939ca0',
-  texto: '#161a1c',
-  textoSecundario: '#545c60',
-  primaria: '#3d5a80',
-  primariaPress: '#2f4766',
-  sobrePrimaria: '#ffffff',
-  primariaSuave: '#e6ecf4',
-  statusFeito: '#23854a',
-  statusFeitoFundo: 'rgba(35, 133, 74, 0.12)',
-  statusNaoFeito: '#a16207',
-  statusNaoFeitoFundo: 'rgba(161, 98, 7, 0.12)',
-  sobreStatus: '#ffffff',
-  veu: 'rgba(15, 18, 19, 0.45)',
-  risco: '#b3261e',
-  riscoSuave: '#fbe7e5',
+  /** Tela, barra de abas e rodapé. */
+  fundo: '#FFFFFF',
+  /** Botão secundário, dia de hoje e bloco de aviso. */
+  superficie: '#F0F2F5',
+  /** Folha e diálogo. */
+  folha: '#FFFFFF',
+  /** Botão secundário e bloco de aviso dentro da folha. */
+  superficieNaFolha: '#F0F2F5',
+  /** Alça da folha. */
+  alca: '#DFE3E8',
+  /** Divisória, trilho do progresso e chão do descanso. */
+  linha: '#DFE3E8',
+  /** Rádio livre e silhueta de não feito. */
+  contorno: '#7A828E',
+  texto: '#101318',
+  textoSecundario: '#565D69',
+  /** Preenchimento: botão principal, escolha marcada e treino feito. */
+  cor: '#0047E1',
+  corPressionada: '#0039B8',
+  /** A linha do treino, link e aba atual. */
+  traco: '#0047E1',
+  sobreCor: '#FFFFFF',
+  sobreCorSecundario: '#D9E4FF',
+  /** Botão sobre `cor` ("Desmarcar"). */
+  sobreCorBotao: 'rgba(0, 0, 0, 0.22)',
+  /** Trilho do progresso sobre `cor`, no primeiro passo do setup. */
+  sobreCorTrilho: 'rgba(255, 255, 255, 0.3)',
+  /** Fundo da opção marcada. */
+  marcada: '#EAF0FE',
+  /** Risco, erro de campo e "Apagar tudo". */
+  risco: '#B3261E',
+  /** Atrás da folha e do diálogo. */
+  veu: 'rgba(10, 12, 16, 0.5)',
 } as const;
 
 export type Cores = { readonly [K in keyof typeof claro]: string };
+export type NomeDaCor = keyof Cores;
 
 const escuro: Cores = {
-  fundo: '#0f1213',
-  superficie: '#1b2022',
-  neutroSuave: '#252b2d',
-  borda: '#2f3639',
-  bordaForte: '#6b7478',
-  texto: '#eceff0',
-  textoSecundario: '#a3acb0',
-  primaria: '#9fb6d6',
-  primariaPress: '#b8cae3',
-  sobrePrimaria: '#0f1213',
-  primariaSuave: '#1f2d42',
-  statusFeito: '#4fc27a',
-  statusFeitoFundo: 'rgba(79, 194, 122, 0.18)',
-  statusNaoFeito: '#e8b339',
-  statusNaoFeitoFundo: 'rgba(232, 179, 57, 0.18)',
-  sobreStatus: '#0f1213',
-  veu: 'rgba(0, 0, 0, 0.6)',
-  risco: '#ff8a80',
-  riscoSuave: '#3d1c1a',
+  fundo: '#000000',
+  superficie: '#1A1C21',
+  folha: '#1A1C21',
+  superficieNaFolha: '#2B2E35',
+  alca: '#4A4E58',
+  linha: '#30333B',
+  contorno: '#7F8794',
+  texto: '#F6F7F9',
+  textoSecundario: '#A6ADB9',
+  cor: '#1A5CFF',
+  corPressionada: '#1249D6',
+  traco: '#5B8DFF',
+  sobreCor: '#FFFFFF',
+  sobreCorSecundario: '#EEF3FF',
+  sobreCorBotao: 'rgba(0, 0, 0, 0.22)',
+  sobreCorTrilho: 'rgba(255, 255, 255, 0.3)',
+  marcada: '#0D1B42',
+  risco: '#FF8A80',
+  veu: 'rgba(0, 0, 0, 0.62)',
 };
 
 export const cores: { readonly claro: Cores; readonly escuro: Cores } = { claro, escuro };

@@ -1,6 +1,6 @@
 # ADR 0099: Nome no Perfil, sugerido pelo Strava
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0234)
 - **Data:** 2026-11-10
 
 ## Contexto

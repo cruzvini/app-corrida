@@ -1,6 +1,6 @@
 # ADR 0144: Dia atual na faixa se destaca por uma barra embaixo
 
-- **Status:** Aceita
+- **Status:** Substituída pelo ADR 0242
 - **Data:** 2026-11-11
 - **Revisa:** [ADR 0074](0074-destaque-do-dia-atual-na-faixa.md)
 

@@ -1,6 +1,6 @@
 # ADR 0142: Tons de status, fundo com transparência e selos
 
-- **Status:** Aceita
+- **Status:** Substituída pelo ADR 0242
 - **Data:** 2026-11-10
 - **Revisa:** [ADR 0070](0070-icones-e-cores-de-status-na-faixa.md), [ADR 0073](0073-selos-de-status-na-faixa.md) e [ADR 0138](0138-identidade-visual.md) (cor do não feito)
 

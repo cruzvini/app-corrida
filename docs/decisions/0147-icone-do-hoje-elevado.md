@@ -1,6 +1,6 @@
 # ADR 0147: Ícone da aba Hoje elevado, com o número do dia
 
-- **Status:** Aceita
+- **Status:** Substituída pelo ADR 0244
 - **Data:** 2026-11-11
 - **Complementa:** [ADR 0034](0034-navegacao-por-abas-com-hoje-no-centro.md) e [ADR 0138](0138-identidade-visual.md)
 

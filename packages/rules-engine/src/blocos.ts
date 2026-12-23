@@ -1,0 +1,256 @@
+// O conteúdo de cada corrida: blocos, distância e duração (RN-22, RN-26 e RN-28).
+// As contas são em metros inteiros, para a soma dos blocos ser exatamente a distância do treino.
+import { arredondar, arredondarA, km, limitar, metros, paraBaixo } from './numeros';
+import { BLOCOS, CAMINHADA, ETAPAS, PACE_NA_CAMINHADA } from './parametros';
+import { faixaDePace, intensidadeDo, paceEstimado, type Esforco } from './pace';
+import type { Bloco, Respostas, TipoDeCorrida, Treino } from './tipos';
+
+export type Corrida = Pick<Treino, 'tipo' | 'distanciaKm' | 'duracaoMin' | 'etapa' | 'blocos'>;
+
+export interface PedidoDeCorrida {
+  readonly tipo: Exclude<TipoDeCorrida, 'corridaECaminhada'>;
+  readonly distanciaKm: number;
+  /** Volume da semana: dosa limiar e intervalado. */
+  readonly volumeKm: number;
+  readonly finalModerado?: boolean;
+  /** Polimento: limiar curto, seja qual for o volume. */
+  readonly polimento?: boolean;
+}
+
+interface Repeticoes {
+  readonly vezes: number;
+  readonly repeticaoM: number;
+  readonly troteM: number;
+}
+
+type Trecho =
+  | { readonly esforco: Esforco; readonly m: number; readonly papel?: Bloco['papel'] }
+  | (Repeticoes & { readonly esforco: Esforco });
+
+const MEIO_KM_EM_M = 500;
+
+function repeticoesQueCabem(distanciaM: number, repeticaoM: number, troteM: number): number {
+  const livre = distanciaM - BLOCOS.desaquecimentoM - BLOCOS.aquecimentoMinimoM;
+  return paraBaixo((livre + troteM) / (repeticaoM + troteM));
+}
+
+function repeticoesDeLimiar(
+  distanciaM: number,
+  { volumeKm, polimento }: PedidoDeCorrida,
+): Repeticoes {
+  const { repeticaoM, troteM, fracaoDoVolume, minimo, maximo, dobraAPartirDe } = BLOCOS.limiar;
+  const vezes = polimento
+    ? minimo
+    : limitar(
+        Math.min(
+          repeticoesQueCabem(distanciaM, repeticaoM, troteM),
+          arredondar(volumeKm * fracaoDoVolume),
+        ),
+        minimo,
+        maximo,
+      );
+  return vezes >= dobraAPartirDe
+    ? { vezes: paraBaixo(vezes / 2), repeticaoM: repeticaoM * 2, troteM: troteM * 2 }
+    : { vezes, repeticaoM, troteM };
+}
+
+function repeticoesDeIntervalado(distanciaM: number, volumeKm: number): Repeticoes {
+  const { faixas, fracaoDoVolume, maximo } = BLOCOS.intervalado;
+  const { repeticaoM, minimo } = faixas.find(({ abaixoDeM }) => distanciaM < abaixoDeM)!;
+  const troteM = repeticaoM / 2;
+  const dose = arredondar((metros(volumeKm) * fracaoDoVolume) / repeticaoM);
+  const vezes = Math.min(
+    limitar(dose, minimo, maximo),
+    repeticoesQueCabem(distanciaM, repeticaoM, troteM),
+  );
+  return { vezes, repeticaoM, troteM };
+}
+
+function comRepeticoes(distanciaM: number, esforco: Esforco, repeticoes: Repeticoes): Trecho[] {
+  const { vezes, repeticaoM, troteM } = repeticoes;
+  const principalM = vezes * repeticaoM + (vezes - 1) * troteM;
+  return [
+    {
+      esforco: 'leve',
+      m: distanciaM - principalM - BLOCOS.desaquecimentoM,
+      papel: 'aquecimento',
+    },
+    { esforco, ...repeticoes },
+    { esforco: 'leve', m: BLOCOS.desaquecimentoM, papel: 'desaquecimento' },
+  ];
+}
+
+function progressivo(distanciaM: number, respostas: Respostas): Trecho[] {
+  const comecando = respostas.nivel === 'naoPraticante' || respostas.nivel === 'iniciante';
+  const partes = comecando ? BLOCOS.progressivoLeve : BLOCOS.progressivo;
+  const moderado = arredondarA(distanciaM * partes.moderado, MEIO_KM_EM_M);
+  const forte = arredondarA(distanciaM * partes.forte, MEIO_KM_EM_M);
+  return [
+    { esforco: 'leve', m: distanciaM - moderado - forte },
+    { esforco: 'moderado', m: moderado },
+    { esforco: 'forte', m: forte },
+  ];
+}
+
+/** Qualidade curta demais para repetir vira um treino mais simples (RN-26). */
+function tipoQueCabe(tipo: PedidoDeCorrida['tipo'], distanciaM: number): PedidoDeCorrida['tipo'] {
+  if ((tipo === 'limiar' || tipo === 'intervalado') && distanciaM < BLOCOS.minimoParaRepetirM) {
+    return 'progressivo';
+  }
+  if (tipo === 'ritmoDoObjetivo' && distanciaM < BLOCOS.ritmoDoObjetivo.umaAPartirDeM) {
+    return 'leve';
+  }
+  return tipo;
+}
+
+function trechosDe(
+  tipo: PedidoDeCorrida['tipo'],
+  distanciaM: number,
+  pedido: PedidoDeCorrida,
+  respostas: Respostas,
+): Trecho[] {
+  switch (tipo) {
+    case 'progressivo':
+      return progressivo(distanciaM, respostas);
+    case 'limiar':
+      return comRepeticoes(distanciaM, 'limiar', repeticoesDeLimiar(distanciaM, pedido));
+    case 'intervalado':
+      return comRepeticoes(
+        distanciaM,
+        'intervalado',
+        repeticoesDeIntervalado(distanciaM, pedido.volumeKm),
+      );
+    case 'ritmoDoObjetivo': {
+      const { repeticaoM, troteM, duasAPartirDeM } = BLOCOS.ritmoDoObjetivo;
+      const vezes = distanciaM >= duasAPartirDeM ? 2 : 1;
+      return comRepeticoes(distanciaM, 'objetivo', { vezes, repeticaoM, troteM });
+    }
+    case 'objetivo':
+      return [{ esforco: 'objetivo', m: distanciaM }];
+    case 'longao': {
+      if (!pedido.finalModerado) return [{ esforco: 'leve', m: distanciaM }];
+      const final = arredondarA(distanciaM * BLOCOS.longaoFinalModerado, MEIO_KM_EM_M);
+      return [
+        { esforco: 'leve', m: distanciaM - final },
+        { esforco: 'moderado', m: final },
+      ];
+    }
+    case 'leve':
+      return [{ esforco: 'leve', m: distanciaM }];
+  }
+}
+
+function blocoDe(trecho: Trecho, respostas: Respostas): Bloco {
+  const comum = {
+    intensidade: intensidadeDo(trecho.esforco),
+    pace: faixaDePace(trecho.esforco, respostas),
+    duracaoMin: null,
+  };
+  if ('m' in trecho) {
+    return {
+      ...comum,
+      papel: trecho.papel ?? 'corrida',
+      vezes: 1,
+      distanciaKm: km(trecho.m),
+      recuperacao: null,
+    };
+  }
+  return {
+    ...comum,
+    papel: 'repeticoes',
+    vezes: trecho.vezes,
+    distanciaKm: km(trecho.repeticaoM),
+    recuperacao:
+      trecho.vezes < 2
+        ? null
+        : {
+            tipo: 'trote',
+            vezes: trecho.vezes - 1,
+            distanciaKm: km(trecho.troteM),
+            duracaoMin: null,
+            pace: faixaDePace('leve', respostas),
+          },
+  };
+}
+
+function segundosDe(trecho: Trecho, respostas: Respostas): number {
+  const pace = paceEstimado(trecho.esforco, respostas);
+  if ('m' in trecho) return km(trecho.m) * pace;
+  return (
+    km(trecho.vezes * trecho.repeticaoM) * pace +
+    km((trecho.vezes - 1) * trecho.troteM) * paceEstimado('leve', respostas)
+  );
+}
+
+export function montarCorrida(pedido: PedidoDeCorrida, respostas: Respostas): Corrida {
+  const distanciaM = metros(pedido.distanciaKm);
+  const tipo = tipoQueCabe(pedido.tipo, distanciaM);
+  const trechos = trechosDe(tipo, distanciaM, pedido, respostas).filter(
+    (trecho) => !('m' in trecho) || trecho.m > 0,
+  );
+  const segundos = trechos.reduce((soma, trecho) => soma + segundosDe(trecho, respostas), 0);
+  return {
+    tipo,
+    distanciaKm: pedido.distanciaKm,
+    duracaoMin: Math.max(1, arredondar(segundos / 60)),
+    etapa: null,
+    blocos: trechos.map((trecho) => blocoDe(trecho, respostas)),
+  };
+}
+
+/** RN-22. `vezes` só muda na semana mais leve de quem está na etapa 1. */
+export function montarCaminhada(etapa: number, vezes = ETAPAS[etapa - 1]!.vezes): Corrida {
+  const { correMin, caminhaMin } = ETAPAS[etapa - 1]!;
+  const caminhada: Bloco = {
+    papel: 'caminhada',
+    vezes: 1,
+    distanciaKm: null,
+    duracaoMin: CAMINHADA.antesEDepoisMin,
+    intensidade: 'leve',
+    pace: null,
+    recuperacao: null,
+  };
+  const seguida = vezes === 1;
+  const corrida: Bloco = {
+    ...caminhada,
+    papel: seguida ? 'corrida' : 'repeticoes',
+    vezes,
+    duracaoMin: correMin,
+    recuperacao: seguida
+      ? null
+      : { tipo: 'caminhada', vezes, distanciaKm: null, duracaoMin: caminhaMin, pace: null },
+  };
+  const correndoMin = vezes * correMin;
+  const caminhandoMin = 2 * CAMINHADA.antesEDepoisMin + (seguida ? 0 : vezes * caminhaMin);
+  const distancia =
+    (correndoMin * 60) / PACE_NA_CAMINHADA.correndo +
+    (caminhandoMin * 60) / PACE_NA_CAMINHADA.caminhando;
+  return {
+    tipo: 'corridaECaminhada',
+    distanciaKm: arredondar(distancia * 10) / 10,
+    duracaoMin: correndoMin + caminhandoMin,
+    etapa,
+    blocos: [caminhada, corrida, caminhada],
+  };
+}
+
+/** Quanto a pessoa corre sem parar na etapa, em km: base da RN-39 para quem está começando. */
+export function corridaSeguidaDaEtapaKm(etapa: number): number {
+  const { correMin } = ETAPAS[etapa - 1]!;
+  return paraBaixo(((correMin * 60) / PACE_NA_CAMINHADA.correndo) * 10) / 10;
+}
+
+/** Soma dos blocos: distância em metros, ou duração em minutos quando o treino é por tempo. */
+export function somaDosBlocos(blocos: readonly Bloco[]): { m: number; min: number } {
+  let m = 0;
+  let min = 0;
+  for (const { vezes, distanciaKm, duracaoMin, recuperacao } of blocos) {
+    m += vezes * metros(distanciaKm ?? 0);
+    min += vezes * (duracaoMin ?? 0);
+    if (recuperacao) {
+      m += recuperacao.vezes * metros(recuperacao.distanciaKm ?? 0);
+      min += recuperacao.vezes * (recuperacao.duracaoMin ?? 0);
+    }
+  }
+  return { m, min };
+}

@@ -1,6 +1,6 @@
 # ADR 0199: No "Editar perfil", o campo que mudou ganha contorno em ardósia e a legenda com o valor de antes
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0244)
 - **Data:** 2026-11-13
 - **Complementa:** [ADR 0095](0095-editar-perfil-leva-ao-piu.md) e [ADR 0197](0197-editar-perfil.md)
 

@@ -1,6 +1,6 @@
 # ADR 0214: "Outro" em "Qual é o seu objetivo?", com o texto levado ao Piu para virar proposta
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0234)
 - **Data:** 2026-11-13
 - **Revisa:** [ADR 0103](0103-objetivo-em-tres-opcoes.md)
 - **Complementa:** [ADR 0008](0008-modelo-de-planos-em-duas-camadas.md), [ADR 0062](0062-proposta-do-piu-na-conversa.md), [ADR 0106](0106-dados-do-strava-nunca-vao-para-a-ia.md), [ADR 0200](0200-mensagem-pronta-no-piu.md) e [ADR 0208](0208-opcoes-de-escolha.md)

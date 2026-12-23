@@ -1,6 +1,6 @@
 # ADR 0165: Seções em grupo sem contorno
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0244)
 - **Data:** 2026-11-12
 - **Revisa:** [ADR 0154](0154-cabecalho-e-secoes-do-detalhe.md) (seções em card) e [ADR 0157](0157-acoes-diretas-no-detalhe.md) (card editável)
 - **Complementa:** [ADR 0141](0141-skills-de-design.md) e [ADR 0164](0164-titulo-de-secao-sem-caixa-alta.md)

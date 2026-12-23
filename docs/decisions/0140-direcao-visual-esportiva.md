@@ -1,6 +1,6 @@
 # ADR 0140: Direção visual esportiva sobre a base da identidade
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelos ADRs 0242, 0243 e 0244)
 - **Data:** 2026-11-10
 - **Complementa:** [ADR 0138](0138-identidade-visual.md)
 

@@ -1,6 +1,6 @@
 # ADR 0213: "Agora não" na conexão com o Strava, com o app em modo manual até conectar
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelos ADRs 0234 e 0237)
 - **Data:** 2026-11-13
 - **Revisa:** [ADR 0019](0019-conexao-strava-obrigatoria.md)
 - **Complementa:** [ADR 0015](0015-nivel-de-corrida-sugerido-e-confirmado.md), [ADR 0049](0049-falha-de-sincronizacao-suspende-nao-feito.md), [ADR 0201](0201-strava-desconectado-no-perfil.md) e [ADR 0206](0206-explicacao-do-strava-com-garantias.md)
