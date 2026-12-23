@@ -211,7 +211,8 @@ export function Folha({
               style={estilos.rolagem}
               scrollEnabled={soOTopoArrasta}
               keyboardShouldPersistTaps="handled"
-              keyboardDismissMode="on-drag"
+              // Na web, qualquer rolagem fecharia, inclusive a que leva o campo para a vista.
+              keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
               showsVerticalScrollIndicator={false}
               onLayout={(evento) => setVisivel(evento.nativeEvent.layout.height)}
               onContentSizeChange={(_, altura) => setDoConteudo(altura)}
@@ -235,8 +236,9 @@ export function Folha({
               {rodape}
             </View>
           </ContextoDaSuperficie>
+          {/* Dentro da folha: para o leitor de tela, o que está ao lado dela não existe. */}
+          {porCima}
         </Animated.View>
-        {porCima}
       </View>
     </Modal>
   );

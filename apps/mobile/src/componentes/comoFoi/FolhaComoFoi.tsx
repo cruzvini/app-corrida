@@ -3,12 +3,13 @@
 import { useRef, useState, type ComponentRef } from 'react';
 import { Keyboard, StyleSheet, View, type TextInput } from 'react-native';
 
-import { espaco, margemDaTela } from '../../tema';
+import { espaco, margemDaTela, medidas } from '../../tema';
 import { anunciar } from '../acessibilidade';
 import { Botao, Link, ParDeAcoes } from '../Botao';
 import { Dialogo } from '../Dialogo';
 import { Folha } from '../Folha';
 import { MensagemDeErro } from '../MensagemDeErro';
+import { useTopoDoTeclado } from '../teclado';
 import { Texto } from '../Texto';
 import { CampoDeTexto } from './CampoDeTexto';
 import { GradeDeMarcar, type OpcaoDeMarcar } from './GradeDeMarcar';
@@ -83,6 +84,7 @@ function UmaVisita<G extends string>({
   const [ocupado, setOcupado] = useState(false);
   const [comFoco, setComFoco] = useState(false);
   const [doComentario, setDoComentario] = useState<{ de: number; ate: number } | null>(null);
+  const teclado = useTopoDoTeclado();
   const campo = useRef<ComponentRef<typeof TextInput>>(null);
 
   const { texto, grupos } = rascunho;
@@ -271,6 +273,7 @@ function UmaVisita<G extends string>({
             valor={texto}
             aoMudar={escrever}
             comErro={doCampo !== null}
+            semCrescer={teclado !== null && teclado < medidas.campoDeTexto.espacoParaCrescer}
             aoFocar={setComFoco}
           />
           <View style={estilos.apoio}>

@@ -73,10 +73,13 @@ export function Dialogo({
                     {...confirmar}
                     variante={destrutivo ? 'secundario' : 'principal'}
                     destrutivo={destrutivo}
+                    esticado
                     testID="dialogo-confirmar"
                   />
                 }
-                secundaria={<Botao {...cancelar} variante="secundario" testID="dialogo-cancelar" />}
+                secundaria={
+                  <Botao {...cancelar} esticado variante="secundario" testID="dialogo-cancelar" />
+                }
               />
             </ContextoDaSuperficie>
           </View>

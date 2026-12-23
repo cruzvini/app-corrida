@@ -9,6 +9,7 @@ import {
   BlocoDeAviso,
   Botao,
   CampoDeTempo,
+  Divisoria,
   FolhaComoFoi,
   GrupoDeOpcoes,
   LinhaComAcoes,
@@ -327,6 +328,7 @@ export function Objetivo({ tempo = 'informado', risco = false }: PropsDoObjetivo
           apoio="Os primeiros 5 km, uma meia maratona."
           marcada={risco}
           aoEscolher={nada}
+          compacta
         >
           {distancias}
         </OpcaoDeEscolha>
@@ -335,6 +337,7 @@ export function Objetivo({ tempo = 'informado', risco = false }: PropsDoObjetivo
           apoio="Com data marcada, para uma prova ou um teste."
           marcada={!risco}
           aoEscolher={nada}
+          compacta
         >
           {distancias}
         </OpcaoDeEscolha>
@@ -343,8 +346,10 @@ export function Objetivo({ tempo = 'informado', risco = false }: PropsDoObjetivo
           apoio="Só correr com regularidade."
           marcada={false}
           aoEscolher={nada}
+          compacta
         />
       </GrupoDeOpcoes>
+      <Divisoria deBorda />
       <ListaComDivisorias>
         <LinhaDeAssunto
           testID="data"

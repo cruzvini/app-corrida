@@ -26,6 +26,8 @@ type PropsDoBotao = Acao & {
   ocupado?: boolean;
   /** "Apagar tudo": texto na cor de link, sem o fundo da ação principal. */
   destrutivo?: boolean;
+  /** Ocupa a altura de quem o contém: no diálogo, os dois têm a do que quebrar em duas linhas. */
+  esticado?: boolean;
   /** Para devolver o foco do leitor de tela a ele (`focarNoLeitor`). */
   ref?: Ref<AlvoDeFoco>;
   testID?: string;
@@ -40,6 +42,7 @@ export function Botao({
   icone,
   ocupado = false,
   destrutivo = false,
+  esticado = false,
   ref,
   testID,
 }: PropsDoBotao) {
@@ -63,6 +66,7 @@ export function Botao({
         estilos.botao,
         icone && !compacto && estilos.comIcone,
         compacto && estilos.compacto,
+        esticado && estilos.esticado,
         compacto && (icone || noAviso) && estilos.justo,
         principal
           ? { backgroundColor: pressed && !ocupado ? cores.corPressionada : cores.cor }
@@ -191,6 +195,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     gap: medidas.botao.vao,
   },
+  esticado: { flexGrow: 1 },
   comIcone: { gap: medidas.botao.vaoLargo },
   compacto: {
     minHeight: medidas.botao.alturaCompacta,
@@ -218,7 +223,8 @@ const estilos = StyleSheet.create({
   linksComLetraGrande: { marginTop: espaco[2] },
   linksNoAviso: { marginBottom: -10 },
   // A seta do voltar encosta na margem: o desenho dela já tem folga por dentro.
-  linkComIcone: { marginLeft: -4 },
+  // Com margem, a caixa perderia os 4, e um nome de duas palavras quebraria sem precisar.
+  linkComIcone: { left: -4 },
   par: { gap: medidas.botao.entre },
   emLinha: { flexDirection: 'row' },
   empilhado: { flexDirection: 'column' },

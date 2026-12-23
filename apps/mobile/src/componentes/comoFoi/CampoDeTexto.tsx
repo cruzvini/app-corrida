@@ -15,6 +15,8 @@ type Props = {
   aoMudar: (texto: string) => void;
   /** O fio engrossa; a tarja com o motivo é de quem usa. */
   comErro?: boolean;
+  /** Fica nas três linhas, e rola por dentro. */
+  semCrescer?: boolean;
   aoFocar?: (comFoco: boolean) => void;
   ref?: Ref<ComponentRef<typeof TextInput>>;
   testID?: string;
@@ -28,6 +30,7 @@ export function CampoDeTexto({
   valor,
   aoMudar,
   comErro = false,
+  semCrescer = false,
   aoFocar,
   ref,
   testID,
@@ -51,7 +54,7 @@ export function CampoDeTexto({
           borderBottomColor: focado || comErro ? cores.texto : cores.contorno,
           borderBottomWidth: fio,
           minHeight: altura(campoDeTexto.linhas),
-          maxHeight: altura(campoDeTexto.maximoDeLinhas),
+          maxHeight: altura(semCrescer ? campoDeTexto.linhas : campoDeTexto.maximoDeLinhas),
         },
       ]}
     >

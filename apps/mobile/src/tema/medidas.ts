@@ -54,6 +54,7 @@ export const opcao = {
   bordaDoCirculo: 2,
   icone: 15,
   respiro: 14,
+  respiroCompacto: espaco[3],
 } as const;
 
 export const atalho = {
@@ -84,6 +85,11 @@ export const campo = {
 export const campoDeTexto = {
   linhas: 3,
   maximoDeLinhas: 6,
+  /**
+   * Do alto da tela ao teclado, abaixo disto o campo fica nas três linhas: com seis, o título, o
+   * aviso do limite e os botões não caberiam juntos.
+   */
+  espacoParaCrescer: 460,
   respiro: 10,
   recuo: espaco[3],
 } as const;
