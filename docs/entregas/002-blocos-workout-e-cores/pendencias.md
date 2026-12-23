@@ -4,18 +4,19 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 
 | ID | Rodada | Aberta por | Responsável | Severidade | O que é | Estado |
 |----|--------|------------|-------------|------------|---------|--------|
-| P-200 | 1 | produto | desenvolvedor e usuário | média | O `.workout` nunca foi aberto num Apple Watch de verdade (RN-71 a 74) | arquivo aberto pelo usuário no iPhone em 23/12; falta conferir passos e alertas no relógio, com o arquivo gerado pelo app |
+| P-200 | 1 | produto | desenvolvedor e usuário | média | O `.workout` nunca foi aberto num Apple Watch de verdade (RN-71 a 74) | arquivos gerados pelo app prontos para o teste (rodada 1); falta o usuário conferir passos e alertas no relógio |
 | P-201 | 1 | produto | desenvolvedor | média | O código supõe que longão com mais de um bloco tem final moderado, e que objetivo com pace tem meta (RN-60 e RN-66) | corrigida no motor e nos textos (rodada 1), falta passar pelas outras etapas |
 | P-202 | 1 | produto | desenvolvedor | média | O plano salvo precisa ganhar os blocos sem virar mudança (RN-69) | corrigida (rodada 1), falta passar pelas outras etapas |
-| P-203 | 1 | produto | seguranca | média | Primeiro dado que sai do app: conteúdo do arquivo, resto no aparelho e textos da RN-52 (RN-76) | aberta |
-| P-204 | 1 | produto | ux | baixa | Onde oferecer o tempo recente a quem já tem plano, e como explicar zona sem alongar o treino (RN-64, 67 e 68) | respondida em `2-ux.md` e desenhada em `3-design.md` (seção 5), falta passar pelas outras etapas |
+| P-203 | 1 | produto | seguranca | média | Primeiro dado que sai do app: conteúdo do arquivo, resto no aparelho e textos da RN-52 (RN-76) | implementada (rodada 1): cópia apagada ao fechar, falhar, abrir o app e em "Apagar tudo"; textos do iPhone. Falta Segurança conferir |
+| P-204 | 1 | produto | ux | baixa | Onde oferecer o tempo recente a quem já tem plano, e como explicar zona sem alongar o treino (RN-64, 67 e 68) | corrigida (rodada 1), falta passar pelas outras etapas |
 | P-210 | 1 | ux | produto | baixa | A RN-64 pede esforço, zona e pace de todo bloco no Hoje, e ali o aquecimento, o trote, o desaquecimento e a caminhada vão sem zona e sem pace | aberta: o Design seguiu o `2-ux.md` |
-| P-211 | 1 | ux | desenvolvedor e usuário | média | O texto do Apple Watch supõe o que o iPhone mostra ao compartilhar. Conferir junto com a P-200 | aberta |
+| P-211 | 1 | ux | desenvolvedor e usuário | média | O texto do Apple Watch supõe o que o iPhone mostra ao compartilhar. Conferir junto com a P-200 | aberta: o app compartilha só pela extensão, sem UTI, e apaga a cópia ao fechar a folha. Conferir os dois no aparelho |
 | P-212 | 1 | ux | produto | baixa | A RN-10 não diz que o tempo recente precisa ser de esforço máximo, e a ajuda do campo passou a dizer | aberta |
 | P-220 | 1 | design | ux e produto | baixa | A faixa voltou a ter texto: nomes curtos novos, medida no leitor de tela; a RN-77, o UX-32 e a tabela da faixa ficaram para trás | aberta: vale o `3-design.md` |
 | P-221 | 1 | design | ux | baixa | Textos novos que vieram da prancha escolhida: a legenda e os nomes nas raias | aberta: vale o `3-design.md` |
-| P-222 | 1 | design | desenvolvedor | média | As folgas em 375 × 667 e as larguras da faixa foram medidas no protótipo, não no app | aberta |
+| P-222 | 1 | design | desenvolvedor | média | As folgas em 375 × 667 e as larguras da faixa foram medidas no protótipo, não no app | medida nas telas do app (rodada 1, `4-desenvolvimento.md`); falta o aparelho |
 | P-230 | 1 | desenvolvedor | produto | baixa | A RN-68 diz que a meta sugerida conta as semanas que faltam, e trocar só a data mantém a meta de antes (P-40 da 001) | aberta |
+| P-231 | 1 | desenvolvedor | ux | baixa | Casos que o `2-ux.md` não previa no tempo recente: prévia só com a meta, aviso de meta puxada, saída em "Mudar o plano" | aberta: leituras adotadas em `4-desenvolvimento.md` |
 
 ## Detalhes
 
@@ -93,6 +94,11 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - Hoje: com meta sugerida de 56:50, adiar o objetivo de 14/03 para 11/04 mantém 56:50. Informar um tempo novo refaz a meta com as semanas que faltam.
 - Leitura adotada: a da P-40, porque a RN-68 remete a data à RN-46, e o CA-55 só fala do tempo.
 - Esperado: Produto confirma, ou pede para a data também refazer a sugerida.
+
+### P-231: textos do tempo recente que faltavam
+
+- As leituras estão na tabela "Leituras que adotei" do `4-desenvolvimento.md`.
+- Esperado: UX confirma ou troca. O caso mais visível é a prévia em que só a meta muda.
 
 <!--
 ### P-01: título
