@@ -1,6 +1,7 @@
 // O treino em palavras: nome, medida, blocos e "Como fazer" (2-ux.md, "Nomes e formatos").
 import {
   acabaModerado,
+  semZona,
   type Bloco,
   type FaixaDePace,
   type Intensidade,
@@ -190,8 +191,13 @@ const COMO_FAZER: Readonly<Record<TipoDeCorrida, string>> = {
 const LONGAO_COM_FINAL_MODERADO =
   'Vá devagar na parte leve. Só no trecho moderado aperte um pouco, sem perder as frases curtas.';
 
-export function comoFazer(treino: Pick<Treino, 'tipo' | 'blocos'>): string {
+/**
+ * Nulo em corrida com os blocos antigos: o texto fala de zona e de trechos que ela não tem, e ela já
+ * passou (RN-69).
+ */
+export function comoFazer(treino: Pick<Treino, 'tipo' | 'blocos'>): string | null {
   if (ehAtividade(treino.tipo)) return DE_OUTRA_ATIVIDADE;
+  if (semZona(treino)) return null;
   if (acabaModerado(treino)) return LONGAO_COM_FINAL_MODERADO;
   return COMO_FAZER[treino.tipo];
 }

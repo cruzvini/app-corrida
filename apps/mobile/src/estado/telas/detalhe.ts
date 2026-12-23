@@ -51,7 +51,8 @@ export interface TelaDetalhe {
   readonly zona: string | null;
   /** "Adicionar pace aos treinos": corrida que ainda vem, sem tempo recente informado. */
   readonly ofereceOPace: boolean;
-  readonly comoFazer: string;
+  /** Nulo em corrida com os blocos de antes da entrega 002: a seção não existe. */
+  readonly comoFazer: string | null;
   /** A seção "Apple Watch". Nula se o treino não dá para levar; esconder fora do iPhone é da tela. */
   readonly relogio: textos.TextoDoRelogio | null;
   /** "Veio de quarta. Era limiar 8 km." com "Ver mudança". */

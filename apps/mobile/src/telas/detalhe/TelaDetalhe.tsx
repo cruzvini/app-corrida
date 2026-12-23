@@ -224,12 +224,14 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
               />
             </GrupoDeLinks>
           )}
-          <View style={estilos.secao}>
-            <Texto estilo="secao" cabecalho>
-              {DETALHE.comoFazer}
-            </Texto>
-            <Texto>{treino.comoFazer}</Texto>
-          </View>
+          {treino.comoFazer && (
+            <View style={estilos.secao} testID="como-fazer">
+              <Texto estilo="secao" cabecalho>
+                {DETALHE.comoFazer}
+              </Texto>
+              <Texto>{treino.comoFazer}</Texto>
+            </View>
+          )}
           {relogio && ehIPhone() && (
             <NoAppleWatch
               key={id}

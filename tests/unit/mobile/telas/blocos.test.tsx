@@ -13,13 +13,17 @@ import {
   treinosDe,
   viver,
 } from '../estado/apoio';
-import { abrirApp, existe, screen, textoDe, tocar } from './apoio';
+import { abrirApp, existe, screen, textoDe, tocar, tocarEm } from './apoio';
 
 afterEach(() => {
   jest.restoreAllMocks();
   jest.useRealTimers();
 });
 
+const gravado = (nome: string) =>
+  jest
+    .requireActual<{ readFileSync: (arquivo: string, texto: 'utf8') => string }>('fs')
+    .readFileSync(`./tests/unit/rules-engine/dados/estado-v1-${nome}.txt`, 'utf8');
 const as7 = (dia: string) => `${dia}T07:42:00`;
 const ZONA = /Zona é a faixa da frequência cardíaca/g;
 let semTempo: Estado;
@@ -113,9 +117,7 @@ test('CA-64: cada dia da faixa diz a data, o que há, se é puxado e a situaçã
 describe('CA-56: plano salvo pela versão anterior', () => {
   const HOJE = '2027-02-24';
   // Gravado pelo código da entrega 001 (respostas inventadas).
-  const guardado = jest
-    .requireActual<{ readFileSync: (arquivo: string, texto: 'utf8') => string }>('fs')
-    .readFileSync('./tests/unit/rules-engine/dados/estado-v1-plano-b.txt', 'utf8');
+  const guardado = gravado('plano-b');
 
   test('os de hoje em diante têm zona, os feitos ficam como estavam, e nada aparece como mudança', async () => {
     const lido = motor.lerEstado(guardado);
@@ -146,5 +148,52 @@ describe('CA-56: plano salvo pela versão anterior', () => {
     expect(textoDe('tela-detalhe')).toContain('Blocos');
     expect(textoDe('tela-detalhe')).not.toMatch(/zona/i);
     expect(corridaDe(atual, feito.data).blocos.every(({ zona }) => !zona)).toBe(true);
+  });
+
+  test('CA-72: o intervalado feito antes não tem "Como fazer"; o que vem tem', async () => {
+    await abrirApp(as7(HOJE), { inicial: JSON.parse(guardado) as Estado });
+    await tocar('abrir-treino');
+    const feito = textoDe('tela-detalhe');
+    expect(feito).toContain('Intervalado');
+    // O texto novo diria "Corra muito forte".
+    expect(feito).toContain('Forte, só palavras soltas');
+    expect(feito).not.toMatch(/Como fazer|zona/i);
+    expect(existe('como-fazer')).toBe(false);
+    await tocar('voltar');
+    await tocar('dia-2027-02-26');
+    expect(textoDe('como-fazer')).toMatch(/^Como fazer \| /);
+  });
+});
+
+describe('CA-74: arquivo estragado', () => {
+  const HOJE = '2027-01-06';
+
+  test('sem a etapa, o plano abre com os treinos como estavam, e dá para usar', async () => {
+    const semEtapa = JSON.parse(gravado('caminhada')) as Estado;
+    for (const treino of treinosDe(semEtapa)) Object.assign(treino, { etapa: null });
+    await abrirApp(as7(HOJE), { inicial: semEtapa });
+    expect(textoDe('tela-hoje')).toContain('Corrida e caminhada');
+    await tocar('abrir-treino');
+    expect(textoDe('tela-detalhe')).toContain('Corra 1 min, caminhe 2 min');
+    await tocar('voltar');
+    await tocar('aba-plano');
+    expect(existe('tela-plano')).toBe(true);
+  });
+
+  test('se nem assim abrir, aparece a falha, e dá para apagar', async () => {
+    const { repositorio } = await abrirApp(as7(HOJE), {
+      inicial: semTempo,
+      motor: {
+        ...motor,
+        abrirODia: () => {
+          throw new TypeError('estragado');
+        },
+      },
+    });
+    expect(textoDe('tela-falha')).toContain('Não consegui abrir o seu plano');
+    await tocarEm('Apagar tudo');
+    await tocar('dialogo-confirmar');
+    expect(repositorio.guardado()).toBeNull();
+    expect(existe('passo-objetivo')).toBe(true);
   });
 });

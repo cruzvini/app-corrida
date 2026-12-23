@@ -59,6 +59,7 @@ export {
 
 // Blocos
 export { acabaModerado } from './blocos';
+export { semZona } from './atualizacao';
 export { leveFicaSemPace } from './pace';
 
 // Apple Watch

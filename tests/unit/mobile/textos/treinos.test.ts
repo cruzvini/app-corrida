@@ -47,11 +47,14 @@ describe('nome e medida do treino', () => {
 
   test('"Como fazer" muda no longão com final moderado e em outra atividade', () => {
     // P-201: todo longão tem mais de um bloco. O que conta é o esforço.
-    const blocos = [bloco({ intensidade: 'bemLeve' }), bloco({})];
+    const zona = { de: 2, ate: 2 } as const;
+    const blocos = [bloco({ intensidade: 'bemLeve', zona }), bloco({ zona })];
     expect(comoFazer({ tipo: 'longao', blocos })).toMatch(/^É o treino mais/);
-    const final = [...blocos, bloco({ intensidade: 'moderado' })];
+    const final = [...blocos, bloco({ intensidade: 'moderado', zona })];
     expect(comoFazer({ tipo: 'longao', blocos: final })).toMatch(/^Vá devagar na parte leve/);
     expect(comoFazer({ tipo: 'ciclismo', blocos: [] })).toMatch(/^O plano só reserva o dia/);
+    // UX-24: os blocos antigos desmentiriam o texto.
+    expect(comoFazer({ tipo: 'intervalado', blocos: [bloco({ zona: null })] })).toBeNull();
   });
 });
 
