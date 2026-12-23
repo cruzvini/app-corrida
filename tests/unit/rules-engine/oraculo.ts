@@ -1,12 +1,12 @@
-// Oráculo do QA: calcula o plano esperado direto do texto de 1-produto.md (RN-14 a RN-29, e as
-// RN-40, 41 e 46 no plano que vem depois de outro), sem usar
+// Oráculo do QA: calcula o plano esperado direto do texto de 1-produto.md (RN-14 a RN-29, as RN-40,
+// 41 e 46 no plano que vem depois de outro e, da entrega 002, as RN-60 a RN-66), sem usar
 // nenhuma conta do motor. Diferente de `invariantes.ts`, que confere o que nunca pode acontecer,
 // aqui cada semana tem um só resultado certo: tipo, fase, distâncias, dias, qualidade, blocos e pace.
 // Onde a regra deixa dúvida, vale a leitura adotada em pendencias.md, citada pelo número.
-import type { DataISO, Respostas, Semana, Treino } from '@app-corrida/rules-engine';
+import type { Bloco, DataISO, Respostas, Semana, Treino } from '@app-corrida/rules-engine';
 
 type Nivel = Respostas['nivel'];
-type Esforco = 'leve' | 'moderado' | 'limiar' | 'intervalado' | 'forte' | 'objetivo';
+type Esforco = 'bemLeve' | 'leve' | 'moderado' | 'forte' | 'muitoForte' | 'objetivo';
 
 export interface SemanaEsperada {
   readonly inicio: DataISO;
@@ -91,11 +91,11 @@ const POLIMENTO: Record<number, readonly (readonly [number, number])[]> = {
   ],
 };
 const FAIXA: Record<Exclude<Esforco, 'objetivo'>, readonly [number, number]> = {
+  bemLeve: [1.25, 1.4],
   leve: [1.15, 1.3],
   moderado: [1.06, 1.14],
-  limiar: [1, 1.05],
   forte: [1, 1.05],
-  intervalado: [0.97, 1.01],
+  muitoForte: [0.97, 1.01],
 };
 
 const comecando = (nivel: Nivel) => nivel === 'naoPraticante' || nivel === 'iniciante';
@@ -105,15 +105,25 @@ const cuidado = (idade: number) => idade < 18 || idade >= 60;
 
 function base(esforco: Exclude<Esforco, 'objetivo'>, { tempoRecente }: Respostas): number {
   const { distanciaKm, segundos } = tempoRecente!;
-  if (esforco === 'intervalado') return (segundos * (5 / distanciaKm) ** 1.06) / 5;
+  if (esforco === 'muitoForte') return (segundos * (5 / distanciaKm) ** 1.06) / 5;
   return 3600 / (distanciaKm * (60 / (segundos / 60)) ** (1 / 1.06));
+}
+
+/** RN-63: o objetivo é forte até 30 km em "Melhorar o tempo", e moderado no resto. */
+function emPalavras(
+  esforco: Esforco,
+  { objetivo, distanciaKm }: Respostas,
+): Exclude<Esforco, 'objetivo'> {
+  if (esforco !== 'objetivo') return esforco;
+  return objetivo === 'melhorarTempo' && distanciaKm! <= 30 ? 'forte' : 'moderado';
 }
 
 function faixa(esforco: Esforco, respostas: Respostas): { rapido: number; lento: number } | null {
   const { tempoRecente, metaSegundos, distanciaKm } = respostas;
   if (tempoRecente === null) return null;
   if (esforco === 'objetivo') {
-    if (metaSegundos === null) return null;
+    // RN-66: sem meta, a faixa do esforço da linha.
+    if (metaSegundos === null) return faixa(emPalavras(esforco, respostas), respostas);
     const pace = Math.round(metaSegundos / distanciaKm!);
     return { rapido: pace, lento: pace };
   }
@@ -390,7 +400,11 @@ export function qualidadesEsperadas(
   respostas: Respostas,
 ): Treino['tipo'][] {
   const { nivel, corridasPorSemana, idade, objetivo } = respostas;
-  if (corridasPorSemana < 3 || indice < 2 || semana.etapa !== null) return [];
+  // RN-65: depois de um objetivo acima de 10 km, as 2 semanas contam depois da recuperação.
+  const deLongo = (respostas.historico?.objetivo?.distanciaKm ?? 0) > 10;
+  const recuperando = semanas.filter(({ tipo }) => tipo === 'recuperacao').length;
+  const semForte = deLongo ? recuperando + 2 : 2;
+  if (corridasPorSemana < 3 || indice < semForte || semana.etapa !== null) return [];
   if (recupera(semana.inicio, respostas)) return [];
   const melhorar = objetivo === 'melhorarTempo';
   const duas = nivel === 'avancado' && corridasPorSemana >= 5 && !cuidado(idade);
@@ -432,13 +446,35 @@ export function tipoQueCabe(tipo: Treino['tipo'], km: number): Treino['tipo'] {
 /** Esforço, vezes, km de cada repetição e km de trote entre elas. */
 type Trecho = readonly [Esforco, number, number, number];
 
-function comRepeticoes(esforco: Esforco, km: number, vezes: number, cada: number, trote: number) {
-  const principal = vezes * cada + (vezes - 1) * trote;
+function comRepeticoes(
+  esforco: Esforco,
+  km: number,
+  vezes: number,
+  cada: number,
+  trote: number,
+): readonly Trecho[] {
+  // RN-61: 1,5 km de aquecimento, e a sobra de 0,5 km ou mais é um bloco leve.
+  const antes = km - (vezes * cada + (vezes - 1) * trote) - 1;
+  const temLeve = metros(antes) >= 2000;
   return [
-    ['leve', 1, km - principal - 1, 0],
+    ['bemLeve', 1, temLeve ? 1.5 : antes, 0],
+    ...(temLeve ? [['leve', 1, antes - 1.5, 0] as const] : []),
     [esforco, vezes, cada, trote],
-    ['leve', 1, 1, 0],
-  ] as const satisfies readonly Trecho[];
+    ['bemLeve', 1, 1, 0],
+  ];
+}
+
+/** RN-60: aquecimento e desaquecimento tirados da própria distância. */
+function comRodagem(km: number, resto: readonly Trecho[]): readonly Trecho[] {
+  const aquece = km < 5 ? 0.5 : 1;
+  const esfria = km < 3 ? 0 : 0.5;
+  const usado = resto.reduce((soma, [, , cada]) => soma + cada, 0);
+  return [
+    ['bemLeve', 1, aquece, 0],
+    ['leve', 1, km - aquece - esfria - usado, 0],
+    ...resto,
+    ...(esfria > 0 ? [['bemLeve', 1, esfria, 0] as const] : []),
+  ];
 }
 
 function trechosEsperados(
@@ -455,48 +491,43 @@ function trechosEsperados(
     case 'progressivo': {
       const moderado = maisProximo(km * (comecando(nivel) ? 0.4 : 0.3));
       const forte = comecando(nivel) ? 0 : maisProximo(km * 0.2);
-      const trechos: Trecho[] = [
-        ['leve', 1, km - moderado - forte, 0],
+      return comRodagem(km, [
         ['moderado', 1, moderado, 0],
-      ];
-      return forte > 0 ? [...trechos, ['forte', 1, forte, 0]] : trechos;
+        ...(forte > 0 ? [['forte', 1, forte, 0] as const] : []),
+      ]);
     }
     case 'limiar': {
       const cabem = Math.floor((km - 2.25) / 1.25 + FOLGA);
       const vezes =
         semana.tipo === 'polimento' ? 2 : entre(Math.min(cabem, inteiro(volumeKm * 0.1)), 2, 8);
       return vezes < 4
-        ? comRepeticoes('limiar', km, vezes, 1, 0.25)
-        : comRepeticoes('limiar', km, Math.floor(vezes / 2), 2, 0.5);
+        ? comRepeticoes('forte', km, vezes, 1, 0.25)
+        : comRepeticoes('forte', km, Math.floor(vezes / 2), 2, 0.5);
     }
     case 'intervalado': {
       const [cada, minimo] = km < 6.5 ? [0.4, 4] : km < 9.5 ? [0.8, 3] : [1, 3];
       const dose = entre(inteiro((0.08 * volumeKm) / cada), minimo, 8);
       const cabem = Math.floor((km - 2.5 + cada / 2) / (cada * 1.5) + FOLGA);
-      return comRepeticoes('intervalado', km, Math.min(dose, cabem), cada, cada / 2);
+      return comRepeticoes('muitoForte', km, Math.min(dose, cabem), cada, cada / 2);
     }
     case 'ritmoDoObjetivo':
       return comRepeticoes('objetivo', km, km >= 5 ? 2 : 1, 1, km >= 5 ? 0.5 : 0);
     case 'objetivo':
       return [['objetivo', 1, km, 0]];
     default: {
-      if (!finalModerado || tipo !== 'longao') return [['leve', 1, km, 0]];
-      const final = maisProximo(km * 0.25);
-      return [
-        ['leve', 1, km - final, 0],
-        ['moderado', 1, final, 0],
-      ];
+      if (!finalModerado || tipo !== 'longao') return comRodagem(km, []);
+      return comRodagem(km, [['moderado', 1, maisProximo(km * 0.25), 0]]);
     }
   }
 }
 
-const EM_PALAVRAS: Record<Esforco, string> = {
-  leve: 'leve',
-  moderado: 'moderado',
-  limiar: 'moderado',
-  objetivo: 'moderado',
-  intervalado: 'forte',
-  forte: 'forte',
+/** RN-63: de que zona a que zona. */
+const ZONA: Record<Exclude<Esforco, 'objetivo'>, string> = {
+  bemLeve: '1 a 2',
+  leve: '2 a 2',
+  moderado: '3 a 3',
+  forte: '4 a 4',
+  muitoForte: '5 a 5',
 };
 
 /** Os blocos como o motor os escreve, para comparar por inteiro. */
@@ -508,34 +539,45 @@ export function blocosEsperados(
   if (treino.etapa !== null) {
     const [vezes, corre, caminha] = ETAPAS[treino.etapa - 1]!;
     return [
-      [1, null, 5, 'leve', null, null],
-      [vezes, null, corre, 'leve', null, caminha === 0 ? null : [vezes, null, caminha, null]],
-      [1, null, 5, 'leve', null, null],
+      [1, null, 5, 'bemLeve', '1 a 1', null, null],
+      [
+        ...[vezes, null, corre, 'leve', '2 a 2', null],
+        caminha === 0 ? null : [vezes, null, caminha, 'bemLeve', '1 a 1', null],
+      ],
+      [1, null, 5, 'bemLeve', '1 a 1', null, null],
     ];
   }
   return trechosEsperados(treino, contexto, respostas).map(([esforco, vezes, km, trote]) => [
     vezes,
     metros(km),
     null,
-    EM_PALAVRAS[esforco],
+    emPalavras(esforco, respostas),
+    ZONA[emPalavras(esforco, respostas)],
     faixa(esforco, respostas),
-    vezes === 1 ? null : [vezes - 1, metros(trote), null, faixa('leve', respostas)],
+    // O trote não mostra zona.
+    vezes === 1
+      ? null
+      : [vezes - 1, metros(trote), null, 'bemLeve', null, faixa('bemLeve', respostas)],
   ]);
 }
 
 /** Os blocos do motor, na mesma forma. */
 export function blocosDoMotor({ blocos }: Treino) {
   const emMetros = (km: number | null) => (km === null ? null : metros(km));
-  return blocos.map(({ vezes, distanciaKm, duracaoMin, intensidade, pace, recuperacao }) => [
+  const deZona = (zona: Bloco['zona']) => zona && `${zona.de} a ${zona.ate}`;
+  return blocos.map(({ vezes, distanciaKm, duracaoMin, intensidade, zona, pace, recuperacao }) => [
     vezes,
     emMetros(distanciaKm),
     duracaoMin,
     intensidade,
+    deZona(zona),
     pace,
     recuperacao && [
       recuperacao.vezes,
       emMetros(recuperacao.distanciaKm),
       recuperacao.duracaoMin,
+      recuperacao.intensidade,
+      deZona(recuperacao.zona),
       recuperacao.pace,
     ],
   ]);

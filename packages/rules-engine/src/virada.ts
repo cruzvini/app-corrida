@@ -1,6 +1,6 @@
 // O que o plano muda sozinho quando a semana vira ou a pessoa volta de uma pausa (RN-39 e RN-40).
 // A conta parte sempre do plano sem o ajuste, então responder a um pendente a refaz por inteiro.
-import { corridaSeguidaDaEtapaKm, montarCaminhada, montarCorrida } from './blocos';
+import { acabaModerado, corridaSeguidaDaEtapaKm, montarCaminhada, montarCorrida } from './blocos';
 import { diasEntre, segundaDe } from './datas';
 import {
   distanciaDaEtapaKm,
@@ -205,8 +205,8 @@ function aliviarTreino(
   const distanciaKm = Math.min(treino.distanciaKm!, teto);
   const tipo =
     soLeves || (semQualidade && ehQualidade(treino.tipo)) ? 'leve' : (treino.tipo as Qualidade);
-  const acabaForte = treino.tipo === 'longao' && treino.blocos.length > 1;
-  if (distanciaKm === treino.distanciaKm && tipo === treino.tipo && !(semQualidade && acabaForte)) {
+  const comFinal = acabaModerado(treino);
+  if (distanciaKm === treino.distanciaKm && tipo === treino.tipo && !(semQualidade && comFinal)) {
     return treino;
   }
   return mudarTreino(
@@ -216,7 +216,7 @@ function aliviarTreino(
         tipo,
         distanciaKm,
         volumeKm: semana.volumeKm,
-        finalModerado: acabaForte && !semQualidade,
+        finalModerado: comFinal && !semQualidade,
         polimento: semana.tipo === 'polimento',
       },
       respostas,

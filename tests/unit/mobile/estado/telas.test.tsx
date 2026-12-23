@@ -3,7 +3,6 @@ import * as motor from '@app-corrida/rules-engine';
 import type { Estado, RespostasParciais } from '@app-corrida/rules-engine';
 import { describe, expect, test } from '@jest/globals';
 
-import type { DiaDaFaixa } from '../../../../apps/mobile/src/componentes/FaixaDeSeteDias';
 import {
   acharTreino,
   corridaDoTreino,
@@ -68,7 +67,11 @@ describe('Hoje', () => {
       situacao: 'previsto',
       titulo: 'Leve',
       medida: { numero: '5', unidade: 'km' },
-      blocos: [{ nome: 'Ritmo', valor: '6:45 a 7:35/km' }],
+      blocos: [
+        { valor: '7:20 a 8:10/km' },
+        { valor: '6:45 a 7:35/km' },
+        { valor: '7:20 a 8:10/km' },
+      ],
     });
     expect(tela.outras).toMatchObject([
       { nome: 'Inferiores', situacao: 'previsto', rotuloDeMarcar: 'Marcar inferiores como feito' },
@@ -91,7 +94,8 @@ describe('Hoje', () => {
     const inicial = await comPlano(PLANO_B, '2027-01-06');
     const feito = cardDe(viver(inicial, '2027-01-06', '2027-01-06'), '2027-01-06');
     // Os blocos ficam: a tela só os troca pelo campo de feito quando a linha acaba de encher.
-    expect(feito).toMatchObject({ situacao: 'feito', blocos: [{ nome: 'Ritmo' }], apoio: null });
+    expect(feito).toMatchObject({ situacao: 'feito', apoio: null });
+    expect(feito.blocos).toHaveLength(3);
     expect(comum(feito.texto)).toBe('Na semana: 1 de 3 corridas, 5 de 15 km.');
     expect(comum(feito.proximo)).toBe('Próximo treino: sexta, leve 5 km');
     expect(feito.rotuloDeAcessibilidade).toBe('Leve, 5 quilômetros, feito. Abre o detalhe');
@@ -122,8 +126,7 @@ describe('Hoje', () => {
     expect(principal.proximo?.rotuloDeAcessibilidade).toBe(
       'Próximo treino: amanhã, leve 5 quilômetros. Abre o detalhe',
     );
-    // O formato é o do componente da faixa.
-    const dias: readonly DiaDaFaixa[] = faixa!;
+    const dias = faixa!;
     expect(dias.map(({ dia, numero, medida }) => comum(`${dia} ${numero} ${medida}`))).toEqual([
       'Qua 6 5 km',
       'Qui 7 ',
@@ -548,10 +551,10 @@ describe('Mudar treino', () => {
         comum(`${dia}: ${antes.texto} > ${depois?.texto}`),
       ),
     ).toContain('Sex: Leve 5,5 km > Progressivo 5,5 km');
-    // Os blocos vêm do treino de verdade: o progressivo tem três trechos.
+    // Os blocos vêm do treino de verdade: o progressivo tem cinco trechos, e o leve, três.
     const sexta = diasDaFolha(folha).find(({ chave }) => chave === '2027-01-22')!;
-    expect(sexta.depois?.corrida?.trechos).toHaveLength(3);
-    expect(sexta.antes.corrida?.trechos).toHaveLength(1);
+    expect(sexta.depois?.corrida?.trechos).toHaveLength(5);
+    expect(sexta.antes.corrida?.trechos).toHaveLength(3);
   });
 
   test('CA-23: só o próprio treino muda', async () => {

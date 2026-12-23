@@ -40,6 +40,16 @@ export function ehCorrida(tipo: TipoDeTreino): boolean {
 
 // --- Qualidade (RN-25 e RN-29) -------------------------------------------------------------------
 
+/**
+ * RN-25 e RN-65: até que semana só há leves e longão. São as 2 primeiras do plano; depois de um
+ * objetivo longo, contam de quando os longões voltam, porque a recuperação não é adaptação (P-140).
+ */
+function semanasSemForte(semanas: readonly Semana[], { historico }: Respostas): number {
+  const veioDeLongo = (historico?.objetivo?.distanciaKm ?? 0) > QUALIDADE.objetivoLongoKm;
+  const recuperando = semanas.filter(({ tipo }) => tipo === 'recuperacao').length;
+  return QUALIDADE.semanasSem + (veioDeLongo ? recuperando : 0);
+}
+
 function cargasAntes(semana: Semana, semanas: readonly Semana[], serve: (s: Semana) => boolean) {
   return semanas.filter(
     (s) => s.numero < semana.numero && s.tipo === 'carga' && s.etapa === null && serve(s),
@@ -59,12 +69,8 @@ export function qualidadesDaSemana(
   respostas: Respostas,
 ): Qualidade[] {
   const quantas = qualidadesPorSemana(respostas);
-  if (
-    quantas === 0 ||
-    semana.numero <= QUALIDADE.semanasSem ||
-    semana.etapa !== null ||
-    semana.retomada
-  ) {
+  const semForte = semanasSemForte(semanas, respostas);
+  if (quantas === 0 || semana.numero <= semForte || semana.etapa !== null || semana.retomada) {
     return [];
   }
   const { nivel, objetivo } = respostas;
@@ -78,7 +84,7 @@ export function qualidadesDaSemana(
   if (semana.tipo !== 'carga') return [];
 
   if (semana.fase === null) {
-    const ordem = cargasAntes(semana, semanas, (s) => s.numero > QUALIDADE.semanasSem);
+    const ordem = cargasAntes(semana, semanas, (s) => s.numero > semForte);
     return qualidadesSemData(ordem, quantas, comecando);
   }
   if (comecando) return semana.fase === 'base' ? [] : ['progressivo'];

@@ -1,14 +1,15 @@
 // O treino em palavras: nome, medida, blocos e "Como fazer" (2-ux.md, "Nomes e formatos").
-import type {
-  Bloco,
-  Intensidade,
-  Nivel,
-  ResumoDoTreino,
-  TipoDeAtividade,
-  TipoDeCorrida,
-  TipoDeObjetivo,
-  TipoDeTreino,
-  Treino,
+import {
+  acabaModerado,
+  type Bloco,
+  type Intensidade,
+  type Nivel,
+  type ResumoDoTreino,
+  type TipoDeAtividade,
+  type TipoDeCorrida,
+  type TipoDeObjetivo,
+  type TipoDeTreino,
+  type Treino,
 } from '@app-corrida/rules-engine';
 
 import { falar } from './falar';
@@ -168,13 +169,15 @@ const DE_OUTRA_ATIVIDADE =
   'O plano só reserva o dia e cuida para não pesar antes de um treino puxado. O treino em si é com você.';
 
 const COMO_FAZER: Readonly<Record<TipoDeCorrida, string>> = {
-  leve: 'Corra num ritmo em que dá para conversar. Se faltar ar, desacelere.',
+  leve: 'Corra num ritmo em que dá para conversar. Se faltar ar, desacelere. Caminhar um pouco também vale.',
   longao:
-    'É o treino mais importante da semana. Vá devagar: aqui vale a distância, não a velocidade.',
-  progressivo: 'Comece leve e acelere aos poucos. O último trecho é o mais forte.',
-  limiar: 'Ritmo firme, que você seguraria por cerca de uma hora. Dá para falar frases curtas.',
+    'É o treino mais importante da semana. Vá devagar do começo ao fim: aqui vale a distância, não a velocidade.',
+  progressivo:
+    'Comece leve e acelere um pouco a cada trecho. Guarde fôlego: o mais puxado vem logo antes do desaquecimento.',
+  limiar:
+    'Corra forte e constante nas repetições, num ritmo que você seguraria por cerca de uma hora. Só saem palavras soltas. No trote, recupere o fôlego.',
   intervalado:
-    'Corra forte nas repetições e trote devagar entre elas. A última deve sair no ritmo da primeira.',
+    'Corra muito forte nas repetições, sem disparar: a última deve sair no ritmo da primeira. A zona 5 demora a aparecer, então siga o esforço. No trote, vá bem devagar.',
   ritmoDoObjetivo:
     'É um ensaio do ritmo do dia. Termine com a sensação de que dava para fazer mais.',
   corridaECaminhada:
@@ -182,11 +185,12 @@ const COMO_FAZER: Readonly<Record<TipoDeCorrida, string>> = {
   objetivo: 'Comece mais devagar do que dá vontade e cresça no final.',
 };
 
-const LONGAO_COM_FINAL_MODERADO = 'Vá devagar até o último trecho e só então aperte um pouco.';
+const LONGAO_COM_FINAL_MODERADO =
+  'Vá devagar na parte leve. Só no trecho moderado aperte um pouco, sem perder as frases curtas.';
 
 export function comoFazer(treino: Pick<Treino, 'tipo' | 'blocos'>): string {
   if (ehAtividade(treino.tipo)) return DE_OUTRA_ATIVIDADE;
-  if (treino.tipo === 'longao' && treino.blocos.length > 1) return LONGAO_COM_FINAL_MODERADO;
+  if (acabaModerado(treino)) return LONGAO_COM_FINAL_MODERADO;
   return COMO_FAZER[treino.tipo];
 }
 
@@ -247,7 +251,9 @@ function comNomeDoEsforco(bloco: Bloco): LinhaDoBloco {
 }
 
 function blocoUnico(bloco: Bloco, tipo: TipoDeTreino): LinhaDoBloco {
-  if (tipo === 'objetivo' && bloco.pace) return comEsforco('Ritmo da meta', bloco);
+  // A meta é um pace só. Sem meta, o objetivo tem uma faixa, que não é meta (P-201).
+  if (tipo === 'objetivo' && bloco.pace && bloco.pace.rapido === bloco.pace.lento)
+    return comEsforco('Ritmo da meta', bloco);
   return bloco.pace
     ? comEsforco('Ritmo', bloco)
     : linha('Ritmo', bloco, intensidadeEmPalavras(bloco.intensidade));

@@ -55,6 +55,9 @@ export {
   respostasParaMudar,
 } from './replanejar';
 
+// Blocos
+export { acabaModerado } from './blocos';
+
 // Consultas
 export * from './consultas';
 

@@ -47,7 +47,8 @@ function desenhista(conhecidos: readonly Treino[]) {
       ({ tipo, distanciaKm, duracaoMin }) =>
         tipo === resumo.tipo &&
         distanciaKm === resumo.distanciaKm &&
-        duracaoMin === resumo.duracaoMin,
+        // Fora da corrida e caminhada, a duração é só estimada, e muda com o pace.
+        (tipo !== 'corridaECaminhada' || duracaoMin === resumo.duracaoMin),
     );
     return igual ? corridaDoTreino(igual) : corridaSemBlocos(resumo);
   };

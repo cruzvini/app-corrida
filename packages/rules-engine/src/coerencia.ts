@@ -144,6 +144,8 @@ function conteudoErrado(treino: Treino): boolean {
   const { blocos, distanciaKm, duracaoMin, tipo } = treino;
   if (!ehDeCorrida(treino)) return blocos.length > 0 || distanciaKm !== null;
   if (blocos.length === 0 || blocos.some(blocoErrado)) return true;
+  // Bloco único, só no objetivo (RN-62) e no treino de antes da entrega 002, que não tem zona.
+  if (blocos.length === 1 && tipo !== 'objetivo' && blocos[0]!.zona !== null) return true;
   const { m, min } = somaDosBlocos(blocos);
   return tipo === 'corridaECaminhada'
     ? min !== duracaoMin || m !== 0

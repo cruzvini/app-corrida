@@ -43,9 +43,11 @@ describe('nome e medida do treino', () => {
   });
 
   test('"Como fazer" muda no longão com final moderado e em outra atividade', () => {
-    const final = { tipo: 'longao', blocos: [bloco({}), bloco({})] } as const;
-    expect(comoFazer({ tipo: 'longao', blocos: [bloco({})] })).toMatch(/^É o treino mais/);
-    expect(comoFazer(final)).toMatch(/^Vá devagar até o último/);
+    // P-201: todo longão tem mais de um bloco. O que conta é o esforço.
+    const blocos = [bloco({ intensidade: 'bemLeve' }), bloco({})];
+    expect(comoFazer({ tipo: 'longao', blocos })).toMatch(/^É o treino mais/);
+    const final = [...blocos, bloco({ intensidade: 'moderado' })];
+    expect(comoFazer({ tipo: 'longao', blocos: final })).toMatch(/^Vá devagar na parte leve/);
     expect(comoFazer({ tipo: 'ciclismo', blocos: [] })).toMatch(/^O plano só reserva o dia/);
   });
 });
@@ -125,6 +127,9 @@ describe('linhas dos blocos', () => {
     expect(linhas({ tipo: 'objetivo', blocos: [semMeta] })).toEqual([
       'Ritmo | Moderado, frases curtas',
     ]);
+    // P-201: em "Completar", o pace é uma faixa de treino, e não meta.
+    const comFaixa = { ...semMeta, pace: { rapido: 370, lento: 400 } };
+    expect(linhas({ tipo: 'objetivo', blocos: [comFaixa] })).toEqual(['Ritmo | 6:10 a 6:40/km']);
   });
 });
 

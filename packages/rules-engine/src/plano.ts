@@ -7,7 +7,7 @@ import { quadrosAte } from './dias';
 import { somarKm } from './numeros';
 import { faixaDePace } from './pace';
 import { riscoDePrazo, riscosDoPlano } from './riscos';
-import { ehDeCorrida } from './treinos';
+import { ehDeCorrida, treinosDoPlano } from './treinos';
 import type {
   Contexto,
   DataISO,
@@ -78,7 +78,9 @@ export function montarPlano(
     ID_PROVISORIO,
   );
   const detalhada = semanas[0]?.treinos != null;
-  return detalhada && incoerencias(plano).length === 0
+  // Sem zona, só o treino de antes da entrega 002, que nunca é proposta (RN-63 e RN-69).
+  const semZona = treinosDoPlano(plano).some(({ blocos }) => blocos.some((b) => b.zona === null));
+  return detalhada && !semZona && incoerencias(plano).length === 0
     ? { ok: true, valor: plano }
     : { ok: false, erro: 'incoerente' };
 }
