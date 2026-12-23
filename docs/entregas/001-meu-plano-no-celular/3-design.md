@@ -1,8 +1,31 @@
 # 3. Design: Meu plano no celular
 
-- **Rodada:** 2
-- **Data:** 2026-12-22
+- **Rodada:** 3
+- **Data:** 2026-12-23
 - **Etapa do SDLC:** design (interface)
+
+## Rodada 3
+
+Só espaço e quebra de linha. Nenhum token, cor ou ADR muda, e o protótipo fica como está. Medi no app em 375 × 667 e 390 × 844, com os textos novos no lugar dos antigos.
+
+**P-131, ação longa com letra grande.** Vale para link e botão compacto, em toda tela:
+
+- A ação nunca passa da largura do grupo. O que não cabe quebra em linhas, sem reticências e sem encolher a letra.
+- Link quebrado fica alinhado à esquerda, como o texto acima dele. Hoje sairia centrado. Botão continua centrado.
+- 44 é o mínimo: com duas linhas, as duas são o alvo. "Recomeçar do meu ponto de hoje" fica com 303 × 96.
+- 8 entre linhas de links, em qualquer tamanho de letra. Hoje é 0, e UX pede 8 entre alvos.
+- A partir de 130%, a folga dentro do link some: 8 acima do grupo de links, e 0 embaixo dele no bloco de aviso, no lugar dos −10.
+
+**O mesmo defeito no aviso de risco:** a 200%, o botão "21,1 km até 20 jun 2027" passa 6 pt para fora do bloco. Não sai da tela, por isso escapou da conferência. A regra acima resolve.
+
+**Textos novos de UX: cabem, sem ajuste.**
+
+| Onde | 375 × 667 | 200% |
+|---|---|---|
+| S4, data sugerida | 6 linhas. O rodapé corta na quinta, com o fio, e rolando aparecem o resto e "Escolher outra data" (390 × 844: 5 linhas, tudo à vista) | 11 linhas, rola inteiro |
+| Resumo, nota mais longa | 3 linhas. "Datas" começa acima do rodapé e o fio mostra que continua | 7 linhas, rola inteiro |
+
+**Não conferido:** a quebra no iPhone e no Android. Simulei o ajuste na web.
 
 ## Rodada 2
 
@@ -204,8 +227,8 @@ Outra atividade usa o ícone no lugar da silhueta, 20 a 22, em `textoSecundario`
 
 | Componente | Medidas e variantes | Estados |
 |---|---|---|
-| Botão | altura mínima 52, raio 14. Principal: `cor`. Secundário: `superficie` ou `superficieNaFolha`. Compacto: altura 44, raio 12 | pressionado: principal em `corPressionada`, secundário a 70% de opacidade. Ocupado ("Montando seu plano"): só o texto muda. Não existe desativado |
-| Link | `textoForte` em `traco`, altura de toque 44 | pressionado: 60% de opacidade |
+| Botão | altura mínima 52, raio 14. Principal: `cor`. Secundário: `superficie` ou `superficieNaFolha`. Compacto: altura mínima 44, raio 12, no máximo a largura do grupo | pressionado: principal em `corPressionada`, secundário a 70% de opacidade. Ocupado ("Montando seu plano"): só o texto muda. Não existe desativado |
+| Link | `textoForte` em `traco`, altura de toque mínima 44. No máximo a largura do grupo; se não cabe, quebra em linhas, à esquerda. 20 entre links lado a lado, 8 entre linhas | pressionado: 60% de opacidade |
 | Par de ações | principal ocupa a sobra, secundário do tamanho do texto, 10 entre eles | letra a partir de 130%: empilham |
 | Opção de escolha | linha de borda a borda, 14 em cima e embaixo, círculo de 26 à esquerda, divisória entre opções | marcada: fundo `marcada`, círculo cheio em `cor` com `Check`; os campos abrem dentro, no mesmo fundo |
 | Atalhos | altura 48, raio 12, 7 entre eles, `valor`, largura pelo texto (8 de cada lado) mais a sobra dividida. Corridas de 1 a 7: altura 60, número em 28 | marcado: `cor`. Dentro da opção marcada, o livre usa `fundo` |
@@ -267,9 +290,10 @@ Tela de todo dia abre parada. Só o que responde a um toque se mexe.
 | A partir de | O que muda |
 |---|---|
 | 130% | Nome e pace um sobre o outro; duração embaixo do número; botões empilhados; a faixa rola de lado, com colunas de 90 e hoje no centro; valor do Perfil embaixo do rótulo; atalhos quebram em mais linhas |
+| 130% | Links: 8 acima do grupo, e 0 embaixo dele no bloco de aviso |
 | 160% | A silhueta sai da linha do Plano e do antes e depois; o nome usa a largura toda |
 
-Nenhum texto tem altura fixa nem número máximo de linhas. Ícone que informa cresce junto, até 1,6 vez. O protótipo mostra o Hoje em 200%.
+Nenhum texto tem altura fixa nem número máximo de linhas, e nenhuma ação passa da largura do grupo: link e botão quebram em linhas. Ícone que informa cresce junto, até 1,6 vez. O protótipo mostra o Hoje em 200%.
 
 ## Ícone e abertura
 
