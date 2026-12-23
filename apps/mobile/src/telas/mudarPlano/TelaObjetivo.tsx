@@ -1,6 +1,6 @@
 // O objetivo com o plano em curso: as opções e, embaixo, o que pertence à mesma decisão, a data, o tempo
 // recente com a meta e os riscos que a troca criou (RN-78 e RN-79). O que o app já sabe vem preenchido.
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import {
@@ -27,7 +27,7 @@ import {
   PASSO_OBJETIVO,
 } from '../../textos';
 import { CampoDaMeta, useMetaDigitada } from '../setup/CampoDaMeta';
-import { Campo, useCampos } from '../setup/campos';
+import { Campo, useCampos, type Campos } from '../setup/campos';
 import { MolduraDoPasso } from '../setup/MolduraDoPasso';
 import { Riscos } from '../setup/RiscosDoPasso';
 import { SeletorDeDistancia } from '../setup/SeletorDeDistancia';
@@ -129,6 +129,7 @@ export function TelaObjetivo({ edicao, respostas, hoje, moldura, mudar, trocar, 
             <View>
               {informando ? (
                 <TempoAberto
+                  campos={campos}
                   aoFechar={() => {
                     digitado.limpar();
                     setInformando(false);
@@ -190,12 +191,27 @@ export function TelaObjetivo({ edicao, respostas, hoje, moldura, mudar, trocar, 
   );
 }
 
+const TEMPO_ABERTO = 'tempo-aberto';
+
 /** Os campos no lugar da oferta. O leitor de tela vai para o título deles. */
-function TempoAberto({ aoFechar, children }: { aoFechar: () => void; children: React.ReactNode }) {
+function TempoAberto({
+  campos: { irAte, registrarCaixa },
+  aoFechar,
+  children,
+}: {
+  campos: Campos;
+  aoFechar: () => void;
+  children: ReactNode;
+}) {
   const titulo = useRef<AlvoDeFoco>(null);
-  useEffect(() => focarNoLeitor(titulo), []);
+  useEffect(() => {
+    focarNoLeitor(titulo);
+    // Em 375 × 667, os campos nascem atrás do rodapé.
+    irAte(TEMPO_ABERTO);
+  }, [irAte]);
   return (
     <Aparecer style={estilos.tempoAberto}>
+      <View ref={(alvo) => registrarCaixa(TEMPO_ABERTO, alvo)} collapsable={false} />
       <View
         ref={titulo}
         accessible

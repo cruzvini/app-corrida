@@ -235,7 +235,7 @@ export function OutraDoDia({ treino, aoAbrir, aoMarcar, aoDesmarcar, aoRegistrar
       </LinhaComAcoes>
       {registro && (
         <Margem>
-          <View style={estilos.registroDaOutra}>
+          <View style={[estilos.registroDaOutra, atividade && estilos.depoisDoIcone]}>
             <Registro
               grupos={registro.grupos}
               comentario={registro.comentario}
@@ -364,11 +364,9 @@ const estilos = StyleSheet.create({
   registro: { marginTop: espaco[2] },
   botoesDoRegistro: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
   outra: { marginTop: 10 },
-  // Alinhado ao nome, depois do ícone.
-  registroDaOutra: {
-    marginLeft: medidas.lista.icone + medidas.lista.vao,
-    marginTop: -espaco[1],
-  },
+  registroDaOutra: { marginTop: -espaco[1] },
+  /** Alinhado ao nome. A corrida que saiu do dia não tem ícone. */
+  depoisDoIcone: { marginLeft: medidas.lista.icone + medidas.lista.vao },
   corpo: { paddingTop: espaco[2] },
   acoes: { marginTop: 10 },
   naoFeito: { paddingTop: 14, gap: espaco[2] },
