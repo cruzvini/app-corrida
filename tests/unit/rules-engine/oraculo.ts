@@ -137,11 +137,50 @@ const leveDe = (longaoKm: number, nivel: Nivel) =>
 const passo = (km: number) => (km * 0.1 >= 0.5 ? paraBaixo(km * 1.1) : km + 0.5);
 const reduzir = (km: number, fracao: number) => Math.max(2, paraBaixo(km * fracao));
 
+/** RN-41: por quantos dias depois do objetivo uma semana que começa ainda é de recuperação. */
+const prazoDeRecuperacao = (km: number) => (km <= 10 ? 7 : km <= 30 ? 14 : 21);
+
+type ObjetivoFeito = NonNullable<NonNullable<Respostas['historico']>['objetivo']>;
+
+/** Corrida marcada como feita. O treino do objetivo não entra (RN-15). */
+export interface Marcada {
+  readonly data: DataISO;
+  readonly km: number;
+}
+
+/**
+ * RN-15: a maior marcada dos 28 dias até hoje ou, com um objetivo ainda no prazo de recuperação, dos
+ * 28 dias antes da primeira segunda-feira depois desse prazo.
+ */
+export function maiorMarcada(
+  marcadas: readonly Marcada[],
+  hoje: DataISO,
+  objetivo?: ObjetivoFeito,
+): number {
+  let depois = numeroDoDia(hoje) + 1;
+  if (objetivo && noPrazoDeRecuperacao(objetivo, hoje)) {
+    const fim = numeroDoDia(objetivo.data) + prazoDeRecuperacao(objetivo.distanciaKm);
+    depois = segunda(fim) + 7;
+  }
+  const naJanela = marcadas.filter(({ data }) => {
+    const dia = numeroDoDia(data);
+    return dia < depois && dia >= depois - 28;
+  });
+  return Math.max(0, ...naJanela.map(({ km }) => km));
+}
+
+export function noPrazoDeRecuperacao({ data, distanciaKm }: ObjetivoFeito, dia: DataISO): boolean {
+  return numeroDoDia(dia) - numeroDoDia(data) <= prazoDeRecuperacao(distanciaKm);
+}
+
 /** RN-15: o do nível; corrida marcada no app o levanta, até o pico do objetivo novo. */
 function tetoDaPartida(respostas: Respostas): number {
   const { nivel, historico, objetivo } = respostas;
   const pode = objetivo === 'semObjetivo' ? TETO_SEM_OBJETIVO[nivel] : pico(respostas);
-  const marcada = paraBaixo(historico?.maiorCorridaKm ?? 0);
+  // Depois de um objetivo, só a que ainda estiver nos 28 dias quando os longões voltarem.
+  const marcada = paraBaixo(
+    (historico?.objetivo ? historico.maiorNaVoltaKm : historico?.maiorCorridaKm) ?? 0,
+  );
   return Math.max(TETO_DO_LONGAO[nivel], Math.min(marcada, pode));
 }
 
@@ -164,10 +203,7 @@ function partida(respostas: Respostas): { etapa: number | null; longaoKm: number
 
 /** RN-41: a semana que começa até 7, 14 ou 21 dias depois do objetivo é de recuperação. */
 function recupera(inicio: DataISO, { historico }: Respostas): boolean {
-  if (!historico?.objetivo) return false;
-  const { data, distanciaKm } = historico.objetivo;
-  const dias = distanciaKm <= 10 ? 7 : distanciaKm <= 30 ? 14 : 21;
-  return numeroDoDia(inicio) - numeroDoDia(data) <= dias;
+  return historico?.objetivo !== undefined && noPrazoDeRecuperacao(historico.objetivo, inicio);
 }
 
 function pico(respostas: Respostas): number {
