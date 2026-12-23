@@ -72,7 +72,7 @@ describe('ler o estado guardado (ADR 0245)', () => {
     [42, 'formato'],
     [{ versao: 1 }, 'formato'],
     [{ versao: '1' }, 'formato'],
-    [{ versao: 3 }, 'versao'],
+    [{ versao: 4 }, 'versao'],
     [{ versao: 0 }, 'formato'],
   ])('%p não é estado: %p, sem exceção', (json, erro) => {
     expect(lerEstado(json)).toEqual({ ok: false, erro });
@@ -154,6 +154,7 @@ describe('migração de versão', () => {
     const migracoes = {
       0: (e: Record<string, unknown>) => ({ ...e, versao: 1, dispensados: [] }),
       1: (e: Record<string, unknown>) => ({ ...e, versao: 2 }),
+      2: (e: Record<string, unknown>) => ({ ...e, versao: 3 }),
     };
     expect(lerComMigracoes(antigo, migracoes)).toEqual({ ok: true, valor: estado });
   });

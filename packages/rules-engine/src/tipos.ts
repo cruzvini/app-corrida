@@ -605,6 +605,8 @@ export type MotivoDeRecusa =
   | 'soNoLugarDeLeve'
   /** O dia já tem uma corrida feita. */
   | 'jaTreinou'
+  /** A corrida que sairia do dia tem comentário (RN-85). */
+  | 'corridaComentada'
   /** Objetivo, véspera ou, para puxado e perna, os 3 dias antes. */
   | 'pertoDoObjetivo'
   /** Puxado de outra semana numa semana de volta depois de uma pausa (RN-40). */
@@ -623,6 +625,8 @@ export type MotivoDeRecusa =
   | 'lugarOcupado'
   | 'semMudanca'
   | 'treinoAfetadoMarcado'
+  /** Desfazer faria um comentário sumir (RN-85). */
+  | 'treinoAfetadoComentado'
   | 'diaAfetadoPassou'
   /** Depois de 28 dias sem correr, o plano antigo não volta por aqui (RN-40). */
   | 'paradaLonga'
@@ -664,6 +668,8 @@ export interface Previa {
   readonly ajustes: readonly Ajuste[];
   readonly dias: readonly DiaMudado[];
   readonly plano: Mudanca['plano'];
+  /** Continua ou recomeça, e o que não muda (RN-80). Só quando a mudança é do plano inteiro. */
+  readonly efeito: EfeitoNoPlano | null;
   /** RK-7 dos dias mexidos, ou RK-1 na data nova. */
   readonly riscos: readonly Risco[];
   /** Com RK-7: outro dia da mesma semana, sem risco e sem mexer em outros treinos. */
@@ -698,7 +704,9 @@ export type RespostaDoPlano =
   | 'meta'
   | 'corridasPorSemana'
   | 'atividades'
-  | 'corridaHoje';
+  | 'corridaHoje'
+  /** Só antes do início do plano: depois, quem escolhe é o app. */
+  | 'inicio';
 
 /** O que a troca faz com o plano inteiro. O mesmo na edição, acima do botão, e na prévia. */
 export interface EfeitoNoPlano {
@@ -880,7 +888,7 @@ export interface Rascunho {
 }
 
 export interface Estado {
-  readonly versao: 2;
+  readonly versao: 3;
   /** Sobe a cada mudança. Prévia de outra revisão não se aplica. */
   readonly revisao: number;
   readonly rascunho: Rascunho | null;
@@ -890,6 +898,12 @@ export interface Estado {
   readonly mudancas: readonly Mudanca[];
   readonly retorno: PontoDeRetorno | null;
   readonly emCurso: SemanaEmCurso | null;
+  /**
+   * Comentários e grupos, um item por treino. Ficam fora do plano para a cópia de desfazer não os ter:
+   * apagar apaga de verdade, e o que foi escrito depois de uma mudança não se perde (RN-85). Leia com
+   * `registroDoTreino`, que esconde os grupos de quem não está feito.
+   */
+  readonly registros: readonly RegistroGuardado[];
   /** Avisos que a pessoa dispensou. O motor só guarda. */
   readonly dispensados: readonly string[];
   /**

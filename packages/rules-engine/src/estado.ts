@@ -2,6 +2,7 @@
 // (RN-13, RN-35 a RN-41 e RN-47). Toda função devolve um estado novo; quando nada muda, devolve o
 // mesmo objeto, para quem guarda saber que não precisa.
 import { comBlocosNovos } from './atualizacao';
+import { comentados, semRegistroSolto } from './comentarios';
 import { diaCheioDemais, novasIncoerencias } from './coerencia';
 import { conflitosDosDias } from './conflitos';
 import { segundaDe } from './datas';
@@ -34,6 +35,7 @@ import type {
   MotivoDeRecusa,
   Mudanca,
   Plano,
+  PontoDeRetorno,
   Rascunho,
   Resultado,
   SemanaEmCurso,
@@ -41,7 +43,7 @@ import type {
   Treino,
 } from './tipos';
 
-export const VERSAO_DO_ESTADO = 2;
+export const VERSAO_DO_ESTADO = 3;
 
 export function estadoInicial(): Estado {
   return {
@@ -53,6 +55,7 @@ export function estadoInicial(): Estado {
     mudancas: [],
     retorno: null,
     emCurso: null,
+    registros: [],
     dispensados: [],
     blocosPorAtualizar: false,
   };
@@ -89,13 +92,14 @@ export function idDoProximoPlano({ plano, anteriores }: Estado): string {
 /** Ativa o primeiro plano, ou o que vem depois de um concluído (RN-13 e RN-41). */
 export function iniciarPlano(estado: Estado, plano: Plano): Estado {
   const anterior = estado.plano && arquivar(estado.plano, plano.respostas.inicio);
-  return comMudanca(estado, {
+  const iniciado = comMudanca(estado, {
     plano: comId(plano, idDoProximoPlano(estado)),
     anteriores: anterior ? [...estado.anteriores, anterior] : estado.anteriores,
     rascunho: null,
     retorno: null,
     emCurso: null,
   });
+  return semRegistroSolto(iniciado);
 }
 
 // --- Virada (RN-34, RN-39 e RN-40) ---------------------------------------------------------------
@@ -303,7 +307,11 @@ export function marcarFeito(
   return marcar(desfeita?.ok ? desfeita.valor : estado, treino, 'feito', contexto);
 }
 
-/** Volta a previsto hoje, ou a pendente num dia passado. */
+/**
+ * O feito volta a previsto hoje, ou a sem resposta num dia passado. O "não fiz" de um dia passado
+ * também volta, se ficou só na marcação; se passou para outro dia, vale desfazer (RN-82). O não feito
+ * de hoje em diante volta por `voltarParaOPlano`.
+ */
 export function desmarcar(
   estado: Estado,
   id: string,
@@ -311,8 +319,24 @@ export function desmarcar(
 ): Resultado<Estado, MotivoDeRecusa> {
   const treino = acharTreino(estado, id);
   if (!treino) return nao('treinoNaoExiste');
-  if (treino.situacao !== 'feito') return nao('treinoNaoMuda');
-  return marcar(estado, treino, 'previsto', contexto);
+  if (treino.situacao === 'feito') return marcar(estado, treino, 'previsto', contexto);
+  const soMarcado =
+    treino.situacao === 'naoFeito' && treino.data < contexto.hoje && treino.passouPara === null;
+  if (!soMarcado) return nao('treinoNaoMuda');
+  return marcar(comTiradaDesfeita(estado, id, contexto), treino, 'previsto', contexto);
+}
+
+/** O treino voltou ao plano: a mudança que só o tirou, se houve, deixou de valer. */
+function comTiradaDesfeita(estado: Estado, id: string, { agora }: Contexto): Estado {
+  const tirou = (mudanca: Mudanca) => mudanca.naoFeito === id && !mudanca.desfeitaEm;
+  if (!estado.mudancas.some(tirou)) return estado;
+  return {
+    ...estado,
+    mudancas: estado.mudancas.map((mudanca) =>
+      tirou(mudanca) ? { ...mudanca, desfeitaEm: agora } : mudanca,
+    ),
+    retorno: tirou(estado.mudancas[0]!) ? null : estado.retorno,
+  };
 }
 
 /**
@@ -337,7 +361,7 @@ export function voltarParaOPlano(
   id: string,
   contexto: Contexto,
 ): Resultado<Estado, MotivoDeRecusa> {
-  const { hoje, agora } = contexto;
+  const { hoje } = contexto;
   const treino = acharTreino(estado, id);
   if (!treino) return nao('treinoNaoExiste');
   if (treino.situacao !== 'naoFeito' || treino.data < hoje) return nao('treinoNaoMuda');
@@ -357,10 +381,7 @@ export function voltarParaOPlano(
   const conflitos = conflitosDosDias(depois, hoje).length > conflitosDosDias(antes, hoje).length;
   // O dia de hoje pode estar num trecho de plano anterior.
   if (diaCheioDemais(todosOsTreinos(devolvido)) || conflitos) return nao('lugarOcupado');
-  const mudancas = estado.mudancas.map((mudanca) =>
-    mudanca.naoFeito === id && !mudanca.desfeitaEm ? { ...mudanca, desfeitaEm: agora } : mudanca,
-  );
-  return sim(reavaliar({ ...devolvido, mudancas }, contexto));
+  return sim(reavaliar(comTiradaDesfeita(devolvido, id, contexto), contexto));
 }
 
 // --- Desfazer (RN-47) ----------------------------------------------------------------------------
@@ -377,11 +398,29 @@ export function recusaDeDesfazer(estado: Estado, hoje: DataISO): MotivoDeRecusa 
   if (parada) return 'paradaLonga';
   if (primeiroDia < hoje) return 'diaAfetadoPassou';
   const mexidos = new Set(treinos);
-  return todosOsTreinos(estado).some(
-    ({ id, situacao }) => mexidos.has(id) && situacao !== 'previsto',
-  )
-    ? 'treinoAfetadoMarcado'
-    : null;
+  // Um treino com comentário a mudança já pode ter deixado como não feito (RN-85).
+  const comoFicou = new Map(
+    mudanca.dias.flatMap(({ depois }) => depois.map(({ id, situacao }) => [id, situacao])),
+  );
+  const marcado = todosOsTreinos(estado).some(
+    ({ id, situacao }) =>
+      mexidos.has(id) && situacao !== 'previsto' && situacao !== comoFicou.get(id),
+  );
+  if (marcado) return 'treinoAfetadoMarcado';
+  return desfazerPerdeComentario(estado, retorno) ? 'treinoAfetadoComentado' : null;
+}
+
+/** Algum treino com comentário só existe por causa da mudança (RN-85)? */
+function desfazerPerdeComentario(estado: Estado, retorno: PontoDeRetorno): boolean {
+  const comComentario = comentados(estado);
+  if (comComentario.size === 0) return false;
+  const { plano, anteriores } = estado;
+  const ficam = [
+    restaurar(estado, retorno, (guardado) => guardado),
+    ...anteriores.filter(({ id }) => id !== retorno.plano.id),
+  ].flatMap(treinosDoPlano);
+  const ids = new Set(ficam.map(({ id }) => id));
+  return treinosDoPlano(plano!).some(({ id }) => comComentario.has(id) && !ids.has(id));
 }
 
 /** Até onde o ajuste da semana baixou o longão, ou nulo. */
@@ -446,8 +485,10 @@ export function desfazer(estado: Estado, contexto: Contexto): Resultado<Estado, 
     retorno: null,
     emCurso: eraPlanoNovo ? retorno.emCurso : emCurso,
   });
-  if (eraPlanoNovo) return sim(abrirODia(desfeito, contexto));
-  return sim(reavaliar(comMedidaDeHoje(desfeito, hoje), contexto));
+  // O próximo plano novo repete o id deste, e não herda os grupos que ficaram num treino desmarcado.
+  const limpo = semRegistroSolto(desfeito);
+  if (eraPlanoNovo) return sim(abrirODia(limpo, contexto));
+  return sim(reavaliar(comMedidaDeHoje(limpo, hoje), contexto));
 }
 
 /**

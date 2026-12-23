@@ -95,7 +95,7 @@ describe.each(CASOS)('plano salvo na versão 1: %s', (nome, hoje) => {
 
   it('acontece uma vez só, e o que se grava volta igual', () => {
     const estado = abrir(nome, hoje);
-    expect(estado).toMatchObject({ versao: 2, blocosPorAtualizar: false });
+    expect(estado).toMatchObject({ versao: 3, blocosPorAtualizar: false });
     expect(abrirODia(estado, em(hoje, '20:00'))).toBe(estado);
     expect(valor(lerEstado(JSON.stringify(estado)))).toEqual(estado);
   });

@@ -1,7 +1,7 @@
 // Todos os números das regras, num lugar só (ADR 0235). Cada bloco cita a RN de onde veio, em
 // docs/entregas/001-meu-plano-no-celular/1-produto.md; da RN-60 em diante, no da entrega 002. Vários
 // são ponto de partida e vão mudar.
-import type { Fase, Intensidade, Nivel, TipoDeAtividade, Zona } from './tipos';
+import type { GrupoMuscular, Fase, Intensidade, Nivel, TipoDeAtividade, Zona } from './tipos';
 
 /** Tudo em passos de 0,5 km. */
 export const PASSO_KM = 0.5;
@@ -19,6 +19,19 @@ export const ATIVIDADES: readonly TipoDeAtividade[] = [
   'funcional',
   'esporteComBola',
   'iogaOuPilates',
+];
+/** RN-83: na ordem em que se leem. Os dez valem para superiores e inferiores. */
+export const GRUPOS: readonly GrupoMuscular[] = [
+  'peito',
+  'costas',
+  'ombros',
+  'biceps',
+  'triceps',
+  'abdomen',
+  'quadriceps',
+  'posterior',
+  'gluteos',
+  'panturrilha',
 ];
 export const ATIVIDADES_DE_PERNA: ReadonlySet<string> = new Set<TipoDeAtividade>([
   'inferiores',
@@ -39,6 +52,8 @@ export const LIMITES = {
   diasAteOInicio: 60,
   tempoRecenteKm: { min: 1.5, max: 42.2 },
   paceSegKm: { min: 150, max: 900 },
+  /** RN-84: caracteres de um comentário. */
+  comentario: 500,
 } as const;
 
 /** RN-05: nestas idades, ciclo curto e no máximo 1 treino de qualidade. */

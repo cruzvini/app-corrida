@@ -1,8 +1,9 @@
 // Ler é validar (ADR 0245): todo dado que vem do disco ou de um provedor passa por aqui. Só os
 // campos conhecidos são copiados, e nenhum erro carrega o valor lido (requisitos 2 e 7 de
 // Segurança).
+import { comentarioLimpo, registrosEmUso } from './comentarios';
 import { dataValida } from './datas';
-import { ATIVIDADES, LIMITES, NIVEIS } from './parametros';
+import { ATIVIDADES, GRUPOS, LIMITES, NIVEIS } from './parametros';
 import type {
   Ajuste,
   AtividadesPorSemana,
@@ -12,6 +13,7 @@ import type {
   DiaMudado,
   Estado,
   FaixaDePace,
+  GrupoMuscular,
   Historico,
   MedidaDaSemana,
   MedidaDoPlano,
@@ -22,6 +24,7 @@ import type {
   PropostaDePlano,
   Rascunho,
   Recuperacao,
+  RegistroGuardado,
   Respostas,
   RespostasParciais,
   Resultado,
@@ -539,8 +542,33 @@ const retorno = objeto<PontoDeRetorno>({
 
 const rascunho = objeto<Rascunho>({ respostas: respostasParciais, passo: nulo(texto) });
 
-const estado = objeto<Estado>({
-  versao: umDe(2),
+/**
+ * O contrário do resto: o que não se consegue ler sai, e o plano abre mesmo assim (RN-93). Um comentário
+ * maior que o limite fica inteiro, porque nada é cortado sem a pessoa saber.
+ */
+const registros: Leitor<RegistroGuardado[]> = (valor) => {
+  const lidos = new Map<string, RegistroGuardado>();
+  for (const item of Array.isArray(valor) ? (valor as unknown[]) : []) {
+    const doItem = ler(registro, item) ?? {};
+    const treinoId = ler(texto, campo(doItem, 'treinoId'));
+    const comentario = ler(textoLivre, campo(doItem, 'comentario'));
+    const marcados = ler(lista(oGrupo), campo(doItem, 'grupos')) ?? [];
+    const grupos = GRUPOS.filter((grupo) => marcados.includes(grupo));
+    if (treinoId === null || lidos.has(treinoId)) continue;
+    if (comentario !== null || grupos.length > 0) {
+      lidos.set(treinoId, { treinoId, comentario, grupos });
+    }
+  }
+  return [...lidos.values()];
+};
+const textoLivre: Leitor<string> = (valor) =>
+  (typeof valor === 'string' && comentarioLimpo(valor)) || recusar();
+/** Um grupo que esta versão não conhece sai sozinho. */
+const oGrupo: Leitor<GrupoMuscular | null> = (valor) =>
+  GRUPOS.find((grupo) => grupo === valor) ?? null;
+
+const camposDoEstado = objeto<Estado>({
+  versao: umDe(3),
   revisao,
   rascunho: nulo(rascunho),
   plano: nulo(planoAtivo),
@@ -548,9 +576,14 @@ const estado = objeto<Estado>({
   mudancas: lista(mudanca),
   retorno: nulo(retorno),
   emCurso: nulo(emCurso),
+  registros,
   dispensados: lista(texto),
   blocosPorAtualizar: booleano,
 });
+const estado: Leitor<Estado> = (valor) => {
+  const lido = camposDoEstado(valor);
+  return { ...lido, registros: registrosEmUso(lido) };
+};
 
 const proposta = objeto<PropostaDePlano>({ versao: umDe(1), semanas: lista(semana) });
 
@@ -614,6 +647,11 @@ function daVersao1(antigo: Record<string, unknown>): unknown {
   };
 }
 
+/** RN-93: comentários e grupos passam a existir, e ninguém os tinha. */
+function daVersao2(antigo: Record<string, unknown>): unknown {
+  return { ...antigo, versao: 3, registros: [] };
+}
+
 // --- Entradas públicas ---------------------------------------------------------------------------
 
 function ler<T>(leitor: Leitor<T>, valor: unknown): T | null {
@@ -634,8 +672,8 @@ export function lerProposta(valor: unknown): PropostaDePlano | null {
  * o passo aqui.
  */
 export type Migracoes = Readonly<Record<number, (antigo: Record<string, unknown>) => unknown>>;
-const MIGRACOES: Migracoes = { 1: daVersao1 };
-const VERSAO_ATUAL = 2;
+const MIGRACOES: Migracoes = { 1: daVersao1, 2: daVersao2 };
+const VERSAO_ATUAL = 3;
 
 /**
  * Lê o estado guardado, em texto ou já convertido. Nunca lança: devolve o estado ou por que não

@@ -5,6 +5,7 @@ import {
   classificarMudanca,
   completarRespostas,
   desfazer,
+  editarRespostas,
   lerEstado,
   leveFicaSemPace,
   marcarFeito,
@@ -201,14 +202,11 @@ describe('tempo recente no setup (RN-67)', () => {
   it('em "Melhorar o tempo" e com o plano em andamento, a data não muda sozinha', () => {
     const melhorar: RespostasParciais = { ...PLANO_B, dataSugerida: true };
     expect(mudarRespostas(melhorar, { tempoRecente: cinco(27) }).dataDoObjetivo).toBe('2027-03-14');
-    const andando: RespostasParciais = {
-      ...BASE,
-      dataDoObjetivo: '2027-03-14',
-      dataSugerida: true,
-    };
-    expect(
-      mudarRespostas(andando, { tempoRecente: cinco(27) }, { emAndamento: true }).dataDoObjetivo,
-    ).toBe('2027-03-14');
+    const estado = comecar(BASE);
+    const andando = respostasParaMudar(estado, HOJE)!;
+    expect(andando.dataSugerida).toBe(true);
+    const comTempoNovo = editarRespostas(estado, andando, { tempoRecente: cinco(27) }, HOJE);
+    expect(comTempoNovo.dataDoObjetivo).toBe(andando.dataDoObjetivo);
   });
 
   it('o primeiro longão usa o mesmo pico que o plano', () => {
@@ -494,7 +492,7 @@ describe('tempo recente com o plano em andamento (RN-68)', () => {
 
 describe('a edição em "Mudar o plano" (RN-46 e RN-68)', () => {
   const editar = (estado: Estado, mudanca: RespostasParciais) =>
-    mudarRespostas(respostasParaMudar(estado, HOJE)!, mudanca, { emAndamento: true });
+    editarRespostas(estado, respostasParaMudar(estado, HOJE)!, mudanca, HOJE);
 
   it('tempo, meta e data, em qualquer combinação, não fazem plano novo', () => {
     const estado = comecar(PLANO_B);

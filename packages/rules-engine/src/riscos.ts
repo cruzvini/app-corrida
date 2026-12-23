@@ -303,7 +303,16 @@ function avisosDoPrazo(
     avisos.push({
       risco: meta,
       alternativas:
-        metaSegundos === null ? [] : [{ tipo: 'meta', metaSegundos, respostas: comSugestao }],
+        metaSegundos === null
+          ? []
+          : [
+              {
+                tipo: 'meta',
+                metaSegundos,
+                // Com o valor à vista: a sugerida do plano em andamento pode ser outra (RN-78).
+                respostas: { ...comSugestao, metaSegundos, metaSugerida: true },
+              },
+            ],
     });
   }
   return avisos;

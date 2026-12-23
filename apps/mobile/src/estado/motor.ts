@@ -14,12 +14,14 @@ export { motor };
 export type Motor = Pick<
   typeof motor,
   | 'abrirODia'
+  | 'aceitarAlternativa'
   | 'aplicar'
   | 'classificarMudanca'
   | 'completarRespostas'
   | 'desfazer'
   | 'desmarcar'
   | 'dispensarAviso'
+  | 'editarRespostas'
   | 'estadoInicial'
   | 'exportarTreino'
   | 'guardarRascunho'

@@ -245,18 +245,17 @@ const EXPLICAM_A_META: readonly (keyof RespostasParciais)[] = [
  * invalida. A meta escolhida à mão só vale para a distância em que foi escolhida.
  *
  * O tempo recente muda o teto do longão em horas, e com ele a data sugerida (RN-67). Em "Melhorar o
- * tempo", a data vem antes dele; com o plano em andamento, ela não muda sozinha (RN-68).
+ * tempo", a data vem antes dele. Com o plano em andamento, é `editarRespostas` (RN-78).
  */
 export function mudarRespostas(
   respostas: RespostasParciais,
   mudanca: RespostasParciais,
-  { emAndamento = false }: { emAndamento?: boolean } = {},
 ): RespostasParciais {
   const mudou = (campo: keyof RespostasParciais) =>
     campo in mudanca && JSON.stringify(mudanca[campo]) !== JSON.stringify(respostas[campo]);
   const { dataSugerida, metaSugerida, ...outras } = { ...respostas, ...mudanca };
   const novas: { -readonly [C in keyof RespostasParciais]: RespostasParciais[C] } = outras;
-  const tempoExplica = !emAndamento && novas.objetivo !== 'melhorarTempo' && usaTempoRecente(novas);
+  const tempoExplica = novas.objetivo !== 'melhorarTempo' && usaTempoRecente(novas);
   const dataCai =
     dataSugerida === true &&
     !('dataDoObjetivo' in mudanca) &&

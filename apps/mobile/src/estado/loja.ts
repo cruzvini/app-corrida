@@ -207,11 +207,20 @@ export function criarLoja({
     const comecou = estado.plano !== null && hoje >= estado.plano.respostas.inicio;
     if (!deHoje || !comecou) return edicao;
     const { inicio, historico } = deHoje;
-    const respostas = motor.mudarRespostas(edicao.respostas, {
-      ...(inicio ? { inicio } : null),
-      ...(historico ? { historico } : null),
-    });
+    const respostas = motor.editarRespostas(
+      estado,
+      edicao.respostas,
+      { ...(inicio ? { inicio } : null), ...(historico ? { historico } : null) },
+      hoje,
+      edicao,
+    );
     return { ...edicao, respostas };
+  }
+
+  function mostrarEdicao(edicao: Edicao, respostas: RespostasParciais): void {
+    const { estado, contexto } = retrato;
+    const mudou = motor.classificarMudanca(estado, respostas, contexto.hoje) !== 'nada';
+    mostrar({ edicao: { ...edicao, respostas, mudou } });
   }
 
   function repetido(alvo: string): boolean {
@@ -471,26 +480,29 @@ export function criarLoja({
       const { hoje } = conferirODia();
       const deAgora = motor.respostasParaMudar(retrato.estado, hoje);
       if (!deAgora) return;
-      const respostas = semMarcar
-        ? motor.mudarRespostas(deAgora, { corridaMaisLongaKm: undefined })
-        : deAgora;
-      mostrar({
-        edicao: { respostas, recomecar: recomecar || semMarcar, semMarcar, mudou: false },
-      });
+      const como = { recomecar: recomecar || semMarcar };
+      const semAMaisLonga = semMarcar ? { corridaMaisLongaKm: undefined } : {};
+      const { estado } = retrato;
+      const respostas = motor.editarRespostas(estado, deAgora, semAMaisLonga, hoje, como);
+      mostrar({ edicao: { respostas, ...como, semMarcar, mudou: false } });
     },
 
     editar(mudanca: RespostasParciais): void {
-      const { edicao } = retrato;
+      const { edicao, estado, contexto } = retrato;
       if (!edicao) return;
-      acoes.trocarEdicao(motor.mudarRespostas(edicao.respostas, mudanca, { emAndamento: true }));
+      const { hoje } = contexto;
+      mostrarEdicao(edicao, motor.editarRespostas(estado, edicao.respostas, mudanca, hoje, edicao));
     },
 
     /** As respostas inteiras de uma alternativa de risco. */
     trocarEdicao(respostas: RespostasParciais): void {
       const { edicao, estado, contexto } = retrato;
       if (!edicao) return;
-      const mudou = motor.classificarMudanca(estado, respostas, contexto.hoje) !== 'nada';
-      mostrar({ edicao: { ...edicao, respostas, mudou } });
+      const { hoje } = contexto;
+      mostrarEdicao(
+        edicao,
+        motor.aceitarAlternativa(estado, edicao.respostas, respostas, hoje, edicao),
+      );
     },
 
     descartarEdicao(): void {
