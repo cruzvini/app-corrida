@@ -116,6 +116,19 @@ export const tipografia = {
   legendaForte: { fontFamily: familias.textoForte, fontSize: 13, lineHeight: 17 },
   /** "Descanso" e "Funcional" na faixa: com 13, passam da coluna em 375. */
   legendaEstreita: { fontFamily: familias.texto, fontSize: 11, lineHeight: 17 },
+  /** Em cima da faixa, entre as setas: crescem só até caber numa linha em 375. */
+  nomeDaSemana: {
+    fontFamily: familias.textoForte,
+    fontSize: 15,
+    lineHeight: 21,
+    aumentoMaximo: 1.5,
+  },
+  voltarAHoje: {
+    fontFamily: familias.textoForte,
+    fontSize: 13,
+    lineHeight: 17,
+    aumentoMaximo: 1.5,
+  },
   /** A distância na faixa e a unidade ao lado dela. */
   medidaDaFaixa: {
     fontFamily: familias.condensadaForte,

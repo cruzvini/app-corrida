@@ -50,7 +50,7 @@ export type SituacaoComMarca = Marca | 'misto';
 export type Atividade =
   'musculacao' | 'natacao' | 'ciclismo' | 'funcional' | 'esporteComBola' | 'iogaOuPilates';
 
-/** Uma coluna da faixa de sete dias. */
+/** Uma coluna da faixa do Hoje. */
 export type DiaDaFaixa = {
   /** Data em AAAA-MM-DD, ou outro valor único. */
   readonly chave: string;
@@ -60,13 +60,35 @@ export type DiaDaFaixa = {
   readonly hoje?: boolean;
   /** O que se corre no dia. Nula em outra atividade, no descanso e antes do início. */
   readonly medida?: MedidaCurta | null;
-  /** Um ou dois, com a corrida primeiro. Vazio antes do início do plano. */
+  /** Num dia sem corrida, o ícone no lugar da medida. */
+  readonly atividade?: Atividade | null | undefined;
+  /** Um ou dois, com a corrida primeiro. "Sem plano" ocupa as duas linhas. */
   readonly nomes: readonly NomeNaFaixa[];
-  readonly marca?: SituacaoComMarca | undefined;
+  /** Uma por treino, na ordem dos nomes. A do previsto é nula e guarda o lugar (ADR 0260). */
+  readonly marcas?: readonly (Marca | null | undefined)[];
   /** "Hoje, terça, 22 de dezembro. Leve, 5 quilômetros. Previsto." */
   readonly rotuloDeAcessibilidade: string;
   /** Sem função, o dia não é tocável (descanso). */
   readonly aoTocar?: (() => void) | undefined;
+};
+
+/** Uma semana da faixa, de segunda a domingo. */
+export type SemanaDaFaixa = {
+  /** "Semana 10, 8 a 14 mar", entre as setas. */
+  readonly titulo: string;
+  /** O que o leitor de tela diz depois da seta: a semana, o volume e o longão. */
+  readonly rotuloDeAcessibilidade: string;
+  /** Sete dias. */
+  readonly dias: readonly DiaDaFaixa[];
+  /** Semana sem os dias: o que dizer no lugar deles. */
+  readonly semDias?: {
+    /** "27,5 km, longão de 9,5 km". */
+    readonly volume?: string | null;
+    /** "Objetivo: 10 km, domingo, 11 abr". */
+    readonly objetivo?: string | null;
+    /** "Os treinos de cada dia aparecem uma semana antes." */
+    readonly nota: string;
+  } | null;
 };
 
 /** Uma ação com o texto exato do botão ou do link. */

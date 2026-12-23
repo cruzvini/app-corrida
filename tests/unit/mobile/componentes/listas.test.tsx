@@ -1,4 +1,4 @@
-// Faixa, linhas de lista, antes e depois e gráfico, com a letra normal e a grande.
+// Linhas de lista, antes e depois e gráfico, com a letra normal e a grande.
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
@@ -6,7 +6,6 @@ import {
   AntesEDepois,
   BlocoNoDetalhe,
   Botao,
-  FaixaDeSeteDias,
   GraficoDeVolume,
   LinhaComAcoes,
   LinhaDeBloco,
@@ -15,11 +14,8 @@ import {
   LinhaDeResposta,
   Medida,
   ParDeAcoes,
-  type DiaDaFaixa,
 } from '../../../../apps/mobile/src/componentes';
-import { FAIXAS } from '../../../../apps/mobile/src/galeria/exemplos';
 import { cores } from '../../../../apps/mobile/src/tema';
-import { NOME_NA_FAIXA } from '../../../../apps/mobile/src/textos/nomesCurtos';
 import { usarAparelho } from '../aparelho';
 
 const OCULTOS = { includeHiddenElements: true };
@@ -34,123 +30,6 @@ beforeEach(() => {
 
 afterEach(() => {
   jest.restoreAllMocks();
-});
-
-const DIAS: DiaDaFaixa[] = [
-  {
-    chave: '2026-12-21',
-    dia: 'Seg',
-    numero: 21,
-    medida: { numero: '32', unidade: 'km' },
-    nomes: [NOME_NA_FAIXA.longao],
-    marca: 'semResposta',
-    rotuloDeAcessibilidade: 'Segunda, 21 de dezembro, longão, 32 quilômetros, sem resposta',
-    aoTocar: jest.fn(),
-  },
-  {
-    chave: '2026-12-22',
-    dia: 'Hoje',
-    numero: 22,
-    hoje: true,
-    nomes: [NOME_NA_FAIXA.natacao],
-    rotuloDeAcessibilidade: 'Hoje, terça, 22 de dezembro, natação',
-    aoTocar: jest.fn(),
-  },
-  {
-    chave: '2026-12-23',
-    dia: 'Qua',
-    numero: 23,
-    nomes: [NOME_NA_FAIXA.descanso],
-    rotuloDeAcessibilidade: 'Quarta, 23 de dezembro, descanso',
-  },
-];
-
-describe('FaixaDeSeteDias', () => {
-  it('abre o dia com treino, e o descanso não é tocável', async () => {
-    await render(<FaixaDeSeteDias dias={DIAS} />);
-    await fireEvent.press(screen.getByRole('button', { name: /^Segunda/ }));
-    expect(DIAS[0]?.aoTocar).toHaveBeenCalledTimes(1);
-    expect(screen.queryByRole('button', { name: /descanso/ })).toBeNull();
-    expect(screen.getByLabelText('Quarta, 23 de dezembro, descanso')).toBeOnTheScreen();
-  });
-
-  it('mostra a medida, o nome curto e a situação pela forma da marca', async () => {
-    await render(<FaixaDeSeteDias dias={DIAS} />);
-    expect(screen.getByText('32')).toBeOnTheScreen();
-    expect(screen.getByText('km')).toBeOnTheScreen();
-    expect(screen.getByText('Longão')).toBeOnTheScreen();
-    expect(screen.getByText('Natação')).toBeOnTheScreen();
-    expect(screen.getByTestId('icone-semResposta', OCULTOS)).toBeOnTheScreen();
-  });
-
-  it('não feito: o número riscado e apagado', async () => {
-    await render(<FaixaDeSeteDias dias={[{ ...DIAS[0]!, marca: 'naoFeito' }]} />);
-    expect(screen.getByTestId('risco-na-medida')).toBeOnTheScreen();
-    expect(screen.getByText('32')).toHaveStyle({ color: cores.claro.textoSecundario });
-  });
-
-  it.each([
-    [1, '12,5', 'km', false],
-    [1, '42,2', 'km', false],
-    [1, '7,5', 'km', true],
-    [1, '12', 'km', true],
-    [1, '34', 'min', true],
-    [1.3, '12,5', 'km', true],
-  ])('com a letra em %d, "%s %s" mostra a unidade: %p', async (letra, numero, unidade, mostra) => {
-    comLetra(letra);
-    await render(<FaixaDeSeteDias dias={[{ ...DIAS[0]!, medida: { numero, unidade } }]} />);
-    expect(screen.queryByText(unidade) !== null).toBe(mostra);
-  });
-
-  it('com dois treinos num dia, todos têm a segunda linha, para as marcas ficarem alinhadas', async () => {
-    const nomes = [NOME_NA_FAIXA.leve, NOME_NA_FAIXA.superiores];
-    await render(<FaixaDeSeteDias dias={[{ ...DIAS[0]!, nomes }, DIAS[2]!]} />);
-    expect(screen.getByText('Leve')).toBeOnTheScreen();
-    expect(screen.getByText('Força')).toBeOnTheScreen();
-    expect(screen.getAllByText('\u00A0')).toHaveLength(1);
-  });
-
-  it.each([
-    ['claro', false],
-    ['escuro', true],
-  ] as const)('no tema %s, hoje tem borda: %p (DS-04)', async (tema, temBorda) => {
-    usarAparelho({ tema });
-    await render(<FaixaDeSeteDias dias={DIAS} />);
-    expect(screen.getByText('Hoje')).toHaveStyle({ color: cores[tema].sobreTopo });
-    expect(screen.queryByTestId('borda-de-hoje') !== null).toBe(temBorda);
-  });
-
-  it('todo treino tem nome curto, e o puxado fica em negrito', () => {
-    const puxados = Object.entries(NOME_NA_FAIXA).filter(([, { tom }]) => tom === 'puxada');
-    expect(puxados.map(([tipo]) => tipo)).toEqual([
-      'longao',
-      'progressivo',
-      'limiar',
-      'intervalado',
-      'ritmoDoObjetivo',
-      'objetivo',
-    ]);
-    // Uma palavra só, que caiba na coluna.
-    for (const { texto } of Object.values(NOME_NA_FAIXA)) expect(texto).toMatch(/^[\wÀ-ÿ]{4,9}$/);
-  });
-
-  it('antes do início, o dia não tem nome nem medida', async () => {
-    const [, dias] = FAIXAS.find(([nome]) => nome === 'Antes do início')!;
-    await render(<FaixaDeSeteDias dias={dias.slice(0, 1)} />);
-    expect(screen.getByText('25')).toBeOnTheScreen();
-    expect(screen.queryByText('Descanso')).toBeNull();
-  });
-
-  it('a partir de 130%, rola de lado', async () => {
-    comLetra(1.3);
-    await render(<FaixaDeSeteDias dias={DIAS} />);
-    expect(screen.getByTestId('faixa')).toHaveProp('horizontal', true);
-    expect(screen.getByTestId('dia-2026-12-22').parent).toHaveStyle({ width: 100 });
-    await screen.unmount();
-    comLetra(2);
-    await render(<FaixaDeSeteDias dias={DIAS} />);
-    expect(screen.getByTestId('dia-2026-12-22').parent).toHaveStyle({ width: 112 });
-  });
 });
 
 describe('LinhaDeLista', () => {

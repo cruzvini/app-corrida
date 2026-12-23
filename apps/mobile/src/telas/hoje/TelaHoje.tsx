@@ -1,4 +1,5 @@
 // O Hoje: o que fazer agora, o que mudou, o que ficou sem resposta e os dias em volta.
+import type { Estado } from '@app-corrida/rules-engine';
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
 import { StyleSheet, View, type ScrollView } from 'react-native';
@@ -6,7 +7,7 @@ import { StyleSheet, View, type ScrollView } from 'react-native';
 import {
   BlocoDeAviso,
   DataESemana,
-  FaixaDeSeteDias,
+  FaixaDeSemanas,
   LinhaComAcoes,
   Link,
   Margem,
@@ -16,14 +17,17 @@ import {
   vibrar,
 } from '../../componentes';
 import {
+  acharTreino,
+  atividadeDoTreino,
   montarHoje,
   montarNaoVouFazer,
+  situacaoNaTela,
   useAcoes,
   useRetrato,
   type TelaHoje as Conteudo,
 } from '../../estado';
 import { espaco, medidas } from '../../tema';
-import { HOJE, NOME_DA_SITUACAO, PLANO_PRONTO } from '../../textos';
+import { ehCorrida, HOJE, NOME_DA_SITUACAO, PLANO_PRONTO } from '../../textos';
 import { AvisoDaSemana } from '../comum/AvisoDaSemana';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
 import { AvisoNoTopo, useConfirmacao } from '../comum/AvisoNoTopo';
@@ -191,16 +195,24 @@ function Hoje({ tela }: { tela: Conteudo }) {
         <View style={estilos.sobra} />
         {faixa && (
           <View style={estilos.faixa}>
-            <FaixaDeSeteDias
-              dias={faixa.map(({ treinos, ...umDia }) => ({
-                ...umDia,
-                aoTocar:
-                  treinos.length === 0
-                    ? undefined
-                    : treinos.length === 1
-                      ? () => abrirTreino(treinos[0]!)
-                      : () => setDia({ data: umDia.chave, aberta: true }),
-              }))}
+            {/* Só a abertura, por enquanto: as outras semanas entram com `quantas` e `semanaEm`. */}
+            <FaixaDeSemanas
+              quantas={0}
+              posicaoDeHoje={0}
+              semanaEm={semOutrasSemanas}
+              aoAbrir={{
+                titulo: '',
+                dias: faixa.map(({ treinos, marca: _, ...umDia }) => ({
+                  ...umDia,
+                  ...marcasDoDia(estado, treinos, contexto.hoje),
+                  aoTocar:
+                    treinos.length === 0
+                      ? undefined
+                      : treinos.length === 1
+                        ? () => abrirTreino(treinos[0]!)
+                        : () => setDia({ data: umDia.chave, aberta: true }),
+                })),
+              }}
             />
           </View>
         )}
@@ -224,6 +236,24 @@ function Hoje({ tela }: { tela: Conteudo }) {
       {dialogo}
     </>
   );
+}
+
+const semOutrasSemanas = (): never => {
+  throw new Error('A faixa só tem a abertura.');
+};
+
+/** Uma marca por treino, com a corrida primeiro, e o ícone do dia sem corrida. */
+function marcasDoDia(estado: Estado, ids: readonly string[], hoje: string) {
+  const treinos = ids
+    .map((id) => acharTreino(estado, id)!.treino)
+    .sort((a, b) => Number(ehCorrida(b.tipo)) - Number(ehCorrida(a.tipo)));
+  return {
+    marcas: treinos.map((treino) => {
+      const situacao = situacaoNaTela(treino, hoje);
+      return situacao === 'previsto' ? null : situacao;
+    }),
+    atividade: treinos[0] ? atividadeDoTreino(treinos[0]) : null,
+  };
 }
 
 const estilos = StyleSheet.create({

@@ -17,7 +17,7 @@ export { CampoDeNumero, CampoDeTempo, type RefDoCampo } from './CampoDeNumero';
 export { Contador } from './Contador';
 export { Dialogo } from './Dialogo';
 export { escreverNumero, escreverTempo, lerNumero, lerTempo } from './entradaDeNumero';
-export { FaixaDeSeteDias } from './FaixaDeSeteDias';
+export { FaixaDeSemanas, type RefDaFaixa } from './faixa/FaixaDeSemanas';
 export { Folha } from './Folha';
 export { FolhaDeData } from './FolhaDeData';
 export { GraficoDeVolume, LegendaDoVolume, SilhuetaDoPlano } from './GraficoDeVolume';

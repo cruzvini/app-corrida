@@ -133,13 +133,24 @@ export const lista = {
 
 export const faixa = {
   margem: espaco[3],
+  /** Seta de 44 mais perto da borda que o texto, para o ícone alinhar com ele. */
+  margemDasSetas: espaco[2],
+  seta: 20,
+  /** Nome da semana e "Voltar a hoje", um embaixo do outro. */
+  linhasDoCabecalho: 38,
   respiro: 7,
+  marca: 16,
+  entreMarcas: 3,
+  abaixoDasMarcas: 3,
   /** Entre o número do dia e a medida. */
-  vao: 8,
+  abaixoDoNumero: 7,
   alturaDaMedida: 30,
+  /** Da atividade, no lugar da distância. */
+  icone: 30,
   acimaDoNome: 1,
-  marca: 18,
-  acimaDaMarca: 4,
+  /** Na semana sem os dias, entre os números e o texto. */
+  acimaDoTexto: espaco[1],
+  alturaDoTexto: 68,
   bordaDeHoje: 1.5,
   /** Da última linha à barra de abas, quando a faixa encosta nela. */
   acimaDaBarra: 10,

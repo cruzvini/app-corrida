@@ -16,7 +16,7 @@ import {
   Contador,
   DataESemana,
   Dialogo,
-  FaixaDeSeteDias,
+  FaixaDeSemanas,
   Folha,
   FolhaDeData,
   GraficoDeVolume,
@@ -151,7 +151,12 @@ function Acoes({ aoMarcar = nada }: { aoMarcar?: () => void }) {
 function FaixaEmbaixo({ dias }: { dias: readonly DiaDaFaixa[] }) {
   return (
     <View style={estilos.faixaEmbaixo}>
-      <FaixaDeSeteDias dias={dias} />
+      <FaixaDeSemanas
+        aoAbrir={{ titulo: ex.TITULO_DA_ABERTURA, dias }}
+        quantas={ex.SEMANAS}
+        posicaoDeHoje={ex.POSICAO_DE_HOJE}
+        semanaEm={ex.semanaDoExemplo}
+      />
     </View>
   );
 }
@@ -192,7 +197,7 @@ function Hoje({
           situacao={situacao}
           cabeca={
             <Margem style={{ paddingTop: 6 }}>
-              <DataESemana data="Segunda, 28 dez" semana="Semana 10 de 12, fase específica" />
+              <DataESemana data="Segunda, 1 mar" semana="Semana 9 de 14, fase específica" />
               {aviso && <View style={{ marginVertical: espaco[3] }}>{aviso}</View>}
               <View style={{ marginTop: aviso ? 0 : 8, marginBottom: 4 }}>
                 <TituloComSeta titulo={tipo} />
@@ -242,9 +247,11 @@ function Hoje({
           )}
         </TreinoNoTopo>
         {depoisDosBotoes}
-        <FaixaEmbaixo dias={dias ?? ex.semana(situacao === 'previsto' ? undefined : situacao)} />
+        <FaixaEmbaixo
+          dias={dias ?? ex.diasDaAbertura(situacao === 'previsto' ? undefined : situacao)}
+        />
       </Tela>
-      <Abas atual={1} dia={28} />
+      <Abas atual={1} dia={1} />
       {sobre}
     </View>
   );
@@ -668,7 +675,7 @@ function Descanso() {
           <Texto>Próximo treino: amanhã, longão 11 km</Texto>
           <Icone nome="avancar" tamanho={18} cor="textoSecundario" />
         </Margem>
-        <FaixaEmbaixo dias={ex.semanaDoDescanso} />
+        <FaixaEmbaixo dias={ex.diasDaAbertura()} />
       </Tela>
       <Abas atual={1} dia={27} />
     </View>
@@ -694,7 +701,7 @@ function OutraAtividade({
           atividade={atividade}
           cabeca={
             <Margem style={{ paddingTop: 6 }}>
-              <DataESemana data="Quinta, 25 fev" semana="Semana 8 de 10, fase específica" />
+              <DataESemana data="Segunda, 1 mar" semana="Semana 9 de 14, fase específica" />
               <NomeDaAtividade nome={nome} apoio="Hoje não tem corrida." />
             </Margem>
           }
@@ -719,9 +726,11 @@ function OutraAtividade({
             <Acoes aoMarcar={() => setSituacao('feito')} />
           </Margem>
         </TreinoNoTopo>
-        <FaixaEmbaixo dias={ex.semanaDoDescanso} />
+        <FaixaEmbaixo
+          dias={ex.diasDaAbertura(situacao === 'previsto' ? undefined : situacao, true)}
+        />
       </Tela>
-      <Abas atual={1} dia={25} />
+      <Abas atual={1} dia={1} />
     </View>
   );
 }
@@ -1359,7 +1368,12 @@ function Faixas() {
               {nome}
             </Texto>
           </Margem>
-          <FaixaDeSeteDias dias={dias} />
+          <FaixaDeSemanas
+            aoAbrir={{ titulo: nome, dias }}
+            quantas={0}
+            posicaoDeHoje={0}
+            semanaEm={ex.semanaDoExemplo}
+          />
         </View>
       ))}
     </Tela>
