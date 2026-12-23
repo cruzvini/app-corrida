@@ -15,6 +15,7 @@ O pace só existia em "Melhorar o tempo", e o usuário quer vê-lo nos treinos. 
 - "Completar" e "Sem objetivo" continuam **sem meta de tempo**. O pace é referência de treino.
 - No setup, ele é uma oferta junto de "como você corre hoje", sem passo, campo nem pergunta a mais para quem não tem.
 - **Mudar só a data, o tempo recente ou a meta não recomeça o plano.** Dias, tipos e distâncias ficam, a não ser que o novo ritmo mude o teto do longão em horas; aí, as semanas depois da atual são refeitas, com prévia.
+- **Revisão (rodada 2 da entrega 002):** mudar só a data mantém a meta, também a sugerida, que só é refeita com outro tempo recente ou quando a pessoa volta à sugestão (P-230 e P-240). Faixa que o limite de 2:30 a 15:00/km reduz a um número só vira esforço e zona, e o app diz quando nem o leve tem pace (P-241).
 
 O detalhe está nas RN-66 a RN-68 de [`1-produto.md`](../entregas/002-blocos-workout-e-cores/1-produto.md). Descartado: estimar o pace pelo nível, que seria chute (ADR 0234).
 

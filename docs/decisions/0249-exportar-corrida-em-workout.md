@@ -14,7 +14,7 @@ O usuário quer seguir os blocos no relógio. O app Exercício recebe treinos em
 - **Os passos seguem os blocos**, com a mesma soma. A última repetição vai sem recuperação, como no plano.
 - **O app escolhe o alerta pelo esforço:** zona no leve e no moderado; pace no forte, ou zona se não houver pace. Intervalado e objetivo só têm alerta com pace. Aquecimento, desaquecimento, recuperação e corrida e caminhada não têm.
 - **O app não promete o que não sabe:** não diz que o treino foi importado, está no relógio ou foi feito. Marcar continua à mão.
-- O arquivo não tem data nem dado pessoal além dos paces, só sai quando a pessoa compartilha e não fica guardado.
+- O arquivo não tem data nem dado pessoal além dos paces, só sai quando a pessoa compartilha. A cópia que o app cria para isso é temporária (ADR 0254, revisto na rodada 2 da entrega 002).
 
 O detalhe está nas RN-70 a RN-76 de [`1-produto.md`](../entregas/002-blocos-workout-e-cores/1-produto.md).
 
