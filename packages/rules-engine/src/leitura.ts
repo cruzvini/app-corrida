@@ -549,10 +549,11 @@ const rascunho = objeto<Rascunho>({ respostas: respostasParciais, passo: nulo(te
 const registros: Leitor<RegistroGuardado[]> = (valor) => {
   const lidos = new Map<string, RegistroGuardado>();
   for (const item of Array.isArray(valor) ? (valor as unknown[]) : []) {
-    const doItem = ler(registro, item) ?? {};
-    const treinoId = ler(texto, campo(doItem, 'treinoId'));
-    const comentario = ler(textoLivre, campo(doItem, 'comentario'));
-    const marcados = ler(lista(oGrupo), campo(doItem, 'grupos')) ?? [];
+    const doItem = <T>(nome: string, leitor: Leitor<T>) =>
+      ler((bruto) => leitor(campo(registro(bruto), nome)), item);
+    const treinoId = doItem('treinoId', texto);
+    const comentario = doItem('comentario', textoLivre);
+    const marcados = doItem('grupos', lista(oGrupo)) ?? [];
     const grupos = GRUPOS.filter((grupo) => marcados.includes(grupo));
     if (treinoId === null || lidos.has(treinoId)) continue;
     if (comentario !== null || grupos.length > 0) {

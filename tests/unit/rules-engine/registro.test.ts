@@ -35,6 +35,7 @@ import {
 import {
   BASE,
   comecar,
+  COMENTARIO_DE_TESTE as TEXTO,
   completas,
   em,
   HOJE,
@@ -48,7 +49,6 @@ import {
 
 const AMANHA = somarDias(HOJE, 1);
 const COM_FORCA: RespostasParciais = { ...BASE, atividades: { superiores: 7 } };
-const TEXTO = 'Perna pesada no fim';
 
 const registrar = (estado: Estado, id: string, registro: Partial<Registro>, hoje = HOJE) =>
   valor(salvarRegistro(estado, id, registro, em(hoje)));
@@ -155,9 +155,8 @@ describe('grupos (RN-83)', () => {
       comentario: null,
       grupos: ['costas', 'posterior'],
     });
-    const { registros: _antes, revisao: _r1, ...resto } = pronto;
-    const { registros: _depois, revisao: _r2, ...restoDepois } = estado;
-    expect(restoDepois).toEqual(resto);
+    const { registros, revisao } = pronto;
+    expect({ ...estado, registros, revisao }).toEqual(pronto);
     expect(estado.plano).toBe(pronto.plano);
     const reaberto = valor(lerEstado(JSON.stringify(estado)));
     expect(reaberto).toEqual(estado);

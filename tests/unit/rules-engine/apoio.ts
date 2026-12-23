@@ -26,6 +26,9 @@ import {
   type Treino,
 } from '@app-corrida/rules-engine';
 
+/** Inventado, como todo dado dos testes. */
+export const COMENTARIO_DE_TESTE = 'Perna pesada no fim';
+
 /** Quarta-feira. */
 export const HOJE = '2027-01-06';
 
