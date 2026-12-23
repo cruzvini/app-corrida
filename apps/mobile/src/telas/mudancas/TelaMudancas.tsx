@@ -16,7 +16,7 @@ import {
 } from '../../componentes';
 import { montarMudancas, useTela, type MudancaDaLista } from '../../estado';
 import { espaco } from '../../tema';
-import { BOTOES, nomeDaOrigem, PLANO, SEM_MUDANCAS } from '../../textos';
+import { BOTOES, lerOrigem, nomeDaOrigem, PLANO, SEM_MUDANCAS } from '../../textos';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
 import { LinhasDoPlano } from '../comum/LinhasDoPlano';
 import { useDesfazer } from '../comum/useDesfazer';
@@ -37,7 +37,9 @@ export function TelaMudancas() {
         testID="tela-mudancas"
         topo={
           <>
-            <NavegacaoDoTopo voltar={{ rotulo: nomeDaOrigem(origem), aoTocar: voltar }} />
+            <NavegacaoDoTopo
+              voltar={{ rotulo: nomeDaOrigem(lerOrigem(origem)), aoTocar: voltar }}
+            />
             <AvisoDeErro />
           </>
         }

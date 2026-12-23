@@ -50,6 +50,7 @@ import {
   type Situacao,
 } from '../componentes';
 import { espaco, medidas, useTheme } from '../tema';
+import { DIALOGOS, PASSO_OBJETIVO, PERFIL } from '../textos';
 import * as ex from './exemplos';
 
 const { nada } = ex;
@@ -291,7 +292,7 @@ function S1() {
           Qual é o seu objetivo?
         </Texto>
         <Texto estilo="apoio" cor="textoSecundario">
-          Poucas perguntas e você já vê o seu primeiro treino. Tudo fica só neste celular.
+          {PASSO_OBJETIVO.apoio}
         </Texto>
       </Margem>
       <View style={{ height: 20 }} />
@@ -887,7 +888,7 @@ function DialogoDeDesfazer({ apagar = false }: { apagar?: boolean }) {
           titulo={apagar ? 'Apagar tudo?' : 'Desfazer esta mudança?'}
           texto={
             apagar
-              ? 'O plano, as marcações e as suas respostas somem deste celular. Não dá para recuperar.'
+              ? DIALOGOS.apagar.texto
               : 'O plano volta a como estava antes. Depois, não dá para refazer.'
           }
           cancelar={{ rotulo: 'Cancelar', aoTocar: fechar }}
@@ -1093,9 +1094,7 @@ function Perfil() {
             Neste celular
           </Texto>
           <View style={{ height: 6 }} />
-          <Texto>
-            Nada sai daqui. Se você desinstalar o app ou trocar de celular, o plano se perde.
-          </Texto>
+          <Texto>{PERFIL.ondeFicam}</Texto>
           <View style={{ height: 6 }} />
           <Link rotulo="Apagar tudo" cor="risco" aoTocar={nada} />
         </Margem>

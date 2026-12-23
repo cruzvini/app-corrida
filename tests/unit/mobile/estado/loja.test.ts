@@ -1,8 +1,14 @@
 // A loja com o motor de verdade: o que a pessoa faz, a virada do dia e o que acontece quando não
 // salva.
+import { gerarPlano, provedorLocal } from '@app-corrida/ai-provider';
 import * as motor from '@app-corrida/rules-engine';
+import type { Estado } from '@app-corrida/rules-engine';
 import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
 
+import {
+  criarRepositorioLocal,
+  type Armazenamento,
+} from '../../../../apps/mobile/src/dados/repositorioLocal';
 import { TOQUE_DUPLO_MS } from '../../../../apps/mobile/src/estado/loja';
 import { comPlano, corridaDe, montarLoja, PLANO_B, respirar, sem, treinosDe, viver } from './apoio';
 
@@ -430,6 +436,61 @@ describe('dia, avisos e apagar', () => {
     await apagar;
     await respirar();
     expect(repositorio.guardado()).toBeNull();
+  });
+
+  /** O disco de verdade não responde na hora: é nesse intervalo que uma gravação entrava na fila. */
+  function discoLento(inicial: Estado | null) {
+    let texto = inicial && JSON.stringify(inicial);
+    const demorar = () => new Promise((resolver) => setImmediate(resolver));
+    const repositorio = criarRepositorioLocal(motor.lerEstado, {
+      getItem: async () => demorar().then(() => texto),
+      setItem: async (_: string, novo: string) => {
+        await demorar();
+        texto = novo;
+      },
+      removeItem: async () => {
+        await demorar();
+        texto = null;
+      },
+    } as Armazenamento);
+    return { repositorio, guardado: () => texto };
+  }
+  const esperarODisco = async () => {
+    for (let i = 0; i < 20; i++) await new Promise((resolver) => setImmediate(resolver));
+  };
+
+  test('P-91: tentar abrir de novo enquanto apaga não traz o plano de volta', async () => {
+    const { repositorio, guardado } = discoLento(await comPlano(PLANO_B, '2027-01-06'));
+    // Na segunda, a semana virou, e abrir também grava: era essa gravação que ficava depois do apagar.
+    const { acoes, retrato } = montarLoja(`2027-01-11${MANHA}`, { repositorio });
+    const apagar = acoes.apagarTudo();
+    void acoes.abrir();
+    expect((await apagar).ok).toBe(true);
+    await esperarODisco();
+    expect(retrato()).toMatchObject({ carga: 'pronto', estado: motor.estadoInicial() });
+    expect(guardado()).toBeNull();
+  });
+
+  test('P-91: o plano que termina de montar enquanto apaga não é guardado', async () => {
+    const { repositorio, guardado } = discoLento(null);
+    let soltar: () => void = () => undefined;
+    const { acoes, retrato } = await aberta(`2027-01-06${MANHA}`, {
+      repositorio,
+      gerarPlano: async (respostas, contexto) => {
+        await new Promise<void>((resolver) => (soltar = resolver));
+        return gerarPlano(provedorLocal, respostas, contexto);
+      },
+    });
+    acoes.trocarRespostas(PLANO_B);
+    const montar = acoes.montarPlano();
+    await esperarODisco();
+    const apagar = acoes.apagarTudo();
+    soltar();
+    expect((await apagar).ok).toBe(true);
+    expect((await montar).ok).toBe(false);
+    await esperarODisco();
+    expect(retrato()).toMatchObject({ montando: false, estado: motor.estadoInicial() });
+    expect(guardado()).toBeNull();
   });
 
   test('se não apagou, o plano continua e o erro aparece', async () => {

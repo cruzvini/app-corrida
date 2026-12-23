@@ -52,7 +52,10 @@ describe('setup', () => {
     vistos.push(textoDe('passo-datas'));
     await tocar('seguir');
     vistos.push(textoDe('passo-resumo'));
-    expect(vistos.join(' ')).not.toMatch(/nome|peso|lesã|e-mail|senha|entrar|strava|piu/i);
+    expect(vistos.join(' ')).not.toMatch(/nome|peso|lesã|e-mail|senha|strava|piu/i);
+    // P-90, CA-40: o que o app diz dos dados, antes de pedir qualquer um.
+    expect(vistos[0]).toContain('O app não envia os seus dados');
+    expect(vistos[0]).toContain('cópia de segurança');
   });
 
   test('UX-02 e CA-09: chega ao primeiro treino em 10 toques e dois números', async () => {

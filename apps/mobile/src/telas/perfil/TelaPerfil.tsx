@@ -55,7 +55,7 @@ export function TelaPerfil() {
           <Texto estilo="secao" cabecalho>
             {PERFIL.nesteCelular}
           </Texto>
-          <Texto>{PERFIL.soAqui}</Texto>
+          <Texto>{PERFIL.ondeFicam}</Texto>
           <Link rotulo={BOTOES.apagarTudo} cor="risco" aoTocar={pedir} testID="apagar-tudo" />
         </Margem>
         <View style={estilos.sobra} />

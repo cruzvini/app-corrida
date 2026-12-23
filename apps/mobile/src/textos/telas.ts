@@ -21,10 +21,15 @@ export const BOTOES = {
 export const NOME_DA_ORIGEM = { hoje: 'Hoje', plano: 'Plano', perfil: 'Perfil' } as const;
 export type Origem = keyof typeof NOME_DA_ORIGEM;
 
-export function nomeDaOrigem(origem: string | undefined): string {
-  return origem !== undefined && origem in NOME_DA_ORIGEM
-    ? NOME_DA_ORIGEM[origem as Origem]
-    : BOTOES.voltar;
+/** A origem vem do endereço, que qualquer link pode montar: só vale uma das que existem (P-92). */
+export function lerOrigem(origem: unknown): Origem | undefined {
+  return typeof origem === 'string' && Object.hasOwn(NOME_DA_ORIGEM, origem)
+    ? (origem as Origem)
+    : undefined;
+}
+
+export function nomeDaOrigem(origem: Origem | undefined): string {
+  return origem ? NOME_DA_ORIGEM[origem] : BOTOES.voltar;
 }
 
 // --- Setup ---------------------------------------------------------------------------------------
@@ -34,7 +39,8 @@ export const contagemDePassos = (passo: number, total: number) => `${passo} de $
 
 export const PASSO_OBJETIVO = {
   titulo: 'Qual é o seu objetivo?',
-  apoio: 'Poucas perguntas e você já vê o seu primeiro treino. Tudo fica só neste celular.',
+  apoio:
+    'Poucas perguntas e você já vê o seu primeiro treino. O app não envia os seus dados: eles ficam neste celular e podem entrar na cópia de segurança dele.',
   distancia: 'Distância',
   outra: 'Outra',
 } as const;
@@ -160,7 +166,9 @@ export const PERFIL = {
   titulo: 'Perfil',
   dados: 'Seus dados',
   nesteCelular: 'Neste celular',
-  soAqui: 'Nada sai daqui. Se você desinstalar o app ou trocar de celular, o plano se perde.',
+  /** RN-52: só o que é verdade no Expo Go e no app instalado, sem promessa absoluta. */
+  ondeFicam:
+    'O app não envia os seus dados. Eles ficam neste celular e podem entrar na cópia de segurança dele. Se você desinstalar o app ou trocar de celular, pode perder o plano.',
   aviso: 'O Live Run não substitui orientação médica ou profissional.',
 } as const;
 
@@ -181,7 +189,8 @@ export const DIALOGOS = {
   },
   apagar: {
     titulo: 'Apagar tudo?',
-    texto: 'O plano, as marcações e as suas respostas somem deste celular. Não dá para recuperar.',
+    texto:
+      'O plano, as marcações e as suas respostas somem do app, e não dá para desfazer. Uma cópia de segurança já feita pelo celular não é apagada.',
     cancelar: 'Cancelar',
     confirmar: 'Apagar tudo',
   },

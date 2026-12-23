@@ -354,9 +354,14 @@ describe('perfil', () => {
     const { repositorio } = await abrirApp(as7(QUARTA), { inicial: naQuarta });
     await tocar('aba-perfil');
     const perfil = textoDe('tela-perfil');
-    expect(perfil).toContain('Nada sai daqui.');
+    // P-90, CA-40: só o que o app controla, sem promessa absoluta.
+    expect(perfil).toContain('O app não envia os seus dados.');
+    expect(perfil).toContain('podem entrar na cópia de segurança dele');
     expect(perfil).toContain('O Live Run não substitui orientação médica ou profissional.');
     await tocar('apagar-tudo');
+    expect(textoDe('dialogo-apagar')).toContain(
+      'Uma cópia de segurança já feita pelo celular não é apagada.',
+    );
     await tocarEm('Cancelar');
     expect(repositorio.guardado()).not.toBeNull();
     await tocar('apagar-tudo');

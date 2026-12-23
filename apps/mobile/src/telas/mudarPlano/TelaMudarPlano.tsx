@@ -31,6 +31,7 @@ import {
   BOTOES,
   FALHA_AO_MONTAR,
   MUDAR_O_PLANO,
+  lerOrigem,
   nomeDaOrigem,
   O_DIA_VIROU,
   RESUMO,
@@ -157,7 +158,7 @@ function MudarPlano({ edicao }: { edicao: Edicao }) {
           edicao={edicao}
           aviso={aviso}
           montando={montando}
-          voltarPara={nomeDaOrigem(origem)}
+          voltarPara={nomeDaOrigem(lerOrigem(origem))}
           aoVoltar={perguntar}
           aoEditar={percurso.editar}
           aoVer={() => void verOQueMuda()}

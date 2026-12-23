@@ -112,6 +112,8 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
   // --- Gravação ----------------------------------------------------------------------------------
 
   async function gravar(estado: Estado): Promise<void> {
+    // Enquanto apaga, nada entra na fila do disco: sairia depois do apagar, e o plano voltaria (P-91).
+    if (apagando) return;
     const daGeracao = geracao;
     const resultado = await repositorio.gravar(estado);
     if (daGeracao !== geracao) return;
@@ -250,6 +252,7 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
 
     /** Lê o disco. Serve também a "Tentar de novo". */
     async abrir(): Promise<void> {
+      if (apagando) return;
       const daGeracao = ++geracao;
       const lido = await repositorio.ler();
       if (daGeracao !== geracao) return;
@@ -487,16 +490,18 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
 
     /** Apaga do aparelho e só então da tela (RN-51). Funciona também quando a leitura falhou. */
     async apagarTudo(): Promise<Resultado<null, 'gravacao'>> {
+      if (apagando) return nao('gravacao');
       apagando = true;
+      // Leitura e montagem em curso deixam de valer agora, e não depois de apagar (P-91).
+      geracao++;
       const apagado = await repositorio.apagar();
       apagando = false;
       if (!apagado.ok) {
-        mostrar({ erro: 'gravacao' });
-        // Uma gravação pode ter dado lugar à tentativa de apagar.
-        if (faltaSalvar) void gravar(retrato.estado);
+        mostrar({ erro: 'gravacao', montando: false });
+        // O apagar pode ter tirado uma gravação da fila, e a resposta dela já não conta.
+        if (ativo()) void gravar(retrato.estado);
         return apagado;
       }
-      geracao++;
       faltaSalvar = false;
       salvo = motor.estadoInicial();
       mostrar({

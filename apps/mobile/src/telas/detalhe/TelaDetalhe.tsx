@@ -30,7 +30,7 @@ import {
   type TelaDetalhe as Conteudo,
 } from '../../estado';
 import { espaco, medidas } from '../../tema';
-import { DETALHE, NOME_DA_ORIGEM, nomeDaOrigem, type Origem } from '../../textos';
+import { DETALHE, lerOrigem, nomeDaOrigem, type Origem } from '../../textos';
 import { AvisoDaSemana } from '../comum/AvisoDaSemana';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
 import { AvisoNoTopo, useConfirmacao } from '../comum/AvisoNoTopo';
@@ -53,12 +53,7 @@ export function TelaDetalhe() {
     if (sumiu) voltar();
   }, [sumiu, voltar]);
   if (!treino) return null;
-  return (
-    <Detalhe
-      treino={treino}
-      origem={origem !== undefined && origem in NOME_DA_ORIGEM ? (origem as Origem) : undefined}
-    />
-  );
+  return <Detalhe treino={treino} origem={lerOrigem(origem)} />;
 }
 
 function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefined }) {
