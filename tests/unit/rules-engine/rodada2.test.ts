@@ -956,6 +956,20 @@ describe('P-75: nenhuma mudança devolve o que a pausa tirou (RN-40 e CA-39)', (
     );
   });
 
+  it('com 14 dias sem marcar nada, treino sem resposta não conta para a etapa do plano novo', () => {
+    // Última corrida na terça 02/02, na etapa 5. As semanas das etapas 5 e 6 ficaram sem resposta.
+    const hoje = '2027-02-16';
+    const estado = viver(comecar(PLANO_A), '2027-01-04', hoje, ({ data }) =>
+      data <= '2027-02-02' ? 'feito' : null,
+    );
+    expect(respostasParaMudar(estado, hoje)!.historico).toMatchObject({
+      etapa: 4,
+      pausa: { dias: 14, voltouEtapa: true },
+    });
+    // A mesma etapa em que a semana de volta do plano atual ficou.
+    expect(semanaDoDia(estado.plano!, hoje)!.etapa).toBe(4);
+  });
+
   it('quem já passou da última etapa não volta à primeira ao mudar o plano duas vezes', () => {
     const hoje = '2027-03-08';
     const estado = viver(comecar(PLANO_A), '2027-01-04', hoje);
