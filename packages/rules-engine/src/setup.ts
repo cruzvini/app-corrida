@@ -129,7 +129,7 @@ export function validarTempo({ tempoRecente }: Pick<RespostasParciais, 'tempoRec
   );
 }
 
-function validarMeta({ metaSegundos, distanciaKm }: RespostasParciais): Falha {
+export function validarMeta({ metaSegundos, distanciaKm }: RespostasParciais): Falha {
   if (metaSegundos === undefined || distanciaKm === undefined) return null;
   return validarPace(metaSegundos, distanciaKm);
 }

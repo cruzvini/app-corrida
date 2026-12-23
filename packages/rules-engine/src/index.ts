@@ -65,6 +65,7 @@ export {
   inicioDoPlanoNovo,
   limitesNaEdicao,
   limitesParaMudarAData,
+  metaAoSair,
   pedidoDeRitmo,
   respostasParaMudar,
 } from './edicao';

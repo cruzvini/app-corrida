@@ -14,6 +14,7 @@ import {
   mudarRespostas,
   paraEditar,
   sugerirPrazo,
+  validarMeta,
   validarResposta,
 } from './setup';
 import { ehDeCorrida, iguais, todosOsTreinos } from './treinos';
@@ -192,6 +193,11 @@ export function respostasParaMudar(estado: Estado, hoje: DataISO): RespostasParc
 /** "Recomeçar do meu ponto de hoje": faz um plano novo mesmo sem trocar resposta. */
 export interface ComoEditar {
   readonly recomecar?: boolean;
+  /**
+   * A última distância válida, que é a da meta. Enquanto a pessoa digita outra, a que está nas respostas
+   * pode faltar ou não valer. Sem isto, é a das respostas.
+   */
+  readonly distanciaDaMeta?: number | undefined;
 }
 
 const vezesPorSemana = (atividades: AtividadesPorSemana = {}) =>
@@ -294,7 +300,7 @@ export function limitesNaEdicao(
  *
  * - A data fica, sugerida ou não. Só sai se não couber mais; aí, ou se o plano não tinha uma, entra a
  *   sugerida.
- * - A meta fica enquanto a distância for a mesma. A sugerida acompanha só o tempo recente.
+ * - A meta fica até entrar outra distância válida (P-340). A sugerida acompanha só o tempo recente.
  * - Um campo com `undefined` volta ao que o app sugere.
  */
 export function editarRespostas(
@@ -314,8 +320,12 @@ export function editarRespostas(
   novas.dataSugerida = mudou('dataDoObjetivo') ? undefined : respostas.dataSugerida;
   novas.metaSugerida = mudou('metaSegundos') ? undefined : respostas.metaSugerida;
 
-  const outraMeta =
-    mudou('distanciaKm') || (respostas.metaSugerida === true && mudou('tempoRecente'));
+  const outraDistancia =
+    mudou('distanciaKm') &&
+    novas.distanciaKm !== (como.distanciaDaMeta ?? respostas.distanciaKm) &&
+    novas.distanciaKm !== undefined &&
+    validarResposta('distanciaKm', novas, hoje) === null;
+  const outraMeta = outraDistancia || (respostas.metaSugerida === true && mudou('tempoRecente'));
   if (outraMeta && !mudou('metaSegundos')) {
     novas.metaSegundos = undefined;
     novas.metaSugerida = undefined;
@@ -323,7 +333,7 @@ export function editarRespostas(
   const mesmaDistancia = novas.distanciaKm === doPlano.distanciaKm;
   const mesmoTempo = iguais(novas.tempoRecente, doPlano.tempoRecente);
   // A sugerida do plano é a sugestão enquanto a distância e o tempo forem os dele (RN-68).
-  const voltaAMeta = doPlano.metaSugerida ? mesmoTempo : mudou('distanciaKm');
+  const voltaAMeta = doPlano.metaSugerida ? mesmoTempo : outraDistancia;
   const metaDeAntes =
     novas.metaSegundos === undefined
       ? voltaAMeta
@@ -344,6 +354,22 @@ export function editarRespostas(
   return Object.fromEntries(
     Object.entries(novas).filter(([, valor]) => valor !== undefined),
   ) as RespostasParciais;
+}
+
+/**
+ * RN-78: a meta apagada ou incompleta quando a pessoa sai da tela volta a ser a última válida, a que
+ * estava no campo antes de ela mexer nele. Se não havia uma dela, volta a do app.
+ */
+export function metaAoSair(
+  estado: Estado,
+  respostas: RespostasParciais,
+  { metaSegundos: deAntes, metaSugerida }: Pick<RespostasParciais, 'metaSegundos' | 'metaSugerida'>,
+  hoje: DataISO,
+  como: ComoEditar = {},
+): RespostasParciais {
+  if (respostas.metaSegundos !== 0 && validarMeta(respostas) === null) return respostas;
+  const metaSegundos = metaSugerida ? undefined : deAntes;
+  return editarRespostas(estado, respostas, { metaSegundos }, hoje, como);
 }
 
 /** A da edição, se cabe; senão, a do plano; senão, a sugerida. */

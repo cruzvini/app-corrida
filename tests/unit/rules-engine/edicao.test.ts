@@ -14,6 +14,7 @@ import {
   estadoInicial,
   limitesNaEdicao,
   marcarFeito,
+  metaAoSair,
   pedidoDeRitmo,
   respostasParaMudar,
   somarDias,
@@ -176,6 +177,40 @@ describe('o que o app já sabe fica (RN-78)', () => {
       const comMenor = aceitarAlternativa(estado, meia, menor.respostas, HOJE);
       expect(comMenor.dataDoObjetivo).toBe(inicio.dataDoObjetivo);
     }
+  });
+
+  it('P-340: só outra distância válida tira a meta; a de sempre, digitada de novo, não', () => {
+    const estado = comecar({ ...PLANO_B, metaSegundos: 3300 });
+    const { inicio } = editando(estado);
+    const como = { distanciaDaMeta: 10 };
+    const digitar = (respostas: RespostasParciais, distanciaKm: number | undefined) =>
+      editarRespostas(estado, respostas, { distanciaKm }, HOJE, como);
+    const comOutra = editarRespostas(estado, inicio, { metaSegundos: 3000 }, HOJE, como);
+    for (const passagem of [undefined, 0, 1000]) {
+      const noMeio = digitar(comOutra, passagem);
+      expect(noMeio.metaSegundos).toBe(3000);
+      expect(digitar(noMeio, 10).metaSegundos).toBe(3000);
+      expect(digitar(noMeio, 12)).not.toHaveProperty('metaSegundos');
+    }
+  });
+
+  it('P-345: meta apagada ou incompleta ao sair volta à última válida, e a inteira fica', () => {
+    const estado = comecar(PLANO_B);
+    const { inicio, trocar, tipo } = editando(estado);
+    const deAntes = { metaSegundos: inicio.metaSegundos!, metaSugerida: true };
+    const sair = (metaSegundos: number, antes: Parameters<typeof metaAoSair>[2]) =>
+      metaAoSair(estado, trocar({ metaSegundos }), antes, HOJE);
+    for (const incompleta of [0, 5, 350]) {
+      // A sugerida do plano volta a ser sugerida.
+      expect(sair(incompleta, deAntes)).toEqual(inicio);
+      expect(sair(incompleta, { metaSegundos: 3300 }).metaSegundos).toBe(3300);
+    }
+    expect(sair(3000, deAntes).metaSegundos).toBe(3000);
+    // Sem nenhuma antes, a sugestão: com outra distância, a dela.
+    const longe = trocar({ distanciaKm: 21.1 }, { metaSegundos: 0 });
+    const semMeta = metaAoSair(estado, longe, {}, HOJE);
+    expect(semMeta).not.toHaveProperty('metaSegundos');
+    expect(tipo(semMeta)).toBe('plano');
   });
 
   it('a meta que o aviso oferece é a que fica', () => {
