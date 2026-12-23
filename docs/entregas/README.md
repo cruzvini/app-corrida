@@ -5,3 +5,4 @@ Cada pasta guarda uma entrega feita pela [esteira de agentes](../../.claude/skil
 | # | Entrega | Situação |
 |---|---------|----------|
 | 001 | [Meu plano no celular](001-meu-plano-no-celular/) | Liberada em 2026-12-23, na terceira rodada. Faltam o push, o PR e a validação no iPhone |
+| 002 | [Blocos, `.workout` e cores](002-blocos-workout-e-cores/) | Liberada para validação em 2026-12-23, na segunda rodada. Faltam o teste no iPhone com Apple Watch, o push e o PR |
