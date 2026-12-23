@@ -1,6 +1,8 @@
-// A cópia do treino no iPhone: criada no toque, apagada em todos os finais (RN-76). O disco e a folha do
+// A cópia do treino no iPhone: criada no toque, fica cerca de 1 min depois da folha e nunca há duas
+// (RN-76, CA-73 e ADR 0254). O disco e a folha do
 // sistema são de mentira, com as mesmas chamadas da biblioteca.
-import { beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, jest, test } from '@jest/globals';
+import { AppState, type AppStateStatus } from 'react-native';
 
 import { compartilhamento as doIPhone } from '../../../../apps/mobile/src/compartilhamento/compartilhamento.ios';
 
@@ -33,6 +35,7 @@ jest.mock('expo-file-system', () => {
       // Assíncrona, como na biblioteca: quem não espera compartilha um arquivo vazio.
       await Promise.resolve();
       if (mockFalhas.escrever) throw new Error('sem espaço');
+      if (!mockDisco.has(this.uri.replace(/\/[^/]+$/, ''))) throw new Error('sem pasta');
       mockDisco.set(this.uri, bytes);
     }
   }
@@ -45,7 +48,34 @@ const ARQUIVO = {
   bytes: Uint8Array.from([1, 2, 3]),
 };
 
+const COPIA = `${PASTA}/${ARQUIVO.nomeDoArquivo}`;
+const OUTRO = { nomeDoArquivo: 'live-run-longao-8-km.workout', bytes: Uint8Array.from([4, 5]) };
+
+/** O app vai para o fundo e volta, como o iPhone avisa. */
+let ouvintes: ((situacao: AppStateStatus) => void)[] = [];
+function irPara(situacao: AppStateStatus): void {
+  AppState.currentState = situacao;
+  for (const ouvir of [...ouvintes]) ouvir(situacao);
+}
+
+afterEach(() => {
+  doIPhone!.limpar();
+  jest.restoreAllMocks();
+  jest.useRealTimers();
+});
+
 beforeEach(() => {
+  jest.useFakeTimers();
+  ouvintes = [];
+  AppState.currentState = 'active';
+  jest.spyOn(AppState, 'addEventListener').mockImplementation((_, ouvir) => {
+    ouvintes.push(ouvir as (typeof ouvintes)[number]);
+    return {
+      remove: () => {
+        ouvintes = ouvintes.filter((outro) => outro !== ouvir);
+      },
+    } as ReturnType<typeof AppState.addEventListener>;
+  });
   mockDisco.clear();
   mockCompartilhar.mockReset();
   mockCompartilhar.mockResolvedValue(undefined);
@@ -54,19 +84,122 @@ beforeEach(() => {
 });
 
 describe('no iPhone', () => {
-  test('a folha abre com a cópia já gravada, e a cópia some quando ela fecha', async () => {
+  test('a folha abre com a cópia já gravada, sem tipo declarado', async () => {
     let naFolha: Uint8Array | 'pasta' | undefined;
     mockCompartilhar.mockImplementation(async (uri) => {
       naFolha = mockDisco.get(uri);
     });
     await doIPhone!.abrirFolha(ARQUIVO);
     expect(mockCompartilhar).toHaveBeenCalledTimes(1);
-    expect(mockCompartilhar.mock.calls[0]).toEqual([
-      `${PASTA}/live-run-leve-2-km.workout`,
-      // Sem tipo declarado: ele viria de um palpite, e a extensão já diz qual é.
-      undefined,
-    ]);
+    // Um tipo viria de um palpite, e a extensão já diz qual é.
+    expect(mockCompartilhar.mock.calls[0]).toEqual([COPIA, undefined]);
     expect(naFolha).toEqual(ARQUIVO.bytes);
+  });
+
+  test('CA-73: a cópia ainda pode ser lida depois que a folha fecha, e sai em cerca de 1 min', async () => {
+    await doIPhone!.abrirFolha(ARQUIVO);
+    jest.advanceTimersByTime(59_000);
+    expect(mockDisco.get(COPIA)).toEqual(ARQUIVO.bytes);
+    jest.advanceTimersByTime(1_000);
+    expect(mockDisco.size).toBe(0);
+    expect(ouvintes).toHaveLength(0);
+  });
+
+  test('CA-73: o prazo do primeiro não apaga a cópia do segundo, com a folha aberta ou fechada', async () => {
+    await doIPhone!.abrirFolha(ARQUIVO);
+    jest.advanceTimersByTime(50_000);
+    let fechar = () => undefined as void;
+    mockCompartilhar.mockImplementation(() => new Promise((resolver) => (fechar = resolver)));
+    const outra = doIPhone!.abrirFolha(OUTRO);
+    await jest.advanceTimersByTimeAsync(0);
+    // Só existe a do segundo, desde antes de a folha dele abrir.
+    expect([...mockDisco.keys()]).toEqual([PASTA, `${PASTA}/${OUTRO.nomeDoArquivo}`]);
+    // O minuto do primeiro passa com a folha do segundo aberta: ela pode ficar aberta o quanto for.
+    await jest.advanceTimersByTimeAsync(300_000);
+    expect(mockDisco.get(`${PASTA}/${OUTRO.nomeDoArquivo}`)).toEqual(OUTRO.bytes);
+    fechar();
+    await outra;
+    jest.advanceTimersByTime(59_000);
+    expect(mockDisco.get(`${PASTA}/${OUTRO.nomeDoArquivo}`)).toEqual(OUTRO.bytes);
+    jest.advanceTimersByTime(1_000);
+    expect(mockDisco.size).toBe(0);
+  });
+
+  test('em segundo plano a conta para, e termina na volta', async () => {
+    await doIPhone!.abrirFolha(ARQUIVO);
+    jest.advanceTimersByTime(20_000);
+    irPara('inactive');
+    irPara('background');
+    irPara('background');
+    // A pessoa ficou dez minutos no app que recebeu o treino.
+    jest.advanceTimersByTime(600_000);
+    expect(mockDisco.get(COPIA)).toEqual(ARQUIVO.bytes);
+    irPara('active');
+    jest.advanceTimersByTime(39_000);
+    expect(mockDisco.get(COPIA)).toEqual(ARQUIVO.bytes);
+    jest.advanceTimersByTime(1_000);
+    expect(mockDisco.size).toBe(0);
+  });
+
+  test('se a folha fecha porque o outro app abriu, a conta só começa na volta', async () => {
+    AppState.currentState = 'background';
+    await doIPhone!.abrirFolha(ARQUIVO);
+    jest.advanceTimersByTime(600_000);
+    expect(mockDisco.get(COPIA)).toEqual(ARQUIVO.bytes);
+    irPara('active');
+    jest.advanceTimersByTime(60_000);
+    expect(mockDisco.size).toBe(0);
+  });
+
+  test('o relógio do aparelho que muda no meio não estica o prazo', async () => {
+    await doIPhone!.abrirFolha(ARQUIVO);
+    jest.setSystemTime(Date.now() - 3_600_000);
+    irPara('background');
+    irPara('active');
+    jest.advanceTimersByTime(60_000);
+    expect(mockDisco.size).toBe(0);
+  });
+
+  test('"Apagar tudo" cancela a conta e apaga na hora', async () => {
+    await doIPhone!.abrirFolha(ARQUIVO);
+    expect(doIPhone!.limpar()).toBe(true);
+    expect(mockDisco.size).toBe(0);
+    expect([jest.getTimerCount(), ouvintes.length]).toEqual([0, 0]);
+  });
+
+  test('apagada com a folha aberta, a volta dela não deixa conta nenhuma', async () => {
+    mockCompartilhar.mockImplementation(async () => void doIPhone!.limpar());
+    await doIPhone!.abrirFolha(ARQUIVO);
+    expect(mockDisco.size).toBe(0);
+    expect([jest.getTimerCount(), ouvintes.length]).toEqual([0, 0]);
+  });
+
+  test('apagada antes de a folha abrir, a folha não abre', async () => {
+    const abrindo = doIPhone!.abrirFolha(ARQUIVO);
+    doIPhone!.limpar();
+    await expect(abrindo).rejects.toThrow('sem pasta');
+    expect(mockDisco.size).toBe(0);
+    // Mesmo se a cópia não tiver saído, quem pediu para apagar não vê a folha.
+    const presa = doIPhone!.abrirFolha(ARQUIVO);
+    mockFalhas.apagar = true;
+    expect(doIPhone!.limpar()).toBe(false);
+    await expect(presa).rejects.toThrow('Apagada');
+    expect(mockCompartilhar).not.toHaveBeenCalled();
+    mockFalhas.apagar = false;
+  });
+
+  test('a conta que não consegue apagar é muda; a próxima limpeza tenta de novo', async () => {
+    const registros = (['log', 'warn', 'error'] as const).map((nome) => jest.spyOn(console, nome));
+    await doIPhone!.abrirFolha(ARQUIVO);
+    mockFalhas.apagar = true;
+    jest.advanceTimersByTime(60_000);
+    expect(mockDisco.has(COPIA)).toBe(true);
+    for (const registro of registros) expect(registro).not.toHaveBeenCalled();
+    // Nunca há dois treinos guardados: enquanto o primeiro não sai, o segundo não entra.
+    await expect(doIPhone!.abrirFolha(OUTRO)).rejects.toThrow('continua no aparelho');
+    expect([...mockDisco.keys()]).toEqual([PASTA, COPIA]);
+    mockFalhas.apagar = false;
+    expect(doIPhone!.limpar()).toBe(true);
     expect(mockDisco.size).toBe(0);
   });
 

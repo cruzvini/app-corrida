@@ -6,9 +6,10 @@ export interface Compartilhamento {
   novoIdentificador(): string;
   /**
    * Grava a cópia, abre a folha e termina quando ela fecha, com ou sem compartilhar: o iPhone não diz
-   * qual dos dois. A cópia sai do aparelho nos dois casos e também se algo falhar, e aí lança o erro.
+   * qual dos dois. A cópia ainda fica cerca de 1 min, para o outro app ler, e sai sozinha. Se a folha não
+   * abre, sai na hora, e o erro é lançado. Nunca há mais de uma.
    */
   abrirFolha(arquivo: Pick<ArquivoWorkout, 'nomeDoArquivo' | 'bytes'>): Promise<void>;
-  /** Apaga qualquer cópia que tenha sobrado. Falso se alguma continua no aparelho. */
+  /** Apaga agora qualquer cópia, sem esperar o prazo dela. Falso se alguma continua no aparelho. */
   limpar(): boolean;
 }
