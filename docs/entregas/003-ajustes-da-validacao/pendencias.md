@@ -13,7 +13,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-311 | 1 | ux | desenvolvedor | média | A folha não trata teclado, diálogo por cima nem perda de texto ao fechar (UX-52 e 53) | aberta |
 | P-312 | 1 | ux | desenvolvedor e qa | média | O gesto da faixa só se confere em aparelho: borda do Android, rolagem vertical e impulso (UX-58 a 60) | aberta |
 | P-313 | 1 | ux | design | média | Medir em 375 × 667: a tela "Mudar o plano", a do objetivo com o rodapé e a faixa com o cabeçalho novo (UX-20, 42 e 55) | aberta |
-| P-320 | 1 | design | ux | baixa | Superiores e inferiores são "Força" na faixa, com o mesmo ícone. "Superior" e "Inferior" cabem na coluna | aberta |
+| P-320 | 1 | design | desenvolvedor | baixa | Superiores e inferiores são "Força" na faixa, com o mesmo ícone. UX decidiu: "Superior" e "Inferior" | aberta |
 
 As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) continuam lá, porque só fecham no aparelho.
 
@@ -54,7 +54,7 @@ As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) co
 ### Resposta de UX à P-300 e à P-301
 
 - P-300: seção 1 de [`2-ux.md`](2-ux.md) e ADR 0261.
-- P-301: seção 3 e ADR 0263. Falta o Design escolher o desenho das marcas e do ícone.
+- P-301: seção 3 e ADR 0263, já alinhados ao que o Design escolheu.
 
 ### P-310: o que a prévia mostra
 
@@ -84,7 +84,9 @@ As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) co
 
 - Obtido: as duas aparecem como "Força", com o mesmo haltere. Foi a única vantagem do emoji na comparação.
 - Medida: em `legenda` (13), "Superior" tem 49 e "Inferior", 42; a coluna em 375 tem 50.
-- Esperado: UX decide se o nome curto muda. O nome completo continua no Hoje, no Plano e no leitor de tela. Não impede o desenvolvimento.
+- **Decisão de UX:** muda para "Superior" e "Inferior", inclusive como segundo nome em dia com corrida (seção 3 de [`2-ux.md`](2-ux.md) e UX-57). O nome completo continua no Hoje, no Plano, no detalhe e no leitor de tela.
+- Falta: trocar os dois "Força" em `apps/mobile/src/textos/nomesCurtos.ts` e os testes que os esperam, e conferir em 375 que "Superior" não encosta no vizinho (DS-35). Se encostar, letra estreita, como em "Descanso".
+- Com isso, cai a exceção do DS-08 da 002: a faixa distingue superiores de inferiores pelo nome.
 
 <!--
 ### P-01: título

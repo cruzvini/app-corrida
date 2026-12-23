@@ -31,7 +31,7 @@
 | Título "O que muda" nos dois casos | "O plano continua de onde está" ou "O plano recomeça {hoje}" | é a primeira coisa a saber | 0261 |
 | "Trocar", nos pendentes | "Desmarcar" | a palavra do app inteiro, e a volta que faltava (RN-82) | 0262 |
 | – | uma folha "Como foi?" para grupos e comentário, que nunca abre sozinha | marcar continua em um toque | 0262 |
-| Uma marca por dia, na última linha da coluna | uma por treino, na linha do número ou acima dela | a barra de abas cobre o que está embaixo | 0263 |
+| Uma marca por dia, na última linha da coluna | uma por treino, no alto da coluna | a barra de abas cobre o que está embaixo | 0263 |
 | Faixa parada | faixa que anda por semana, com setas | pedido; o gesto sozinho ninguém descobre | 0263 |
 
 ---
@@ -94,7 +94,7 @@ No fim: "Para mudar um treino só, toque nele e em Mudar treino."
 | Falta a distância | "Falta só a distância do objetivo." | "Escolher a distância", que abre 1.2 no campo |
 | Mudou e voltou ao que era | "O plano já está assim. Nada muda." | nenhum |
 
-**Tamanho:** em 375 × 667, sem mudança, as cinco linhas e "Deixar a semana mais leve" terminam por volta de 640. Com o rodapé, a última rola. Em 390 × 844, tudo aparece nos dois casos.
+**Tamanho:** em 375 × 667, sem mudança, as cinco linhas e "Deixar a semana mais leve" terminam em 658, medido no protótipo do Design. Com o rodapé, a última rola. Em 390 × 844, tudo aparece nos dois casos.
 
 ### 1.2 Objetivo
 
@@ -257,7 +257,7 @@ Subtítulo: "{Superiores}, {hoje}".
 |---|---|
 | **"O que você treinou"**, só em musculação feita | dez botões de marcar: "Peito", "Costas", "Ombros", "Bíceps", "Tríceps", "Abdômen", "Quadríceps", "Posterior", "Glúteos", "Panturrilha". Em inferiores, os quatro de perna vêm primeiro. Nada vem marcado |
 | **"Comentário"** | campo de três linhas, que cresce até seis e depois rola por dentro. Apoio: "Fica neste celular e não muda o plano." Sem texto de exemplo dentro do campo |
-| Contador | a partir de 400: "{420} de 500" |
+| Contador | a partir de 400, no lugar do apoio: "{420} de 500" |
 | Passou do limite | o campo aceita tudo. Embaixo: "Passou {12} do limite de 500 caracteres. Encurte para salvar." |
 | "Apagar comentário" | link abaixo do campo, só se já há um salvo |
 | Botões, lado a lado | "Salvar" e "Cancelar" |
@@ -286,17 +286,17 @@ Subtítulo: "{Superiores}, {hoje}".
 
 ### Uma marca por treino
 
-- **Lugar: na linha do número do dia ou acima dela, nunca abaixo.** A causa do defeito é a ordem: a barra de abas cobre a tela de baixo para cima, e a marca era a última linha. Assim, se dá para ler o número, dá para ver a marca, com qualquer conteúdo em cima.
-- **Dois treinos:** duas marcas, na ordem dos nomes, com a corrida primeiro. Cada uma tem lugar fixo, e a do previsto fica vazia. O círculo meio cheio deixa de existir.
-- **Não feito**, além da marca, risca a distância ou o nome daquele treino.
+- **Lugar: no alto da coluna, acima do dia da semana**, como o Design escolheu: ao lado do número, duas marcas não cabem. Nunca abaixo do número. A causa do defeito é a ordem: a barra de abas cobre a tela de baixo para cima, e a marca era a última linha. Assim, se dá para ler o número, dá para ver a marca, com qualquer conteúdo em cima.
+- **Dois treinos:** duas marcas, na ordem dos nomes, com a corrida primeiro. Cada uma tem lugar fixo, e a do previsto fica vazia. Com um treino só, a marca fica no centro. O círculo meio cheio deixa de existir.
+- **Não feito**, além da marca, risca a distância da corrida ou o nome da outra atividade. O ícone, no dia sem corrida, só esmaece.
 - **Formas:** feito, não feito e sem resposta continuam com três formas diferentes. Previsto não tem marca.
 
-| Corrida | Força | Marcas | Riscado |
+| Corrida | Superiores | Marcas | Riscado |
 |---|---|---|---|
 | não feita | prevista | X e vazio | distância |
 | não feita | feita | X e visto | distância |
 | prevista | feita | vazio e visto | – |
-| sem resposta | não feita | "?" e X | "Força" |
+| sem resposta | não feita | "?" e X | "Superior" |
 
 **Leitor de tela:** a frase da 002, com a situação de cada treino.
 
@@ -305,21 +305,23 @@ Subtítulo: "{Superiores}, {hoje}".
 **Ícone da atividade no lugar da distância, e o nome curto embaixo.** Recomendo ícone, e não emoji, por quatro critérios:
 
 1. **Cor:** o emoji traz a dele, e o braço é amarelo, que agora só pode ser alerta (RN-92).
-2. **Estado:** precisa aparecer riscado, apagado e na coluna escura de hoje, nos dois temas.
+2. **Estado:** precisa aparecer normal, esmaecido e na coluna escura de hoje, nos dois temas.
 3. **Constância:** o emoji muda de desenho entre iPhone, Android e web.
 4. **Repetição:** o app já usa o ícone na linha "Superiores" do Hoje. É o mesmo sinal.
 
-O Design escolhe o desenho. Ele precisa ser reconhecido na coluna de 51 pt, com a altura da distância. Descanso continua sem nada ali: o vazio é a informação. Dia com corrida mantém a distância e os dois nomes.
+O desenho está no [`3-design.md`](3-design.md), seção 2. Descanso continua sem nada ali: o vazio é a informação. Dia com corrida mantém a distância e os dois nomes.
+
+**Nome curto da musculação (P-320): "Superior" e "Inferior", no lugar de "Força".** O haltere é o mesmo para os dois, então o nome é o único que os separa. E a diferença importa a quem corre: inferiores ontem pesam no treino de hoje. É também como se fala na academia. Vale também como segundo nome, em dia com corrida, e muda a tabela de nomes da 002. O nome completo, "Superiores" e "Inferiores", continua no Hoje, no Plano, no detalhe e no leitor de tela. "Superior" ocupa 49 dos 50 pt da coluna em 375: se encostar no vizinho, usa a letra estreita que "Descanso" já usa, e não volta a "Força".
 
 ### Alto do Hoje, só com outra atividade
 
-Ícone grande e o nome ("Inferiores"), com a mesma seta da corrida, e o apoio **"Hoje não tem corrida."**, que responde à pergunta do dia. Sem número nem duração. Leitor de tela: "Inferiores. Hoje não tem corrida. Previsto. Abre o detalhe."
+O nome ("Inferiores"), com a mesma seta da corrida, o apoio **"Hoje não tem corrida."**, que responde à pergunta do dia, e, no lugar da linha da corrida, **o desenho da atividade** (na musculação, a barra com anilhas). Aceito o desenho no lugar do ícone grande que eu pedia: ocupa o mesmo espaço da corrida e mostra previsto, feito e não feito do mesmo jeito. Superiores e inferiores têm o mesmo desenho, e o nome grande os separa. No detalhe, vale o desenho, sem a frase, porque o dia pode ser outro. Sem número nem duração, e o desenho fica fora do leitor de tela. Leitor de tela: "Inferiores. Hoje não tem corrida. Previsto. Abre o detalhe."
 
 ---
 
 ## 4. Outras semanas
 
-**Cabeçalho da faixa**, sempre visível, com altura fixa de 44 pt: seta à esquerda, nome no meio, seta à direita. As setas não mudam de lugar.
+**Cabeçalho da faixa**, com a mesma altura em toda parada (44 pt na letra padrão, mais com letra grande): seta à esquerda, nome no meio, seta à direita. As setas não mudam de lugar.
 
 | Parada | Nome no meio |
 |---|---|
@@ -347,7 +349,7 @@ O Design escolhe o desenho. Ele precisa ser reconhecido na coluna de 51 pt, com 
 | Inteira fora de um plano | "Sem plano nesta semana." |
 | Só alguns dias fora de um plano | "Sem plano" na coluna, em duas linhas |
 
-A altura é a mesma nas semanas com e sem dias: nada pula embaixo do dedo.
+Na letra padrão, a altura é a mesma nas semanas com e sem dias. A partir de 130%, o texto da semana sem dias pode crescer para baixo: as setas, em cima, não se mexem, então nada pula embaixo do dedo.
 
 **Conflitos de gesto**
 
@@ -395,9 +397,9 @@ A seção "Apple Watch" do detalhe, no mesmo lugar, com o mesmo texto e o mesmo 
 | UX-54 | Os grupos só aparecem na folha de musculação feita. Tirar todos e salvar funciona |
 | UX-55 | Em 375 × 667 e 390 × 844, com pendentes e aviso, em qualquer ponto da rolagem: número do dia visível, marca visível |
 | UX-56 | Dois treinos no dia: uma marca para cada um que não é previsto, na ordem dos nomes. Não feito risca o treino certo |
-| UX-57 | Dia só com outra atividade tem ícone e nome na faixa e no alto do Hoje, com "Hoje não tem corrida." |
+| UX-57 | Dia só com outra atividade tem ícone e nome na faixa e, no alto do Hoje, nome, "Hoje não tem corrida." e o desenho da atividade. No detalhe, o desenho sem a frase. Na faixa, superiores é "Superior" e inferiores é "Inferior", e "Força" não aparece |
 | UX-58 | Tudo o que o gesto faz as setas fazem. No limite, a seta fica apagada e no lugar |
-| UX-59 | Trocar de semana não muda a altura da faixa nem a posição das setas, com e sem dias detalhados |
+| UX-59 | Trocar de semana não muda a posição das setas, em qualquer tamanho de letra, nem a altura da faixa, na letra padrão, com e sem dias detalhados |
 | UX-60 | Com leitor de tela, a seta mantém o foco e anuncia a semana, e os dias de outras semanas não são lidos |
 | UX-61 | Na web, o toque no botão do Apple Watch mostra a frase da seção 5, sem aparência de erro |
 | UX-62 | A 200%, a tela "Mudar o plano", a prévia, a folha "Como foi?" e o cabeçalho da faixa não cortam nem sobrepõem |
@@ -406,7 +408,7 @@ O UX-20 continua valendo: nada desta entrega tira "Marcar como feito" da primeir
 
 ## Para as próximas etapas
 
-- **Design:** as marcas na linha do número ou acima, em 51 pt e com dois treinos; o ícone do dia sem medida; o título da prévia, que carrega a informação principal; a linha de efeito acima do botão; o cabeçalho de 44 pt da faixa.
+- **Design:** respondido no [`3-design.md`](3-design.md), que conferi. Alinhei aqui o lugar das marcas, o desenho no alto do Hoje, a altura da faixa com letra grande e o lugar do contador. A P-320 está decidida na seção 3.
 - **Desenvolvedor:** a tela do objetivo reúne peças que já existem (opções, folha da data, oferta do tempo e meta). P-302, P-303 e as novas P-310 a P-313.
 - **Pendências:** a P-300 e a parte de UX da P-301 estão respondidas aqui.
 
