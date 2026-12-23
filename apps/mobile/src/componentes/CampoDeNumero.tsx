@@ -18,6 +18,8 @@ type PropsComuns = {
   /** Mensagem do erro. O fio engrossa, a tarja diz o que é, e o leitor de tela lê junto do rótulo. */
   erro?: string | null;
   ref?: RefDoCampo;
+  /** O campo perdeu o foco. */
+  aoSair?: (() => void) | undefined;
   testID?: string;
 };
 
@@ -76,6 +78,7 @@ function CampoComFio({
   ajuda,
   erro,
   ref,
+  aoSair,
   testID,
   unidade,
   unidadeFalada = unidade,
@@ -131,7 +134,10 @@ function CampoComFio({
           accessibilityLabel={erro ? `${nome}. ${erro}` : nome}
           {...(typeof ajuda === 'string' ? { accessibilityHint: ajuda } : null)}
           onFocus={() => setFocado(true)}
-          onBlur={() => setFocado(false)}
+          onBlur={() => {
+            setFocado(false);
+            aoSair?.();
+          }}
           maxFontSizeMultiplier={aumentoMaximoDo('campo')}
           placeholderTextColor={cores.contorno}
           selectionColor={cores.texto}

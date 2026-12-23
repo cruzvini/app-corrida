@@ -17,7 +17,7 @@ export function PassoTempo(props: PropsDoPasso) {
   const { respostas, hoje, moldura, mudar, trocar, seguir } = props;
   const digitado = useTempoDigitado(respostas, hoje, mudar, moldura.tempoPelaMetade);
   const [jaTinha] = useState(respostas.tempoRecente !== undefined);
-  const metaDigitada = useMetaDigitada(mudar);
+  const metaDigitada = useMetaDigitada(mudar, moldura.assentarMeta);
 
   const { erro } = digitado;
   const meta = erro ? null : montarMeta(respostas, hoje, moldura.metaDoPlano);

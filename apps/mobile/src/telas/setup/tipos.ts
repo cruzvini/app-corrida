@@ -36,6 +36,8 @@ export interface Moldura {
   /** Já abre neste campo; com `cobrar`, mostrando o que falta. */
   readonly comecarEm?: { readonly campo: string; readonly cobrar: boolean } | null;
   readonly tempoPelaMetade?: TempoPelaMetade;
+  /** Em "Mudar o plano": a pessoa saiu do campo da meta, e a que está nele vale. */
+  readonly assentarMeta?: () => void;
   /** A primeira coisa do que rola, antes do título. */
   readonly acimaDoTitulo?: ReactNode;
   /** Em cima do botão: por que não deu para seguir. */

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import {
+  anunciar,
   Aparecer,
   Divisoria,
   FolhaDeData,
@@ -17,7 +18,14 @@ import {
   Texto,
   type AlvoDeFoco,
 } from '../../componentes';
-import { DISTANCIAS_DO_OBJETIVO, montarObjetivo, useRetrato, type Edicao } from '../../estado';
+import {
+  DISTANCIAS_DO_OBJETIVO,
+  metaFalada,
+  montarObjetivo,
+  useAcoes,
+  useRetrato,
+  type Edicao,
+} from '../../estado';
 import { espaco } from '../../tema';
 import {
   ASSUNTOS,
@@ -41,7 +49,26 @@ export function TelaObjetivo({ edicao, respostas, hoje, moldura, mudar, trocar, 
   const tela = montarObjetivo(estado, contexto, edicao, moldura.metaDoPlano ?? null);
   const { data, tempo } = tela;
   const digitado = useTempoDigitado(respostas, hoje, mudar, moldura.tempoPelaMetade);
-  const metaDigitada = useMetaDigitada(mudar);
+  const metaDigitada = useMetaDigitada(mudar, moldura.assentarMeta);
+  const { lerRetrato } = useAcoes();
+  /** A troca de distância tirou uma meta da pessoa, e o leitor de tela ainda não disse a nova. */
+  const metaPorDizer = useRef(false);
+  const mudarDistancia = (km: number | null) => {
+    const { objetivo, metaSegundos, metaSugerida } = respostas;
+    mudar({ distanciaKm: km ?? undefined });
+    if (lerRetrato().edicao?.distanciaDaMeta === edicao.distanciaDaMeta) return;
+    // Outra distância, outra meta: a digitada sai do campo na hora (P-340).
+    metaDigitada.limpar();
+    const daPessoa = metaSegundos !== undefined && !metaSugerida;
+    if (daPessoa && objetivo === 'melhorarTempo') metaPorDizer.current = true;
+  };
+  const dizerAMeta = () => {
+    const agora = lerRetrato();
+    const frase = metaPorDizer.current && agora.edicao && metaFalada(agora, agora.edicao);
+    if (!frase) return;
+    metaPorDizer.current = false;
+    anunciar(frase);
+  };
   // Reabre com os campos se ficou pela metade; com o tempo inteiro, a linha basta.
   const [informando, setInformando] = useState(!digitado.vazio && digitado.erro !== null);
   const [folhaDaData, setFolhaDaData] = useState(false);
@@ -85,7 +112,8 @@ export function TelaObjetivo({ edicao, respostas, hoje, moldura, mudar, trocar, 
                     rotulo={PASSO_OBJETIVO.distancia}
                     atalhos={DISTANCIAS_DO_OBJETIVO}
                     valor={respostas.distanciaKm ?? null}
-                    aoMudar={(km) => mudar({ distanciaKm: km ?? undefined })}
+                    aoMudar={mudarDistancia}
+                    aoAssentar={dizerAMeta}
                   />
                   {tela.pedeDistancia && (
                     <View style={estilos.faltaSoIsso}>

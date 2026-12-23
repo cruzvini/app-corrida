@@ -29,11 +29,13 @@ export type Motor = Pick<
   | 'iniciarPlano'
   | 'marcarFeito'
   | 'marcarNaoFeito'
+  | 'metaAoSair'
   | 'mudarRespostas'
   | 'pedidoDeRitmo'
   | 'prever'
   | 'respostasParaMudar'
   | 'salvarRegistro'
+  | 'validarResposta'
   | 'voltarParaOPlano'
 >;
 

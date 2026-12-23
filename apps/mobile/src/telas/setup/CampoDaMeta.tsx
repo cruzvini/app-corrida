@@ -18,10 +18,15 @@ import { PASSO_TEMPO } from '../../textos';
 import { Campo, type Campos } from './campos';
 
 /** O que a pessoa está digitando na meta; nulo, vale a resposta ou a sugestão. */
-export function useMetaDigitada(mudar: (mudanca: RespostasParciais) => void) {
+export function useMetaDigitada(
+  mudar: (mudanca: RespostasParciais) => void,
+  /** Em "Mudar o plano": saiu do campo (P-345). */
+  assentar?: () => void,
+) {
   const [algarismos, setAlgarismos] = useState<string | null>(null);
   return {
     algarismos,
+    assentar,
     limpar: () => setAlgarismos(null),
     escrever: (novo: string) => {
       setAlgarismos(novo);
@@ -49,6 +54,7 @@ export function CampoDaMeta({ meta, digitada, campos }: Props) {
         rotulo={meta.rotulo}
         algarismos={digitada.algarismos ?? escreverTempo(meta.segundos)}
         aoMudar={digitada.escrever}
+        aoSair={digitada.assentar}
         erro={campos.erroDe('meta')}
         testID="meta"
       />

@@ -52,6 +52,14 @@ export interface Edicao {
   readonly mudou: boolean;
   /** Mudou em algum momento: de volta ao que era, a tela diz que nada muda (UX-46). */
   readonly mexeu: boolean;
+  /** A última distância válida: só outra troca a meta, e não o que passa pelo campo (P-340). */
+  readonly distanciaDaMeta?: number | undefined;
+  /** Enquanto a pessoa digita a meta: como estava antes. É o que volta se ela sair no meio (P-345). */
+  readonly metaDeAntes?: MetaDeAntes | null;
+}
+
+interface MetaDeAntes extends Pick<RespostasParciais, 'metaSegundos' | 'metaSugerida'> {
+  readonly mexeu: boolean;
 }
 
 export interface Retrato {
@@ -256,8 +264,23 @@ export function criarLoja({
 
   function mostrarEdicao(edicao: Edicao, respostas: RespostasParciais): void {
     const { estado, contexto } = retrato;
-    const mudou = motor.classificarMudanca(estado, respostas, contexto.hoje) !== 'nada';
-    mostrar({ edicao: { ...edicao, respostas, mudou, mexeu: edicao.mexeu || mudou } });
+    const { hoje } = contexto;
+    const mudou = motor.classificarMudanca(estado, respostas, hoje) !== 'nada';
+    const vale = motor.validarResposta('distanciaKm', respostas, hoje) === null;
+    const distanciaDaMeta = (vale ? respostas.distanciaKm : undefined) ?? edicao.distanciaDaMeta;
+    mostrar({
+      edicao: { ...edicao, respostas, mudou, mexeu: edicao.mexeu || mudou, distanciaDaMeta },
+    });
+  }
+
+  /** A edição como fica se a pessoa sair da tela agora: meta apagada ou incompleta não conta. */
+  function semMetaIncompleta(edicao: Edicao): Edicao {
+    const { metaDeAntes, respostas } = edicao;
+    if (!metaDeAntes) return edicao;
+    const { estado, contexto } = retrato;
+    const inteiras = motor.metaAoSair(estado, respostas, metaDeAntes, contexto.hoje, edicao);
+    const { mexeu } = inteiras === respostas ? edicao : metaDeAntes;
+    return { ...edicao, respostas: inteiras, mexeu, metaDeAntes: null };
   }
 
   function repetido(alvo: string): boolean {
@@ -536,14 +559,60 @@ export function criarLoja({
       const semAMaisLonga = semMarcar ? { corridaMaisLongaKm: undefined } : {};
       const { estado } = retrato;
       const respostas = motor.editarRespostas(estado, deAgora, semAMaisLonga, hoje, como);
-      mostrar({ edicao: { respostas, ...como, semMarcar, mudou: false, mexeu: false } });
+      const { distanciaKm: distanciaDaMeta } = respostas;
+      mostrar({
+        edicao: { respostas, ...como, semMarcar, mudou: false, mexeu: false, distanciaDaMeta },
+      });
     },
 
     editar(mudanca: RespostasParciais): void {
       const { edicao, estado, contexto } = retrato;
       if (!edicao) return;
       const { hoje } = contexto;
-      mostrarEdicao(edicao, motor.editarRespostas(estado, edicao.respostas, mudanca, hoje, edicao));
+      const { metaSegundos, metaSugerida } = edicao.respostas;
+      const digitou = mudanca.metaSegundos !== undefined;
+      const metaDeAntes = digitou
+        ? (edicao.metaDeAntes ?? {
+            ...(metaSegundos === undefined ? null : { metaSegundos }),
+            ...(metaSugerida ? { metaSugerida } : null),
+            mexeu: edicao.mexeu,
+          })
+        : 'metaSegundos' in mudanca
+          ? null
+          : (edicao.metaDeAntes ?? null);
+      mostrarEdicao(
+        { ...edicao, metaDeAntes },
+        motor.editarRespostas(estado, edicao.respostas, mudanca, hoje, edicao),
+      );
+      // Outra distância leva a meta junto, digitada ou não.
+      const nova = retrato.edicao!;
+      if (nova.metaDeAntes && nova.distanciaDaMeta !== edicao.distanciaDaMeta) {
+        mostrar({ edicao: { ...nova, metaDeAntes: null } });
+      }
+    },
+
+    /** Saiu do campo da meta: a que ela digitou inteira passa a ser a última válida. */
+    assentarMeta(): void {
+      const { edicao } = retrato;
+      if (!edicao?.metaDeAntes) return;
+      if (semMetaIncompleta(edicao).respostas !== edicao.respostas) return;
+      mostrar({ edicao: { ...edicao, metaDeAntes: null } });
+    },
+
+    /** Saiu da tela com a meta apagada ou incompleta: volta a última válida (RN-78). */
+    reporMeta(): void {
+      const { edicao } = retrato;
+      if (!edicao?.metaDeAntes) return;
+      const inteira = semMetaIncompleta(edicao);
+      mostrarEdicao(inteira, inteira.respostas);
+    },
+
+    /** Há o que descartar? Uma meta apagada ou incompleta não é mudança. */
+    temOQueDescartar(): boolean {
+      const { edicao, estado, contexto } = retrato;
+      if (!edicao) return false;
+      const { respostas } = semMetaIncompleta(edicao);
+      return motor.classificarMudanca(estado, respostas, contexto.hoje) !== 'nada';
     },
 
     /** As respostas inteiras de uma alternativa de risco. */
@@ -552,7 +621,7 @@ export function criarLoja({
       if (!edicao) return;
       const { hoje } = contexto;
       mostrarEdicao(
-        edicao,
+        { ...edicao, metaDeAntes: null },
         motor.aceitarAlternativa(estado, edicao.respostas, respostas, hoje, edicao),
       );
     },

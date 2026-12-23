@@ -25,6 +25,7 @@ import { montarPrevia, type FolhaDaPrevia } from './mudancas';
 import { opcaoDaSemanaMaisLeve } from './mudarTreino';
 import {
   avisosDasRespostas,
+  metaQueFica,
   montarMeta,
   notaDaCorridaDe,
   notaDoPrazo,
@@ -206,7 +207,10 @@ export function montarMudarOPlano(
     efeito.tipo === 'nada'
       ? estado.plano!.respostas.metaSegundos
       : efeito.tipo === 'incompleta'
-        ? agora.metaSegundos
+        ? // Sem uma distância que valha, não há de que ser a meta.
+          efeito.erros.some(({ campo }) => campo === 'distanciaKm')
+          ? null
+          : agora.metaSegundos
         : efeito.depois.metaSegundos;
   const semanaMaisLeve = opcaoDaSemanaMaisLeve(estado, hoje);
   return {
@@ -281,6 +285,21 @@ export function montarObjetivo(
       .filter(({ campo }) => !(semDistancia && campo === 'dataDoObjetivo'))
       .map((erro) => ({ campo: erro.campo, texto: textos.erroDoSetup(erro) })),
   };
+}
+
+/**
+ * "Sua meta para 21,1 quilômetros, 2 horas, 6 minutos e 10 segundos.": a que a distância nova trouxe, para o
+ * leitor de tela. Nula se não há meta à vista.
+ */
+export function metaFalada(
+  { estado, contexto }: { readonly estado: Estado; readonly contexto: Contexto },
+  { respostas }: Edicao,
+): string | null {
+  const doPlano = metaQueFica(estado, respostas, contexto);
+  const meta = montarMeta(respostas, contexto.hoje, doPlano);
+  return meta?.segundos == null
+    ? null
+    : textos.falar(`${meta.rotulo}, ${textos.tempo(meta.segundos)}.`);
 }
 
 function dataDoObjetivoNaTela(

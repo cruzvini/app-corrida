@@ -70,7 +70,8 @@ const NOME_NO_VOLTAR: Readonly<Record<Assunto, string>> = {
 function MudarPlano({ edicao, entrada: dada }: { edicao: Edicao; entrada: Entrada }) {
   const origem = lerOrigem(useLocalSearchParams<{ origem?: string }>().origem);
   const { estado, contexto, montando } = useRetrato();
-  const { editar, trocarEdicao, preverEdicao } = useAcoes();
+  const { editar, trocarEdicao, preverEdicao, assentarMeta, reporMeta, temOQueDescartar } =
+    useAcoes();
   const { irParaOHoje, voltar } = useNavegar();
   const { hoje } = contexto;
   const { respostas, mudou } = edicao;
@@ -117,19 +118,24 @@ function MudarPlano({ edicao, entrada: dada }: { edicao: Edicao; entrada: Entrad
   const { perguntar, dialogo, liberar } = useSaida({
     temPassos: previa !== null ? entrada !== 'previa' : aberto !== null && entrada === null,
     mudou,
+    temOQueDescartar,
     voltarUmPasso: () => {
       semRecados();
       if (previa) {
         if (antesDeTirar) trocarEdicao(antesDeTirar);
         setAntesDeTirar(null);
         setPrevia(null);
-      } else setAberto(null);
+      } else {
+        reporMeta();
+        setAberto(null);
+      }
     },
     sair: voltar,
   });
 
   const verOQueMuda = async (): Promise<void> => {
     semRecados();
+    assentarMeta();
     const prevista = await preverEdicao();
     if (prevista.ok) {
       Keyboard.dismiss();
@@ -275,6 +281,7 @@ function MudarPlano({ edicao, entrada: dada }: { edicao: Edicao; entrada: Entrad
       metaDoPlano: metaQueFica(estado, respostas, contexto),
       semRiscoDoTempo: !mudouOTempo(estado, respostas, contexto),
       tempoPelaMetade: { valor: digitos, guardar: setDigitos },
+      assentarMeta,
       tirarTempo: () => {
         setAntesDeTirar(respostas);
         setDigitos(null);
