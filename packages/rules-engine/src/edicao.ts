@@ -31,6 +31,7 @@ import type {
   DataNaEdicao,
   EfeitoDaEdicao,
   EfeitoNoPlano,
+  ErroDeResposta,
   Estado,
   Historico,
   PedidoDeRitmo,
@@ -253,7 +254,9 @@ export function classificarMudanca(
 
 /** O pedido para as respostas editadas, quando `classificarMudanca` diz `ritmo`. */
 export function pedidoDeRitmo(respostas: RespostasParciais): PedidoDeRitmo {
-  const { tempoRecente, metaSegundos, metaSugerida, dataDoObjetivo } = respostas;
+  const { objetivo, tempoRecente, metaSegundos, metaSugerida } = respostas;
+  // Em "Sem objetivo", uma data que ficou de outra escolha da edição não vale.
+  const dataDoObjetivo = objetivo === 'semObjetivo' ? undefined : respostas.dataDoObjetivo;
   // A sugerida que ficou nas respostas é a do plano: pedir outra a trocaria só porque o tempo passou.
   const meta =
     metaSegundos === undefined ? 'sugerida' : metaSugerida === true ? undefined : metaSegundos;
@@ -330,7 +333,9 @@ export function editarRespostas(
     novas.metaSugerida = doPlano.metaSugerida;
   }
 
-  if (novas.objetivo !== undefined && novas.objetivo !== 'semObjetivo') {
+  // A data que a pessoa acabou de pôr fica como ela pôs: se não couber, o erro aparece.
+  const acabouDePor = mudou('dataDoObjetivo') && novas.dataDoObjetivo !== undefined;
+  if (novas.objetivo !== undefined && novas.objetivo !== 'semObjetivo' && !acabouDePor) {
     Object.assign(novas, dataQueFica(estado, novas, doPlano, hoje, como));
   } else if (novas.dataSugerida && novas.dataDoObjetivo !== doPlano.dataDoObjetivo) {
     // A sugestão desta edição sai com o objetivo; se ele voltar, ela se refaz.
@@ -466,11 +471,18 @@ export function efeitoDaEdicao(
     const parteDe = { longaoKm: etapa === null ? longaoKm : null, etapa };
     return efeitoNoPlano(estado, completas.valor, 'recomeca', hoje, parteDe);
   }
-  const erros = (['tempoRecente', 'metaSegundos'] as const)
+  const erros: ErroDeResposta[] = (['tempoRecente', 'metaSegundos'] as const)
     .map((campo) => validarResposta(campo, respostas, hoje))
     .filter((erro) => erro !== null);
-  if (erros.length > 0) return { tipo: 'incompleta', erros };
   const tipo = classificarMudanca(estado, respostas, hoje);
+  const dataNova = respostas.dataDoObjetivo;
+  const doPlano = plano.respostas.dataDoObjetivo;
+  if (doPlano !== null && dataNova !== undefined && dataNova !== doPlano) {
+    const { min, max } = limitesParaMudarAData(plano, hoje);
+    if (dataNova < min) erros.push({ campo: 'dataDoObjetivo', codigo: 'antesDoInicio' });
+    if (dataNova > max) erros.push({ campo: 'dataDoObjetivo', codigo: 'longeDemais' });
+  }
+  if (erros.length > 0) return { tipo: 'incompleta', erros };
   if (tipo === 'nada') return { tipo };
   const comRitmo =
     tipo === 'ritmo'
@@ -480,8 +492,8 @@ export function efeitoDaEdicao(
           inicioDoPlanoNovo(estado, hoje),
         )
       : plano.respostas;
-  const dataDoObjetivo = plano.respostas.dataDoObjetivo && (respostas.dataDoObjetivo ?? null);
-  const outraData = dataDoObjetivo !== plano.respostas.dataDoObjetivo;
+  const dataDoObjetivo = doPlano && (dataNova ?? null);
+  const outraData = dataDoObjetivo !== doPlano;
   const depois: Respostas = {
     ...comRitmo!,
     dataDoObjetivo,

@@ -230,10 +230,26 @@ export function previaIncompleta(
   return refeito && sobra ? [`RN-42.2: ${sobra} não muda e a prévia mostra`] : [];
 }
 
-function mudouOPassado(antes: Estado, depois: Estado, hoje: DataISO, livre?: string): string[] {
+/** O que desfazer pode mexer: o treino que a mudança deixou como não feito, mesmo que o dia já passou. */
+function livresAoDesfazer({ mudancas: [mudanca] }: Estado): string[] {
+  const postos = mudanca!.dias.flatMap(({ depois }) => depois);
+  return [
+    mudanca!.naoFeito ?? '',
+    ...postos.filter(({ situacao }) => situacao === 'naoFeito').map(({ id }) => id),
+  ];
+}
+
+function mudouOPassado(
+  antes: Estado,
+  depois: Estado,
+  hoje: DataISO,
+  livres: readonly string[],
+): string[] {
   const agora = new Map(treinosDe(depois).map((treino) => [treino.id, treino]));
   return treinosDe(antes)
-    .filter(({ data, situacao, id }) => (data < hoje || situacao === 'feito') && id !== livre)
+    .filter(
+      ({ data, situacao, id }) => (data < hoje || situacao === 'feito') && !livres.includes(id),
+    )
     .filter((treino) => !isDeepStrictEqual(agora.get(treino.id), treino))
     .map(({ id, data }) => `7: mexeu em ${id}, de ${data}`);
 }
@@ -285,11 +301,16 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
     acoes,
   });
 
-  const trocar = (nome: string, novo: Estado, livre?: string, apagado?: string): string[] => {
+  const trocar = (
+    nome: string,
+    novo: Estado,
+    livre: string | readonly string[] = [],
+    apagado?: string,
+  ): string[] => {
     historia.push(`${hoje.slice(5)} ${nome}`);
     acoes.set(nome.split(' ')[0]!, (acoes.get(nome.split(' ')[0]!) ?? 0) + 1);
     const erros = [
-      ...mudouOPassado(estado, novo, hoje, livre),
+      ...mudouOPassado(estado, novo, hoje, typeof livre === 'string' ? [livre] : livre),
       ...problemasDoEstado(novo, hoje),
       ...comentarioSumiu(estado, novo, apagado),
       ...(abrirODia(novo, em(hoje, '20:00')) === novo ? [] : ['abrir de novo mudou algo']),
@@ -361,7 +382,39 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
     ];
   };
 
+  /**
+   * O caminho em que um comentário mais corre risco: hoje, feito, comentado e desmarcado, às vezes levado
+   * para depois, e logo uma mudança do plano inteiro ou o desfazer.
+   */
+  const arriscar = (): string[] => {
+    const treino = umTreino(({ situacao, data }) => situacao === 'previsto' && data === hoje);
+    if (!treino) return [];
+    const { id } = treino;
+    const feito = marcarFeito(estado, id, em(hoje));
+    if (!feito.ok) return [];
+    const comTexto = salvarRegistro(feito.valor, id, { comentario: 'texto' }, em(hoje));
+    if (!comTexto.ok) return ['não comentou'];
+    const sem = desmarcar(comTexto.valor, id, em(hoje));
+    if (!sem.ok) return [];
+    const erros = trocar('desmarcar', sem.valor, id, id);
+    if (erros.length > 0 || momentoDoPlano(estado, hoje) !== 'emAndamento') return erros;
+    const livres = opcoesDeDia(estado, id, em(hoje)).filter(({ recusa }) => recusa === null);
+    if (livres.length > 0 && s.chance(0.4)) {
+      erros.push(...pedir({ tipo: 'mover', treinoId: id, para: s.um(livres).data }));
+    }
+    if (erros.length > 0) return erros;
+    if (recusaDeDesfazer(estado, hoje) === null && s.chance(0.3)) {
+      const voltou = desfazer(estado, em(hoje));
+      return voltou.ok ? trocar('desfazer', voltou.valor, livresAoDesfazer(estado)) : [];
+    }
+    if (s.chance(0.5)) return planoNovo();
+    const { min, max } = limitesParaMudarAData(estado.plano!, hoje);
+    const folga = Math.max(0, Math.min(diasEntre(min, max), s.chance(0.6) ? 6 : 200));
+    return pedir({ tipo: 'mudarData', data: somarDias(min, s.inteiro(0, folga)) });
+  };
+
   const agir = (concluido: boolean): string[] => {
+    if (!concluido && s.chance(0.04)) return arriscar();
     if (s.chance(0.12)) return registrar();
     // Com o plano concluído, só resta abrir e marcar.
     const acao = s.inteiro(1, concluido ? 58 : 100);
@@ -405,14 +458,14 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
     if (acao <= 95) return outroRitmo();
     if (acao <= 97) {
       if (recusaDeDesfazer(estado, hoje) !== null) return [];
-      const livre = estado.mudancas[0]!.naoFeito ?? undefined;
+      const livres = livresAoDesfazer(estado);
       const { automatica } = estado.mudancas[0]!;
       const novo = desfazer(estado, em(hoje));
       if (!novo.ok) return [];
       // Desfazer o próprio ajuste é escolha da pessoa; o resto não devolve o que a pausa tirou.
       const erros =
         automatica || novo.valor.emCurso?.recusado ? [] : devolveuAPausa(estado, novo.valor, hoje);
-      return [...erros, ...trocar('desfazer', novo.valor, livre)];
+      return [...erros, ...trocar('desfazer', novo.valor, livres)];
     }
     const tirado = umTreino(({ situacao, data }) => situacao === 'naoFeito' && data >= hoje);
     const novo = tirado && voltarParaOPlano(estado, tirado.id, em(hoje));

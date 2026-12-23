@@ -232,6 +232,19 @@ describe('riscos e resumo', () => {
     expect(montarRespostasDoPlano(motor.estadoInicial(), contexto(HOJE), {})).toBeNull();
   });
 
+  test('CA-83 e P-270: só a data para 11/04, e a meta à vista é a de antes', async () => {
+    const hoje = '2027-02-17';
+    const estado = viver(await comPlano(PLANO_B, '2027-01-06'), '2027-01-06', hoje);
+    const respostas = motor.respostasParaMudar(estado, hoje)!;
+    const comData = { dataDoObjetivo: '2027-04-11' };
+    const editadas = motor.editarRespostas(estado, respostas, comData, hoje);
+    const objetivo = montarRespostasDoPlano(estado, contexto(hoje), editadas)?.linhas.find(
+      ({ passo }) => passo === 'objetivo',
+    );
+    expect(comum(objetivo?.valor)).toBe('10 km em 56:50');
+    expect(objetivo?.antes).toBeNull();
+  });
+
   test('P-02: antes do início, mostra também quando começa; no dia do objetivo, não quebra', async () => {
     const estado = await comPlano(PLANO_B, '2027-01-04');
     const respostas = motor.respostasParaMudar(estado, '2027-01-04')!;

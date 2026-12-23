@@ -358,6 +358,25 @@ describe('mudar o plano', () => {
     });
   });
 
+  test('P-303: trocar o objetivo mantém a data, e a alternativa de um aviso não a leva embora', async () => {
+    const respostas = { ...sem(PLANO_B, 'dataDoObjetivo'), objetivo: 'completar' } as const;
+    const inicial = await comPlano(respostas, '2027-01-06');
+    const { acoes, retrato } = await aberta(`2027-01-06${MANHA}`, { inicial });
+    const { dataDoObjetivo } = inicial.plano!.respostas;
+    acoes.comecarEdicao();
+    acoes.editar({ objetivo: 'melhorarTempo' });
+    expect(retrato().edicao?.respostas).toMatchObject({ dataDoObjetivo, dataSugerida: true });
+    acoes.editar({ corridasPorSemana: 7 });
+    const alternativa = motor
+      .avisosDoSetup(retrato().edicao!.respostas, '2027-01-06')
+      .flatMap(({ alternativas }) => alternativas)
+      .find(({ tipo }) => tipo === 'corridas');
+    acoes.trocarEdicao(alternativa!.respostas);
+    expect(retrato().edicao?.respostas).toMatchObject({ corridasPorSemana: 6, dataDoObjetivo });
+    acoes.editar({ objetivo: 'completar', corridasPorSemana: 4 });
+    expect(retrato().edicao?.mudou).toBe(false);
+  });
+
   test('resposta inválida volta como erro do campo', async () => {
     const { acoes } = await comPlanoB();
     acoes.comecarEdicao();

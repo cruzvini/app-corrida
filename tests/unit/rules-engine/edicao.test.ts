@@ -223,6 +223,19 @@ describe('o que o app já sabe fica (RN-78)', () => {
     expect(data(trocar({ objetivo: 'semObjetivo' }))).toEqual({ tipo: 'semData' });
   });
 
+  it('a data escolhida e abandonada não atrapalha o tempo recente em "Sem objetivo"', () => {
+    const estado = comecar({ ...BASE, objetivo: 'semObjetivo' });
+    const { trocar, efeito } = editando(estado);
+    const respostas = trocar(
+      { objetivo: 'completar', distanciaKm: 10, dataDoObjetivo: '2027-06-06' },
+      { objetivo: 'semObjetivo' },
+      { tempoRecente: cinco(28) },
+    );
+    expect(plano(efeito(respostas)).mudou).toEqual(['tempoRecente']);
+    const novo = mudar(estado, pedidoDe(estado, respostas, HOJE), HOJE);
+    expect(novo.plano!.respostas).toMatchObject({ dataDoObjetivo: null, tempoRecente: cinco(28) });
+  });
+
   it('de "Sem objetivo", vem a distância do plano mais recente que teve uma', () => {
     const primeiro = comecar({ ...BASE, distanciaKm: 12 });
     const feito = valor(marcarFeito(primeiro, treinoEm(primeiro, HOJE).id, em(HOJE)));
@@ -354,6 +367,25 @@ describe('continua ou recomeça (RN-80)', () => {
       tipo: 'incompleta',
       erros: [{ campo: 'metaSegundos' }],
     });
+  });
+
+  it('a data que a pessoa põe fora do limite fica, com o erro', () => {
+    const { trocar, efeito, inicio } = editando(planoB, SEG);
+    const tarde = trocar({ dataDoObjetivo: '2028-12-31' });
+    expect(tarde.dataDoObjetivo).toBe('2028-12-31');
+    const erroDe = (codigo: string) => ({
+      tipo: 'incompleta',
+      erros: [{ campo: 'dataDoObjetivo', codigo }],
+    });
+    expect(efeito(tarde)).toEqual(erroDe('longeDemais'));
+    expect(efeito(trocar({ dataDoObjetivo: SEG }))).toEqual(erroDe('antesDoInicio'));
+    expect(efeito(trocar({ dataDoObjetivo: '2028-12-31', idade: 40 }))).toEqual(
+      erroDe('longeDemais'),
+    );
+    // Na troca seguinte, a que não cabe dá lugar à do plano.
+    expect(trocar({ dataDoObjetivo: SEG }, { idade: 40 }).dataDoObjetivo).toBe(
+      inicio.dataDoObjetivo,
+    );
   });
 
   it('as datas que cabem são as do plano que vai existir', () => {

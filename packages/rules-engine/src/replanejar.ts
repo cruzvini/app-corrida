@@ -425,16 +425,21 @@ export function recusaDaSemanaMaisLeve(estado: Estado, hoje: DataISO): MotivoDeR
 
 // --- Data do objetivo (RN-46) --------------------------------------------------------------------
 
-/** A semana de hoje deixa de ter o objetivo: no dia dele fica uma corrida leve (P-15). */
+/** O objetivo mudou de data: no dia dele fica uma corrida leve (P-15). */
+function leveNoLugarDoObjetivo(treino: Treino, semana: Semana, respostas: Respostas): Treino {
+  if (treino.tipo !== 'objetivo') return treino;
+  const leve =
+    semana.etapa === null
+      ? montarCorrida({ tipo: 'leve', distanciaKm: semana.leveKm, volumeKm: 0 }, respostas)
+      : montarCaminhada(semana.etapa);
+  return mudarTreino(treino, leve);
+}
+
+/** A semana de hoje deixa de ter o objetivo. */
 function semOObjetivo(semana: Semana, respostas: Respostas): Semana {
-  const treinos = (semana.treinos ?? []).map((treino) => {
-    if (treino.tipo !== 'objetivo') return treino;
-    const leve =
-      semana.etapa === null
-        ? montarCorrida({ tipo: 'leve', distanciaKm: semana.leveKm, volumeKm: 0 }, respostas)
-        : montarCaminhada(semana.etapa);
-    return mudarTreino(treino, leve);
-  });
+  const treinos = (semana.treinos ?? []).map((treino) =>
+    leveNoLugarDoObjetivo(treino, semana, respostas),
+  );
   const corridas = treinos.filter(ehDeCorrida);
   return {
     ...semana,
@@ -470,11 +475,13 @@ function comOObjetivoPerto(
   });
   const daSemana = semana.treinos ?? [];
   const comComentario = comentados(estado);
-  // Um treino de hoje com comentário conta como marcado: fica onde está (RN-85).
-  const fixos = daSemana.filter(
-    (treino) =>
-      !podeFicarDeFora(treino, hoje) || (treino.data === hoje && comComentario.has(treino.id)),
-  );
+  // Um treino de hoje com comentário conta como marcado, e fica (RN-85). O objetivo vira leve.
+  const fixos = daSemana
+    .filter(
+      (treino) =>
+        !podeFicarDeFora(treino, hoje) || (treino.data === hoje && comComentario.has(treino.id)),
+    )
+    .map((treino) => leveNoLugarDoObjetivo(treino, semana, respostas));
   const desde = fixos.some(({ data }) => data === hoje) ? somarDias(hoje, 1) : hoje;
   const detalhada = detalharSemana(nova!, [...antes, nova!], respostas, plano.id, desde);
   const novos = detalhada.treinos!.map((treino) => ({
@@ -727,10 +734,11 @@ function comOsComentados(estado: Estado, simulacao: Simulacao, hoje: DataISO): S
   const ficaram = new Set(
     [plano, ...(arquivado ? [arquivado] : [])].flatMap(treinosDoPlano).map(({ id }) => id),
   );
+  const deHoje = estado.plano!.semanas[indiceDaSemana(estado.plano!, hoje)]!;
   const perdidos = treinosDoPlano(estado.plano!)
     .filter(({ id }) => comComentario.has(id) && !ficaram.has(id))
     .map((treino): Treino => ({
-      ...mudarTreino(treino, { data: hoje }),
+      ...mudarTreino(leveNoLugarDoObjetivo(treino, deHoje, plano.respostas), { data: hoje }),
       situacao: 'naoFeito',
       passouPara: null,
     }));
@@ -783,7 +791,11 @@ function conferir(estado: Estado, simulacao: Simulacao, hoje: DataISO): Resposta
     descricao.tipo === 'planoNovo'
       ? incoerencias(plano, hoje)
       : novasIncoerencias(estado.plano!, plano, hoje);
-  return falhas.length > 0 || mexeNoPassado(antes, doPassado, naoFeito, hoje)
+  // O treino de hoje com comentário conta como marcado, e pode ser maior que o longão que a semana ganhou.
+  const comComentario = comentados(estado);
+  const deHojeFica = antes.some(({ id, data }) => data === hoje && comComentario.has(id));
+  const valem = falhas.filter(({ item, data }) => !(deHojeFica && item === 5 && data === hoje));
+  return valem.length > 0 || mexeNoPassado(antes, doPassado, naoFeito, hoje)
     ? nao('incoerente')
     : sim(simulacao);
 }

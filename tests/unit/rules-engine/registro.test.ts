@@ -342,6 +342,19 @@ describe('o que acontece com o registro (RN-85)', () => {
     expect(achar(comTirado, id)).toMatchObject({ data: HOJE, situacao: 'naoFeito' });
   });
 
+  it('adiar o objetivo de hoje, desmarcado e com comentário, deixa uma leve no lugar', () => {
+    const objetivo = PLANO_B.dataDoObjetivo!;
+    const vivido = viver(comecar(PLANO_B), HOJE, objetivo);
+    const { id } = treinoEm(vivido, objetivo, 'objetivo');
+    const estado = desmarcado(comentar(feito(vivido, id, objetivo), id, objetivo), id, objetivo);
+    for (const dias of [3, 30]) {
+      const pedido: Pedido = { tipo: 'mudarData', data: somarDias(objetivo, dias) };
+      const adiado = mudar(estado, pedido, objetivo);
+      expect(achar(adiado, id)).toMatchObject({ data: objetivo, tipo: 'leve' });
+      expect(comentario(adiado, id)).toBe(TEXTO);
+    }
+  });
+
   it('nenhum treino entra no lugar de uma corrida com comentário', () => {
     const inicial = comecar({ ...BASE, corridasPorSemana: 7 });
     const { id } = treinoEm(inicial, AMANHA);
