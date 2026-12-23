@@ -28,7 +28,7 @@
 | Marcas da faixa | As nove combinações de previsto, feito e não feito entre corrida e outra atividade, em dia passado, hoje e futuro | 9 estados, 4 dias em cada | passa: marca, lugar, risco e leitor de tela certos |
 | Outras semanas | Ida e volta até os limites, com plano anterior, sem objetivo, corrida e caminhada, antes do início e app fechado | 6 planos | passa, menos a P-344 |
 | Estados da 001 e da 002 | Os sete arquivos no navegador | 7 | todos os treinos iguais. Seis desfizeram; no `rodada1`, pus o relógio antes do dia salvo, e o caso não vale |
-| Registro estragado | 16 formas, de nulo a texto de 20 mil letras | 16 | o plano abre igual em todas |
+| Registro estragado | 17 formas, de nulo a texto de 20 mil letras | 17 | o plano abre igual em todas |
 | Suíte, lint, formatação e tipos | | 1.644 testes | sem erro |
 
 **Testes novos na suíte**
