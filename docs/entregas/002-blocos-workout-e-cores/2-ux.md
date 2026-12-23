@@ -231,7 +231,7 @@ Três entradas (P-204):
 |---|---|---|
 | Dia | dia da semana curto e número; em hoje, "Hoje" no lugar do dia da semana | "Hoje" é a palavra |
 | O que há | a distância, ou o tempo na corrida e caminhada, e o nome curto. Outra atividade e descanso: só o nome (RN-77, ADR 0252) | o nome diz o que é e se é puxada |
-| Situação | sem texto | marcas de formas diferentes para feito, não feito e sem resposta. Previsto é a falta de marca |
+| Situação | sem texto | marcas de formas diferentes para feito, não feito e sem resposta. Previsto é a falta de marca. **Dois treinos:** sem resposta ganha das outras; um feito e o outro não feito **ou ainda previsto**, círculo meio cheio (P-260, muda a regra da 001); os dois feitos, o visto; um não feito e outro previsto, sem marca, porque nada foi feito e o dia não acabou |
 
 **Nomes curtos (P-220):** confirmo os do [`3-design.md`](3-design.md), seção 2.
 
