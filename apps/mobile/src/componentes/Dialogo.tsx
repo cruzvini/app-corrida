@@ -18,7 +18,7 @@ type Props = {
   /** O que não muda nada: "Cancelar", "Continuar mudando". O voltar do Android faz o mesmo. */
   cancelar: Acao;
   confirmar: Acao;
-  /** "Apagar tudo": o botão perde a cor principal, e o texto fica em âmbar. */
+  /** "Apagar tudo": o botão perde a cor principal, e o texto fica na cor de link. */
   destrutivo?: boolean;
   testID?: string;
 };

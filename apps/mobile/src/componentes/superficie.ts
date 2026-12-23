@@ -23,7 +23,6 @@ const SOBRE_O_TOPO: Readonly<Partial<Record<NomeDaCor, NomeDaCor>>> = {
   texto: 'sobreTopo',
   textoSecundario: 'sobreTopoSecundario',
   traco: 'sobreTopo',
-  risco: 'sobreTopo',
   linha: 'superficieNoTopo',
 };
 

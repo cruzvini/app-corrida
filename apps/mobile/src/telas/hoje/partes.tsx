@@ -4,7 +4,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   Botao,
-  CampoDeFeito,
+  CampoDoPlano,
   FORA_DO_LEITOR,
   Icone,
   LinhaDeBloco,
@@ -249,7 +249,7 @@ export function PlanoConcluido({
           </Texto>
         </Margem>
         <SilhuetaDoPlano previsto={dia.previsto} feito={dia.feito} />
-        <CampoDeFeito texto={dia.texto} />
+        <CampoDoPlano texto={dia.texto} />
       </Topo>
       <Margem style={estilos.botoesDoConcluido}>
         <Botao rotulo={HOJE.planoNovo} aoTocar={aoMontarNovo} testID="plano-novo" />

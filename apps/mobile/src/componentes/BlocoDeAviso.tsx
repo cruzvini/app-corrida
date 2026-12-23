@@ -2,7 +2,7 @@
 //
 // - Mudança feita: só texto e o link "Desfazer".
 // - Volta, longão menor, plano pronto: título, texto e links.
-// - Risco: título em âmbar com ícone e botões. Avisa e não impede, então não parece erro.
+// - Risco: título com ícone numa faixa amarela de borda a borda, e botões (ADR 0264).
 //
 // No topo, o texto e o ícone ficam brancos, e o link, sublinhado.
 import type { ReactNode } from 'react';
@@ -46,11 +46,11 @@ export function BlocoDeAviso({
     <ContextoDaSuperficie value={noTopo ? 'avisoNoTopo' : 'aviso'}>
       <View testID={testID} style={[estilos.bloco, { backgroundColor: cores[fundo] }]}>
         {titulo && (
-          <View style={estilos.titulo}>
-            {risco && <Icone nome="aviso" tamanho={medidas.aviso.icone} cor="risco" />}
+          <View style={risco ? [estilos.faixa, { backgroundColor: cores.alerta }] : estilos.titulo}>
+            {risco && <Icone nome="aviso" tamanho={medidas.aviso.icone} cor="sobreAlerta" />}
             <Texto
               estilo="textoForte"
-              cor={risco ? 'risco' : 'texto'}
+              cor={risco ? 'sobreAlerta' : 'texto'}
               cabecalho
               style={estilos.textoDoTitulo}
             >
@@ -82,10 +82,21 @@ export function BlocoDeAviso({
 const estilos = StyleSheet.create({
   bloco: {
     borderRadius: raio.bloco,
+    overflow: 'hidden',
     paddingVertical: medidas.aviso.respiro,
     paddingHorizontal: medidas.aviso.recuo,
   },
-  titulo: { flexDirection: 'row', gap: 6, alignItems: 'center', marginBottom: espaco[1] },
+  titulo: { marginBottom: espaco[1] },
+  faixa: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: medidas.aviso.vaoDaFaixa,
+    marginTop: -medidas.aviso.respiro,
+    marginHorizontal: -medidas.aviso.recuo,
+    marginBottom: medidas.aviso.respiroDaFaixa,
+    paddingVertical: medidas.aviso.respiroDaFaixa,
+    paddingHorizontal: medidas.aviso.recuo,
+  },
   textoDoTitulo: { flexShrink: 1 },
   botoes: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco[2], marginTop: espaco[3] },
 });

@@ -83,14 +83,10 @@ describe('FaixaDeSeteDias', () => {
     expect(screen.getByTestId('icone-semResposta', OCULTOS)).toBeOnTheScreen();
   });
 
-  it('não feito: o número riscado e apagado; em situações misturadas, nada é riscado', async () => {
-    const dia = (marca: 'naoFeito' | 'misto') => [{ ...DIAS[0]!, marca }];
-    await render(<FaixaDeSeteDias dias={dia('naoFeito')} />);
+  it('não feito: o número riscado e apagado', async () => {
+    await render(<FaixaDeSeteDias dias={[{ ...DIAS[0]!, marca: 'naoFeito' }]} />);
     expect(screen.getByTestId('risco-na-medida')).toBeOnTheScreen();
     expect(screen.getByText('32')).toHaveStyle({ color: cores.claro.textoSecundario });
-    await screen.rerender(<FaixaDeSeteDias dias={dia('misto')} />);
-    expect(screen.queryByTestId('risco-na-medida')).toBeNull();
-    expect(screen.getByTestId('icone-misto', OCULTOS)).toBeOnTheScreen();
   });
 
   it.each([

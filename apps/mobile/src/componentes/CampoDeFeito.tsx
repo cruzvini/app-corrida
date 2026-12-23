@@ -1,5 +1,5 @@
-// O campo de cor embaixo da linha cheia, com "Feito" (ADR 0242), e a sequência de marcar: a linha
-// enche, o campo desce no fim do topo, e o que está no chão embaixo dele troca.
+// "Feito" no fim do topo (ADRs 0242 e 0264) e a sequência de marcar: a linha enche, o campo abre, o
+// sinal entra, e o que está no chão embaixo dele troca.
 import { useEffect, useState, type ReactNode } from 'react';
 import { Animated, Pressable, StyleSheet, View } from 'react-native';
 
@@ -10,78 +10,57 @@ import {
   useMovimentoReduzido,
   useValorAnimado,
 } from './acessibilidade';
-import { Icone } from './Icone';
+import { MarcaDaSituacao } from './Icone';
 import { temRaias } from './linha/geometriaDasRaias';
 import { LinhaDoTreino } from './linha/LinhaDoTreino';
 import { Raias, type RotulosDasRaias } from './linha/Raias';
 import { Texto } from './Texto';
 import { Topo } from './Topo';
-import type { Situacao, Trecho } from './tipos';
+import type { Atividade, Situacao, Trecho } from './tipos';
 
-type PropsDoCampo = {
-  /** "Feito", com a marca. Sem ele, o campo é só o texto, como no plano concluído. */
-  titulo?: string;
-  texto?: string;
-  /** Desce de cima para baixo ao aparecer. Só depois de um toque: ao abrir a tela, fica parado. */
-  animar?: boolean;
-};
-
-export function CampoDeFeito({ titulo, texto, animar = false }: PropsDoCampo) {
-  const { cores } = useTheme();
+/**
+ * O fim do topo com o treino feito: o sinal verde e "Feito", no próprio grafite. O verde não encosta
+ * no vermelho da linha, que vibraria com ele (ADR 0264).
+ */
+export function CampoDeFeito({ animar = false }: { animar?: boolean }) {
   const reduzido = useMovimentoReduzido();
-  const [altura, setAltura] = useState<number | null>(null);
-  const percurso = useValorAnimado(animar ? 0 : 1);
-  const medido = altura !== null;
+  // O sinal entra só depois de um toque: ao abrir a tela, fica parado. Com menos movimento, só aparece.
+  const entrada = useValorAnimado(animar ? 0 : 1);
 
   useEffect(() => {
-    if (!animar || !medido) return;
-    const descida = Animated.timing(percurso, {
+    if (!animar) return;
+    const animacao = Animated.timing(entrada, {
       toValue: 1,
-      duration: reduzido ? duracao.trocar : duracao.descer,
+      duration: duracao.abrir,
       easing: curva.descer,
       useNativeDriver: DRIVER_NATIVO,
     });
-    descida.start();
-    return () => descida.stop();
-    // Começa uma vez, quando a altura é conhecida.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [animar, medido, percurso]);
+    animacao.start();
+    return () => animacao.stop();
+  }, [animar, entrada]);
 
-  const distancia = altura ?? 0;
-  const deFora = percurso.interpolate({ inputRange: [0, 1], outputRange: [-distancia, 0] });
-  const deDentro = percurso.interpolate({ inputRange: [0, 1], outputRange: [distancia, 0] });
-  // Sem percurso no movimento reduzido: a cor aparece no lugar.
-  const movimento = reduzido || !animar;
-
+  const escala = entrada.interpolate({ inputRange: [0, 1], outputRange: [0.8, 1] });
   return (
-    <Animated.View
-      testID="campo-de-feito"
-      onLayout={(evento) => setAltura(evento.nativeEvent.layout.height)}
-      style={[
-        estilos.recorte,
-        movimento
-          ? { opacity: percurso }
-          : { opacity: medido ? 1 : 0, transform: [{ translateY: deFora }] },
-      ]}
-    >
+    <View testID="campo-de-feito" style={estilos.campo}>
       <Animated.View
-        style={[
-          titulo ? estilos.comTitulo : estilos.soTexto,
-          { backgroundColor: cores.cor },
-          !movimento && { transform: [{ translateY: deDentro }] },
-        ]}
+        style={{ opacity: entrada, transform: reduzido || !animar ? [] : [{ scale: escala }] }}
       >
-        {titulo && (
-          <>
-            <Icone nome="feito" tamanho={medidas.campoDeFeito.icone} cor="sobreCor" />
-            <Texto estilo="secao" cor="sobreCor" style={estilos.titulo}>
-              {titulo}
-            </Texto>
-          </>
-        )}
-        {texto && <Texto cor="sobreCor">{texto}</Texto>}
+        <MarcaDaSituacao situacao="feito" tamanho={medidas.campoDeFeito.icone} />
       </Animated.View>
-    </Animated.View>
+      <Animated.View style={[estilos.titulo, { opacity: entrada }]}>
+        <Texto estilo="secao">Feito</Texto>
+      </Animated.View>
+    </View>
+  );
+}
+
+/** O resumo do plano concluído: a área cheia da linha do plano, sem sinal. */
+export function CampoDoPlano({ texto }: { texto: string }) {
+  const { cores } = useTheme();
+  return (
+    <View testID="campo-do-plano" style={[estilos.campoDoPlano, { backgroundColor: cores.cor }]}>
+      <Texto cor="sobreCor">{texto}</Texto>
+    </View>
   );
 }
 
@@ -90,6 +69,8 @@ type PropsDoTreino = {
   cabeca: ReactNode;
   trechos: readonly Trecho[];
   situacao: Situacao;
+  /** O que a linha desenha no treino que não é corrida (ADR 0265). */
+  atividade?: Atividade | undefined;
   /**
    * No detalhe, o que se lê nas raias. Treino sem zona, de antes da entrega 002, usa a linha solta
    * mesmo com ele (RN-69).
@@ -111,6 +92,7 @@ export function TreinoNoTopo({
   cabeca,
   trechos,
   situacao,
+  atividade,
   raias,
   aoTocar,
   feito,
@@ -127,6 +109,7 @@ export function TreinoNoTopo({
 
   const aoEncher = () => setCheia(true);
   const nasRaias = raias && temRaias(trechos);
+  const daAtividade = trechos.length === 0 && atividade !== undefined;
   return (
     <View>
       <Topo>
@@ -135,17 +118,24 @@ export function TreinoNoTopo({
           {nasRaias ? (
             <Raias trechos={trechos} situacao={situacao} rotulos={raias} aoEncher={aoEncher} />
           ) : (
-            <View style={trechos.length > 0 && estilos.linha}>
+            <View
+              style={daAtividade ? estilos.linhaDaAtividade : trechos.length > 0 && estilos.linha}
+            >
               <LinhaDoTreino
                 trechos={trechos}
                 situacao={situacao}
+                atividade={atividade}
                 aoEncher={aoEncher}
                 {...(raias ? { altura: medidas.linhaDoTreino.alturaNoDetalhe } : null)}
               />
             </View>
           )}
         </Pressable>
-        {cheia && <CampoDeFeito titulo="Feito" animar={!abriuFeito} />}
+        {cheia ? (
+          <CampoDeFeito animar={!abriuFeito} />
+        ) : (
+          daAtividade && <View style={estilos.fimDaAtividade} />
+        )}
       </Topo>
       {cheia ? feito : children}
     </View>
@@ -153,16 +143,22 @@ export function TreinoNoTopo({
 }
 
 const estilos = StyleSheet.create({
-  // Um ponto por cima da linha, para não sobrar um fio entre as duas cores.
-  recorte: { overflow: 'hidden', marginTop: -1 },
-  comTitulo: {
+  campo: {
     minHeight: medidas.campoDeFeito.altura,
     paddingHorizontal: margemDaTela,
     flexDirection: 'row',
     alignItems: 'center',
     gap: medidas.campoDeFeito.vao,
   },
-  soTexto: { paddingHorizontal: margemDaTela, paddingTop: 15, paddingBottom: 22 },
   titulo: { flexShrink: 1 },
+  // Um ponto por cima da linha, para não sobrar um fio entre as duas áreas.
+  campoDoPlano: {
+    marginTop: -1,
+    paddingHorizontal: margemDaTela,
+    paddingTop: 15,
+    paddingBottom: 22,
+  },
   linha: { marginTop: medidas.linhaDoTreino.acimaDaLinha },
+  linhaDaAtividade: { marginTop: medidas.linhaDoTreino.acimaDaAtividade },
+  fimDaAtividade: { height: medidas.linhaDoTreino.abaixoDaAtividade },
 });

@@ -83,6 +83,44 @@ export function TituloComSeta({ titulo, seta = true }: { titulo: string; seta?: 
   );
 }
 
+/**
+ * O nome da outra atividade no lugar da medida, com a seta depois da última palavra, e "Hoje não tem
+ * corrida." embaixo (ADR 0265).
+ */
+export function NomeDaAtividade({
+  nome,
+  seta = true,
+  apoio,
+}: {
+  nome: string;
+  seta?: boolean;
+  apoio?: string | undefined;
+}) {
+  const palavras = nome.split(' ');
+  const ultima = palavras.pop();
+  return (
+    <View style={estilos.daAtividade}>
+      <View style={estilos.palavras}>
+        {palavras.map((palavra, i) => (
+          <Texto key={i} estilo="grandeCompacto">
+            {palavra}
+          </Texto>
+        ))}
+        {/* A seta não vai sozinha para a linha de baixo. */}
+        <View style={estilos.comSeta}>
+          <Texto estilo="grandeCompacto" style={estilos.textoDoTitulo}>
+            {ultima}
+          </Texto>
+          {seta && (
+            <Icone nome="avancar" tamanho={medidas.nomeDaAtividade.seta} cor="textoSecundario" />
+          )}
+        </View>
+      </View>
+      {apoio && <Texto cor="textoSecundario">{apoio}</Texto>}
+    </View>
+  );
+}
+
 type PropsDaCurta = MedidaCurta & {
   /** `naFaixa` tem a letra e o vão da faixa de sete dias; sem ele, os da linha do Plano. */
   naFaixa?: boolean;
@@ -139,6 +177,18 @@ const estilos = StyleSheet.create({
   numero: { flexDirection: 'row', alignItems: 'flex-end', gap: espaco[2] },
   titulo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   textoDoTitulo: { flexShrink: 1 },
+  daAtividade: { marginTop: medidas.nomeDaAtividade.acima, gap: espaco[1] },
+  palavras: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    columnGap: medidas.nomeDaAtividade.entrePalavras,
+  },
+  comSeta: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: medidas.nomeDaAtividade.vaoDaSeta,
+    maxWidth: '100%',
+  },
   curta: { flexDirection: 'row', alignItems: 'flex-end' },
   // Um traço de 2, que o `line-through` do iPhone não deixa escolher, no meio dos algarismos.
   riscoNaMedida: { position: 'absolute', left: -1, right: -1, top: '50%', height: 2 },

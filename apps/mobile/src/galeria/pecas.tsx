@@ -10,7 +10,7 @@ import {
   BlocoDeAviso,
   BlocoNoDetalhe,
   Botao,
-  CampoDeFeito,
+  CampoDoPlano,
   CampoDeNumero,
   CampoDeTempo,
   Contador,
@@ -36,6 +36,7 @@ import {
   Medida,
   MensagemDeErro,
   NavegacaoDoTopo,
+  NomeDaAtividade,
   OpcaoDeEscolha,
   ParDeAcoes,
   Progresso,
@@ -47,6 +48,7 @@ import {
   TituloComSeta,
   Topo,
   TreinoNoTopo,
+  type Atividade,
   type DiaDaFaixa,
   type Situacao,
 } from '../componentes';
@@ -673,23 +675,48 @@ function Descanso() {
   );
 }
 
-function OutraAtividade({ situacao = 'previsto' }: { situacao?: Situacao }) {
+function OutraAtividade({
+  situacao: inicial = 'previsto',
+  nome = 'Superiores',
+  atividade = 'musculacao',
+}: {
+  situacao?: Situacao;
+  nome?: string;
+  atividade?: Atividade;
+}) {
+  const [situacao, setSituacao] = useState(inicial);
   return (
     <View style={estilos.tudo}>
       <Tela testID="peca" comTopo respiroNoFim={10}>
         <TreinoNoTopo
           trechos={[]}
           situacao={situacao}
+          atividade={atividade}
           cabeca={
-            <Margem style={{ paddingTop: 6, paddingBottom: medidas.linhaDoTreino.acimaDoChao }}>
+            <Margem style={{ paddingTop: 6 }}>
               <DataESemana data="Quinta, 25 fev" semana="Semana 8 de 10, fase específica" />
-              <View style={{ height: 78 }} />
-              <Texto estilo="grande">Superiores</Texto>
+              <NomeDaAtividade nome={nome} apoio="Hoje não tem corrida." />
+            </Margem>
+          }
+          feito={
+            <Margem style={{ paddingTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              <Botao
+                rotulo="Dizer o que treinei"
+                variante="secundario"
+                tamanho="compacto"
+                aoTocar={nada}
+              />
+              <Botao
+                rotulo="Desmarcar"
+                variante="secundario"
+                tamanho="compacto"
+                aoTocar={() => setSituacao('previsto')}
+              />
             </Margem>
           }
         >
           <Margem style={{ paddingTop: 18 }}>
-            <Acoes />
+            <Acoes aoMarcar={() => setSituacao('feito')} />
           </Margem>
         </TreinoNoTopo>
         <FaixaEmbaixo dias={ex.semanaDoDescanso} />
@@ -708,7 +735,7 @@ function Concluido() {
             <Texto estilo="grande">Plano concluído</Texto>
           </Margem>
           <SilhuetaDoPlano previsto={ex.volume.previsto} feito={ex.volume.concluido} />
-          <CampoDeFeito texto="Foram 10 semanas até os 10 km, com 62 de 63 treinos e 252,5 km." />
+          <CampoDoPlano texto="Foram 10 semanas até os 10 km, com 62 de 63 treinos e 252,5 km." />
         </Topo>
         <Margem style={{ marginTop: 22, gap: 10 }}>
           <Botao rotulo="Montar um plano novo" aoTocar={nada} />
@@ -1229,7 +1256,7 @@ function Perfil() {
           <View style={{ height: 6 }} />
           <Texto>{PERFIL.ondeFicam}</Texto>
           <View style={{ height: 6 }} />
-          <Link rotulo="Apagar tudo" cor="risco" aoTocar={nada} />
+          <Link rotulo="Apagar tudo" aoTocar={nada} />
         </Margem>
         <View style={estilos.tudo} />
         <Margem style={{ marginTop: 40 }}>
@@ -1285,6 +1312,37 @@ function Situacoes() {
       {SITUACOES.map((situacao) => (
         <View key={situacao} style={{ marginBottom: 14 }}>
           <TreinoNoTopo trechos={ex.limiar.trechos} situacao={situacao} cabeca={null} />
+        </View>
+      ))}
+    </Tela>
+  );
+}
+
+const ATIVIDADES: readonly (readonly [string, Atividade])[] = [
+  ['Superiores', 'musculacao'],
+  ['Natação', 'natacao'],
+  ['Ciclismo', 'ciclismo'],
+  ['Funcional', 'funcional'],
+  ['Esporte com bola', 'esporteComBola'],
+  ['Ioga ou pilates', 'iogaOuPilates'],
+];
+
+/** A linha das outras atividades em cada situação (DS-31). */
+function DaAtividade({ situacao }: { situacao: Situacao }) {
+  return (
+    <Tela testID="peca" comTopo>
+      {ATIVIDADES.map(([nome, atividade]) => (
+        <View key={atividade} style={{ marginBottom: 14 }}>
+          <TreinoNoTopo
+            trechos={[]}
+            situacao={situacao}
+            atividade={atividade}
+            cabeca={
+              <Margem>
+                <NomeDaAtividade nome={nome} />
+              </Margem>
+            }
+          />
         </View>
       ))}
     </Tela>
@@ -1460,6 +1518,13 @@ export const pecas = {
   descanso: Descanso,
   outra: () => <OutraAtividade />,
   outraFeita: () => <OutraAtividade situacao="feito" />,
+  outraNaoFeita: () => <OutraAtividade situacao="naoFeito" />,
+  outraDeNomeLongo: () => (
+    <OutraAtividade nome="Esporte com bola" atividade="esporteComBola" situacao="feito" />
+  ),
+  atividades: () => <DaAtividade situacao="previsto" />,
+  atividadesFeitas: () => <DaAtividade situacao="feito" />,
+  atividadesNaoFeitas: () => <DaAtividade situacao="naoFeito" />,
   mudar: Mudar,
   dias: Dias,
   antes: () => <Antes />,

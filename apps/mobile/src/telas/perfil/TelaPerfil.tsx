@@ -73,7 +73,7 @@ export function TelaPerfil() {
             {PERFIL.nesteCelular}
           </Texto>
           <Texto>{ehIPhone() ? PERFIL.ondeFicamNoIPhone : PERFIL.ondeFicam}</Texto>
-          <Link rotulo={BOTOES.apagarTudo} cor="risco" aoTocar={pedir} testID="apagar-tudo" />
+          <Link rotulo={BOTOES.apagarTudo} aoTocar={pedir} testID="apagar-tudo" />
         </Margem>
         <View style={estilos.sobra} />
         <Margem style={estilos.aviso}>

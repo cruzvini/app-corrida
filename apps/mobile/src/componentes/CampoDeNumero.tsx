@@ -15,7 +15,7 @@ export type RefDoCampo = Ref<ComponentRef<typeof TextInput>>;
 type PropsComuns = {
   rotulo: string;
   ajuda?: ReactNode;
-  /** Mensagem do erro. O fio fica em âmbar, e o leitor de tela lê o erro junto do rótulo. */
+  /** Mensagem do erro. O fio engrossa, a tarja diz o que é, e o leitor de tela lê junto do rótulo. */
   erro?: string | null;
   ref?: RefDoCampo;
   testID?: string;
@@ -89,8 +89,8 @@ function CampoComFio({
   const altura = tipografia.campo.lineHeight * aumento + 2 + medidas.campo.fioForte;
   // O TextInput alinha mal a letra quando a linha é menor que ela: usa a altura natural.
   const { lineHeight: _, ...letra } = letraDo('campo');
-  // Com foco, o fio não fica vermelho, para não parecer erro (3-design.md da entrega 002).
-  const corDoFio = erro ? cores.risco : focado ? cores.texto : cores.contorno;
+  // Com foco e com erro, o mesmo fio: quem diz que é erro é a tarja (ADR 0264).
+  const corDoFio = erro || focado ? cores.texto : cores.contorno;
   const fio = erro || focado ? medidas.campo.fioForte : medidas.campo.fio;
   const nome = unidadeFalada ? `${rotulo}, em ${unidadeFalada}` : rotulo;
 

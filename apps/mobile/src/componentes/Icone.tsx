@@ -12,7 +12,6 @@ import { CaretRight } from 'phosphor-react-native/src/icons/CaretRight';
 import { CaretUp } from 'phosphor-react-native/src/icons/CaretUp';
 import { Check } from 'phosphor-react-native/src/icons/Check';
 import { CheckCircle } from 'phosphor-react-native/src/icons/CheckCircle';
-import { CircleHalf } from 'phosphor-react-native/src/icons/CircleHalf';
 import { Lightning } from 'phosphor-react-native/src/icons/Lightning';
 import { Minus } from 'phosphor-react-native/src/icons/Minus';
 import { PersonSimpleBike } from 'phosphor-react-native/src/icons/PersonSimpleBike';
@@ -30,7 +29,7 @@ import { StyleSheet, View } from 'react-native';
 import { useEscalaDaLetra, useTheme, type NomeDaCor } from '../tema';
 import { FORA_DO_LEITOR } from './acessibilidade';
 import { useCor } from './superficie';
-import type { Atividade, SituacaoComMarca } from './tipos';
+import type { Atividade, Marca, SituacaoComMarca } from './tipos';
 
 type Desenho = { readonly Figura: Icon; readonly peso: IconWeight };
 
@@ -52,14 +51,13 @@ const desenhos = {
   feito: { Figura: CheckCircle, peso: 'fill' },
   naoFeito: { Figura: XCircle, peso: 'regular' },
   semResposta: { Figura: Question, peso: 'fill' },
-  misto: { Figura: CircleHalf, peso: 'fill' },
   musculacao: { Figura: Barbell, peso: 'regular' },
   natacao: { Figura: PersonSimpleSwim, peso: 'regular' },
   ciclismo: { Figura: PersonSimpleBike, peso: 'regular' },
   funcional: { Figura: Lightning, peso: 'regular' },
   esporteComBola: { Figura: SoccerBall, peso: 'regular' },
   iogaOuPilates: { Figura: PersonSimpleTaiChi, peso: 'regular' },
-} as const satisfies Record<string, Desenho> & Record<Atividade | SituacaoComMarca, Desenho>;
+} as const satisfies Record<string, Desenho> & Record<Atividade | Marca, Desenho>;
 
 export type NomeDoIcone = keyof typeof desenhos;
 
@@ -67,20 +65,23 @@ type Props = {
   nome: NomeDoIcone;
   tamanho: number;
   cor?: NomeDaCor;
+  /** Traço mais grosso que o de costume, como na faixa. */
+  peso?: IconWeight;
   /** Ícone preso a uma caixa de tamanho fixo, que não cresce com a letra do sistema. */
   fixo?: boolean;
 };
 
 /** Sempre decorativo: o que o ícone diz também está escrito ou no rótulo de quem o contém. */
-export function Icone({ nome, tamanho, cor = 'texto', fixo = false }: Props) {
+export function Icone({ nome, tamanho, cor = 'texto', peso, fixo = false }: Props) {
   const valorDaCor = useCor(cor);
   const { doIcone } = useEscalaDaLetra();
-  const { Figura, peso }: Desenho = desenhos[nome];
+  const desenho: Desenho = desenhos[nome];
+  const { Figura } = desenho;
   return (
     <View {...FORA_DO_LEITOR}>
       <Figura
         size={fixo ? tamanho : tamanho * doIcone}
-        weight={peso}
+        weight={peso ?? desenho.peso}
         color={valorDaCor}
         testID={`icone-${nome}`}
       />
@@ -88,14 +89,14 @@ export function Icone({ nome, tamanho, cor = 'texto', fixo = false }: Props) {
   );
 }
 
-const corDaMarca: Readonly<Record<SituacaoComMarca, NomeDaCor>> = {
-  feito: 'cor',
+const corDaMarca: Readonly<Record<Marca, NomeDaCor>> = {
+  feito: 'feito',
   naoFeito: 'textoSecundario',
   semResposta: 'texto',
-  misto: 'cor',
 };
 
-/** Marca de situação da faixa e das listas (ADR 0252): a forma diz a situação, e não só a cor. */
+/** Marca de situação da faixa e das listas (ADRs 0252 e 0264): a forma diz a situação, e não só a
+ * cor. O verde do feito é o mesmo em todo lugar. */
 export function MarcaDaSituacao({
   situacao,
   tamanho,
@@ -105,6 +106,8 @@ export function MarcaDaSituacao({
 }) {
   const { cores } = useTheme();
   const { doIcone } = useEscalaDaLetra();
+  // Ninguém mais desenha dia misto: cada treino tem a sua marca (ADR 0260).
+  if (situacao === 'misto') return null;
   const icone = <Icone nome={situacao} tamanho={tamanho} cor={corDaMarca[situacao]} />;
   if (situacao !== 'feito') return icone;
   // O visto é um vão no ícone: o disco branco por baixo o deixa branco sobre qualquer fundo.

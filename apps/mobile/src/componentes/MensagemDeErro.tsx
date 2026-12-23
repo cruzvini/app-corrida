@@ -1,9 +1,9 @@
-// O erro de uma resposta, embaixo do que falta corrigir. Recebe o foco do leitor de tela quando o
-// que está errado não é um campo digitado.
+// A tarja amarela: o erro, embaixo do que falhou (ADR 0264). Recebe o foco do leitor de tela quando
+// o que está errado não é um campo digitado.
 import type { Ref } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
-import { espaco, medidas } from '../tema';
+import { espaco, medidas, raio, useTheme } from '../tema';
 import type { AlvoDeFoco } from './acessibilidade';
 import { Icone } from './Icone';
 import { Texto } from './Texto';
@@ -11,6 +11,7 @@ import { Texto } from './Texto';
 type Props = { texto: string; ref?: Ref<AlvoDeFoco>; testID?: string | undefined };
 
 export function MensagemDeErro({ texto, ref, testID }: Props) {
+  const { cores } = useTheme();
   return (
     <View
       {...(ref ? { ref } : null)}
@@ -18,10 +19,10 @@ export function MensagemDeErro({ texto, ref, testID }: Props) {
       accessible
       accessibilityLabel={texto}
       tabIndex={-1}
-      style={[estilos.erro, semContornoNaWeb]}
+      style={[estilos.tarja, { backgroundColor: cores.alerta }, semContornoNaWeb]}
     >
-      <Icone nome="aviso" tamanho={medidas.campo.iconeDoErro} cor="risco" />
-      <Texto estilo="apoio" cor="risco" style={estilos.texto}>
+      <Icone nome="aviso" tamanho={medidas.tarja.icone} cor="sobreAlerta" />
+      <Texto estilo="apoioForte" cor="sobreAlerta" style={estilos.texto}>
         {texto}
       </Texto>
     </View>
@@ -31,6 +32,18 @@ export function MensagemDeErro({ texto, ref, testID }: Props) {
 const semContornoNaWeb = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 
 const estilos = StyleSheet.create({
-  erro: { flexDirection: 'row', gap: 6, marginTop: espaco[2], alignItems: 'flex-start' },
+  // A largura é a do texto.
+  tarja: {
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: medidas.tarja.vao,
+    marginTop: espaco[2],
+    borderRadius: raio.tarja,
+    paddingVertical: medidas.tarja.respiro,
+    paddingLeft: medidas.tarja.recuoDoIcone,
+    paddingRight: medidas.tarja.recuo,
+  },
   texto: { flexShrink: 1 },
 });

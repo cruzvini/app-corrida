@@ -24,7 +24,7 @@ type PropsDoBotao = Acao & {
   icone?: NomeDoIcone;
   /** Já está fazendo: o texto diz o que é, e outro toque não conta. */
   ocupado?: boolean;
-  /** "Apagar tudo": texto em âmbar, para não parecer uma ação comum. */
+  /** "Apagar tudo": texto na cor de link, sem o fundo da ação principal. */
   destrutivo?: boolean;
   /** Para devolver o foco do leitor de tela a ele (`focarNoLeitor`). */
   ref?: Ref<AlvoDeFoco>;
@@ -49,7 +49,7 @@ export function Botao({
   const noAviso = superficie === 'aviso' || superficie === 'avisoNoTopo';
   const principal = variante === 'principal';
   const compacto = tamanho === 'compacto';
-  const corDoTexto: NomeDaCor = destrutivo ? 'risco' : principal ? 'sobreCor' : 'texto';
+  const corDoTexto: NomeDaCor = destrutivo ? 'traco' : principal ? 'sobreCor' : 'texto';
 
   return (
     <Pressable
@@ -88,21 +88,12 @@ export function Botao({
 }
 
 type PropsDoLink = Acao & {
-  cor?: 'traco' | 'risco';
   icone?: NomeDoIcone;
   ref?: Ref<AlvoDeFoco>;
   testID?: string;
 };
 
-export function Link({
-  rotulo,
-  aoTocar,
-  rotuloDeAcessibilidade,
-  cor = 'traco',
-  icone,
-  ref,
-  testID,
-}: PropsDoLink) {
+export function Link({ rotulo, aoTocar, rotuloDeAcessibilidade, icone, ref, testID }: PropsDoLink) {
   // Sobre o topo o link é branco como o texto: dentro do aviso, só o sublinhado o distingue.
   const sublinhado = useSuperficie() === 'avisoNoTopo';
   return (
@@ -118,10 +109,10 @@ export function Link({
         pressed && { opacity: 0.6 },
       ]}
     >
-      {icone && <Icone nome={icone} tamanho={medidas.navegacao.icone} cor={cor} />}
+      {icone && <Icone nome={icone} tamanho={medidas.navegacao.icone} cor="traco" />}
       <Texto
         estilo="textoForte"
-        cor={cor}
+        cor="traco"
         style={[estilos.textoDoLink, sublinhado && estilos.sublinhado]}
       >
         {rotulo}

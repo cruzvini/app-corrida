@@ -2,13 +2,14 @@
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { useState } from 'react';
-import { AccessibilityInfo, Animated } from 'react-native';
+import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 
 import {
   Botao,
   LinhaDoTreino,
   Texto,
   TreinoNoTopo,
+  type Atividade,
   type Trecho,
 } from '../../../../../apps/mobile/src/componentes';
 import { antigo, limiar } from '../../../../../apps/mobile/src/galeria/exemplos';
@@ -53,14 +54,20 @@ afterEach(() => {
   jest.restoreAllMocks();
 });
 
-type Props = { comecaFeito?: boolean; trechos?: readonly Trecho[]; raias?: boolean };
+type Props = {
+  comecaFeito?: boolean;
+  trechos?: readonly Trecho[];
+  raias?: boolean;
+  atividade?: Atividade;
+};
 
-function Treino({ comecaFeito = false, trechos = LEVE, raias = false }: Props) {
+function Treino({ comecaFeito = false, trechos = LEVE, raias = false, atividade }: Props) {
   const [feito, setFeito] = useState(comecaFeito);
   return (
     <TreinoNoTopo
       cabeca={<Texto>Leve</Texto>}
       trechos={trechos}
+      atividade={atividade}
       situacao={feito ? 'feito' : 'previsto'}
       {...(raias ? { raias: ROTULOS_DAS_RAIAS } : null)}
       feito={<Botao rotulo="Desmarcar" aoTocar={() => setFeito(false)} />}
@@ -103,9 +110,36 @@ describe('TreinoNoTopo', () => {
     expect(screen.getByText('Feito')).toBeOnTheScreen();
   });
 
+  it('o sinal entra em 220 ms, depois da linha, e no movimento reduzido só aparece', async () => {
+    const entrada = async () => {
+      await render(<Treino />);
+      await act(async () => undefined);
+      await fireEvent.press(screen.getByRole('button', { name: 'Marcar como feito' }));
+      await animacoes.at(-1)?.terminar();
+      const { duracao: tempo } = animacoes.at(-1)!;
+      const sinal = screen.getByTestId('icone-feito', OCULTOS).parent?.parent?.parent;
+      const crescendo = StyleSheet.flatten(sinal?.props.style).transform.length > 0;
+      await screen.unmount();
+      return { tempo, crescendo };
+    };
+    expect(await entrada()).toEqual({ tempo: duracao.abrir, crescendo: true });
+    jest.spyOn(AccessibilityInfo, 'isReduceMotionEnabled').mockResolvedValue(true);
+    expect(await entrada()).toEqual({ tempo: duracao.abrir, crescendo: false });
+  });
+
+  it('"Feito" fica no grafite do topo: o verde só no disco do sinal (DS-27 e DS-29)', async () => {
+    await render(<Treino comecaFeito />);
+    expect(screen.getByText('Feito')).toHaveStyle({ color: cores.claro.sobreTopo });
+    expect(screen.getByTestId('campo-de-feito')).not.toHaveStyle({
+      backgroundColor: cores.claro.cor,
+    });
+    expect(screen.getByTestId('icone-feito', OCULTOS)).toHaveProp('color', cores.claro.feito);
+  });
+
   it('treino que já estava feito abre parado, com "Feito" na tela', async () => {
     await render(<Treino comecaFeito />);
     expect(screen.getByText('Feito')).toBeOnTheScreen();
+    expect(animacoes).toHaveLength(0);
   });
 });
 
@@ -159,8 +193,19 @@ describe('no detalhe', () => {
     expect(screen.getByTestId('linha-do-treino-previsto', OCULTOS)).toBeOnTheScreen();
   });
 
-  it('outra atividade termina no chão', async () => {
-    await render(<Treino trechos={[]} raias />);
+  it('outra atividade desenha a própria linha, e marcar enche como na corrida (DS-31)', async () => {
+    await render(<Treino trechos={[]} atividade="musculacao" raias />);
+    expect(screen.getByTestId('linha-da-atividade-previsto', OCULTOS)).toBeOnTheScreen();
+    await fireEvent.press(screen.getByRole('button', { name: 'Marcar como feito' }));
+    expect(screen.queryByText('Feito')).toBeNull();
+    await animacoes[0]?.terminar();
+    expect(screen.getByTestId('linha-da-atividade-feito', OCULTOS)).toBeOnTheScreen();
+    expect(screen.getByText('Feito')).toBeOnTheScreen();
+  });
+
+  it('com corrida no dia, a atividade não muda a linha', async () => {
+    await render(<Treino atividade="natacao" />);
+    expect(screen.queryByTestId('linha-da-atividade-previsto', OCULTOS)).toBeNull();
     expect(screen.getByTestId('linha-do-treino-previsto', OCULTOS)).toBeOnTheScreen();
   });
 });
