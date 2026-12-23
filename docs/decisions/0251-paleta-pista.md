@@ -1,6 +1,6 @@
 # ADR 0251: Paleta Pista, com o vermelho só em ação, linha do treino e feito
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0260)
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** design (interface)
 - **Revisa:** [ADR 0242](0242-a-linha-do-treino.md) (cor da linha e do feito), [ADR 0243](0243-azul-pista-e-barlow.md) (cor; a tipografia continua) e [ADR 0244](0244-telas-sem-card-e-componentes-novos.md) (cor de escolha, aba e progresso; campo de feito)

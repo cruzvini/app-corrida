@@ -1,6 +1,6 @@
 # ADR 0249: Exportar a corrida em `.workout` para o Apple Watch
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0259)
 - **Data:** 2026-12-23
 - **Complementa:** [ADR 0009](0009-prototipo-pessoal-depois-health.md), [ADR 0010](0010-expo-go-sem-apple-developer.md), [ADR 0231](0231-primeira-entrega-no-aparelho.md), [ADR 0232](0232-versao-web-para-validacao.md) e [ADR 0247](0247-blocos-em-toda-corrida-com-zona.md)
 
