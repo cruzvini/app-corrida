@@ -5,8 +5,8 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | ID | Rodada | Aberta por | Responsável | Severidade | O que é | Estado |
 |----|--------|------------|-------------|------------|---------|--------|
 | P-200 | 1 | produto | desenvolvedor e usuário | média | O `.workout` nunca foi aberto num Apple Watch de verdade (RN-71 a 74) | arquivo aberto pelo usuário no iPhone em 23/12; falta conferir passos e alertas no relógio, com o arquivo gerado pelo app |
-| P-201 | 1 | produto | desenvolvedor | média | O código supõe que longão com mais de um bloco tem final moderado, e que objetivo com pace tem meta (RN-60 e RN-66) | aberta |
-| P-202 | 1 | produto | desenvolvedor | média | O plano salvo precisa ganhar os blocos sem virar mudança (RN-69) | aberta |
+| P-201 | 1 | produto | desenvolvedor | média | O código supõe que longão com mais de um bloco tem final moderado, e que objetivo com pace tem meta (RN-60 e RN-66) | corrigida no motor e nos textos (rodada 1), falta passar pelas outras etapas |
+| P-202 | 1 | produto | desenvolvedor | média | O plano salvo precisa ganhar os blocos sem virar mudança (RN-69) | corrigida (rodada 1), falta passar pelas outras etapas |
 | P-203 | 1 | produto | seguranca | média | Primeiro dado que sai do app: conteúdo do arquivo, resto no aparelho e textos da RN-52 (RN-76) | aberta |
 | P-204 | 1 | produto | ux | baixa | Onde oferecer o tempo recente a quem já tem plano, e como explicar zona sem alongar o treino (RN-64, 67 e 68) | respondida em `2-ux.md` e desenhada em `3-design.md` (seção 5), falta passar pelas outras etapas |
 | P-210 | 1 | ux | produto | baixa | A RN-64 pede esforço, zona e pace de todo bloco no Hoje, e ali o aquecimento, o trote, o desaquecimento e a caminhada vão sem zona e sem pace | aberta: o Design seguiu o `2-ux.md` |
@@ -15,6 +15,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-220 | 1 | design | ux e produto | baixa | A faixa voltou a ter texto: nomes curtos novos, medida no leitor de tela; a RN-77, o UX-32 e a tabela da faixa ficaram para trás | aberta: vale o `3-design.md` |
 | P-221 | 1 | design | ux | baixa | Textos novos que vieram da prancha escolhida: a legenda e os nomes nas raias | aberta: vale o `3-design.md` |
 | P-222 | 1 | design | desenvolvedor | média | As folgas em 375 × 667 e as larguras da faixa foram medidas no protótipo, não no app | aberta |
+| P-230 | 1 | desenvolvedor | produto | baixa | A RN-68 diz que a meta sugerida conta as semanas que faltam, e trocar só a data mantém a meta de antes (P-40 da 001) | aberta |
 
 ## Detalhes
 
@@ -31,6 +32,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - `apps/mobile/src/textos/treinos.ts:189` (`comoFazer`): todo longão diria "aperte um pouco" no fim.
 - `apps/mobile/src/textos/treinos.ts:246` (`blocoUnico`): em "Completar" com tempo recente, o objetivo apareceria como "Ritmo da meta", e não há meta.
 - Esperado: olhar o esforço dos blocos e a existência da meta, e não a quantidade de blocos nem a de pace.
+- Correção (rodada 1): `acabaModerado`, no motor, olha o esforço dos blocos. No app, "Ritmo da meta" só aparece com pace único, que é o da meta.
 
 ### P-202: plano salvo com blocos novos
 
@@ -38,6 +40,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - `mudarTreino` compara `antes.duracaoMin`: a duração estimada muda de 1 a 2 min com o aquecimento, e a nota "Era" ficaria presa num treino que voltou ao dia original.
 - `retorno` guarda uma cópia do plano com os blocos antigos, e `refazer` copia os do pendente.
 - Refazer a dose de limiar e intervalado pelo volume da semana mudaria as repetições de um treino movido: manter as que estão salvas.
+- Correção (rodada 1): estado na versão 2, com migração. As repetições são as salvas, a cópia de desfazer também é atualizada, e a duração estimada saiu da conta da nota. Testes em `migracao.test.ts`, com estados gravados pela 001.
 
 ### P-203: o arquivo sai do app
 
@@ -84,6 +87,12 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 
 - Protótipo: progressivo com vírgula termina em 536 de 609, e as raias, em 457 de 590 (`3-design.md`, seções 3 e 4).
 - Esperado: DS-07, DS-14 e DS-15 medidos no app em 375 × 667.
+
+### P-230: meta sugerida quando só a data muda
+
+- Hoje: com meta sugerida de 56:50, adiar o objetivo de 14/03 para 11/04 mantém 56:50. Informar um tempo novo refaz a meta com as semanas que faltam.
+- Leitura adotada: a da P-40, porque a RN-68 remete a data à RN-46, e o CA-55 só fala do tempo.
+- Esperado: Produto confirma, ou pede para a data também refazer a sugerida.
 
 <!--
 ### P-01: título
