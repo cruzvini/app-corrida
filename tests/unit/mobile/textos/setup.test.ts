@@ -7,7 +7,6 @@ import {
   botaoDoDiaMelhor,
   corridaDeHoje,
   corridasFaladas,
-  dataFinalEmTexto,
   datasEmTexto,
   erroDoSetup,
   fraseDoRisco,
@@ -281,8 +280,6 @@ describe('resumo', () => {
     expect(comum(datasEmTexto({ inicio: HOJE, dataDoObjetivo: null }, HOJE))).toBe(
       'A partir de hoje, 22 dez, sem data final',
     );
-    expect(comum(dataFinalEmTexto(fim, HOJE))).toBe('Até domingo, 28 mar 2027');
-    expect(dataFinalEmTexto(null, HOJE)).toBe('Sem data final');
   });
 });
 

@@ -241,7 +241,7 @@ describe('data, plano novo e registro', () => {
       treinosDe(estado).filter(({ data }) => data >= '2027-01-18' && data <= '2027-01-24');
     await tocar('aba-plano');
     await tocar('mudar-o-plano');
-    await tocar('opcao-mudarData');
+    await tocar('resposta-data');
     // Antes de escolher outra data, não há o que confirmar.
     expect(existe('confirmar')).toBe(false);
     await fireEvent(
@@ -265,10 +265,7 @@ describe('data, plano novo e registro', () => {
     const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility');
     await tocar('aba-plano');
     await tocar('mudar-o-plano');
-    expect(textoDe('opcao-mudarData')).toContain(
-      'O plano continua de onde está e se ajusta à data nova.',
-    );
-    await tocar('opcao-mudarData');
+    await tocar('resposta-data');
     await fireEvent(
       screen.getByTestId('calendario'),
       'onValueChange',
@@ -294,67 +291,19 @@ describe('data, plano novo e registro', () => {
     const { repositorio, endereco } = await abrirApp(as7(QUARTA), { inicial: naQuarta });
     await tocar('aba-plano');
     await tocar('mudar-o-plano');
-    await tocar('opcao-outrasRespostas');
-    await tocar('ver-o-que-muda');
-    expect(textoDe('recado')).toBe('Você ainda não mudou nada.');
-    await tocar('resposta-semana-editar');
+    await tocar('resposta-semana');
+    await tocar('seguir');
+    expect(textoDe('efeito-no-plano')).toBe('O plano já está assim. Nada muda.');
     await tocar('corridas-3');
-    await tocarEm('Salvar');
-    expect(textoDe('resposta-semana')).toMatch(/4 corridas.*3 corridas/);
     expect(repositorio.guardado()!.plano!.respostas.corridasPorSemana).toBe(4);
-    await tocar('ver-o-que-muda');
-    expect(textoDe('tela-o-que-muda')).toContain('Vale a partir de hoje.');
-    await tocarEm('Confirmar o plano novo');
+    await tocar('seguir');
+    expect(textoDe('tela-o-que-muda')).toContain('Corridas por semana | 4 | 3');
+    await tocarEm('Recomeçar o plano');
     expect(endereco()).toBe('/');
     expect(textoDe('confirmacao')).toContain('Pronto. Plano novo: 10 km até 14 mar.');
     const depois = repositorio.guardado()!;
     expect(depois.plano!.respostas).toMatchObject({ corridasPorSemana: 3, inicio: QUARTA });
     expect(corridaDe(depois, '2027-01-18').situacao).toBe('feito');
-  });
-
-  test('só a data mudou em "Mudar outras respostas": o plano continua', async () => {
-    const { repositorio } = await abrirApp(as7(QUARTA), { inicial: naQuarta });
-    await tocar('aba-perfil');
-    await tocar('perfil-mudar-o-plano');
-    await tocar('resposta-datas-editar');
-    // O início já passou: só se pergunta até quando.
-    expect(textoDe('passo-datas')).not.toContain('Quando você quer começar?');
-    await tocar('escolher-data');
-    await fireEvent(
-      screen.getByTestId('calendario'),
-      'onValueChange',
-      { nativeEvent: {} },
-      new Date(2027, 2, 28, 12),
-    );
-    await tocar('usar-data');
-    await tocarEm('Salvar');
-    await tocar('ver-o-que-muda');
-    expect(textoDe('tela-o-que-muda')).toContain(
-      'O plano continua de onde está. Esta semana e a próxima não mudam.',
-    );
-    await tocarEm('Mudar para 28 mar');
-    expect(repositorio.guardado()!.mudancas[0]!.descricao.tipo).toBe('mudarData');
-  });
-
-  test('sair de "Mudar o plano" com algo mudado pergunta antes de descartar', async () => {
-    const { repositorio, endereco } = await abrirApp(as7(QUARTA), { inicial: naQuarta });
-    const antes = repositorio.guardado();
-    await tocar('aba-perfil');
-    await tocar('perfil-mudar-o-plano');
-    await tocar('voltar');
-    expect(endereco()).toBe('/perfil');
-    await tocar('perfil-mudar-o-plano');
-    await tocar('resposta-semana-editar');
-    await tocar('corridas-3');
-    await tocarEm('Salvar');
-    await tocar('voltar');
-    expect(textoDe('dialogo-descartar')).toContain('Descartar o que você mudou?');
-    await tocarEm('Continuar mudando');
-    expect(textoDe('resposta-semana')).toContain('3 corridas');
-    await tocar('voltar');
-    await tocarEm('Descartar');
-    expect(endereco()).toBe('/perfil');
-    expect(repositorio.guardado()).toEqual(antes);
   });
 
   test('CA-31: o registro mostra o antes e o depois; sem mudança, o que vai aparecer ali', async () => {
@@ -364,7 +313,7 @@ describe('data, plano novo e registro', () => {
     expect(textoDe('sem-mudancas')).toContain('o antes e o depois ficam aqui');
     await tocar('voltar');
     await tocar('mudar-o-plano');
-    await tocar('opcao-semanaMaisLeve');
+    await tocar('semana-mais-leve');
     await tocar('confirmar');
     await reabrirApp(as7(QUARTA), repositorio);
     await tocar('aba-plano');

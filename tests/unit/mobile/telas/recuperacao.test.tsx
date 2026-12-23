@@ -69,10 +69,9 @@ test('P-70: mudar o plano de novo dentro do prazo repete a nota em "O que muda" 
   await tocar('montar');
   await tocar('aba-perfil');
   await tocar('perfil-mudar-o-plano');
-  await tocar('resposta-semana-editar');
+  await tocar('resposta-semana');
   await tocar('corridas-3');
-  await tocarEm('Salvar');
-  await tocar('ver-o-que-muda');
+  await tocar('seguir');
   expect(textoDe('tela-o-que-muda')).toContain(NOTA);
   await tocar('confirmar');
   expect(textoDe('confirmacao')).toMatch(/Pronto\. Plano novo: 10 km até .*\. As 3 primeiras/);

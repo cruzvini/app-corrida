@@ -13,11 +13,12 @@ import {
   montarHoje,
   montarMudancas,
   montarMudarData,
-  montarMudarPlano,
+  montarMudarOPlano,
   montarMudarTreino,
   montarNaoVouFazer,
   montarPerfil,
   montarPrevia,
+  montarPreviaDoPlano,
   montarTelaDoPlano,
   textoDaSemanaMaisLeve,
   trechosDoTreino,
@@ -49,12 +50,21 @@ const aplicar = (estado: Estado, pedido: motor.Pedido, data: string): Estado => 
   return certo(motor.aplicar(estado, previa, contexto(data)));
 };
 
+/** A linha "Deixar a semana mais leve" de "Mudar o plano", sem nada mudado. */
+const semanaMaisLeveDe = (estado: Estado, hoje: string) =>
+  montarMudarOPlano(estado, contexto(hoje), {
+    respostas: motor.respostasParaMudar(estado, hoje)!,
+    recomecar: false,
+    semMarcar: false,
+    mudou: false,
+    mexeu: false,
+  })!.semanaMaisLeve;
+
 describe('Hoje', () => {
   test('sem plano não há tela: é o setup', () => {
     expect(montarHoje(motor.estadoInicial(), contexto('2027-01-06'))).toBeNull();
     expect(montarTelaDoPlano(motor.estadoInicial(), contexto('2027-01-06'))).toBeNull();
     expect(montarPerfil(motor.estadoInicial(), contexto('2027-01-06'))).toBeNull();
-    expect(montarMudarPlano(motor.estadoInicial(), contexto('2027-01-06'))).toBeNull();
     expect(diasDesdeAUltimaCorrida(motor.estadoInicial(), '2027-01-06')).toBeNull();
   });
 
@@ -555,11 +565,10 @@ describe('Mudar treino', () => {
 
   test('UX-07: semana mais leve pedida de novo aparece com o motivo', async () => {
     const leve = aplicar(await preparar(), { tipo: 'semanaMaisLeve' }, HOJE);
-    expect(montarMudarPlano(leve, contexto(HOJE))?.opcoes).toMatchObject([
-      { opcao: 'mudarData', inativa: false },
-      { opcao: 'semanaMaisLeve', inativa: true, apoio: 'Esta semana já está mais leve.' },
-      { opcao: 'outrasRespostas', inativa: false },
-    ]);
+    expect(semanaMaisLeveDe(leve, HOJE)).toMatchObject({
+      inativa: true,
+      nota: 'Esta semana já está mais leve.',
+    });
     expect(comum(montarConfirmacao(leve, contexto(HOJE), leve.mudancas[0]!.id)?.texto)).toBe(
       'Pronto. A semana 3 ficou mais leve.',
     );
@@ -655,7 +664,7 @@ describe('Mudar treino', () => {
     ]);
     expect(folha.dias).toEqual([]);
     expect(comum(folha.botao)).toBe('Mudar para 28 mar');
-    expect(folha.apoio).toBe('O plano continua de onde está. Esta semana e a próxima não mudam.');
+    expect(folha.apoio).toBe('Esta semana e a próxima não mudam.');
   });
 
   test('P-72 e CA-36: data nova nesta semana diz quantos dias mudam e mostra cada um', async () => {
@@ -682,7 +691,7 @@ describe('Mudar treino', () => {
       ]),
     );
     expect(folha.dias.map(({ titulo }) => titulo)).toEqual(['Esta semana', 'Semana que vem']);
-    expect(folha.apoio).toBe('O plano continua de onde está. Os dias abaixo mudam.');
+    expect(folha.apoio).toBe('Os dias abaixo mudam.');
     // Em qualquer data, dia que muda aparece, e nenhum texto diz que a semana não muda.
     for (const data of ['2027-01-19', '2027-01-24', '2027-02-07', '2027-04-04']) {
       const { previa, folha: outra } = folhaDe(data);
@@ -701,7 +710,7 @@ describe('Mudar treino', () => {
     expect(textoDaSemanaMaisLeve(estado, contexto('2027-01-04')).texto).toMatch(
       /você corre menos tempo em cada treino\. Os dias não mudam\.$/,
     );
-    expect(montarMudarPlano(estado, contexto('2027-01-04'))?.opcoes[1]?.apoio).toBe(
+    expect(semanaMaisLeveDe(estado, '2027-01-04').nota).toBe(
       'Você corre menos tempo em cada treino até domingo.',
     );
     const emB = await preparar();
@@ -785,9 +794,10 @@ describe('folha do dia e data nova', () => {
     });
     const plano = (await comPlano(respostas, HOJE)).plano!;
     const previa = certo(motor.prever(estado, { tipo: 'planoNovo', plano }, contexto(HOJE)));
-    const folha = montarPrevia(estado, previa);
-    expect(folha.apoio).toBe(
-      'Vale a partir de hoje. O que você já fez continua no Plano, em Semanas anteriores.',
+    const folha = montarPreviaDoPlano(estado, previa)!;
+    expect(folha.titulo).toBe('O plano recomeça hoje');
+    expect(comum(folha.apoio[0])).toMatch(
+      /^A contagem volta para a semana 1, mas você não volta do zero: o primeiro longão é de [\d,]+ km, a partir do que você já corre\. O que você já fez fica no Plano, em Semanas anteriores\.$/,
     );
     expect(folha.dias.map(({ titulo }) => titulo)).toEqual(['Esta semana', 'Semana que vem']);
     const [esta, queVem] = folha.dias;
@@ -804,7 +814,7 @@ describe('folha do dia e data nova', () => {
       const deAgora = motor.respostasParaMudar(estado, HOJE)!;
       const plano = (await comPlano(motor.mudarRespostas(deAgora, mudanca), HOJE)).plano!;
       const previa = certo(motor.prever(estado, { tipo: 'planoNovo', plano }, contexto(HOJE)));
-      return montarPrevia(estado, previa).linhasDoPlano;
+      return montarPreviaDoPlano(estado, previa)!.linhas;
     };
     const mesmaData = await linhasCom({ corridasPorSemana: 3 });
     expect(mesmaData.map(({ rotulo }) => rotulo)).not.toContain('Semanas até o objetivo');
@@ -812,7 +822,7 @@ describe('folha do dia e data nova', () => {
     // De 10/02 a 14/03 são 5 semanas, e a 28/03, 7: as duas contam de hoje.
     expect(outraData.find(({ rotulo }) => rotulo === 'Semanas até o objetivo')).toMatchObject({
       antes: expect.stringMatching(/^5\s/),
-      depois: expect.stringMatching(/^7\s/),
+      valor: expect.stringMatching(/^7\s/),
     });
     const semData = await linhasCom({ objetivo: 'semObjetivo', distanciaKm: undefined });
     expect(semData.map(({ rotulo }) => rotulo)).toContain('Data');

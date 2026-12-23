@@ -138,9 +138,12 @@ describe('a semana vira', () => {
     expect(textoDe('aviso-da-semana')).toContain('Faz 30 dias desde a sua última corrida');
     expect(textoDe('tela-hoje')).not.toContain('Longão');
     await tocarEm('Recomeçar do meu ponto de hoje');
+    // UX-47: direto na prévia, e o plano novo não promete partir do que a pessoa não correu.
+    const previa = textoDe('tela-o-que-muda');
+    expect(previa).toContain('com treinos leves, porque faz 30 dias que você não corre.');
+    expect(previa).toContain('Recomeçar o plano');
+    await tocar('mudar-outra-coisa');
     expect(textoDe('resposta-corrida')).toContain('sem corrida nas últimas 4 semanas');
-    await tocar('ver-o-que-muda');
-    expect(textoDe('tela-o-que-muda')).toContain('Confirmar o plano novo');
   });
 
   test('CA-20: à meia-noite com o app aberto, o Hoje e a barra mostram o dia novo', async () => {

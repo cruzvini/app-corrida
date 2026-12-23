@@ -296,7 +296,7 @@ describe.each(['android', 'web'] as const)('RN-75 e CA-61: %s', (sistema) => {
     await tocar('perfil-tempo-recente-acao');
     await tocarEm('Tirar o tempo');
     expect(textoDe('tela-o-que-muda')).not.toMatch(/watch|compartilh/i);
-    await tocarEm('Cancelar');
+    await tocar('voltar');
     await tocar('voltar');
     await tocar('apagar-tudo');
     expect(textoDe('dialogo-apagar')).toContain(

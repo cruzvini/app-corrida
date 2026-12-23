@@ -180,7 +180,7 @@ export function linhaDaResposta(
   const linha = (rotulo: string, dizer: (respostas: Respostas) => string | null) => ({
     rotulo,
     antes: dizer(antes),
-    valor: dizer(depois) ?? 'Nenhuma',
+    valor: dizer(depois) ?? 'Sem meta',
     nota: null,
   });
   const dia = (data: DataISO | null) =>

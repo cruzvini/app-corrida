@@ -123,11 +123,9 @@ describe('o aviso vale enquanto o plano está como ele diz (P-74)', () => {
     expect(textoDe('aviso-da-semana')).toContain(`para ${String(previsto).replace('.', ',')} km`);
     await tocar('aba-plano');
     await tocar('mudar-o-plano');
-    await tocar('opcao-outrasRespostas');
-    await tocar('resposta-semana-editar');
+    await tocar('resposta-semana');
     await tocar('corridas-3');
-    await tocarEm('Salvar');
-    await tocar('ver-o-que-muda');
+    await tocar('seguir');
     await tocar('confirmar');
     expect(textoDe('confirmacao')).toContain('Pronto. Plano novo');
     expect(existe('aviso-da-semana')).toBe(false);
@@ -190,17 +188,23 @@ describe('"Corri e não marquei" (P-84)', () => {
     );
     expect(textoDe('passo-corrida')).not.toContain('É a base do plano');
     expect(screen.getByTestId('corrida-mais-longa')).toHaveProp('value', '');
-    // Voltar sai para o Hoje, sem perguntar e sem mudar nada, mesmo com algo digitado.
-    await escrever('corrida-mais-longa', '9');
+    // Voltar sai para o Hoje, sem mudar nada: em branco, direto; com algo digitado, pergunta antes.
     await tocar('voltar');
     expect(endereco()).toBe('/');
     expect(existe('dialogo-descartar')).toBe(false);
+    await tocarEm('Corri e não marquei');
+    await escrever('corrida-mais-longa', '9');
+    await tocar('voltar');
+    await tocarEm('Descartar');
+    expect(endereco()).toBe('/');
 
     await tocarEm('Corri e não marquei');
     await escrever('corrida-mais-longa', '9');
-    await tocarEm('Salvar');
-    expect(textoDe('resposta-corrida')).toContain('corrida mais longa de 9 km');
-    await tocar('ver-o-que-muda');
+    await tocar('seguir');
+    const previa = textoDe('tela-o-que-muda');
+    expect(previa).toContain('corrida mais longa de 9 km');
+    // Ela acabou de dizer que correu.
+    expect(previa).not.toContain('que você não corre');
     await tocar('confirmar');
     expect(endereco()).toBe('/');
     expect(existe('aviso-da-semana')).toBe(false);

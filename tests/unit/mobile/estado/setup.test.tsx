@@ -1,6 +1,6 @@
 // Os passos do setup e as respostas de "Mudar o plano", a partir das respostas em construção.
 import * as motor from '@app-corrida/rules-engine';
-import type { RespostasParciais } from '@app-corrida/rules-engine';
+import type { Estado, RespostasParciais } from '@app-corrida/rules-engine';
 import { describe, expect, test } from '@jest/globals';
 
 import {
@@ -11,12 +11,13 @@ import {
   errosDoPasso,
   montarDatas,
   montarMeta,
-  montarRespostasDoPlano,
+  montarMudarOPlano,
   montarResumo,
   montarSemana,
   passoAtual,
   passosDoSetup,
   passosQueFaltam,
+  type Edicao,
 } from '../../../../apps/mobile/src/estado';
 import { comPlano, comum, contexto, PLANO_B, viver } from './apoio';
 
@@ -207,29 +208,45 @@ describe('riscos e resumo', () => {
     expect(montarResumo({}, HOJE)).toBeNull();
   });
 
-  test('"Mudar o plano": o que valia antes aparece junto do valor novo', async () => {
-    const estado = await comPlano(PLANO_B, '2027-01-06');
-    const respostas = motor.respostasParaMudar(estado, '2027-01-06')!;
-    const igual = montarRespostasDoPlano(estado, contexto('2027-01-06'), respostas);
-    expect(igual?.linhas.every(({ antes }) => antes === null)).toBe(true);
-    expect(igual?.linhas.find(({ passo }) => passo === 'datas')).toMatchObject({ rotulo: 'Data' });
-    const notaDe = (resumo: typeof igual) =>
-      comum(resumo?.linhas.find(({ passo }) => passo === 'corrida')?.nota);
-    // Os 8 km vieram do setup: ninguém marcou.
-    expect(notaDe(igual)).toBe('');
-    const depois = viver(estado, '2027-01-06', '2027-01-24');
-    const doDia = contexto('2027-01-25');
-    expect(
-      notaDe(montarRespostasDoPlano(depois, doDia, motor.respostasParaMudar(depois, doDia.hoje)!)),
-    ).toBe('É a maior que você marcou nas últimas 4 semanas. Confira.');
-
-    const mudadas = motor.mudarRespostas(respostas, { corridasPorSemana: 3 });
-    const semana = montarRespostasDoPlano(estado, contexto('2027-01-06'), mudadas)?.linhas.find(
-      ({ passo }) => passo === 'semana',
+  const edicaoDe = (respostas: RespostasParciais, mudou = false): Edicao => ({
+    respostas,
+    mudou,
+    mexeu: mudou,
+    recomecar: false,
+    semMarcar: false,
+  });
+  const linhaDe = (estado: Estado, hoje: string, respostas: RespostasParciais, qual: string) =>
+    montarMudarOPlano(estado, contexto(hoje), edicaoDe(respostas))?.linhas.find(
+      ({ assunto }) => assunto === qual,
     );
-    expect(comum(semana?.antes)).toMatch(/^4 corridas/);
-    expect(comum(semana?.valor)).toMatch(/^3 corridas/);
-    expect(montarRespostasDoPlano(motor.estadoInicial(), contexto(HOJE), {})).toBeNull();
+
+  test('"Mudar o plano": o que valia antes aparece junto do valor novo', async () => {
+    const dia = '2027-01-06';
+    const estado = await comPlano(PLANO_B, dia);
+    const respostas = motor.respostasParaMudar(estado, dia)!;
+    const igual = montarMudarOPlano(estado, contexto(dia), edicaoDe(respostas))!;
+    expect(igual.linhas.every(({ antes }) => antes === null)).toBe(true);
+    expect(igual.linhas.map(({ rotulo, valor }) => comum(`${rotulo}: ${valor}`))).toEqual([
+      'Objetivo: 10 km em menos tempo',
+      'Data do objetivo: Domingo, 14 mar',
+      'Tempo recente e meta: 5 km em 28:00. Meta de 56:50',
+      'Corridas e outras atividades: 4 corridas, superiores 2 vezes, inferiores 1 vez',
+      'Sua corrida hoje: Intermediário, corrida mais longa de 8 km, 34 anos',
+    ]);
+    // Os 8 km vieram do setup: ninguém marcou.
+    expect(igual.linhas.at(-1)!.nota).toBeNull();
+    const depois = viver(estado, dia, '2027-01-24');
+    const deAgora = motor.respostasParaMudar(depois, '2027-01-25')!;
+    expect(comum(linhaDe(depois, '2027-01-25', deAgora, 'corrida')?.nota)).toBe(
+      'É a maior que você marcou nas últimas 4 semanas. Confira.',
+    );
+
+    const completar = motor.editarRespostas(estado, respostas, { objetivo: 'completar' }, dia);
+    const objetivo = linhaDe(estado, dia, completar, 'objetivo')!;
+    expect(objetivo.rotuloDeAcessibilidade).toBe(
+      'Objetivo, mudou. Agora: completar 10 quilômetros. Antes: 10 quilômetros em menos tempo',
+    );
+    expect(montarMudarOPlano(motor.estadoInicial(), contexto(HOJE), edicaoDe({}))).toBeNull();
   });
 
   test('CA-83 e P-270: só a data para 11/04, e a meta à vista é a de antes', async () => {
@@ -238,22 +255,18 @@ describe('riscos e resumo', () => {
     const respostas = motor.respostasParaMudar(estado, hoje)!;
     const comData = { dataDoObjetivo: '2027-04-11' };
     const editadas = motor.editarRespostas(estado, respostas, comData, hoje);
-    const objetivo = montarRespostasDoPlano(estado, contexto(hoje), editadas)?.linhas.find(
-      ({ passo }) => passo === 'objetivo',
-    );
-    expect(comum(objetivo?.valor)).toBe('10 km em 56:50');
-    expect(objetivo?.antes).toBeNull();
+    const tempo = linhaDe(estado, hoje, editadas, 'tempo');
+    expect(comum(tempo?.valor)).toBe('5 km em 28:00. Meta de 56:50');
+    expect(tempo?.antes).toBeNull();
   });
 
   test('P-02: antes do início, mostra também quando começa; no dia do objetivo, não quebra', async () => {
     const estado = await comPlano(PLANO_B, '2027-01-04');
     const respostas = motor.respostasParaMudar(estado, '2027-01-04')!;
-    const datas = montarRespostasDoPlano(estado, contexto('2027-01-04'), respostas)?.linhas.find(
-      ({ passo }) => passo === 'datas',
-    );
-    expect(datas?.rotulo).toBe('Datas');
-    const noDia = contexto('2027-03-14');
-    const doDia = motor.respostasParaMudar(estado, noDia.hoje)!;
-    expect(montarRespostasDoPlano(estado, noDia, doDia)?.linhas).toHaveLength(5);
+    expect(linhaDe(estado, '2027-01-04', respostas, 'datas')?.rotulo).toBe('Datas');
+    expect(linhaDe(estado, '2027-01-04', respostas, 'data')).toBeUndefined();
+    const noDia = '2027-03-14';
+    const doDia = motor.respostasParaMudar(estado, noDia)!;
+    expect(montarMudarOPlano(estado, contexto(noDia), edicaoDe(doDia))?.linhas).toHaveLength(5);
   });
 });
