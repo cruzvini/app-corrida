@@ -27,6 +27,8 @@ export interface Moldura {
   readonly notaDoTempo?: string | null;
   /** Nada mudou no tempo nem na meta do plano em andamento: não há risco novo a avisar. */
   readonly semRiscoDoTempo?: boolean;
+  /** A primeira coisa do que rola, antes do título. */
+  readonly acimaDoTitulo?: ReactNode;
   /** Em cima do botão: por que não deu para seguir. */
   readonly aviso?: ReactNode;
 }

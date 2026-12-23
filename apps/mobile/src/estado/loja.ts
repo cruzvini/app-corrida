@@ -65,6 +65,11 @@ export interface Retrato {
   /** Pendentes respondidos nesta visita ao Hoje: continuam na lista, com "Trocar". */
   readonly respondidos: readonly string[];
   readonly edicao: Edicao | null;
+  /**
+   * "Apagar tudo" levou o plano, mas não a cópia de um treino compartilhado. Vale até sair do primeiro
+   * passo do setup, e só na memória: a próxima abertura tenta de novo, sem dizer nada (RN-76).
+   */
+  readonly copiaFicou: boolean;
 }
 
 /** `repetido`: segundo toque seguido, ignorado. Não é erro, e a tela não mostra nada. */
@@ -105,6 +110,7 @@ export function criarLoja({
     confirmacao: null,
     respondidos: [],
     edicao: null,
+    copiaFicou: false,
   };
   /** O que está no disco: é para onde a tela volta se uma gravação falhar. */
   let salvo = retrato.estado;
@@ -281,7 +287,7 @@ export function criarLoja({
     async abrir(): Promise<void> {
       if (apagando) return;
       const daGeracao = ++geracao;
-      // O app pode ter fechado com a folha de compartilhar aberta (RN-76).
+      // O app pode ter fechado antes de a cópia do último treino compartilhado sair (RN-76).
       compartilhamento?.limpar();
       // O motivo de uma falha não vai para log: pode trazer dado do plano.
       const lido = await repositorio.ler().catch(() => nao('leitura' as const));
@@ -327,7 +333,7 @@ export function criarLoja({
       const { estado } = retrato;
       if (estado.rascunho?.passo === passo) return;
       const respostas = estado.rascunho?.respostas ?? {};
-      mudar(motor.guardarRascunho(estado, { respostas, passo }));
+      mudar(motor.guardarRascunho(estado, { respostas, passo }), { copiaFicou: false });
     },
 
     /** Depois do plano concluído: abre o setup com as respostas preenchidas (RN-41). */
@@ -523,8 +529,8 @@ export function criarLoja({
     // Apple Watch
 
     /**
-     * Cria a cópia do treino, abre a folha do iPhone e apaga a cópia quando ela fecha. O app não sabe
-     * se a pessoa compartilhou ou cancelou, e não guarda nada disso (RN-74 e RN-76).
+     * Cria a cópia do treino e abre a folha do iPhone. O app não sabe se a pessoa compartilhou ou
+     * cancelou, e não guarda nada disso (RN-74). A cópia sai sozinha, pouco depois (RN-76).
      */
     async compartilharTreino(id: string): Promise<Resultado<null, FalhaAoCompartilhar>> {
       if (!compartilhamento || !ativo() || compartilhando) return nao('repetido');
@@ -566,15 +572,17 @@ export function criarLoja({
       if (retrato.erro) mostrar({ erro: null });
     },
 
-    /** Apaga do aparelho e só então da tela (RN-51). Funciona também quando a leitura falhou. */
+    /**
+     * Apaga do aparelho e só então da tela (RN-51). Funciona também quando a leitura falhou. Tenta
+     * sempre os dois, a cópia de um treino compartilhado e o plano, e um não segura o outro (P-251).
+     */
     async apagarTudo(): Promise<Resultado<null, 'gravacao'>> {
       if (apagando) return nao('gravacao');
       apagando = true;
       // Leitura e montagem em curso deixam de valer agora, e não depois de apagar (P-91).
       geracao++;
-      // Primeiro a cópia que tenha sobrado: se ela não sai, nada foi apagado, e dá para repetir.
       const semCopias = compartilhamento?.limpar() ?? true;
-      const apagado = semCopias ? await repositorio.apagar() : nao('gravacao' as const);
+      const apagado = await repositorio.apagar();
       apagando = false;
       if (!apagado.ok) {
         mostrar({ erro: 'gravacao', montando: false });
@@ -593,6 +601,7 @@ export function criarLoja({
         confirmacao: null,
         respondidos: [],
         edicao: null,
+        copiaFicou: !semCopias,
       });
       return sim(null);
     },

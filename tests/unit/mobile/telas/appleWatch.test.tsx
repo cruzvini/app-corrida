@@ -9,10 +9,21 @@ import {
   folhaDeCompartilhar,
   PLANO_A,
   PLANO_B,
+  repositorioNaMemoria,
   sem,
   viver,
 } from '../estado/apoio';
-import { abrirApp, act, existe, passar, screen, textoDe, tocar, tocarEm } from './apoio';
+import {
+  abrirApp,
+  act,
+  existe,
+  passar,
+  reabrirApp,
+  screen,
+  textoDe,
+  tocar,
+  tocarEm,
+} from './apoio';
 
 afterEach(() => {
   jest.restoreAllMocks();
@@ -166,7 +177,7 @@ describe('no iPhone', () => {
     expect(existe('apple-watch')).toBe(false);
   });
 
-  test('CA-63: a sobra some ao abrir o app e em "Apagar tudo"; se não sair, nada é apagado', async () => {
+  test('CA-63: a sobra some ao abrir o app e em "Apagar tudo", e então não há mensagem', async () => {
     const compartilhamento = folhaDeCompartilhar();
     const { controle } = compartilhamento;
     const { repositorio } = await abrirApp(as7('2027-01-06'), {
@@ -176,17 +187,74 @@ describe('no iPhone', () => {
     expect(controle.limpezas).toBe(1);
     await tocar('aba-perfil');
     expect(textoDe('tela-perfil')).toContain('Um treino só sai do app quando você compartilha.');
-    controle.falharAoLimpar = true;
     await tocar('apagar-tudo');
     await tocar('dialogo-confirmar');
-    expect(repositorio.guardado()).not.toBeNull();
-    expect(textoDe('nao-salvou')).toBe('Não consegui salvar. Tente de novo.');
-    controle.falharAoLimpar = false;
-    await tocar('apagar-tudo');
-    await tocar('dialogo-confirmar');
-    expect(controle.limpezas).toBe(3);
+    expect(controle.limpezas).toBe(2);
     expect(repositorio.guardado()).toBeNull();
     expect(existe('passo-objetivo')).toBe(true);
+    expect(existe('copia-que-ficou')).toBe(false);
+  });
+
+  const COPIA_FICOU =
+    'O plano, as marcações e as suas respostas foram apagados. Só ficou no app a cópia de um treino que você compartilhou. Na próxima vez que você abrir o app, ele tenta apagar essa cópia.';
+
+  test('CA-75 e UX-35: com a cópia presa, o plano sai mesmo assim, e o setup diz o que ficou', async () => {
+    const compartilhamento = folhaDeCompartilhar();
+    const { controle } = compartilhamento;
+    const { repositorio } = await abrirApp(as7('2027-01-06'), {
+      inicial: planoB,
+      compartilhamento,
+    });
+    controle.falharAoLimpar = true;
+    const foco = jest.spyOn(AccessibilityInfo, 'sendAccessibilityEvent');
+    await tocar('aba-perfil');
+    await tocar('apagar-tudo');
+    await tocar('dialogo-confirmar');
+    expect(repositorio.guardado()).toBeNull();
+    expect(textoDe('copia-que-ficou')).toBe(COPIA_FICOU);
+    expect(foco).toHaveBeenCalledWith(expect.anything(), 'focus');
+    // Antes do título, e sem outro toque para seguir.
+    const tela = textoDe('passo-objetivo');
+    expect(tela.indexOf(COPIA_FICOU)).toBeLessThan(tela.indexOf('Qual é o seu objetivo?'));
+    expect(tela).not.toMatch(/apagou tudo|tudo foi apagado/i);
+    await tocar('objetivo-semObjetivo');
+    expect(existe('copia-que-ficou')).toBe(true);
+    await tocar('seguir');
+    await tocar('voltar');
+    // Saiu do primeiro passo: não volta.
+    expect(existe('passo-objetivo')).toBe(true);
+    expect(existe('copia-que-ficou')).toBe(false);
+
+    // A próxima abertura tenta de novo, e nada aparece mesmo se falhar.
+    await reabrirApp(as7('2027-01-07'), repositorio, { compartilhamento });
+    expect(controle.limpezas).toBe(3);
+    expect(existe('copia-que-ficou')).toBe(false);
+  });
+
+  test('CA-75: vale também para quem apaga pela tela de falha', async () => {
+    const compartilhamento = folhaDeCompartilhar();
+    compartilhamento.controle.falharAoLimpar = true;
+    const repositorio = repositorioNaMemoria(planoB);
+    repositorio.controle.falharAoLer = true;
+    await abrirApp(as7('2027-01-06'), { repositorio, compartilhamento });
+    await tocarEm('Apagar tudo');
+    await tocar('dialogo-confirmar');
+    expect(textoDe('copia-que-ficou')).toBe(COPIA_FICOU);
+  });
+
+  test('CA-75: se o plano não sai, a falha é a de sempre, e a cópia sai mesmo assim', async () => {
+    const compartilhamento = folhaDeCompartilhar();
+    const { repositorio } = await abrirApp(as7('2027-01-06'), {
+      inicial: planoB,
+      compartilhamento,
+    });
+    repositorio.controle.falharAoApagar = true;
+    await tocar('aba-perfil');
+    await tocar('apagar-tudo');
+    await tocar('dialogo-confirmar');
+    expect(compartilhamento.controle.limpezas).toBe(2);
+    expect(repositorio.guardado()).not.toBeNull();
+    expect(textoDe('nao-salvou')).toBe('Não consegui salvar. Tente de novo.');
   });
 });
 

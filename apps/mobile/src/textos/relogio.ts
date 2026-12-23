@@ -12,6 +12,9 @@ export const RELOGIO = {
   falhou: 'Não consegui preparar o treino. Tente de novo.',
   /** Na prévia de outro tempo recente, quando já havia pace. */
   copiaComPaceAntigo: 'Treino que você já compartilhou com o Apple Watch fica com o pace antigo.',
+  /** No alto do setup, depois de "Apagar tudo", se só a cópia não saiu (P-251). */
+  copiaQueFicou:
+    'O plano, as marcações e as suas respostas foram apagados. Só ficou no app a cópia de um treino que você compartilhou. Na próxima vez que você abrir o app, ele tenta apagar essa cópia.',
 } as const;
 
 const PARA_QUEM = 'Precisa de um Apple Watch pareado com este iPhone.';

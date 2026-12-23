@@ -88,6 +88,7 @@ export function MolduraDoPasso({
       }
     >
       <View ref={(alvo) => campos.registrarConteudo(alvo)} collapsable={false}>
+        {moldura.acimaDoTitulo}
         <Margem style={estilos.titulo}>
           <Texto estilo="titulo" cabecalho>
             {titulo}
