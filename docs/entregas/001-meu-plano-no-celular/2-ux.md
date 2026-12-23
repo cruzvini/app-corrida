@@ -1,8 +1,26 @@
 # 2. UX: Meu plano no celular
 
-- **Rodada:** 2
-- **Data:** 2026-12-22
+- **Rodada:** 3
+- **Data:** 2026-12-23
 - **Etapa do SDLC:** design (experiência)
+
+## Rodada 3
+
+Só textos, já trocados nas seções. Nenhuma tela, fluxo ou ADR muda, e não houve pesquisa nova.
+
+| Pendência | O que mudou | Onde |
+|---|---|---|
+| P-130 | O S4 dizia de onde o plano parte ("a partir de 12 km"), mas não por que tão abaixo do que a pessoa acabou de fazer. Ganha uma frase. A nota do S2 e do resumo diz o mesmo motivo: "correr 30 km uma vez" não serve a quem fez um plano inteiro | S2, S4, Mudar o plano (nota da corrida) |
+| P-133 | O aviso diz o dia do longão | Mudar treino, risco |
+| P-122 | "Semana para voltar aos poucos" confirmado para a volta e para a recuperação. É o título do aviso de volta, e a fase de base já descreve a recuperação como "voltar a correr mais aos poucos". Uma recusa só basta | Mudar treino |
+| P-120 | O foco no campo fica. O motivo da pergunta passa para a ajuda do campo, que continua à vista com o teclado aberto. O apoio não muda | Hoje, "Corri e não marquei" |
+
+A P-131 não muda nada aqui: a regra é a de UX-08.
+
+**O QA confere** (Plano C, sugestões aceitas):
+
+- Intermediário, maratona depois de maratona, S4: "Sugerida: 21 semanas cheias, 3 delas de recuperação, para subir aos poucos a partir de 12 km, com 4 corridas por semana, no nível Intermediário. Voltar direto aos 30 km de antes, logo depois das semanas leves, aumenta o risco de lesão." No resumo: "…O primeiro longão é de 12 km, porque vem depois da recuperação."
+- Sem a frase nova: Avançado, meia depois de meia (volta nos mesmos 17 km), e qualquer nível, 10 km depois de 5.
 
 ## Rodada 2
 
@@ -180,7 +198,7 @@ Trocar entre as opções 1 e 2 mantém a distância. Num plano novo ou em "Mudar
 | Apoio | "Na dúvida entre dois, fique com o mais leve." |
 | Opções | os quatro níveis, nada marcado |
 | Corrida mais longa | abre dentro do nível escolhido, menos em "Começando do zero". Rótulo "Sua corrida mais longa nas últimas 4 semanas", "km" fixo, teclado decimal. Ajuda: "Sem parar para caminhar. É a base do plano. Se não correu, coloque 0." |
-| Nota, se o número passa do teto da RN-15 | embaixo do campo, no lugar da ajuda: "O primeiro longão é de {18} km. Correr {30} km uma vez não é o mesmo que correr {30} km toda semana." |
+| Nota, se o número passa do teto da RN-15 | embaixo do campo, no lugar da ajuda: "O primeiro longão é de {18} km. Correr {30} km uma vez não é o mesmo que correr {30} km toda semana." Na recuperação de um objetivo acima de 10 km: "O primeiro longão é de {12} km, porque vem depois da recuperação." |
 | Idade | sempre visível, depois das opções. Rótulo "Sua idade", "anos" fixo. Ajuda: "Antes dos 18 e a partir dos 60, o plano descansa mais vezes." |
 | Erros | "Escolha um nível." / "Informe a distância, mesmo que seja 0." / "Use um número de 0 a 100 km." / "Informe a sua idade." / "Use uma idade de 10 a 100 anos." |
 | Risco | RK-2 |
@@ -210,7 +228,7 @@ Trocar entre as opções 1 e 2 mantém a distância. Num plano novo ou em "Mudar
 | Nota, se há semanas de recuperação (RN-41), nos três objetivos | "As {3} primeiras semanas são só de treinos leves, para você se recuperar dos {42,2 km}." Só uma: "A primeira semana é só de treinos leves, para…". Corrida e caminhada: "As {2} primeiras semanas ficam na etapa em que você está, para…". Se ela vai até o objetivo novo: "Até lá, os treinos são só leves, para…" |
 | As duas notas juntas | "Sua primeira semana é curta: vai de {quarta} a domingo." e, em seguida, a da recuperação |
 | Seção, só em Completar | "Até quando?" |
-| Data sugerida, já marcada | "{Domingo, 28 mar 2027}" / "Sugerida: {13} semanas cheias para subir aos poucos a partir de {5} km, com {3} corridas por semana, no nível {Iniciante}." Começando do zero: "Sugerida: {13} semanas cheias para ir da caminhada até {5} km, com {3} corridas por semana." Com recuperação: "Sugerida: {7} semanas cheias, {3} delas de recuperação, para subir…" |
+| Data sugerida, já marcada | "{Domingo, 28 mar 2027}" / "Sugerida: {13} semanas cheias para subir aos poucos a partir de {5} km, com {3} corridas por semana, no nível {Iniciante}." Começando do zero: "Sugerida: {13} semanas cheias para ir da caminhada até {5} km, com {3} corridas por semana." Com recuperação: "Sugerida: {7} semanas cheias, {3} delas de recuperação, para subir…" Se ela vem de um objetivo acima de 10 km e o plano parte de menos que a corrida mais longa (a mesma folga da nota do S2), soma no fim: "Voltar direto aos {30} km de antes, logo depois das semanas leves, aumenta o risco de lesão." |
 | Outra data | "Escolher outra data", abre o seletor no mês da sugerida, com o mínimo e o máximo da RN-08. Depois de trocar, aparece também "Voltar à sugestão" |
 | Seção, em Melhorar o tempo | "Data do objetivo", campo "Escolher data". Ajuda: "O dia da prova ou do teste." |
 | Erros | "Escolha a data do objetivo." / "A data do objetivo ficou antes do início. Escolha outra." / "A data do objetivo fica a mais de 52 semanas do início. Escolha outra." |
@@ -325,7 +343,7 @@ Data, treino e "Marcar como feito" cabem sem rolar em 375 × 667 com quatro bloc
 | Últimos 28 dias | Leva para |
 |---|---|
 | Todas as semanas têm treinos | Plano, com "Semanas anteriores" aberta e no alto da tela. A mais recente vem primeiro |
-| Alguma passou com o app fechado, sem treinos | direto ao passo "Como você corre hoje?", dentro de "Mudar o plano", com o nível marcado, a corrida mais longa vazia e o foco nela. Apoio, no lugar do normal: "O app ficou fechado, e essas semanas não têm treinos para marcar. Diga qual foi a sua corrida mais longa, e o plano se refaz com ela." |
+| Alguma passou com o app fechado, sem treinos | direto ao passo "Como você corre hoje?", dentro de "Mudar o plano", com o nível marcado, a corrida mais longa vazia e o foco nela. Apoio, no lugar do normal: "O app ficou fechado, e essas semanas não têm treinos para marcar. Diga qual foi a sua corrida mais longa, e o plano se refaz com ela." Ajuda do campo, no lugar da normal: "Sem parar para caminhar. Essas semanas não têm treinos para marcar, e o plano se refaz com esta distância." |
 
 - No segundo caminho, "Salvar" leva às respostas, e daí segue "Mudar o plano" até confirmar. "Voltar" sai para o Hoje, sem mudar nada.
 - "Começando do zero" não tem o campo. O apoio vira: "O app ficou fechado, e essas semanas não têm treinos para marcar. Se você já corre mais de 5 minutos sem parar, escolha Iniciante e diga qual foi a sua corrida mais longa."
@@ -351,7 +369,7 @@ Data, treino e "Marcar como feito" cabem sem rolar em 375 × 667 com quatro bloc
 
 | Opção | Apoio | Quando não vale: a linha fica, sem toque, com o motivo |
 |---|---|---|
-| "Fazer hoje", só em treino futuro | "Vem de {sexta} para hoje." Se hoje tem corrida: "Troca com {leve 5 km} de hoje." | "Hoje já tem duas atividades." |
+| "Fazer hoje", só em treino futuro | "Vem de {sexta} para hoje." Se hoje tem corrida: "Troca com {leve 5 km} de hoje." | "Hoje já tem duas atividades." / "Semana para voltar aos poucos." |
 | "Fazer em outro dia" | "Você escolhe o dia e vê o que muda." | – |
 | "Não vou fazer" | "Não precisa compensar depois." | – |
 | "Deixar a semana mais leve", só em corrida da semana atual | "As corridas até domingo ficam 30% menores." Corrida e caminhada: "Você corre menos tempo em cada treino até domingo." | "Esta semana já está mais leve." / "Não falta nenhuma corrida até domingo." / "Não vale na semana do objetivo." / "As corridas que faltam já são curtas." |
@@ -366,14 +384,14 @@ No treino do objetivo, só: "Mudar a data do objetivo" / "O plano continua de on
 | Com corrida | "Troca com {leve 5 km}" |
 | Com leve, e o dia original já passou ou o destino é na outra semana | "Entra no lugar de {leve 5 km}" |
 | Gera conflito | o texto acima e "Mexe em outros treinos" |
-| Não pode | sem toque: "Já tem treino puxado", "Já tem duas atividades", "Já tem {superiores}" (mesmo tipo), "Já tem corrida feita", "Perto demais do objetivo" ou, para corrida em outra semana, "Só no lugar de um leve" |
+| Não pode | sem toque: "Já tem treino puxado", "Já tem duas atividades", "Já tem {superiores}" (mesmo tipo), "Já tem corrida feita", "Perto demais do objetivo", "Semana para voltar aos poucos" (de volta ou de recuperação, RN-44) ou, para corrida em outra semana, "Só no lugar de um leve" |
 
 **Antes e depois** (mesma folha, com voltar para a lista):
 
 1. Título: a frase da mudança, sem o ponto.
 2. Uma frase por ajuste que o plano fez: "{Inferiores} vai para {segunda}, para não pesar antes do {longão}." / "{Limiar} de {quarta} vira leve, com a mesma distância, para não ter dois treinos puxados seguidos." Se o motivo é uma atividade de perna na véspera: "…para não ser puxado com as pernas cansadas."
 3. Uma linha por dia afetado: dia, antes e depois. Se só o próprio treino muda, no lugar das linhas: "Nenhum outro treino muda."
-4. Risco, se sobrar (RK-7): "Semana puxada" / "{Quarta} e {quinta} ficam com treinos puxados seguidos." ou, se o primeiro já passou (P-76), "Ontem já tinha treino puxado, e hoje fica com outro." ou "{Inferiores} fica na véspera do {longão}." ou "O longão fica {2} km maior que qualquer corrida das 4 semanas antes dele." Botão, se houver dia melhor: "Fazer {na sexta}".
+4. Risco, se sobrar (RK-7): "Semana puxada" / "{Quarta} e {quinta} ficam com treinos puxados seguidos." ou, se o primeiro já passou (P-76), "Ontem já tinha treino puxado, e hoje fica com outro." ou "{Inferiores} fica na véspera do {longão}." ou "O longão de {domingo} fica {2} km maior que qualquer corrida das 4 semanas antes dele." O dia segue "Dia em frase"; com data, leva vírgula depois: "O longão de {domingo, 10 jan}, fica…". Botão, se houver dia melhor: "Fazer {na sexta}".
 5. Botão principal com a ação ("Mudar para {sexta}") e "Cancelar".
 
 **Não vou fazer.**
@@ -500,7 +518,7 @@ No fim da folha: "Para mudar um treino só, toque nele e em Mudar treino."
 | Quando | Nota |
 |---|---|
 | A maior veio das marcações | "É a maior que você marcou nas últimas 4 semanas. Confira." Se o objetivo foi feito nesse prazo: "É a maior que você marcou nas últimas 4 semanas, sem contar o objetivo. Confira." |
-| O número passa do teto da RN-15 | soma: "O primeiro longão é de {12} km." |
+| O número passa do teto da RN-15 | soma: "O primeiro longão é de {12} km." Na recuperação de um objetivo acima de 10 km: "O primeiro longão é de {12} km, porque vem depois da recuperação." |
 | 14 a 27 dias sem correr (RN-40) | a linha já vem com o valor de que o plano parte ("corrida mais longa de {6 km}"), e a nota: "A sua maior corrida marcada foi de {9} km, mas faz {15} dias que você não corre. Por isso o plano parte de {6} km. Se correu nesse tempo, corrija." |
 | O mesmo, em corrida e caminhada | "Faz {15} dias que você não corre. Por isso o plano volta uma etapa." Na etapa 1, sem nota |
 
