@@ -6,6 +6,7 @@ import {
   completarRespostas,
   desfazer,
   lerEstado,
+  leveFicaSemPace,
   marcarFeito,
   mudarRespostas,
   pedidoDeRitmo,
@@ -82,6 +83,46 @@ describe('pace nos três objetivos (RN-66)', () => {
         planoDe(completas({ ...respostas, objetivo })).semanas[0]!.treinos![0]!.blocos[1]!.pace;
       expect(minutos(pace(COMPLETAR))).toEqual(['6:45', '7:35']);
       expect(pace(BASE)).toBeNull();
+    }
+  });
+
+  const DEVAGAR = { distanciaKm: 5, segundos: 4290 };
+  it('CA-70: com 5 km em 1:11:30, nem o leve nem o objetivo têm pace, e o mais rápido tem', () => {
+    const plano = planoDe(
+      completas({ ...BASE, nivel: 'iniciante', corridaMaisLongaKm: 5, tempoRecente: DEVAGAR }),
+    );
+    const blocos = comDetalhe(plano).flatMap(({ treinos }) => treinos.flatMap((t) => t.blocos));
+    const de = (qual: string) => blocos.filter(({ intensidade }) => intensidade === qual);
+    for (const qual of ['bemLeve', 'leve', 'moderado']) {
+      expect(de(qual).length).toBeGreaterThan(0);
+      expect(de(qual).every(({ pace }) => pace === null)).toBe(true);
+    }
+    const comForte = planoDe(completas({ ...BASE, tempoRecente: DEVAGAR }));
+    const forte = comDetalhe(comForte)
+      .flatMap(({ treinos }) => treinos.flatMap((t) => t.blocos))
+      .find(({ intensidade }) => intensidade === 'forte')!;
+    expect(minutos(forte.pace)).toEqual(['14:10', '14:50']);
+  });
+
+  it('CA-70: o app sabe dizer quando nem o leve tem pace', () => {
+    expect(leveFicaSemPace(DEVAGAR)).toBe(true);
+    expect(leveFicaSemPace(cinco(28))).toBe(false);
+    // No limite rápido, o leve sempre tem.
+    expect(leveFicaSemPace({ distanciaKm: 5, segundos: 750 })).toBe(false);
+    expect(leveFicaSemPace({ distanciaKm: 42.2, segundos: 6330 })).toBe(false);
+  });
+
+  it('RN-66: em qualquer ritmo aceito, o corte deixa uma faixa ou nada', () => {
+    for (const distanciaKm of [5, 10, 21.1]) {
+      for (let segKm = 150; segKm <= 900; segKm += 3) {
+        const tempoRecente = { distanciaKm, segundos: Math.ceil(segKm * distanciaKm) };
+        if (tempoRecente.segundos / distanciaKm > 900) continue;
+        const plano = planoDe(completas({ ...BASE, tempoRecente }));
+        const paces = plano.semanas
+          .flatMap(({ treinos }) => treinos ?? [])
+          .flatMap(({ blocos }) => blocos.flatMap((b) => [b.pace, b.recuperacao?.pace ?? null]));
+        for (const pace of paces) if (pace) expect(pace.rapido).toBeLessThan(pace.lento);
+      }
     }
   });
 

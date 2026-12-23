@@ -1,7 +1,7 @@
 // O mesmo treino em cinco lugares: as linhas do Hoje, as do detalhe, as raias, a linha solta e o
 // `.workout`. O oráculo é o que a pessoa lê: cada texto é lido de volta e vira a lista de trechos que
 // ela correria, e o desenho e o arquivo precisam contar a mesma história (CA-51, CA-60 e DS-10).
-import type { Estado, Plano, Respostas, Treino } from '@app-corrida/rules-engine';
+import type { Estado, Plano, Treino } from '@app-corrida/rules-engine';
 import {
   completarRespostas,
   estadoInicial,
@@ -273,6 +273,12 @@ function diferencas(estado: Estado, treino: Treino, hoje: string): string[] {
   const todos = passos.flatMap(({ alertas }) => alertas);
   const daMeta = linhasNoDetalhe(treino).some(({ nome: linha }) => linha.includes('meta'));
   if (daMeta) conferir('fala em meta', estado.plano!.respostas.metaSegundos !== null, true);
+  // P-241: pace de um número só é o da meta, e só existe com ela.
+  const unicos = lidos.filter(({ pace }) => pace !== null && !pace.includes(' a '));
+  if (unicos.length > 0) {
+    conferir('pace único', estado.plano!.respostas.metaSegundos !== null, true);
+    if (!/bjetivo$/.test(treino.tipo)) erros.push(`pace único em ${treino.tipo}`);
+  }
   const temPace = todos.some(paceDoAlerta);
   const temZona = todos.some((alerta) => alerta.startsWith('Z'));
   const dito = textoDoRelogio(treino, relogio.valor.alertas, false).texto;
@@ -293,15 +299,6 @@ function inteiro(plano: Plano): Estado {
 const PLANOS = Number(process.env.PLANOS ?? 150);
 const SEMENTE = Number(process.env.SEMENTE ?? 2002);
 
-/** P-241: a faixa cortada em 2:30 ou 15:00 vira um pace só, que o app confunde com o da meta. */
-const cortadoNoLimite = ({ blocos }: Treino, { metaSegundos, distanciaKm }: Respostas) =>
-  blocos.some(
-    ({ pace }) =>
-      pace !== null &&
-      pace.rapido === pace.lento &&
-      (metaSegundos === null || pace.rapido !== Math.round(metaSegundos / distanciaKm!)),
-  );
-
 describe('o mesmo treino no texto, no desenho e no relógio', () => {
   // Varredura maior, fora da CI: PLANOS=1500 SEMENTE=7 npx jest tests/unit/mobile/textos/mesmoTreino
   it('conta a mesma história em planos sorteados, com os oito tipos de corrida', () => {
@@ -314,7 +311,7 @@ describe('o mesmo treino no texto, no desenho e no relógio', () => {
       if (!completas.ok) continue;
       const estado = inteiro(planoDe(completas.valor));
       for (const treino of estado.plano!.semanas.flatMap(({ treinos }) => treinos ?? [])) {
-        if (!ehCorrida(treino) || cortadoNoLimite(treino, completas.valor)) continue;
+        if (!ehCorrida(treino)) continue;
         tipos.add(treino.tipo);
         diferencas(estado, treino, parciais.inicio!).forEach((erro) => erros.add(erro));
       }

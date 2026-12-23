@@ -58,6 +58,7 @@ export {
 
 // Blocos
 export { acabaModerado } from './blocos';
+export { leveFicaSemPace } from './pace';
 
 // Apple Watch
 export { exportarTreino, prepararParaORelogio } from './workout';

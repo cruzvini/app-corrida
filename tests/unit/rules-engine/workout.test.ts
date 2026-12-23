@@ -387,6 +387,26 @@ describe('de quais treinos (RN-70 e CA-61)', () => {
       'T 10 [6:10 a 6:40]',
     ]);
   });
+
+  it('CA-70 e RN-72: sem pace por causa do corte, o alerta é o de quem não tem pace', () => {
+    const dia = '2027-01-24';
+    const lento = { distanciaKm: 5, segundos: 4290 };
+    const objetivo = viver(
+      comecar({ ...BASE, nivel: 'iniciante', dataDoObjetivo: dia, tempoRecente: lento }),
+      HOJE,
+      dia,
+    );
+    const { id } = treinoEm(objetivo, dia, 'objetivo');
+    expect(lerWorkout(exportar(objetivo, id, dia).bytes).passos.map(escrito)).toEqual(['T 10']);
+    // No limite rápido: o intervalado passaria de 2:20 a 2:40, que a tela não mostra.
+    const veloz = { ...PLANO_B, tempoRecente: { distanciaKm: 10, segundos: 1530 } };
+    const [estado, doDia] = comConteudo(
+      veloz,
+      montarCorrida({ tipo: 'intervalado', distanciaKm: 7, volumeKm: 30 }, completas(veloz)),
+    );
+    const passos = lerWorkout(exportar(estado, doDia, HOJE).bytes).passos;
+    expect(passos.flatMap(({ alertas }) => alertas).filter((a) => a.includes(':'))).toEqual([]);
+  });
 });
 
 /** RN-72, escrita de novo: o alerta de cada passo de trabalho, na ordem. */

@@ -132,7 +132,9 @@ function faixa(esforco: Esforco, respostas: Respostas): { rapido: number; lento:
   ) as [number, number];
   // P-08: corta no limite; se passa inteira, o treino diz o esforço em palavras.
   if (rapido > 900 || lento < 150) return null;
-  return { rapido: entre(rapido, 150, 900), lento: entre(lento, 150, 900) };
+  // RN-66 (rodada 2): pace de um número só é o da meta. Faixa que o corte reduz a um vira palavras.
+  const [de, ate] = [entre(rapido, 150, 900), entre(lento, 150, 900)];
+  return de === ate ? null : { rapido: de, lento: ate };
 }
 
 function paceLeveEstimado(respostas: Respostas): number {

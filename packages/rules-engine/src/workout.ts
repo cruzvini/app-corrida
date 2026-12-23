@@ -46,8 +46,9 @@ function alertaDe({ papel, intensidade, pace }: Bloco, tipo: Treino['tipo']): Al
   if (tipo === 'corridaECaminhada') return null;
   const daProva = tipo === 'objetivo' || (tipo === 'ritmoDoObjetivo' && papel === 'repeticoes');
   if (pace && (daProva || COM_ALERTA_DE_PACE.has(intensidade))) {
-    // Pace único é o da meta: sem folga, o relógio tocaria o tempo todo.
-    const folga = pace.rapido === pace.lento ? FOLGA_DO_PACE_DA_META_S : 0;
+    // Só o pace da meta é um número só: sem folga, o relógio tocaria o tempo todo. Faixa vai como está.
+    const daMeta = daProva && pace.rapido === pace.lento;
+    const folga = daMeta ? FOLGA_DO_PACE_DA_META_S : 0;
     return { tipo: 'pace', rapido: pace.rapido - folga, lento: pace.lento + folga };
   }
   if (daProva || !COM_ALERTA_DE_ZONA.has(intensidade)) return null;

@@ -58,9 +58,9 @@ function baseDaFaixa(
 }
 
 /**
- * Faixa de pace do trecho, ou nulo quando ele é dito em palavras: sem tempo recente ou com a
- * faixa inteira fora do que o app aceita (P-08). O objetivo usa o pace da meta; sem ela, a faixa do
- * esforço dele (RN-66).
+ * Faixa de pace do trecho, ou nulo quando ele é dito em palavras: sem tempo recente ou quando o corte
+ * em 2:30 ou 15:00/km não deixa uma faixa (P-08 e P-241). O objetivo usa o pace da meta; sem ela, a
+ * faixa do esforço dele. Pace de um número só é sempre o da meta (RN-66).
  */
 export function faixaDePace(esforco: Esforco, respostas: DadosDePace): FaixaDePace | null {
   const { tempoRecente, metaSegundos, distanciaKm } = respostas;
@@ -69,13 +69,21 @@ export function faixaDePace(esforco: Esforco, respostas: DadosDePace): FaixaDePa
     const pace = Math.round(metaSegundos / distanciaKm);
     return { rapido: pace, lento: pace };
   }
-  const intensidade = intensidadeDo(esforco, respostas);
-  const { base, rapido, lento } = baseDaFaixa(intensidade, tempoRecente);
+  return faixaCortada(intensidadeDo(esforco, respostas), tempoRecente);
+}
+
+function faixaCortada(intensidade: Intensidade, tempo: TempoRecente): FaixaDePace | null {
+  const { base, rapido, lento } = baseDaFaixa(intensidade, tempo);
   const de = arredondarA(base * rapido, ARREDONDAMENTO_DO_PACE_S);
   const ate = arredondarA(base * lento, ARREDONDAMENTO_DO_PACE_S);
   const { min, max } = LIMITES.paceSegKm;
-  if (de > max || ate < min) return null;
-  return { rapido: limitar(de, min, max), lento: limitar(ate, min, max) };
+  const cortada = { rapido: limitar(de, min, max), lento: limitar(ate, min, max) };
+  return cortada.rapido < cortada.lento ? cortada : null;
+}
+
+/** RN-66: com um tempo lento assim, nem o leve tem pace, e o app diz por quê. */
+export function leveFicaSemPace(tempoRecente: TempoRecente): boolean {
+  return faixaCortada('leve', tempoRecente) === null;
 }
 
 /** Pace usado só para estimar duração (RN-28): o meio da faixa ou o do nível. */
