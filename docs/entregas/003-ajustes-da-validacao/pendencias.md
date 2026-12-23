@@ -8,7 +8,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-301 | 1 | produto | ux e design | média | Forma das marcas com dois treinos no dia, marca atrás da barra de abas e dia sem medida (RN-87 e 88) | corrigida (rodada 1): uma marca por treino no alto da coluna e desenho da atividade. Conferida pelo QA |
 | P-302 | 1 | produto | desenvolvedor | média | Comentário e grupos no estado salvo: caminhos em que se perderiam, se repetiriam ou voltariam depois de apagados (RN-85 e 93) | corrigida (rodada 1), em [`4a-motor.md`](4a-motor.md). Conferida pelo QA |
 | P-303 | 1 | produto | desenvolvedor | média | O motor descarta a data sugerida ao mudar uma resposta com o plano em andamento, e a tela mostra uma meta que não será gravada (RN-78 e 81; traz a P-270 da 002) | corrigida (rodada 1), no motor e na tela. O QA conferiu: a data fica; a meta ainda diverge por outro caminho (P-340) |
-| P-304 | 1 | produto | seguranca | média | Primeiro texto livre do app, que pode ter dado de saúde (RN-84 e 86) | aberta |
+| P-304 | 1 | produto | seguranca | média | Primeiro texto livre do app, que pode ter dado de saúde (RN-84 e 86) | conferida por Segurança (rodada 1): o texto só existe no registro do treino, no aparelho, e apagar apaga. Sobra a frase da P-350 |
 | P-310 | 1 | ux | desenvolvedor | média | A prévia não mostra corridas por semana, atividades nem "Sua corrida hoje" quando mudam, e não diz o que ficou igual (UX-44) | corrigida (rodada 1): antes e depois de cada resposta, e "Não muda:". Conferida pelo QA |
 | P-311 | 1 | ux | desenvolvedor | média | A folha não trata teclado, diálogo por cima nem perda de texto ao fechar (UX-52 e 53) | corrigida (rodada 1) e testada com falha ao gravar; teclado real, no aparelho com a P-312 |
 | P-312 | 1 | ux | desenvolvedor e qa | média | O gesto da faixa só se confere em aparelho: borda do Android, rolagem vertical e impulso (UX-58 a 60) | aberta: setas e paradas conferidas; o gesto só no aparelho |
@@ -23,6 +23,8 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-344 | 1 | qa | desenvolvedor | baixa | Na semana de hoje, os dias em que o app ficou fechado aparecem como "Descanso" na faixa (RN-89). É o limite conhecido do `4a-motor.md` | aberta |
 | P-345 | 1 | qa | desenvolvedor | baixa | Meta apagada e "voltar": a tela única mostra "Meta de 0:00" | aberta |
 | P-346 | 1 | qa | desenvolvedor | baixa | Na web, a seta no limite não se diz indisponível ao leitor de tela (`2-ux.md`, seção 4) | aberta |
+| P-350 | 1 | seguranca | ux e desenvolvedor | baixa | "Apagar tudo?" não diz que os comentários e os grupos também são apagados (RN-85) | aberta |
+| P-351 | 1 | seguranca | desenvolvedor | baixa | O CLI do Supabase manda dados de uso para fora a cada comando. É ferramenta de desenvolvimento: nada do app nem de quem o usa | aberta |
 
 As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) continuam lá, porque só fecham no aparelho.
 
@@ -145,6 +147,20 @@ As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) co
 
 - Obtido: o botão sai no HTML sem `aria-disabled`, com 35% de opacidade. O `Pressable` da web não repassa o atributo.
 - Esperado: "indisponível". No iPhone e no Android, conferir com a P-312.
+
+### P-350: "Apagar tudo?" e o que a pessoa escreveu
+
+- Caminho: `textos/telas.ts`, `apagar` e `apagarNoIPhone`. O texto fala de "plano, as marcações e as suas respostas".
+- Obtido: apaga tudo mesmo, comentário e grupos inclusive. Só a frase não diz.
+- Esperado: citar o que ela escreveu, porque é o único dado que o app não sabe refazer e o mais pessoal.
+- Correção proposta: "O plano, as marcações, os comentários e as suas respostas somem do app, e não dá para desfazer.", nos dois textos.
+
+### P-351: dados de uso do CLI do Supabase
+
+- Prova: apontei o envio para um endereço local e rodei `supabase status`. Vai um identificador aleatório da máquina, sistema, versão, comando e resultado, o agente de IA em uso e os **nomes** de algumas variáveis de ambiente presentes, como `GITHUB_TOKEN`. Não vão o valor delas, o nome do projeto, o caminho nem dado de treino.
+- Com `SUPABASE_TELEMETRY_DISABLED=1`, ou com `DO_NOT_TRACK=1`, nada é enviado.
+- Correção proposta: passar `SUPABASE_TELEMETRY_DISABLED` ao comando em `tests/integration/globalSetup.ts`, ligar a mesma variável no CI quando ele existir e pôr no `CLAUDE.md` o comando que desliga de vez em cada computador: `npx supabase telemetry disable`.
+- Mesma ideia para o Expo: o código do CLI dele também tem envio de dados de uso, desligado com `EXPO_NO_TELEMETRY=1`. Li no código e não capturei o envio.
 
 <!--
 ### P-01: título
