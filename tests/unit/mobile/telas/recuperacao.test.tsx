@@ -32,7 +32,7 @@ beforeAll(async () => {
   concluido = viver(await comPlano(MARATONA, '2027-01-04'), '2027-01-04', '2027-06-13');
 });
 
-test('CA-34: o plano novo depois da maratona começa leve, e cada tela diz isso', async () => {
+test('P-70 e CA-34: o plano novo depois da maratona começa leve, e cada tela diz isso', async () => {
   await abrirApp(SEGUNDA, { inicial: concluido });
   await tocar('plano-novo');
   await tocar('distanciaKm-10');
@@ -58,7 +58,7 @@ test('CA-34: o plano novo depois da maratona começa leve, e cada tela diz isso'
   expect(textoDe('semanas-que-passaram')).toMatch(/^Completar 42,2 km \| 4 jan a 13 jun\./);
 });
 
-test('mudar o plano de novo dentro do prazo repete a nota em "O que muda" e na confirmação', async () => {
+test('P-70: mudar o plano de novo dentro do prazo repete a nota em "O que muda" e na confirmação', async () => {
   await abrirApp(SEGUNDA, { inicial: concluido });
   await tocar('plano-novo');
   await tocar('distanciaKm-10');
@@ -77,7 +77,7 @@ test('mudar o plano de novo dentro do prazo repete a nota em "O que muda" e na c
 });
 
 describe('S2', () => {
-  test('número acima do teto do nível: a nota do primeiro longão entra no lugar da ajuda', async () => {
+  test('P-70: número acima do teto do nível, e a nota do primeiro longão entra no lugar da ajuda', async () => {
     await abrirApp('2026-12-22T07:42:00');
     await tocar('objetivo-completar');
     await tocar('distanciaKm-10');

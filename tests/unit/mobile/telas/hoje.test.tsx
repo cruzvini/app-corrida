@@ -161,7 +161,7 @@ describe('outros dias', () => {
     expect(endereco()).toBe('/');
   });
 
-  test('antes do início: quando começa, o primeiro treino e "Mudar o plano"', async () => {
+  test('P-113: antes do início, quando começa, o primeiro treino e "Mudar o plano"', async () => {
     const inicial = await comPlano(PLANO_B, '2027-01-02');
     await abrirApp(as7('2027-01-02'), { inicial });
     const hoje = textoDe('tela-hoje');
@@ -201,7 +201,7 @@ describe('outros dias', () => {
     expect(screen.getByTestId('acima-da-linha')).toHaveStyle({ height: 4 });
   });
 
-  test('dia do objetivo: a meta, o conselho e a chegada', async () => {
+  test('P-115: dia do objetivo, sem seta, com a meta, o conselho e a chegada', async () => {
     const inicial = viver(planoB, '2027-01-06', '2027-03-13');
     await abrirApp(as7('2027-03-14'), { inicial });
     const card = textoDe('treino-de-hoje-previsto');
