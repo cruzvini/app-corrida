@@ -66,14 +66,15 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-113 | 2 | design | desenvolvedor | baixa | Antes do início, o título ocupa 4 linhas de 72 pt e nada domina | corrigida, conferida pelo QA (rodada 2) |
 | P-114 | 2 | design | desenvolvedor | baixa | O rodapé do setup, do resumo e de "Mudar o plano" corta o conteúdo sem fio: em 375 × 667, uma linha do resumo some sem sinal | corrigida, conferida pelo QA (rodada 2) |
 | P-115 | 2 | design | desenvolvedor | baixa | No dia do objetivo, a seta quebra a frase: "É hoje: >" | corrigida, conferida pelo QA (rodada 2) |
-| P-120 | 2 | desenvolvedor | ux | baixa | Em "Corri e não marquei", o foco no campo e o teclado tiram da tela o apoio que explica por que o app pergunta | foco confirmado; o motivo vai para a ajuda do campo, em 2-ux.md, Hoje (rodada 3); falta o Desenvolvedor |
+| P-120 | 2 | desenvolvedor | ux | baixa | Em "Corri e não marquei", o foco no campo e o teclado tiram da tela o apoio que explica por que o app pergunta | foco confirmado; o motivo vai para a ajuda do campo, em 2-ux.md, Hoje (rodada 3); corrigida, a conferir |
 | P-121 | 2 | desenvolvedor | produto | baixa | Iniciante com maior corrida de até 4 km e 14 a 27 dias parado volta para a corrida e caminhada no plano novo (RN-22 e RN-40) | leitura confirmada na RN-40 (rodada 3), fecha após a rodada |
 | P-122 | 2 | desenvolvedor | produto | baixa | A regra não diz o que fazer com o treino puxado levado para a semana de volta ou de recuperação (RN-40, RN-41 e RN-44) | leitura confirmada na RN-44, e texto da recusa confirmado em 2-ux.md, Mudar treino (rodada 3), fecha após a rodada |
-| P-130 | 2 | qa | produto | média | Depois da recuperação de uma prova longa, o primeiro longão volta inteiro: três semanas de 5 km e, na quarta, 32 km, sem aviso (RN-15, RN-39 e RN-41) | regra corrigida na RN-15 e na RN-41, com números no Plano C (rodada 3); falta o Desenvolvedor |
-| P-131 | 2 | qa | desenvolvedor | baixa | Com a letra a 200%, "Recomeçar do meu ponto de hoje" sai da tela (UX-08) | regra em 3-design.md, rodada 3, que vale também para o botão do aviso de risco; falta o Desenvolvedor |
+| P-130 | 2 | qa | produto | média | Depois da recuperação de uma prova longa, o primeiro longão volta inteiro: três semanas de 5 km e, na quarta, 32 km, sem aviso (RN-15, RN-39 e RN-41) | regra corrigida na RN-15 e na RN-41, com números no Plano C (rodada 3); corrigida, a conferir |
+| P-131 | 2 | qa | desenvolvedor | baixa | Com a letra a 200%, "Recomeçar do meu ponto de hoje" sai da tela (UX-08) | regra em 3-design.md, rodada 3, que vale também para o botão do aviso de risco; corrigida, a conferir |
 | P-132 | 2 | qa | ux | baixa | "Semana mais leve" nas etapas 3, 7 e 8 mostra o mesmo texto antes e depois: "Corrida e caminhada 38 min" (RN-42.2 e RN-45) | adiada na rodada 3: pede campo novo nos dados salvos |
-| P-133 | 2 | qa | ux | baixa | O aviso do RK-7 diz "O longão" sem dizer qual, quando há dois na semana | texto com o dia em 2-ux.md, Mudar treino (rodada 3); falta o Desenvolvedor |
+| P-133 | 2 | qa | ux | baixa | O aviso do RK-7 diz "O longão" sem dizer qual, quando há dois na semana | texto com o dia em 2-ux.md, Mudar treino (rodada 3); corrigida, a conferir |
 | P-134 | 2 | qa | desenvolvedor | baixa | "Maior longão: 14 km, sem mudança" conta semanas que já passaram sem a pessoa correr (RN-46) | adiada na rodada 3 |
+| P-135 | 3 | desenvolvedor | produto | baixa | Começando do zero, quem muda a idade na segunda em que os longões voltam recebe 4 km, e quem não muda, 6 (RN-15 e RN-41) | leitura literal adotada, sem mudar código; a confirmar depois da entrega |
 
 ## Detalhes
 
@@ -532,6 +533,14 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 - Obtido: "Maior longão: 14 km, sem mudança". Os 14 km eram de uma semana que passou parada. Do que falta, o maior cai de 6 para 3 km.
 - Esperado: contar o que falta e o que foi feito, como a P-99 fez com as semanas.
 - Caminho: `medidaDoPlano` recebe o começo só no plano novo; na data nova, conta o plano todo.
+
+### P-135: começando do zero, dois longões na mesma segunda
+
+- Passos: Não praticante, maratona feita, plano novo com as sugestões. Na segunda 05/07/2027, mudar só a idade.
+- Obtido: quem não muda corre 6 km, e quem muda, 4. Iniciante, Intermediário e Avançado recebem o mesmo, como pede a CA-42, que não fala deste nível.
+- Causa: este nível não informa a corrida mais longa, e o plano parte da maior marcada em 28 dias. Nessa segunda só restam as leves, de 3,5 km.
+- Leitura adotada: a literal, que é a mais leve das duas. Antes da P-130 a diferença era de 26 para 4 km.
+- Alternativa: depois da recuperação, este nível parte do teto dele, como os outros.
 
 <!--
 ### P-01: título

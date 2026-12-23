@@ -1,10 +1,38 @@
 # 4. Desenvolvimento: Meu plano no celular
 
-- **Rodada:** 2
-- **Data:** 2026-12-22
+- **Rodada:** 3
+- **Data:** 2026-12-23
 - **Etapa do SDLC:** desenvolvimento
 
 Parecer da etapa inteira. O detalhe de cada parte está em [`4a-motor.md`](4a-motor.md) (regras), [`4b-visual.md`](4b-visual.md) (componentes) e [`4c1-estado.md`](4c1-estado.md) (textos, dados e estado). Aqui entram as telas e o conjunto.
+
+## Rodada 3
+
+A regra da P-130 está em [`4a-motor.md`](4a-motor.md). Aqui, a parte do app. Cada correção tem teste que falha sem ela.
+
+| Pendência | O que mudou | Teste, em `tests/unit/mobile` |
+|---|---|---|
+| P-130 | S2, S4 e resumo dizem por que o longão volta menor. A frase aparece quando o plano começa pela recuperação de um objetivo acima de 10 km e parte de menos que a corrida mais longa | `telas/recuperacao`, `textos/setup` |
+| P-133 | "O longão de {domingo} fica {5} km maior…", com vírgula quando há data | `textos/setup` |
+| P-120 | A ajuda do campo diz por que o app pergunta | `telas/historico` |
+| P-131 | Link e botão compacto vão até a largura do grupo e quebram em linhas. `GrupoDeLinks` guarda os espaços: 8 entre linhas e, a partir de 130%, 8 acima. Usado no aviso, no S4, no S5 e no detalhe | `componentes/controles` |
+
+**Resultado:** `lint`, `format:check` e `typecheck` sem erro; 1049 testes em 46 arquivos, com 97,7% das linhas e 93,7% dos branches.
+
+**No navegador**, com o relógio e o estado simulados, em 375 × 667 com letra a 100, 140 e 200%, e em 390 × 844 a 200%, sem aviso no console nem tela que role de lado:
+
+- "Recomeçar do meu ponto de hoje" a 200%: 303 × 96, em duas linhas, à esquerda, como Design mediu. "Corri e não marquei" vem 8 abaixo.
+- "21,1 km até 20 jun 2027" a 200%: 303 de largura, dentro do bloco, com 16 de folga à direita.
+- S4 e resumo depois da maratona: os textos de 2-ux.md, palavra por palavra. Rolam inteiros a 200%.
+
+**Leitura adotada:** quem começou do zero não informa a corrida mais longa, então não vê as frases da P-130.
+
+**Não fiz: `CLAUDE.md`, seção Comandos (P-94 e P-95).** É o arquivo de instruções do projeto, e mudá-lo pede o aval do usuário, que não chegou até mim. O texto pronto:
+
+> - Rodar o app: (como está) Só em rede de confiança e nunca com `--tunnel`: com o túnel, quem souber o endereço executa código no app aberto e lê o plano. Sempre no mesmo computador: em outro, o app abre vazio, e o plano antigo fica no iPhone, sem aparecer.
+> - Exportar para a web: `npm run exportar:web -w @app-corrida/mobile` (sai em `apps/mobile/dist-web`). Depois de mexer em `app.json`, limpar o cache: `npm run exportar:web -w @app-corrida/mobile -- --clear`.
+
+**Falta no iPhone:** a quebra dos links com a letra grande do sistema, e a ajuda do campo com o teclado aberto.
 
 ## Rodada 2
 

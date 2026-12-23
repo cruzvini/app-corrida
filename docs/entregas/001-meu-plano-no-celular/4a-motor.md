@@ -1,8 +1,22 @@
 # 4a. Desenvolvimento: motor de regras e provedor local
 
-- **Rodada:** 2
-- **Data:** 2026-12-22
+- **Rodada:** 3
+- **Data:** 2026-12-23
 - **Etapa do SDLC:** desenvolvimento (parte A). As telas estão na parte C.
+
+## Rodada 3
+
+**P-130.** Só levanta o teto do longão inicial a corrida marcada que ainda estiver nos 28 dias antes da segunda em que os longões voltam (RN-15).
+
+- **Campo novo:** `historico.maiorNaVoltaKm`, só quando há `historico.objetivo`. Quem gravou o plano antes não o tem, e aí vale `maiorCorridaKm`, com os longões que o plano já tinha. A versão do estado continua 1.
+- **Uma linha de regra**, em `tetoDaPartida` (`partida.ts`). Data sugerida, limite do aviso, virada e RK-7 já partiam dela e mudaram junto. A corrida que vem preenchida e o ponto de partida de quem começou do zero não mudam.
+- **Números de Produto:** o Plano C inteiro bate com o motor, sem corrigir nenhum dos dois lados: longão, leves, volume, semanas, limites e datas.
+- **Um teste antigo mudou com a regra:** sem objetivo definido depois da maratona, o Intermediário volta em 12 km, e não em 14, como o Plano C diz.
+- **Testes:** `rodada3.test.ts`, com o Plano C, a CA-42, a troca de idade na segunda da volta, todo nível e par de objetivos, objetivo no meio da semana e dado antigo. Sem a correção, 13 dos 20 falham; os outros são os casos do Plano C que não mudam.
+- **Varreduras, sem erro:** 60 mil planos depois de outro, 60 mil primeiros planos, 1.500 paradas e 1.500 vidas de 60 ações. À parte, sem ficar no repositório, 2.000 pessoas que marcam ao acaso e montam outro plano até 24 dias depois do objetivo: das 1.039 em recuperação, nenhuma volta acima do teto.
+- **Leitura adotada:** P-135, de quem começou do zero.
+
+**Para o QA:** `oraculo.test.ts` continua passando, mas não prova a regra nova, porque o sorteio dele não gera o campo. O ponto é a `marcada` de `tetoDaPartida`, em `oraculo.ts`: `historico?.maiorNaVoltaKm ?? historico?.maiorCorridaKm ?? 0`. Falta também sortear `maiorNaVoltaKm` em `sortearDepoisDeOutro`, junto com `objetivo`. Não mexi em nenhum dos dois.
 
 ## Rodada 2
 
