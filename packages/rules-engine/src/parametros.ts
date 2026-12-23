@@ -304,5 +304,8 @@ export const DIA_A_DIA = {
   fracaoParaPassarDeEtapa: 0.5,
 } as const;
 
+/** RN-72: quanto o alerta deixa variar em volta do pace da meta. */
+export const FOLGA_DO_PACE_DA_META_S = 10;
+
 /** RN-44 e RN-45. */
 export const REPLANEJAR = { diasParaMover: 7, semanaMaisLeve: 0.7 } as const;
