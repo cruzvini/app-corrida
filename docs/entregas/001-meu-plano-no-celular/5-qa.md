@@ -1,8 +1,95 @@
 # 5. QA: Meu plano no celular
 
-- **Rodada:** 1
-- **Data:** 2026-12-22
+- **Rodada:** 2
+- **Data:** 2026-12-23
 - **Etapa do SDLC:** testes
+
+## Rodada 2
+
+**As 28 pendências corrigidas estão corrigidas.** Nenhuma voltou, e não achei regressão. Um achado médio novo reabre a rodada: é da regra, não do código.
+
+| ID | Severidade | O que é |
+|---|---|---|
+| [P-130](pendencias.md) | **média** | Depois de uma prova longa, três semanas de 5 km e, na quarta, longão de 26, 30 ou 32 km, sem aviso que fale disso. É o que recebe quem aceita o que vem preenchido |
+| P-131 | baixa | Letra a 200%: "Recomeçar do meu ponto de hoje" sai da tela |
+| P-132 | baixa | "Semana mais leve" nas etapas 3, 7 e 8: o antes e o depois têm o mesmo texto |
+| P-133 | baixa | O RK-7 diz "O longão" sem dizer qual, com dois na semana |
+| P-134 | baixa | "Maior longão" da data nova conta semana que passou parada |
+
+**Se for preciso escolher:** só a P-130 justifica a rodada. Ela só alcança quem terminar uma prova acima de 30 km, e há contorno, mas é treino errado no caminho padrão. As outras quatro cabem depois.
+
+### O oráculo
+
+Refeito a partir do texto de Produto, e não do código. **O Desenvolvedor não tinha mexido nele.** Agora cobre teto do longão inicial, corrida marcada no app, etapa em que a pessoa está, pausa, recuperação e fases contadas depois dela.
+
+| Varredura | Planos | Diferenças |
+|---|---|---|
+| Primeiros planos | 21 mil | nenhuma |
+| Depois de outro plano: objetivo de 1 a 100 km feito há 1 a 24 dias, com e sem pausa | 105 mil | 3, um caso só |
+| Planos novos criados no meio de vidas ao acaso, inclusive nos primeiros 28 dias | cerca de 6 mil | nenhuma |
+| Pega defeito? | 6 erros plantados nas regras novas | os 6 |
+
+- **As 3 diferenças** eram perna no domingo da recuperação, na véspera do ritmo do objetivo. O Desenvolvedor achou o mesmo por conta própria e corrigiu durante o meu teste (`80188f9`). Rodei de novo 30 mil planos na versão corrigida: nenhuma.
+- Essa correção tira o ritmo do objetivo de toda segunda depois da recuperação, com perna ou sem. É uma leitura a mais da RN-25, pelo lado seguro. Aceitei.
+- `oraculo.test.ts` tem um teste novo na CI: 800 planos depois de outro.
+
+### O que retestei
+
+**O** oráculo, **V** vidas ao acaso, **N** navegador, **S** suíte, **M** motor em roteiro próprio.
+
+| Pendência | Prova | Resultado |
+|---|---|---|
+| P-70, CA-34 | O exemplo da RN-41 pela tela: 7 semanas, três com quatro leves de 5, longões de 12. S2, S4, resumo, Hoje e Plano dizem o mesmo (N, O) | passa; ver P-130 |
+| P-71, CA-35 | Segunda 8, quarta 5,5, sexta 5,5, domingo 8,5, com aviso (N, V) | passa |
+| P-72, CA-36, UX-12 | Oito datas novas numa quarta. O número da primeira linha é o das linhas de baixo, inclusive antes do início do plano (N, V) | passa |
+| P-73, CA-37, UX-13 | Três toques até o treino antigo, desmarcar baixa de 71 para 66 km e fica assim ao reabrir (N, V) | passa |
+| P-74, CA-38 | Some ao mover, aliviar, trocar a data e o plano. Continua depois de marcar outro treino. O registro fica (N, V) | passa |
+| P-75, CA-39 | 37 dias e data para a semana seguinte: só leves de 3. 15 dias: parte de 5,5, que é 70% de 8,5. Nenhuma mudança trouxe treino forte (N, V) | passa |
+| P-76 | Longão de domingo feito ou sem resposta: segunda avisa, e o encaixe oferece quinta. Não feito: segunda volta a valer (M) | passa |
+| P-78 | 200 combinações de nível, distância e tempo: a data sugerida tira o aviso (M) | passa |
+| P-79 | Relógio de verdade, 0 a 450 ms entre os toques: a folha fica. Nas opções, 60 a 400 ms: idem. 25 idas e voltas em ritmo de gente, sem falha (N) | passa |
+| P-81 | As nove etapas (V) | passa; ver P-132 |
+| P-83 | Avançado com 30 km: 18 no primeiro plano e ao trocar a idade em quatro datas (M) | passa |
+| P-84, CA-41, UX-14 | Os dois caminhos. Com 10 km informados, o plano parte de 10 e o aviso sai (N) | passa |
+| P-90, CA-40, UX-11 | S1, Perfil e "Apagar tudo?". As frases proibidas foram procuradas em cerca de 20 telas (N) | passa |
+| P-91 | Os dois casos da pendência, na suíte; li a correção (S) | passa |
+| P-92, P-93 | 15 endereços estranhos: a tela abre ou volta ao Hoje. `/_sitemap` não lista nada (N) | passa, com a nota abaixo |
+| P-44, P-80, P-99, P-100, P-110, UX-15 a UX-17 | Textos lidos nas telas (N) | passa |
+| P-111 a P-115 | Capturas em 375 × 667 (N) | passa |
+| P-94, P-95, P-97 | Lidos | passa |
+
+**Nota da P-93:** depois de mexer em `app.json`, a exportação comum reaproveita o cache do Metro e ainda mostra o mapa de rotas. Com `--clear`, sai certo. Foi assim que testei.
+
+### Regressão
+
+- **Vidas ao acaso:** cerca de 1.100 pessoas e mais de 50 mil mudanças, 377 delas já na versão corrigida. Incluem concluir, recomeçar, pausar e mudar de novo. Nenhum defeito.
+- **Dado da rodada 1:** 400 vidas gravadas com o motor antigo abrem no novo com o passado igual e o mesmo plano. Todas mudam e desfazem.
+- **Navegador:** setup, marcar, mover, mudar a data, mudar o plano, desfazer, apagar, os 24 dados estragados da rodada 1, disco cheio, fuso, 29 de fevereiro e folha aberta à meia-noite. Nenhum erro no console.
+- **Letra:** 100, 140 e 200%, claro e escuro, com as telas novas. Só a P-131.
+- **Suíte:** 1.020 testes, lint, formatação e tipos sem erro.
+
+### Os planos que vêm depois de um objetivo
+
+Li quatro inteiros.
+
+| Depois de | Plano novo | Com olho de corredor |
+|---|---|---|
+| 5 km, do zero | 10 km em 14 semanas | **Bom.** Uma semana leve, longão de 5 a 9,5 sem pressa, progressivo só da 7ª em diante |
+| Meia, Intermediário | 10 km em menos tempo, 16 semanas | **Bom.** Duas semanas leves, qualidade só na terceira. Monótono: longão de 15 em todas as semanas de carga. Seguro, mas não ensina nada novo |
+| Maratona, Intermediário | sem objetivo | **Bom.** Três semanas de 20 km e volta em 14 de longão, longe dos 54 km que fazia |
+| Maratona, Avançado | maratona de novo | **Não.** De 25 para 76 km numa semana, com 32 no domingo. Nenhum treinador faria. É a P-130 |
+
+A recuperação está certa em tamanho e conteúdo. O que falta é a rampa depois dela, quando o objetivo novo também é longo.
+
+### Não coberto
+
+- Nada em iPhone: a lista da rodada 1 continua valendo, mais o teclado em "Corri e não marquei" (P-120).
+- P-91 com disco lento de verdade: só na suíte.
+- P-120, P-121 e P-122 seguem com a leitura adotada. Conferi que o app faz o que elas dizem; a decisão é de UX e de Produto.
+
+---
+
+# Rodada 1
 
 ## Resumo
 
@@ -107,4 +194,4 @@ Nenhum alvo de toque abaixo de 44 nas telas conferidas. Tempo: passaram a meia-n
 8. VoiceOver no setup, na marcação e em "Fazer em outro dia".
 9. Vibração, e o azul no sol.
 
-VEREDITO: devolvido (P-70, P-71, P-72, P-73, P-74, P-75)
+VEREDITO: devolvido (P-130)
