@@ -332,6 +332,9 @@ export function editarRespostas(
 
   if (novas.objetivo !== undefined && novas.objetivo !== 'semObjetivo') {
     Object.assign(novas, dataQueFica(estado, novas, doPlano, hoje, como));
+  } else if (novas.dataSugerida && novas.dataDoObjetivo !== doPlano.dataDoObjetivo) {
+    // A sugestão desta edição sai com o objetivo; se ele voltar, ela se refaz.
+    Object.assign(novas, { dataDoObjetivo: undefined, dataSugerida: undefined });
   }
   return Object.fromEntries(
     Object.entries(novas).filter(([, valor]) => valor !== undefined),
@@ -477,7 +480,13 @@ export function efeitoDaEdicao(
           inicioDoPlanoNovo(estado, hoje),
         )
       : plano.respostas;
-  const depois = { ...comRitmo!, dataDoObjetivo: respostas.dataDoObjetivo ?? null };
+  const dataDoObjetivo = plano.respostas.dataDoObjetivo && (respostas.dataDoObjetivo ?? null);
+  const outraData = dataDoObjetivo !== plano.respostas.dataDoObjetivo;
+  const depois: Respostas = {
+    ...comRitmo!,
+    dataDoObjetivo,
+    dataSugerida: !outraData && plano.respostas.dataSugerida,
+  };
   const efeito = efeitoNoPlano(estado, depois, 'continua', hoje);
   // Voltar à sugestão que é igual à meta posta à mão não muda nada (P-240).
   return efeito.mudou.length > 0 ? efeito : { tipo: 'nada' };
