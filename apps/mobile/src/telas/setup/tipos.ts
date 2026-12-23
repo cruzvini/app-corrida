@@ -23,8 +23,10 @@ export interface Moldura {
   readonly precisaDeSaida?: boolean;
   /** "Tirar o tempo" que faz mais que limpar e seguir. */
   readonly tirarTempo?: () => void;
-  /** Embaixo do apoio, no tempo recente. */
+  /** Embaixo da ajuda do campo, no tempo recente. A frase do tempo lento entra no lugar dela. */
   readonly notaDoTempo?: string | null;
+  /** A sugerida do plano, enquanto o tempo é o mesmo (`metaQueFica`). */
+  readonly metaDoPlano?: number | null;
   /** Nada mudou no tempo nem na meta do plano em andamento: não há risco novo a avisar. */
   readonly semRiscoDoTempo?: boolean;
   /** A primeira coisa do que rola, antes do título. */

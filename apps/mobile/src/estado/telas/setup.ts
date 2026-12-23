@@ -3,8 +3,10 @@
 import {
   ATIVIDADES,
   avisosDoSetup,
+  classificarMudanca,
   completarRespostas,
   diasEntre,
+  leveFicaSemPace,
   LIMITES,
   limitesDaData,
   limitesDoInicio,
@@ -392,19 +394,45 @@ export function ofereceOTempo({ objetivo, nivel }: RespostasParciais): boolean {
   return objetivo !== 'melhorarTempo' && nivel !== undefined && nivel !== 'naoPraticante';
 }
 
+/** O tempo vale, e nem o leve tem pace: o app diz por quê, embaixo do campo (RN-66). */
+export function tempoSemPace({ tempoRecente }: RespostasParciais): boolean {
+  return tempoRecente !== undefined && leveFicaSemPace(tempoRecente);
+}
+
+/**
+ * A meta sugerida do plano, enquanto o tempo é o mesmo: mexer no campo e voltar, ou pedir a sugestão de
+ * novo, não a refaz (RN-68). Nula quando a sugestão é a que se calcula agora.
+ */
+export function metaQueFica(
+  estado: Estado,
+  respostas: RespostasParciais,
+  { hoje }: Contexto,
+): number | null {
+  const { metaSegundos: _, metaSugerida: __, ...semMeta } = respostas;
+  const { metaSegundos = null, metaSugerida = false } = estado.plano?.respostas ?? {};
+  const tipo = classificarMudanca(estado, semMeta, hoje);
+  return metaSugerida && (tipo === 'nada' || tipo === 'data') ? metaSegundos : null;
+}
+
 /**
  * O tempo ou a meta em edição já não são os do plano. Antes disso, não há risco a avisar: a conta do
  * setup mediria o prazo de hoje até o objetivo com um tempo que é do começo do plano.
  */
-export function mudouOTempo({ plano }: Estado, respostas: RespostasParciais): boolean {
-  const { tempoRecente = null, metaSegundos = null } = respostas;
+export function mudouOTempo(
+  estado: Estado,
+  respostas: RespostasParciais,
+  contexto: Contexto,
+): boolean {
+  const { plano } = estado;
+  const { tempoRecente = null, metaSegundos = metaQueFica(estado, respostas, contexto) } =
+    respostas;
   return (
     metaSegundos !== (plano?.respostas.metaSegundos ?? null) ||
     JSON.stringify(tempoRecente) !== JSON.stringify(plano?.respostas.tempoRecente ?? null)
   );
 }
 
-/** Embaixo do apoio, com o plano na corrida e caminhada: o pace só vem depois. */
+/** Embaixo da ajuda do campo, com o plano na corrida e caminhada: o pace só vem depois. */
 export function notaDoTempo(estado: Estado, { hoje }: Contexto): string | null {
   return caminhaAgora(estado, hoje) ? textos.PASSO_TEMPO.notaDaCaminhada : null;
 }
@@ -422,18 +450,23 @@ export interface PassoDaMeta {
   readonly previsaoLonge: string | null;
 }
 
-/** Nula até o tempo recente valer. */
-export function montarMeta(respostas: RespostasParciais, hoje: DataISO): PassoDaMeta | null {
+/** Nula até o tempo recente valer. `doPlano` é a de `metaQueFica`, com o plano em andamento. */
+export function montarMeta(
+  respostas: RespostasParciais,
+  hoje: DataISO,
+  doPlano: number | null = null,
+): PassoDaMeta | null {
   const sugestao = sugerirMeta(respostas, hoje);
   if (!sugestao || respostas.distanciaKm === undefined) return null;
+  const sugerida = doPlano ?? sugestao.metaSegundos;
   const { metaSegundos, metaSugerida } = respostas;
   const trocada = metaSegundos !== undefined && metaSugerida !== true;
   return {
     rotulo: textos.rotuloDaMeta(respostas.distanciaKm),
     // Com o plano em andamento, a sugerida de antes vale até o tempo mudar, e é ela que se vê.
-    segundos: metaSegundos ?? sugestao.metaSegundos,
+    segundos: metaSegundos ?? sugerida,
     nota: textos.notaDaMeta(sugestao),
-    trocada: trocada && metaSegundos !== sugestao.metaSegundos,
+    trocada: trocada && metaSegundos !== sugerida,
     previsaoLonge: sugestao.menosPrecisa ? textos.NOTA_DA_PREVISAO_LONGE : null,
   };
 }

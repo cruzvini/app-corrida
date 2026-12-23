@@ -107,6 +107,9 @@ export const PASSO_TEMPO = {
   tirar: 'Tirar o tempo',
   /** Plano ainda na corrida e caminhada, que não tem pace. */
   notaDaCaminhada: 'O pace aparece quando os treinos passarem a ser só de corrida.',
+  /** Tempo aceito, mas tão lento que nem o leve tem pace: no campo e na prévia, igual (P-241). */
+  leveSemPace:
+    'Com esse tempo, o pace do seu leve passa de 15:00/km, e o app mostra pace só até aí. Nos trechos leves, valem o esforço e a zona.',
 } as const;
 
 /** A oferta dentro do nível, em "Completar" e "Sem objetivo" (RN-67). */

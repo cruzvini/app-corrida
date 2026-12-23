@@ -29,7 +29,7 @@ export function PassoTempo(props: PropsDoPasso) {
   const [metaDigitada, setMetaDigitada] = useState<string | null>(null);
 
   const { erro } = digitado;
-  const meta = erro ? null : montarMeta(respostas, hoje);
+  const meta = erro ? null : montarMeta(respostas, hoje, moldura.metaDoPlano);
   const erros = erro
     ? [erro]
     : errosDoPasso('tempo', respostas, hoje).map(({ campo, texto }) => ({
@@ -57,7 +57,6 @@ export function PassoTempo(props: PropsDoPasso) {
       titulo={PASSO_TEMPO.titulo}
       apoio={respostas.objetivo === 'melhorarTempo' ? PASSO_TEMPO.apoio : PASSO_TEMPO.apoioSemMeta}
       apoioMaior={moldura.contagem === null}
-      nota={notaDoTempo ?? undefined}
       secundario={
         precisaDeSaida ? (
           <Botao
@@ -79,7 +78,7 @@ export function PassoTempo(props: PropsDoPasso) {
       }
     >
       <Margem>
-        <CamposDoTempo digitado={digitado} campos={campos} />
+        <CamposDoTempo digitado={digitado} campos={campos} nota={notaDoTempo} />
         {meta && (
           <View style={estilos.meta}>
             <Campo nome="meta" campos={campos}>

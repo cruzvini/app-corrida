@@ -1,11 +1,18 @@
 // A distância e o tempo de hoje, no S5, na tela do tempo recente e na oferta do S2. Os dois só viram
 // resposta juntos: até lá, ficam aqui.
 import type { DataISO, RespostasParciais } from '@app-corrida/rules-engine';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { CampoDeTempo, escreverTempo, lerTempo, Texto } from '../../componentes';
-import { DISTANCIAS_DO_TEMPO, erroDoTempo } from '../../estado';
+import {
+  anunciar,
+  Aparecer,
+  CampoDeTempo,
+  escreverTempo,
+  lerTempo,
+  Texto,
+} from '../../componentes';
+import { DISTANCIAS_DO_TEMPO, erroDoTempo, tempoSemPace } from '../../estado';
 import { espaco } from '../../tema';
 import { PASSO_TEMPO } from '../../textos';
 import { Campo, type Campos } from './campos';
@@ -36,15 +43,35 @@ export function useTempoDigitado(
     algarismos,
     vazio: km === null && algarismos === '',
     erro: erroDoTempo(km, lerTempo(algarismos), hoje),
+    /** Com este tempo, nem o leve tem pace. Falso com o tempo pela metade ou com erro. */
+    semPace: tempoSemPace({ tempoRecente }),
     mudarKm: (novo: number | null) => guardar(novo, algarismos),
     mudarTempo: (novos: string) => guardar(km, novos),
     limpar: () => guardar(null, ''),
   };
 }
 
-type Props = { digitado: TempoDigitado; campos: Campos };
+const SEM_PACE = 'tempo-sem-pace';
 
-export function CamposDoTempo({ digitado, campos }: Props) {
+type Props = {
+  digitado: TempoDigitado;
+  campos: Campos;
+  /** Na corrida e caminhada: quando o pace aparece. */
+  nota?: string | null | undefined;
+};
+
+export function CamposDoTempo({ digitado, campos, nota }: Props) {
+  const { semPace } = digitado;
+  const { mostrarInteiro } = campos;
+  const jaDizia = useRef(semPace);
+  // Só quando a frase aparece: quem abre a tela com ela já a lê no lugar. O foco não sai do campo.
+  useEffect(() => {
+    if (semPace && !jaDizia.current) {
+      anunciar(PASSO_TEMPO.leveSemPace);
+      mostrarInteiro(SEM_PACE);
+    }
+    jaDizia.current = semPace;
+  }, [semPace, mostrarInteiro]);
   return (
     <View style={estilos.campos}>
       <SeletorDeDistancia
@@ -67,6 +94,24 @@ export function CamposDoTempo({ digitado, campos }: Props) {
               <Texto estilo="apoio" cor="textoSecundario">
                 {PASSO_TEMPO.ajuda}
               </Texto>
+              {/* A frase entra no lugar da nota, que com um tempo lento seria falsa (P-241). */}
+              {semPace ? (
+                <View
+                  ref={(alvo) => campos.registrarCaixa(SEM_PACE, alvo)}
+                  collapsable={false}
+                  testID={SEM_PACE}
+                >
+                  <Aparecer>
+                    <Texto estilo="apoio">{PASSO_TEMPO.leveSemPace}</Texto>
+                  </Aparecer>
+                </View>
+              ) : (
+                nota && (
+                  <Texto estilo="apoio" cor="textoSecundario" testID="nota-do-tempo">
+                    {nota}
+                  </Texto>
+                )
+              )}
             </View>
           }
           testID="tempo"
@@ -78,5 +123,5 @@ export function CamposDoTempo({ digitado, campos }: Props) {
 
 const estilos = StyleSheet.create({
   campos: { gap: espaco[5] },
-  ajuda: { marginTop: espaco[2] },
+  ajuda: { marginTop: espaco[2], gap: espaco[2] },
 });

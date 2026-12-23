@@ -6,7 +6,18 @@ import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/global
 import { router } from 'expo-router';
 import { AccessibilityInfo } from 'react-native';
 
-import { comPlano, corridaDe, PLANO_A, PLANO_B, sem, treinosDe, viver } from '../estado/apoio';
+import { montarPrevia } from '../../../../apps/mobile/src/estado/telas';
+import {
+  comPlano,
+  comum,
+  contexto,
+  corridaDe,
+  PLANO_A,
+  PLANO_B,
+  sem,
+  treinosDe,
+  viver,
+} from '../estado/apoio';
 import {
   abrirApp,
   act,
@@ -39,6 +50,9 @@ beforeAll(async () => {
   planoB = await comPlano(PLANO_B, '2027-01-06');
   semTempo = await comPlano(COMPLETAR, '2027-01-06');
 });
+
+const LENTO =
+  'Com esse tempo, o pace do seu leve passa de 15:00/km, e o app mostra pace só até aí. Nos trechos leves, valem o esforço e a zona.';
 
 describe('no setup (S2)', () => {
   const HOJE = as7('2026-12-22');
@@ -128,6 +142,46 @@ describe('no setup (S2)', () => {
     await tocar('aba-plano');
     vistos.push(textoDe('tela-plano'));
     expect(vistos.join(' ')).not.toMatch(/\bmeta\b/i);
+  });
+
+  test('CA-70, UX-31 e UX-34: nem o leve tem pace: o app diz por quê, e nada fala em meta', async () => {
+    const anunciar = jest.spyOn(AccessibilityInfo, 'announceForAccessibility').mockClear();
+    const { repositorio } = await ateONivel();
+    await tocar('tenho-tempo');
+    await tocar('distancia-5');
+    await escrever('tempo', '1113');
+    expect(existe('tempo-sem-pace')).toBe(false);
+    await escrever('tempo', '11130');
+    expect(textoDe('tempo-sem-pace')).toBe(LENTO);
+    expect(existe('tempo-erro')).toBe(false);
+    expect(anunciar.mock.calls).toEqual([[LENTO]]);
+    // Some se o tempo mudar, e um tempo comum não a mostra.
+    await escrever('tempo', '2800');
+    expect(existe('tempo-sem-pace')).toBe(false);
+    await escrever('tempo', '11130');
+    expect(anunciar).toHaveBeenCalledTimes(2);
+    await tocar('seguir');
+    await tocar('seguir');
+    await tocar('seguir');
+    // Pelo resumo, a mesma frase, já no lugar: não é anunciada de novo.
+    await tocar('resposta-tempo-editar');
+    expect(textoDe('tempo-sem-pace')).toBe(LENTO);
+    expect(anunciar).toHaveBeenCalledTimes(2);
+    await tocar('seguir');
+    await tocar('montar');
+
+    const { plano } = repositorio.guardado()!;
+    const dia = plano!.respostas.dataDoObjetivo!;
+    const noDia = viver(repositorio.guardado()!, '2026-12-22', dia, ({ data }) => data < dia);
+    await screen.unmount();
+    jest.restoreAllMocks();
+    await abrirApp(as7(dia), { inicial: noDia });
+    const hoje = textoDe('tela-hoje');
+    expect(hoje).toContain('Moderado, frases curtas, zona 3');
+    await tocar('abrir-treino');
+    const detalhe = textoDe('tela-detalhe');
+    expect(detalhe).toContain('Moderado, frases curtas, zona 3');
+    expect(`${hoje} ${detalhe}`).not.toMatch(/\bmeta\b|\/km|15:00/i);
   });
 
   test('em "Começando do zero" a oferta some e o tempo não conta; outro nível o traz de volta', async () => {
@@ -241,6 +295,102 @@ describe('com o plano em andamento', () => {
     expect(medidas(repositorio.guardado()!)).toEqual(antes);
   });
 
+  test('UX-34: a mesma frase na tela do tempo recente e na prévia, também para quem tinha pace', async () => {
+    await abrirApp(as7('2027-01-06'), { inicial: planoB });
+    await tocar('aba-perfil');
+    await tocar('perfil-tempo-recente-acao');
+    await escrever('tempo', '11130');
+    expect(textoDe('tempo-sem-pace')).toBe(LENTO);
+    // Com erro no campo, só o erro.
+    await escrever('tempo', '');
+    await tocar('seguir');
+    expect(existe('tempo-erro')).toBe(true);
+    expect(existe('tempo-sem-pace')).toBe(false);
+    await escrever('tempo', '11130');
+    await tocar('seguir');
+    const previa = textoDe('tela-o-que-muda');
+    expect(previa).toContain(`O plano continua de onde está. ${LENTO}`);
+    expect(previa).toContain('Pace do leve | 6:45 a 7:35/km | Sem pace');
+    await tocarEm('Usar este tempo');
+    // Só a meta, com o mesmo tempo lento: a frase já foi dita.
+    await tocar('aba-perfil');
+    await tocar('perfil-tempo-recente-acao');
+    expect(textoDe('tempo-sem-pace')).toBe(LENTO);
+    await escrever('meta', '22000');
+    await tocar('seguir');
+    expect(textoDe('tela-o-que-muda')).toContain('Meta | ');
+    expect(textoDe('tela-o-que-muda')).not.toContain(LENTO);
+  });
+
+  test('CA-67 e UX-36: voltar à sugestão diz a meta nova na confirmação e no registro', async () => {
+    const inicial = viver(planoB, '2027-01-06', '2027-02-14');
+    await abrirApp(as7(NA_SEMANA_7), { inicial });
+    await tocar('aba-perfil');
+    await tocar('perfil-tempo-recente-acao');
+    await escrever('meta', '5500');
+    await tocar('seguir');
+    await tocarEm('Usar esta meta');
+    await tocar('aba-perfil');
+    await tocar('perfil-tempo-recente-acao');
+    await tocar('voltar-a-sugestao');
+    expect(screen.getByTestId('meta').props['value']).toBe('57:40');
+    await tocar('seguir');
+    expect(textoDe('tela-o-que-muda')).toContain('Meta | 55:00 | 57:40');
+    await tocarEm('Usar esta meta');
+    expect(textoDe('confirmacao')).toBe('Pronto. A meta agora é 57:40. | Desfazer');
+    await act(async () => router.navigate('/mudancas'));
+    await passar();
+    expect(textoDe('tela-mudancas')).toContain('A meta agora é 57:40.');
+  });
+
+  test('CA-68 e UX-36: o mesmo tempo digitado de novo não muda nada', async () => {
+    const inicial = viver(planoB, '2027-01-06', '2027-02-14');
+    const { repositorio } = await abrirApp(as7(NA_SEMANA_7), { inicial });
+    const { mudancas } = repositorio.guardado()!;
+    await tocar('aba-perfil');
+    await tocar('perfil-tempo-recente-acao');
+    await escrever('tempo', '280');
+    expect(existe('meta')).toBe(false);
+    await escrever('tempo', '2800');
+    // O campo volta a mostrar a meta do plano, e não a que se sugeriria hoje.
+    expect(screen.getByTestId('meta').props['value']).toBe('56:50');
+    expect(existe('risco-RK-5-metaAgressiva')).toBe(false);
+    await tocar('seguir');
+    expect(textoDe('recado')).toBe('Você ainda não mudou nada.');
+    expect(existe('tela-o-que-muda')).toBe(false);
+    // Trocar a meta e desistir pela sugestão também volta à do plano.
+    await escrever('meta', '5500');
+    await tocar('voltar-a-sugestao');
+    expect(screen.getByTestId('meta').props['value']).toBe('56:50');
+    expect(existe('voltar-a-sugestao')).toBe(false);
+    await tocar('seguir');
+    expect(textoDe('recado')).toBe('Você ainda não mudou nada.');
+    // Nada a descartar.
+    await tocar('voltar');
+    expect(existe('tela-perfil')).toBe(true);
+    expect(repositorio.guardado()!.mudancas).toEqual(mudancas);
+    expect(repositorio.guardado()!.plano!.respostas.metaSegundos).toBe(3410);
+  });
+
+  test('CA-71 e UX-37: com a data junto, a nota do longão só sai se o ritmo é a causa', async () => {
+    const dia = '2027-01-27';
+    const estado = viver(planoB, '2027-01-06', dia, ({ data }) => data < dia);
+    const previaDe = (segundos: number, data: string) => {
+      const prevista = motor.prever(
+        estado,
+        { tipo: 'mudarRitmo', tempoRecente: { distanciaKm: 5, segundos }, data },
+        contexto(dia),
+      );
+      if (!prevista.ok) throw new Error(prevista.erro);
+      return montarPrevia(estado, prevista.valor).linhasDoPlano.find(
+        ({ rotulo }) => rotulo === 'Maior longão',
+      );
+    };
+    const linha = previaDe(1679, '2027-03-28');
+    expect(comum(`${linha!.antes} > ${linha!.depois}`)).toBe('12 km > 13 km');
+    expect(linha).not.toHaveProperty('nota');
+  });
+
   test('tirar o tempo: a prévia diz o que se perde, e cancelar o devolve ao campo', async () => {
     const { repositorio } = await abrirApp(as7('2027-01-06'), { inicial: planoB });
     await tocar('aba-perfil');
@@ -317,8 +467,16 @@ describe('com o plano em andamento', () => {
     await tocar('aba-perfil');
     await tocar('perfil-tempo-recente-acao');
     const NOTA = 'O pace aparece quando os treinos passarem a ser só de corrida.';
-    expect(textoDe('passo-tempo')).toContain(NOTA);
+    // DS-22: embaixo da ajuda do campo, e não do título.
+    expect(textoDe('passo-tempo')).toContain(`mais rápido que conseguia. | ${NOTA}`);
     await tocar('distancia-5');
+    await escrever('tempo', '11130');
+    expect(textoDe('passo-tempo')).toContain(`mais rápido que conseguia. | ${LENTO}`);
+    expect(textoDe('passo-tempo')).not.toContain(NOTA);
+    await tocar('seguir');
+    expect(textoDe('tela-o-que-muda')).toContain(`O plano continua de onde está. ${LENTO}`);
+    expect(textoDe('tela-o-que-muda')).not.toContain(NOTA);
+    await tocarEm('Cancelar');
     await escrever('tempo', '3500');
     await tocar('seguir');
     expect(textoDe('tela-o-que-muda')).toContain(`O plano continua de onde está. ${NOTA}`);

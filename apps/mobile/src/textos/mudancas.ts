@@ -245,7 +245,11 @@ export function apoioDoRitmo(
   { comCaminhada, mudaDistancia }: { comCaminhada: boolean; mudaDistancia: boolean },
 ): string {
   const continua = 'O plano continua de onde está';
-  if (comCaminhada) return `${continua}. ${PASSO_TEMPO.notaDaCaminhada}`;
+  const lento = depois.tempoRecente !== null && depois.paceDoLeve === null;
+  if (comCaminhada) {
+    return `${continua}. ${lento ? PASSO_TEMPO.leveSemPace : PASSO_TEMPO.notaDaCaminhada}`;
+  }
+  const mudouOTempo = JSON.stringify(antes.tempoRecente) !== JSON.stringify(depois.tempoRecente);
   const igual = JSON.stringify(antes.paceDoLeve) === JSON.stringify(depois.paceDoLeve);
   const pace = !antes.paceDoLeve
     ? 'ganham pace'
@@ -253,11 +257,16 @@ export function apoioDoRitmo(
       ? 'mudam de pace'
       : 'ficam sem pace, com o esforço e a zona';
   // Só com outra meta, o leve continua com o pace de antes, e "as corridas mudam" não seria verdade.
-  const primeira = igual ? `${continua}.` : `${continua}, e as corridas que faltam ${pace}.`;
+  const primeira =
+    lento && mudouOTempo
+      ? `${continua}. ${PASSO_TEMPO.leveSemPace}`
+      : igual
+        ? `${continua}.`
+        : `${continua}, e as corridas que faltam ${pace}.`;
   return mudaDistancia ? primeira : `${primeira} Os dias e as distâncias não mudam.`;
 }
 
-/** Embaixo de "Maior longão", quando o ritmo mudou o teto dele em horas (RN-18). */
+/** Embaixo de "Maior longão", só quando a causa é o ritmo, que mudou o teto dele em horas (RN-68). */
 export function notaDoLongaoComRitmo(temTempo: boolean): string {
   return `O longão tem um limite de horas, e agora ele usa o ${temTempo ? 'seu ritmo' : 'ritmo do seu nível'}.`;
 }

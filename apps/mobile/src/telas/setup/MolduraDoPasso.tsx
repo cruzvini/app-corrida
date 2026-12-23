@@ -25,7 +25,6 @@ type Props = {
   apoio?: string | undefined;
   /** Fora do setup, o apoio tem o tamanho do texto. */
   apoioMaior?: boolean;
-  nota?: string | undefined;
   campos: Campos;
   /** Chamado com tudo certo no passo. */
   aoSeguir: () => void;
@@ -42,7 +41,6 @@ export function MolduraDoPasso({
   titulo,
   apoio,
   apoioMaior = false,
-  nota,
   campos,
   aoSeguir,
   secundario,
@@ -96,11 +94,6 @@ export function MolduraDoPasso({
           {apoio && (
             <Texto estilo={apoioMaior ? 'texto' : 'apoio'} cor="textoSecundario">
               {apoio}
-            </Texto>
-          )}
-          {nota && (
-            <Texto estilo="apoio" cor="textoSecundario">
-              {nota}
             </Texto>
           )}
         </Margem>

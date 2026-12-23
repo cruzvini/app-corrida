@@ -45,6 +45,21 @@ function criarAlvos() {
     registrarMensagem: guardar(mensagens),
     registrarEntrada: guardar(entradas),
     estaNaTela: (campo: string) => caixas.has(campo),
+    /**
+     * Rola só até o que nasceu atrás do rodapé, ou do teclado, ficar inteiro um pouco acima dele. O que
+     * já está à vista não se mexe.
+     */
+    mostrarInteiro(campo: string) {
+      rolagem?.measureInWindow((_x, topo, _largura, altura) => {
+        conteudo?.measureInWindow((_xDoConteudo, inicio) => {
+          caixas.get(campo)?.measureInWindow((_xDela, y, _larguraDela, alturaDela) => {
+            const fim = y + alturaDela + espaco[3];
+            if (fim > topo + altura)
+              rolagem?.scrollTo({ y: fim - inicio - altura, animated: true });
+          });
+        });
+      });
+    },
     rolarAte(campo: string) {
       conteudo?.measureInWindow((_x, inicio) => {
         caixas.get(campo)?.measureInWindow((_, y) => {
@@ -69,6 +84,7 @@ export interface Campos extends Pick<
   | 'registrarCaixa'
   | 'registrarMensagem'
   | 'registrarEntrada'
+  | 'mostrarInteiro'
 > {
   /** O erro a mostrar neste campo, se ele já foi cobrado. */
   readonly erroDe: (campo: string) => string | null;
@@ -99,6 +115,7 @@ export function useCampos(erros: readonly ErroNaTela[]): Campos {
     registrarCaixa: alvos.registrarCaixa,
     registrarMensagem: alvos.registrarMensagem,
     registrarEntrada: alvos.registrarEntrada,
+    mostrarInteiro: alvos.mostrarInteiro,
     erroDe: (campo) =>
       cobrados.includes(campo) ? (erros.find((erro) => erro.campo === campo)?.texto ?? null) : null,
     conferir: () => {

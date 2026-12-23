@@ -6,7 +6,14 @@ import { useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
 
 import { anunciar } from '../../componentes';
-import { mudouOTempo, notaDoTempo, useAcoes, useRetrato, type Edicao } from '../../estado';
+import {
+  metaQueFica,
+  mudouOTempo,
+  notaDoTempo,
+  useAcoes,
+  useRetrato,
+  type Edicao,
+} from '../../estado';
 import { BOTOES, lerOrigem, MUDAR_O_PLANO, nomeDaOrigem, textoDaRecusa } from '../../textos';
 import { useConfirmarPrevia, useEdicaoEmCurso } from '../mudarPlano/edicao';
 import { BlocoDoAviso, chaveDaPrevia, OQueMuda } from '../mudarPlano/OQueMuda';
@@ -88,7 +95,8 @@ function TempoRecente({ edicao: { respostas, mudou } }: { edicao: Edicao }) {
             primeiroPlano: false,
             semInicio: true,
             notaDoTempo: notaDoTempo(estado, contexto),
-            semRiscoDoTempo: !mudouOTempo(estado, respostas),
+            metaDoPlano: metaQueFica(estado, respostas, contexto),
+            semRiscoDoTempo: !mudouOTempo(estado, respostas, contexto),
             aviso: <BlocoDoAviso aviso={daTela} />,
           }}
         />

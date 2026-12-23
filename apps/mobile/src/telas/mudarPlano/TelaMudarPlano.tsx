@@ -8,6 +8,7 @@ import { StyleSheet } from 'react-native';
 import { anunciar, Botao, Margem, NavegacaoDoTopo, Rodape, Tela, Texto } from '../../componentes';
 import {
   montarRespostasDoPlano,
+  metaQueFica,
   mudouOTempo,
   notaDoTempo,
   passoDoCampo,
@@ -113,7 +114,8 @@ function MudarPlano({ edicao }: { edicao: Edicao }) {
             // Passar para "Melhorar o tempo" traz para cá sem a pessoa pedir.
             precisaDeSaida: percurso.emSeguida,
             notaDoTempo: notaDoTempo(estado, contexto),
-            semRiscoDoTempo: !mudouOTempo(estado, respostas),
+            metaDoPlano: metaQueFica(estado, respostas, contexto),
+            semRiscoDoTempo: !mudouOTempo(estado, respostas, contexto),
           }}
         />
         {dialogo}
