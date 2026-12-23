@@ -79,6 +79,7 @@ export { exportarTreino, prepararParaORelogio } from './workout';
 
 // Consultas
 export * from './consultas';
+export { faixaDoHoje } from './faixa';
 
 // Datas
 export {

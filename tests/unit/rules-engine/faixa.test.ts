@@ -1,0 +1,192 @@
+// A faixa do Hoje: situação de cada treino (RN-87) e as semanas para os dois lados (RN-89).
+import { describe, expect, it } from '@jest/globals';
+
+import {
+  abrirODia,
+  diaDaSemana,
+  estadoInicial,
+  faixaDoHoje,
+  iniciarPlano,
+  marcarFeito,
+  marcarNaoFeito,
+  somarDias,
+  type DiaDaFaixa,
+  type Estado,
+} from '@app-corrida/rules-engine';
+
+import {
+  BASE,
+  comecar,
+  completas,
+  em,
+  HOJE,
+  mudar,
+  PLANO_B,
+  planoDe,
+  treinoEm,
+  valor,
+  viver,
+} from './apoio';
+
+const situacoes = ({ treinos }: DiaDaFaixa) =>
+  treinos.map(({ treino, situacao }) => `${treino.tipo} ${situacao}`);
+const tipos = (dias: readonly DiaDaFaixa[]) => dias.map(({ tipo }) => tipo);
+
+/** Plano de 5 km até 24/01 e, dele, um de 10 km a partir de `troca`. */
+function comPlanoAnterior(troca: string): Estado {
+  const primeiro = viver(comecar({ ...BASE, distanciaKm: 5 }), HOJE, troca);
+  const respostas = { ...BASE, inicio: troca, dataDoObjetivo: somarDias(troca, 81) };
+  const plano = planoDe(completas(respostas, troca));
+  return mudar(primeiro, { tipo: 'planoNovo', plano }, troca);
+}
+
+describe('ao abrir', () => {
+  it('hoje no meio, 3 dias antes e 3 depois; antes do plano não é descanso', () => {
+    const { aoAbrir } = faixaDoHoje(comecar(BASE), HOJE);
+    expect(aoAbrir.map(({ data }) => data)).toEqual(
+      [-3, -2, -1, 0, 1, 2, 3].map((dias) => somarDias(HOJE, dias)),
+    );
+    expect(tipos(aoAbrir).slice(0, 3)).toEqual(['semPlano', 'semPlano', 'semPlano']);
+    expect(tipos(aoAbrir).slice(3)).not.toContain('semPlano');
+    expect(tipos(aoAbrir)).toContain('descanso');
+  });
+
+  it('CA-94: um não feito aparece com o outro previsto, feito ou sem resposta', () => {
+    const inicial = comecar({ ...BASE, atividades: { superiores: 7 } });
+    const corrida = treinoEm(inicial, HOJE, 'leve').id;
+    const superiores = treinoEm(inicial, HOJE, 'superiores').id;
+    const deHoje = (estado: Estado, hoje = HOJE) =>
+      situacoes(faixaDoHoje(estado, hoje).aoAbrir.find(({ data }) => data === HOJE)!);
+
+    const tirada = mudar(inicial, { tipo: 'tirar', treinoId: corrida, encaixar: false }, HOJE);
+    expect(deHoje(tirada)).toEqual(['leve naoFeito', 'superiores previsto']);
+    const amanha = somarDias(HOJE, 1);
+    expect(deHoje(abrirODia(tirada, em(amanha)), amanha)).toEqual([
+      'leve naoFeito',
+      'superiores pendente',
+    ]);
+    const feito = valor(marcarFeito(tirada, superiores, em(HOJE)));
+    expect(deHoje(feito)).toEqual(['leve naoFeito', 'superiores feito']);
+  });
+});
+
+describe('outras semanas', () => {
+  const TROCA = '2027-01-20';
+  const estado = comPlanoAnterior(TROCA);
+  const faixa = faixaDoHoje(estado, TROCA);
+
+  it('CA-97: do primeiro dia do primeiro plano ao dia do objetivo, sem pular nem repetir', () => {
+    const { semanas } = faixa;
+    const dias = semanas.flatMap(({ dias: daSemana }) => daSemana.map(({ data }) => data));
+    expect(dias).toEqual(dias.map((_, i) => somarDias(dias[0]!, i)));
+    expect(semanas.every(({ segunda }) => diaDaSemana(segunda) === 1)).toBe(true);
+    expect(dias).toContain(HOJE);
+    expect(semanas[0]!.segunda).toBe('2027-01-04');
+    const ultima = semanas.at(-1)!;
+    expect(ultima.objetivo).toEqual({ data: somarDias(TROCA, 81), distanciaKm: 10 });
+    expect(semanas.filter(({ objetivo }) => objetivo).length).toBe(1);
+    const treinosDaPrimeira = semanas[0]!.dias.flatMap(situacoes);
+    expect(treinosDaPrimeira.length).toBeGreaterThan(0);
+    expect(treinosDaPrimeira.every((texto) => texto.endsWith('feito'))).toBe(true);
+  });
+
+  it('diz de que plano é cada semana', () => {
+    const [primeira, , daTroca, seguinte] = faixa.semanas;
+    expect(primeira).toMatchObject({ plano: 'anterior', semana: { numero: 1 }, semDias: null });
+    expect(tipos(primeira!.dias).slice(0, 2)).toEqual(['semPlano', 'semPlano']);
+    expect(daTroca).toMatchObject({ plano: 'misto', semana: null, semDias: null });
+    expect(seguinte).toMatchObject({ plano: 'atual', semana: { numero: 2 }, semDias: null });
+  });
+
+  it('CA-98: semana sem dias traz o que o plano sabe, e nenhum dia vira descanso', () => {
+    const futuras = faixa.semanas.slice(4, -1);
+    expect(futuras.length).toBeGreaterThan(5);
+    for (const semana of futuras) {
+      expect(semana).toMatchObject({ semDias: 'semDetalhe', plano: 'atual' });
+      expect(semana.semana!.volumeKm).toBeGreaterThan(0);
+      expect(new Set(tipos(semana.dias))).toEqual(new Set(['semDetalhe']));
+    }
+  });
+
+  it('a seta leva à semana do primeiro dia fora de vista', () => {
+    // Quarta: 17 a 23 à vista. Antes, a semana de 16; depois, a de 24, que é a de hoje.
+    const { semanas, paraTras, paraFrente } = faixa;
+    expect(semanas[paraTras!]!.segunda).toBe('2027-01-11');
+    expect(semanas[paraFrente!]!.segunda).toBe('2027-01-18');
+    // O exemplo de UX: na segunda, 1 de março, 22 a 28 fev para trás e 1 a 7 mar para a frente.
+    const marco = faixaDoHoje(abrirODia(estado, em('2027-03-01')), '2027-03-01');
+    expect(marco.semanas[marco.paraTras!]!.segunda).toBe('2027-02-22');
+    expect(marco.semanas[marco.paraFrente!]!.segunda).toBe('2027-03-01');
+  });
+
+  it('no limite, a seta não leva a lugar nenhum', () => {
+    expect(faixaDoHoje(comecar(BASE), HOJE).paraTras).toBeNull();
+    const depois = somarDias(HOJE, 3);
+    expect(faixaDoHoje(abrirODia(comecar(BASE), em(depois)), depois).paraTras).toBeNull();
+    const quatro = somarDias(HOJE, 4);
+    expect(faixaDoHoje(abrirODia(comecar(BASE), em(quatro)), quatro).paraTras).toBe(0);
+    const objetivo = PLANO_B.dataDoObjetivo!;
+    const vespera = somarDias(objetivo, -3);
+    const perto = viver(comecar(PLANO_B), HOJE, vespera);
+    expect(faixaDoHoje(perto, vespera).paraFrente).toBeNull();
+    expect(faixaDoHoje(perto, vespera).semanas.at(-1)!.objetivo!.data).toBe(objetivo);
+  });
+
+  it('semana que passou com o app fechado diz isso', () => {
+    const volta = '2027-02-15';
+    const { semanas } = faixaDoHoje(abrirODia(comecar(PLANO_B), em(volta)), volta);
+    const fechadas = semanas.filter(({ semDias }) => semDias === 'appFechado');
+    expect(fechadas.map(({ segunda }) => segunda)).toEqual([
+      '2027-01-18',
+      '2027-01-25',
+      '2027-02-01',
+      '2027-02-08',
+    ]);
+    expect(fechadas.every(({ semana }) => semana !== null)).toBe(true);
+  });
+
+  it('sem objetivo: esta e as próximas 4 semanas', () => {
+    const livre = { ...BASE, objetivo: 'semObjetivo' } as const;
+    const hoje = '2027-02-03';
+    const { semanas } = faixaDoHoje(viver(comecar(livre), HOJE, hoje), hoje);
+    expect(semanas.at(-1)!.segunda).toBe('2027-03-01');
+    expect(semanas.every(({ objetivo }) => objetivo === null)).toBe(true);
+  });
+
+  it('entre dois planos, e depois do último, é sem plano', () => {
+    const fim = PLANO_B.dataDoObjetivo!;
+    const depois = '2027-04-07';
+    const concluido = viver(comecar(PLANO_B), HOJE, somarDias(fim, 1));
+    const { semanas, paraFrente } = faixaDoHoje(concluido, depois);
+    expect(paraFrente).toBeNull();
+    expect(semanas.slice(-3).map(({ plano, semDias }) => [plano, semDias])).toEqual([
+      ['nenhum', 'semPlano'],
+      ['nenhum', 'semPlano'],
+      ['nenhum', 'semPlano'],
+    ]);
+    const novo = iniciarPlano(concluido, planoDe(completas({ ...BASE, inicio: depois }, depois)));
+    const comNovo = faixaDoHoje(abrirODia(novo, em(depois)), depois);
+    expect(comNovo.semanas.filter(({ plano }) => plano === 'nenhum')).toHaveLength(3);
+    expect(comNovo.semanas[0]!.plano).toBe('anterior');
+  });
+
+  it('antes de começar, e sem plano nenhum', () => {
+    const inicio = '2027-01-18';
+    const antes = faixaDoHoje(comecar({ ...BASE, inicio }, HOJE), HOJE);
+    expect(antes.paraTras).toBeNull();
+    expect(antes.semanas[antes.paraFrente!]!.semDias).toBe('semPlano');
+    expect(antes.semanas.find(({ segunda }) => segunda === inicio)!.semDias).toBeNull();
+    const vazia = faixaDoHoje(estadoInicial(), HOJE);
+    expect(vazia).toMatchObject({ paraTras: null, paraFrente: null });
+    expect(vazia.semanas).toHaveLength(1);
+    expect(new Set(tipos(vazia.aoAbrir))).toEqual(new Set(['semPlano']));
+  });
+
+  it('"Não fiz" num dia passado aparece na semana dele', () => {
+    const hoje = '2027-01-19';
+    const inicial = abrirODia(comecar(PLANO_B), em(hoje));
+    const { id } = treinoEm(inicial, HOJE);
+    const { semanas } = faixaDoHoje(valor(marcarNaoFeito(inicial, id, em(hoje))), hoje);
+    expect(semanas[0]!.dias.flatMap(situacoes)[0]).toMatch(/naoFeito$/);
+  });
+});
