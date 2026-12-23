@@ -1,5 +1,6 @@
 export {
   anunciar,
+  anunciarDepois,
   focarNoLeitor,
   FORA_DO_LEITOR,
   useMovimentoReduzido,

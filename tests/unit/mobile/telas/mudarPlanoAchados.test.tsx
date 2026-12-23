@@ -104,16 +104,21 @@ describe('P-340: a meta é da distância (RN-78, CA-103, UX-63)', () => {
     await abrirMudarOPlano();
     const ditas = () =>
       jest
-        .mocked(AccessibilityInfo.announceForAccessibility)
+        .mocked(AccessibilityInfo.announceForAccessibilityWithOptions)
         .mock.calls.map(([frase]) => frase)
         .filter((frase) => frase.startsWith('Sua meta'));
-    jest.mocked(AccessibilityInfo.announceForAccessibility).mockClear();
+    jest.mocked(AccessibilityInfo.announceForAccessibilityWithOptions).mockClear();
     await tocar('resposta-objetivo');
     await escrever('meta', '5500');
     await tocar('distanciaKm-21.1');
     expect(ditas()).toHaveLength(1);
     expect(ditas()[0]).toMatch(
       /^Sua meta para 21,1 quilômetros, 2 horas, \d+ minutos?( e \d+ segundos?)?\.$/,
+    );
+    // Na fila: a frase do rodapé, que muda no mesmo toque, não a cala, nem ela à frase.
+    expect(jest.mocked(AccessibilityInfo.announceForAccessibilityWithOptions)).toHaveBeenCalledWith(
+      ditas()[0]!,
+      { queue: true },
     );
     // A que veio do app não é meta perdida.
     await tocar('distanciaKm-10');
@@ -124,6 +129,7 @@ describe('P-340: a meta é da distância (RN-78, CA-103, UX-63)', () => {
     await escrever('distanciaKm-outra-campo', '12');
     expect(ditas()).toHaveLength(1);
     await sairDoCampo('distanciaKm-outra-campo');
+    await passar(200);
     expect(ditas()).toHaveLength(2);
     expect(ditas()[1]).toMatch(/^Sua meta para 12 quilômetros, 1 hora/);
   });

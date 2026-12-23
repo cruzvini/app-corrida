@@ -20,9 +20,19 @@ export function anunciar(texto: string): void {
   else AccessibilityInfo.announceForAccessibility(texto);
 }
 
+const ESPERA_DO_ANUNCIO = 100;
+
+/** Outra coisa muda no mesmo toque e também se anuncia: esta espera e entra na fila, sem calar a primeira. */
+export function anunciarDepois(texto: string): void {
+  setTimeout(() => {
+    if (Platform.OS === 'web') anunciarNaWeb(texto, { junto: true });
+    else AccessibilityInfo.announceForAccessibilityWithOptions(texto, { queue: true });
+  }, ESPERA_DO_ANUNCIO);
+}
+
 // O react-native-web não anuncia nada; uma região viva faz o mesmo papel na versão de validação.
 let regiaoViva: HTMLElement | null = null;
-function anunciarNaWeb(texto: string): void {
+function anunciarNaWeb(texto: string, { junto = false } = {}): void {
   if (typeof document === 'undefined') return;
   if (!regiaoViva) {
     regiaoViva = document.createElement('div');
@@ -32,7 +42,14 @@ function anunciarNaWeb(texto: string): void {
       'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
     document.body.appendChild(regiaoViva);
   }
-  regiaoViva.textContent = texto;
+  if (!junto) {
+    regiaoViva.textContent = texto;
+    return;
+  }
+  // Só o que entra na região é lido.
+  const frase = document.createElement('p');
+  frase.textContent = texto;
+  regiaoViva.appendChild(frase);
 }
 
 /** Leva o foco do leitor de tela para um elemento: título da folha, campo com erro. */

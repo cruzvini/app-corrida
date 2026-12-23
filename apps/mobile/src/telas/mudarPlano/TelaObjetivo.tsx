@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 
 import {
-  anunciar,
+  anunciarDepois,
   Aparecer,
   Divisoria,
   FolhaDeData,
@@ -67,7 +67,8 @@ export function TelaObjetivo({ edicao, respostas, hoje, moldura, mudar, trocar, 
     const frase = metaPorDizer.current && agora.edicao && metaFalada(agora, agora.edicao);
     if (!frase) return;
     metaPorDizer.current = false;
-    anunciar(frase);
+    // O efeito no plano, no rodapé, também muda e se anuncia.
+    anunciarDepois(frase);
   };
   // Reabre com os campos se ficou pela metade; com o tempo inteiro, a linha basta.
   const [informando, setInformando] = useState(!digitado.vazio && digitado.erro !== null);
