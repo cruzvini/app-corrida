@@ -159,7 +159,7 @@ Uma coluna, de cima para baixo, centrada:
 | Não feito | círculo vazado com X, em apoio | número riscado (2) e em apoio |
 | Sem resposta | círculo cheio com "?", em `texto` | |
 | Dois treinos, um feito e outro não feito | círculo meio cheio, em `cor` | nada riscado |
-| Dois treinos, um feito e outro ainda previsto | nenhuma, pela regra da 001. Proponho o círculo meio cheio (P-260) | nada riscado |
+| Dois treinos, um feito e outro ainda previsto | círculo meio cheio, em `cor` (P-260, confirmada por UX) | nada riscado |
 
 Em hoje, `texto` e apoio usam os tons do topo.
 
