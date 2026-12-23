@@ -4,12 +4,12 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 
 | ID | Rodada | Aberta por | Responsável | Severidade | O que é | Estado |
 |----|--------|------------|-------------|------------|---------|--------|
-| P-300 | 1 | produto | ux | média | "Mudar o plano" tem entrada dupla, telas soltas e "Salvar" que não salva (RN-78 a 81) | corrigida (rodada 1): tela única, objetivo com data e tempo, prévia. Falta o QA conferir |
-| P-301 | 1 | produto | ux e design | média | Forma das marcas com dois treinos no dia, marca atrás da barra de abas e dia sem medida (RN-87 e 88) | corrigida (rodada 1): uma marca por treino no alto da coluna e desenho da atividade. Falta o QA conferir |
-| P-302 | 1 | produto | desenvolvedor | média | Comentário e grupos no estado salvo: caminhos em que se perderiam, se repetiriam ou voltariam depois de apagados (RN-85 e 93) | corrigida (rodada 1), em [`4a-motor.md`](4a-motor.md). Falta o QA conferir |
-| P-303 | 1 | produto | desenvolvedor | média | O motor descarta a data sugerida ao mudar uma resposta com o plano em andamento, e a tela mostra uma meta que não será gravada (RN-78 e 81; traz a P-270 da 002) | corrigida (rodada 1), no motor e na tela. Falta o QA conferir |
+| P-300 | 1 | produto | ux | média | "Mudar o plano" tem entrada dupla, telas soltas e "Salvar" que não salva (RN-78 a 81) | corrigida (rodada 1): tela única, objetivo com data e tempo, prévia. O QA conferiu: fluxo certo, com a P-340 e a P-342 em aberto |
+| P-301 | 1 | produto | ux e design | média | Forma das marcas com dois treinos no dia, marca atrás da barra de abas e dia sem medida (RN-87 e 88) | corrigida (rodada 1): uma marca por treino no alto da coluna e desenho da atividade. Conferida pelo QA |
+| P-302 | 1 | produto | desenvolvedor | média | Comentário e grupos no estado salvo: caminhos em que se perderiam, se repetiriam ou voltariam depois de apagados (RN-85 e 93) | corrigida (rodada 1), em [`4a-motor.md`](4a-motor.md). Conferida pelo QA |
+| P-303 | 1 | produto | desenvolvedor | média | O motor descarta a data sugerida ao mudar uma resposta com o plano em andamento, e a tela mostra uma meta que não será gravada (RN-78 e 81; traz a P-270 da 002) | corrigida (rodada 1), no motor e na tela. O QA conferiu: a data fica; a meta ainda diverge por outro caminho (P-340) |
 | P-304 | 1 | produto | seguranca | média | Primeiro texto livre do app, que pode ter dado de saúde (RN-84 e 86) | aberta |
-| P-310 | 1 | ux | desenvolvedor | média | A prévia não mostra corridas por semana, atividades nem "Sua corrida hoje" quando mudam, e não diz o que ficou igual (UX-44) | corrigida (rodada 1): antes e depois de cada resposta, e "Não muda:". Falta o QA conferir |
+| P-310 | 1 | ux | desenvolvedor | média | A prévia não mostra corridas por semana, atividades nem "Sua corrida hoje" quando mudam, e não diz o que ficou igual (UX-44) | corrigida (rodada 1): antes e depois de cada resposta, e "Não muda:". Conferida pelo QA |
 | P-311 | 1 | ux | desenvolvedor | média | A folha não trata teclado, diálogo por cima nem perda de texto ao fechar (UX-52 e 53) | corrigida (rodada 1) e testada com falha ao gravar; teclado real, no aparelho com a P-312 |
 | P-312 | 1 | ux | desenvolvedor e qa | média | O gesto da faixa só se confere em aparelho: borda do Android, rolagem vertical e impulso (UX-58 a 60) | aberta: setas e paradas conferidas; o gesto só no aparelho |
 | P-313 | 1 | ux | design | média | Medir em 375 × 667: a tela "Mudar o plano", a do objetivo com o rodapé e a faixa com o cabeçalho novo (UX-20, 42 e 55) | respondida pelo Design e repetida no app (rodada 1): as mesmas medidas |
@@ -18,6 +18,11 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-331 | 1 | desenvolvedor | ux | baixa | Três textos que o `2-ux.md` não previa, já no app: "A contagem volta para a semana 1, com corrida e caminhada." (prévia de quem passa a essa etapa); "Ainda sem treinos" e "O app ficou fechado", só no leitor de tela, em dia da faixa sem detalhe | aberta |
 | P-340 | 1 | qa | desenvolvedor | média | Na tela do objetivo, a meta digitada continua no campo depois de trocar a distância: "Sua meta para 21,1 km", 55:00. A prévia e o plano ficam com 2:06:10 (RN-78, RN-81) | aberta |
 | P-341 | 1 | qa | desenvolvedor | média | "Mudar para {data}" ou a semana mais leve, em "Mudar o plano", que não consegue salvar: abre o Hoje sem dizer nada (`2-ux.md`, 1.7) | aberta |
+| P-342 | 1 | qa | desenvolvedor | média | Com o plano concluído, "Mudar o plano" do Perfil não leva a lugar nenhum: falta a data e não há como escolhê-la, ou "Ver o que muda" não responde (UX-46, RN-79) | aberta |
+| P-343 | 1 | qa | desenvolvedor | baixa | Data que deixou de caber muda sem dizer por quê, se a pessoa trocou outra resposta e não passou pela tela do objetivo (RN-78) | aberta |
+| P-344 | 1 | qa | desenvolvedor | baixa | Na semana de hoje, os dias em que o app ficou fechado aparecem como "Descanso" na faixa (RN-89). É o limite conhecido do `4a-motor.md` | aberta |
+| P-345 | 1 | qa | desenvolvedor | baixa | Meta apagada e "voltar": a tela única mostra "Meta de 0:00" | aberta |
+| P-346 | 1 | qa | desenvolvedor | baixa | Na web, a seta no limite não se diz indisponível ao leitor de tela (`2-ux.md`, seção 4) | aberta |
 
 As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) continuam lá, porque só fecham no aparelho.
 
@@ -106,7 +111,40 @@ As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) co
 - Obtido: o Hoje abre sem "Pronto." e **sem** "Não consegui salvar". A data continua a antiga. Só o leitor de tela ouve o aviso.
 - Esperado: "Não consegui salvar. Tente de novo.", como em "Marcar como feito" e na prévia (`2-ux.md`, 1.7; e o limite que o `4-desenvolvimento.md` declara: "o Hoje diz").
 - Causa provável: o `AvisoDeErro` da tela única apaga o erro ao perder o foco, no mesmo instante em que ele nasce.
-- Evidência: navegador, com `setItem` lançando erro. Durante 3 s depois do toque, `nao-salvou` nunca aparece.
+- Evidência: navegador, com `setItem` lançando erro, e o mesmo no teste de tela do React Native. Durante 3 s depois do toque, `nao-salvou` nunca aparece.
+
+### P-342: "Mudar o plano" com o plano concluído
+
+- Passos: um dia depois do objetivo, Perfil, "Mudar o plano". A tela única não tem a linha da data. Depois:
+  1. "Corridas e outras atividades", 3, "Ver o que muda".
+  2. Ou "Objetivo", "Completar" ou "Sem objetivo definido", "Ver o que muda".
+- Obtido: em 1, abre o objetivo com 10 km marcado, "A data sugerida aparece quando você escolher a distância." e "Escolha a data do objetivo.", sem "Trocar". Em 2, o botão não faz nada, sem erro nem aviso. Só resta voltar.
+- Esperado: nenhum botão fica mudo (`2-ux.md`, pesquisa e 1.2) e o que falta é dito (RN-79). No mesmo dia, a aba Plano troca o botão por "Montar um plano novo", que funciona. O Perfil não troca.
+- Causa provável: `respostasParaMudar` tira início e data do plano concluído, e a edição não tem onde pedi-los.
+- Evidência: navegador, 375 × 667. Nada se perde, e o Hoje e o Plano têm a saída certa.
+
+### P-343: data trocada sem o motivo
+
+- Passos: no dia do objetivo, marcar a corrida como feita. Mudar o plano, Corridas, 3, "Ver o que muda".
+- Obtido: tela única e prévia mostram "Domingo, 24 jan" riscado e "Domingo, 7 mar", sem dizer por quê. O motivo só está na tela do objetivo.
+- Esperado: "só é trocada por uma sugestão nova se não couber mais, e o app diz por quê" (RN-78).
+
+### P-344: app fechado na semana de hoje
+
+- Passos: marcar até 12/01, fechar o app e abrir na sexta, 12/02.
+- Obtido: segunda a quinta dizem "Descanso". As semanas inteiras de antes dizem, certo, "O app ficou fechado nesta semana".
+- Esperado: dia sem detalhe nunca aparece como descanso (RN-89).
+
+### P-345: "Meta de 0:00"
+
+- Passos: na tela do objetivo, apagar a meta e tocar em voltar.
+- Obtido: a linha diz "5 km em 28:00. Meta de 0:00", e o rodapé fica com o botão e sem a frase. "Ver o que muda" abre a meta com o erro, então nada errado se grava.
+- Esperado: a meta sugerida, ou a linha sem meta.
+
+### P-346: seta no limite, na web
+
+- Obtido: o botão sai no HTML sem `aria-disabled`, com 35% de opacidade. O `Pressable` da web não repassa o atributo.
+- Esperado: "indisponível". No iPhone e no Android, conferir com a P-312.
 
 <!--
 ### P-01: título
