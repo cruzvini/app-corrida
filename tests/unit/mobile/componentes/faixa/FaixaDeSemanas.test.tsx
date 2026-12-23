@@ -223,7 +223,7 @@ describe('outras semanas', () => {
   });
 
   it('pede só as semanas perto da tela', async () => {
-    const semanaEm = jest.fn(ex.semanaDoExemplo);
+    const semanaEm = jest.fn((posicao: number) => ex.semanaDoExemplo(posicao));
     await render(faixa({ semanaEm }));
     expect([...new Set(semanaEm.mock.calls.map(([i]) => i))].sort()).toEqual([6, 7, 8, 9]);
   });

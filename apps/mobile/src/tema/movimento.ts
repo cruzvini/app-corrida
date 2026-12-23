@@ -9,6 +9,8 @@ export const duracao = {
   descer: 260,
   /** Os campos de uma opção abrem; a folha sobe. */
   abrir: 220,
+  /** "Continua" vira "recomeça", em cima do botão. */
+  trocarOEfeito: 150,
   /** Troca de estado, e tudo quando o sistema pede menos movimento. */
   trocar: 120,
 } as const;

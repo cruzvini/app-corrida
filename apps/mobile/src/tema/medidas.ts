@@ -80,6 +80,23 @@ export const campo = {
   vao: 6,
 } as const;
 
+/** O comentário do treino. */
+export const campoDeTexto = {
+  linhas: 3,
+  maximoDeLinhas: 6,
+  respiro: 10,
+  recuo: espaco[3],
+} as const;
+
+/** Os grupos musculares. */
+export const gradeDeMarcar = {
+  vao: 7,
+  recuo: 14,
+  respiro: 6,
+  icone: 16,
+  entreTextoEIcone: espaco[2],
+} as const;
+
 /** O erro em cima de amarelo (ADR 0264). */
 export const tarja = {
   icone: 18,
@@ -127,8 +144,19 @@ export const lista = {
   vao: espaco[3],
   /** Marca de situação ao lado da palavra. */
   marca: 16,
+  /** A do feito da outra atividade, ao lado de "Desmarcar". */
+  marcaComAcao: 18,
+  /** Linha com botões, antes e depois da resposta: nada se move. */
+  alturaComAcoes: 52,
   seta: 18,
   setaDeAbrir: 20,
+} as const;
+
+/** As linhas e o rodapé de "Mudar o plano". */
+export const mudanca = {
+  respiro: 10,
+  respiroDoAssunto: 14,
+  abaixoDoEfeito: 2,
 } as const;
 
 export const faixa = {
@@ -166,6 +194,10 @@ export const folha = {
   respiroInferior: 16,
   /** Parte da altura da tela que a folha pode ocupar. */
   alturaMaxima: 0.9,
+  /** Com o teclado aberto, até a área segura de cima. */
+  acimaComTeclado: espaco[2],
+  /** Dos botões ao teclado. */
+  acimaDoTeclado: espaco[3],
 } as const;
 
 export const dialogo = {

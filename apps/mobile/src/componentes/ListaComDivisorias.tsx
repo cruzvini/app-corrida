@@ -8,14 +8,21 @@ type Props = Omit<ViewProps, 'children' | 'style'> & {
   children: ReactNode;
   /** A divisória vai de borda a borda, como nas opções do setup. */
   deBorda?: boolean;
+  /** Também em cima da primeira, quando a lista vem logo depois de um texto. */
+  fioEmCima?: boolean;
 };
 
-export function ListaComDivisorias({ children, deBorda = false, ...props }: Props) {
+export function ListaComDivisorias({
+  children,
+  deBorda = false,
+  fioEmCima = false,
+  ...props
+}: Props) {
   return (
     <View {...props}>
       {Children.toArray(children).map((item, i) => (
         <Fragment key={i}>
-          {i > 0 && <Divisoria deBorda={deBorda} />}
+          {(i > 0 || fioEmCima) && <Divisoria deBorda={deBorda} />}
           {item}
         </Fragment>
       ))}

@@ -9,7 +9,7 @@ import { Icone, MarcaDaSituacao } from './Icone';
 import { MedidaEmLinha } from './Medida';
 import { useCorDoControle } from './superficie';
 import { Texto } from './Texto';
-import type { Acao, Atividade, MedidaCurta, SituacaoComMarca } from './tipos';
+import type { Acao, Atividade, Marca, MedidaCurta, SituacaoComMarca } from './tipos';
 
 type PropsDaLinha = {
   nome: string;
@@ -140,8 +140,12 @@ type PropsComAcoes = {
   /** Abre o detalhe. Os botões ficam fora desta área. */
   aoTocar?: () => void;
   rotuloDeAcessibilidade?: string;
+  /** Já respondida: a marca e a palavra. */
+  resposta?: { readonly situacao: Marca; readonly texto: string } | null | undefined;
+  /** Nos pendentes, a resposta fica embaixo do nome: ao lado, ele não caberia com "Desmarcar". */
+  respostaEmbaixo?: boolean;
   /** Botões ou links à direita; com letra grande, embaixo do nome. */
-  children: ReactNode;
+  children?: ReactNode;
   testID?: string;
 };
 
@@ -152,16 +156,31 @@ export function LinhaComAcoes({
   atividade,
   aoTocar,
   rotuloDeAcessibilidade,
+  resposta,
+  respostaEmbaixo = false,
   children,
   testID,
 }: PropsComAcoes) {
   const { grande } = useEscalaDaLetra();
+  const situacao = resposta && (
+    <View style={estilos.apoio}>
+      <MarcaDaSituacao
+        situacao={resposta.situacao}
+        tamanho={respostaEmbaixo ? medidas.lista.marca : medidas.lista.marcaComAcao}
+      />
+      <Texto estilo="apoio" cor={respostaEmbaixo ? 'textoSecundario' : 'texto'}>
+        {resposta.texto}
+      </Texto>
+    </View>
+  );
   return (
     <View style={[estilos.comAcoes, grande && estilos.comAcoesEmpilhado]} testID={testID}>
       <Pressable
         accessible
         {...(aoTocar ? ({ accessibilityRole: 'button' } as const) : null)}
-        accessibilityLabel={rotuloDeAcessibilidade ?? nome}
+        accessibilityLabel={
+          rotuloDeAcessibilidade ?? (resposta ? `${nome}, ${resposta.texto}` : nome)
+        }
         disabled={!aoTocar}
         onPress={aoTocar}
         style={({ pressed }) => [
@@ -173,11 +192,19 @@ export function LinhaComAcoes({
         {atividade && (
           <Icone nome={atividade} tamanho={medidas.lista.icone} cor="textoSecundario" />
         )}
-        <Texto estilo={leve ? 'texto' : 'textoForte'} style={{ flexShrink: 1 }}>
-          {nome}
-        </Texto>
+        <View style={estilos.nomeEResposta}>
+          <Texto
+            estilo={leve ? 'texto' : 'textoForte'}
+            // A altura da linha é a de antes da resposta.
+            {...(respostaEmbaixo && resposta && !grande ? { numberOfLines: 1 } : null)}
+          >
+            {nome}
+          </Texto>
+          {respostaEmbaixo && <View style={estilos.embaixo}>{situacao}</View>}
+        </View>
       </Pressable>
       <View style={estilos.acoes}>
+        {!respostaEmbaixo && situacao}
         {Children.map(children, (acao) => (
           <View>{acao}</View>
         ))}
@@ -304,7 +331,7 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: medidas.lista.vao,
-    minHeight: 52,
+    minHeight: medidas.lista.alturaComAcoes,
     paddingHorizontal: margemDaTela,
   },
   comAcoesEmpilhado: {
@@ -318,6 +345,8 @@ const estilos = StyleSheet.create({
     alignItems: 'center',
     gap: medidas.lista.vao,
   },
+  nomeEResposta: { flexShrink: 1 },
+  embaixo: { marginTop: -2 },
   acoes: { flexDirection: 'row', alignItems: 'center', gap: medidas.lista.vao },
   dado: {
     flexDirection: 'row',

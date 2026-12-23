@@ -1,4 +1,4 @@
-// Diálogo de confirmação. O app só tem três: desfazer, apagar tudo e descartar (2-ux.md).
+// Diálogo de confirmação: desfazer, apagar e descartar (2-ux.md).
 import { useEffect, useRef } from 'react';
 import { Animated, Modal, StyleSheet, View } from 'react-native';
 

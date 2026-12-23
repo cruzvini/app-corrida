@@ -1,6 +1,6 @@
 // As telas do protótipo montadas só com os componentes, uma por peça. Serve para comparar lado a
 // lado com os protótipos em docs/entregas/; não são as telas do app.
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useCallback, useState, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -49,12 +49,12 @@ import {
   Topo,
   TreinoNoTopo,
   type Atividade,
-  type DiaDaFaixa,
   type Situacao,
 } from '../componentes';
 import { espaco, medidas, useTheme } from '../tema';
 import { DIALOGOS, PASSO_CORRIDA, PASSO_OBJETIVO, PERFIL } from '../textos';
 import { ROTULOS_DAS_RAIAS } from '../textos/nomesCurtos';
+import { pecasDaEntrega003 } from './daEntrega003';
 import * as ex from './exemplos';
 
 const { nada } = ex;
@@ -148,14 +148,28 @@ function Acoes({ aoMarcar = nada }: { aoMarcar?: () => void }) {
 }
 
 /** A faixa encosta embaixo, 10 acima da barra, quando sobra tela. */
-function FaixaEmbaixo({ dias }: { dias: readonly DiaDaFaixa[] }) {
+function FaixaEmbaixo({
+  situacao = 'previsto',
+  soMusculacao = false,
+}: {
+  situacao?: Situacao;
+  soMusculacao?: boolean;
+}) {
+  const marca = situacao === 'previsto' ? undefined : situacao;
+  const semanaEm = useCallback(
+    (posicao: number) => ex.semanaDoExemplo(posicao, { marca, soMusculacao }),
+    [marca, soMusculacao],
+  );
   return (
     <View style={estilos.faixaEmbaixo}>
       <FaixaDeSemanas
-        aoAbrir={{ titulo: ex.TITULO_DA_ABERTURA, dias }}
+        aoAbrir={{
+          titulo: ex.TITULO_DA_ABERTURA,
+          dias: ex.diasDaAbertura({ marca, soMusculacao }),
+        }}
         quantas={ex.SEMANAS}
         posicaoDeHoje={ex.POSICAO_DE_HOJE}
-        semanaEm={ex.semanaDoExemplo}
+        semanaEm={semanaEm}
       />
     </View>
   );
@@ -169,7 +183,6 @@ type PropsDoHoje = {
   corrida?: ex.Corrida;
   situacao?: Situacao;
   blocos?: readonly Bloco[];
-  dias?: readonly DiaDaFaixa[];
   aviso?: ReactNode;
   depoisDosBotoes?: ReactNode;
   sobre?: ReactNode;
@@ -183,7 +196,6 @@ function Hoje({
   corrida = ex.progressivo,
   situacao: inicial = 'previsto',
   blocos = BLOCOS.progressivo,
-  dias,
   aviso,
   depoisDosBotoes,
   sobre,
@@ -247,9 +259,7 @@ function Hoje({
           )}
         </TreinoNoTopo>
         {depoisDosBotoes}
-        <FaixaEmbaixo
-          dias={dias ?? ex.diasDaAbertura(situacao === 'previsto' ? undefined : situacao)}
-        />
+        <FaixaEmbaixo situacao={situacao} />
       </Tela>
       <Abas atual={1} dia={1} />
       {sobre}
@@ -675,7 +685,7 @@ function Descanso() {
           <Texto>Próximo treino: amanhã, longão 11 km</Texto>
           <Icone nome="avancar" tamanho={18} cor="textoSecundario" />
         </Margem>
-        <FaixaEmbaixo dias={ex.diasDaAbertura()} />
+        <FaixaEmbaixo />
       </Tela>
       <Abas atual={1} dia={27} />
     </View>
@@ -726,9 +736,7 @@ function OutraAtividade({
             <Acoes aoMarcar={() => setSituacao('feito')} />
           </Margem>
         </TreinoNoTopo>
-        <FaixaEmbaixo
-          dias={ex.diasDaAbertura(situacao === 'previsto' ? undefined : situacao, true)}
-        />
+        <FaixaEmbaixo situacao={situacao} soMusculacao />
       </Tela>
       <Abas atual={1} dia={1} />
     </View>
@@ -1358,6 +1366,8 @@ function DaAtividade({ situacao }: { situacao: Situacao }) {
   );
 }
 
+const semSemanas = () => ex.semanaDoExemplo(0);
+
 function Faixas() {
   return (
     <Tela testID="peca">
@@ -1372,7 +1382,7 @@ function Faixas() {
             aoAbrir={{ titulo: nome, dias }}
             quantas={0}
             posicaoDeHoje={0}
-            semanaEm={ex.semanaDoExemplo}
+            semanaEm={semSemanas}
           />
         </View>
       ))}
@@ -1561,6 +1571,7 @@ export const pecas = {
   faixas: Faixas,
   superficies: Superficies,
   volumes: Volumes,
+  ...pecasDaEntrega003,
 } as const satisfies Record<string, () => ReactNode>;
 
 const estilos = StyleSheet.create({

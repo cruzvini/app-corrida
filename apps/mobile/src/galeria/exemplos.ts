@@ -208,25 +208,14 @@ function umDia(data: string, dia: DiaDoExemplo, hoje: boolean): DiaDaFaixa {
 const seteDias = (desde: string, dias: readonly DiaDoExemplo[], hoje: number | null = 3) =>
   dias.map((dia, i) => umDia(somar(desde, i), dia, i === hoje));
 
-/** A abertura do protótipo da 003, com o que já se respondeu em hoje. */
-export const diasDaAbertura = (hoje?: Marca, soMusculacao = false): DiaDaFaixa[] =>
-  seteDias('2027-02-26', [
-    [['leve', '7', 'naoFeito']],
-    'descanso',
-    [['longao', '11', 'semResposta']],
-    soMusculacao
-      ? [['superiores', null, hoje]]
-      : [
-          ['leve', '7,5', hoje],
-          ['superiores', null, hoje === 'feito' ? hoje : undefined],
-        ],
-    [['inferiores']],
-    'descanso',
-    [['limiar', '7,5']],
-  ]);
-
 const PRIMEIRA_SEGUNDA = '2027-01-04';
-const COM_DIAS: Readonly<Record<number, readonly DiaDoExemplo[]>> = {
+/** O que muda de uma peça para outra: a resposta de hoje e se o dia só tem musculação. */
+type Hoje = { readonly marca?: Marca | undefined; readonly soMusculacao?: boolean };
+
+const comDias = ({
+  marca,
+  soMusculacao = false,
+}: Hoje): Record<number, readonly DiaDoExemplo[]> => ({
   0: [
     [['leve', '5', 'feito']],
     'descanso',
@@ -253,7 +242,12 @@ const COM_DIAS: Readonly<Record<number, readonly DiaDoExemplo[]>> = {
     [['longao', '12,5', 'feito']],
   ],
   8: [
-    [['leve', '7,5'], ['superiores']],
+    soMusculacao
+      ? [['superiores', null, marca]]
+      : [
+          ['leve', '7,5', marca],
+          ['superiores', null, marca === 'feito' ? marca : undefined],
+        ],
     [['inferiores']],
     'descanso',
     [['limiar', '7,5']],
@@ -261,7 +255,7 @@ const COM_DIAS: Readonly<Record<number, readonly DiaDoExemplo[]>> = {
     [['leve', '6']],
     [['longao', '9,5']],
   ],
-};
+});
 const SO_UMA_SEMANA_ANTES = 'Os treinos de cada dia aparecem uma semana antes.';
 
 /** As paradas do protótipo da 003, numa tira de verdade: 14 semanas, com hoje na nona. */
@@ -269,22 +263,22 @@ export const SEMANAS = 14;
 export const POSICAO_DE_HOJE = 8 * 7;
 export const TITULO_DA_ABERTURA = '26 fev a 4 mar';
 
-export function semanaDoExemplo(posicao: number): SemanaDaFaixa {
+export function semanaDoExemplo(posicao: number, hoje: Hoje = {}): SemanaDaFaixa {
   const desde = somar(PRIMEIRA_SEGUNDA, posicao * 7);
   const [de, ate] = [partes(desde), partes(somar(desde, 6))];
   const quando = `${de.numero}${de.mes === ate.mes ? '' : ` ${de.mes}`} a ${ate.numero} ${ate.mes}`;
   const passada = posicao < 8;
-  const comDias = COM_DIAS[posicao];
+  const detalhada = comDias(hoje)[posicao];
   const doObjetivo = posicao === SEMANAS - 1;
   return {
     titulo: posicao === 0 ? `Plano anterior, ${quando}` : `Semana ${posicao + 1}, ${quando}`,
     rotuloDeAcessibilidade: `Semana ${posicao + 1}, ${quando}`,
     dias: seteDias(
       desde,
-      comDias ?? Array.from({ length: 7 }, () => 'descanso' as const),
+      detalhada ?? Array.from({ length: 7 }, () => 'descanso' as const),
       posicao === 8 ? 0 : null,
     ),
-    semDias: comDias
+    semDias: detalhada
       ? null
       : passada
         ? { nota: 'O app ficou fechado nesta semana, e ela não tem treinos.' }
@@ -296,11 +290,15 @@ export function semanaDoExemplo(posicao: number): SemanaDaFaixa {
   };
 }
 
+/** Hoje com três dias de cada lado, das mesmas semanas. */
+export const diasDaAbertura = (hoje?: Hoje): readonly DiaDaFaixa[] =>
+  [7, 8].flatMap((posicao) => semanaDoExemplo(posicao, hoje).dias).slice(4, 11);
+
 /** As combinações mais largas, todos os nomes, ícones e marcas, para conferir a coluna (DS-35). */
 export const FAIXAS: readonly (readonly [string, readonly DiaDaFaixa[]])[] = [
   ['Ao abrir', diasDaAbertura()],
-  ['Só musculação, feita', diasDaAbertura('feito', true)],
-  ['Um sinal por treino', seteDias('2027-02-22', COM_DIAS[7]!, null)],
+  ['Só musculação, feita', diasDaAbertura({ marca: 'feito', soMusculacao: true })],
+  ['Um sinal por treino', semanaDoExemplo(7).dias],
   [
     'O mais largo',
     seteDias('2027-02-22', [
@@ -331,7 +329,7 @@ export const FAIXAS: readonly (readonly [string, readonly DiaDaFaixa[]])[] = [
       'semPlano',
     ]),
   ],
-  ['Hoje não feito', diasDaAbertura('naoFeito', true)],
+  ['Hoje não feito', diasDaAbertura({ marca: 'naoFeito', soMusculacao: true })],
 ];
 
 // Plano --------------------------------------------------------------------------------------------
