@@ -9,6 +9,7 @@ export {
   limitesDaData,
   limitesDoInicio,
   mudarRespostas,
+  paraEditar,
   primeiroLongao,
   sugerirMeta,
   sugerirPrazo,

@@ -5,6 +5,7 @@ import {
   dataNaEdicao,
   efeitoDaEdicao,
   limitesNaEdicao,
+  paraEditar,
   pausaDeHoje,
   respostasParaMudar,
   type CampoDoSetup,
@@ -183,6 +184,19 @@ function escrever(respostas: Respostas, hoje: DataISO, comInicio: boolean): Escr
   ];
 }
 
+/**
+ * A data de antes não cabe mais, e entrou a sugerida: o motivo vai com ela onde ela aparecer, qualquer que
+ * seja a resposta que a trocou (RN-78).
+ */
+function porQueADataMudou(
+  estado: Estado,
+  respostas: RespostasParciais,
+  hoje: DataISO,
+): string | null {
+  const data = dataNaEdicao(estado, respostas, hoje);
+  return data.tipo === 'naoCabe' ? textos.notaDaData(data, hoje) : null;
+}
+
 /** Nula sem plano: a tela é o setup. */
 export function montarMudarOPlano(
   estado: Estado,
@@ -219,7 +233,12 @@ export function montarMudarOPlano(
       const comum = {
         ...linha,
         antes: valia === linha.valor ? null : valia,
-        nota: linha.assunto === 'corrida' ? notaDaCorridaDe(estado, respostas, hoje) : null,
+        nota:
+          linha.assunto === 'corrida'
+            ? notaDaCorridaDe(estado, respostas, hoje)
+            : linha.assunto === 'data' || linha.assunto === 'datas'
+              ? porQueADataMudou(estado, respostas, hoje)
+              : null,
       };
       return {
         ...comum,
@@ -365,9 +384,12 @@ export function montarPreviaDoPlano(estado: Estado, previa: Previa): TelaDaPrevi
   const folha = montarPrevia(estado, previa);
   const recomeca = efeito.tipo === 'recomeca';
   const linhas: textos.LinhaDaPrevia[] = [
-    ...efeito.mudou.map((campo) =>
-      textos.linhaDaResposta(campo, efeito.antes, efeito.depois, hoje),
-    ),
+    ...efeito.mudou.map((campo) => ({
+      ...textos.linhaDaResposta(campo, efeito.antes, efeito.depois, hoje),
+      ...(campo === 'data'
+        ? { nota: porQueADataMudou(estado, paraEditar(efeito.depois), hoje) }
+        : null),
+    })),
     ...textos.oQueATrocaCausa(plano).map(({ rotulo, antes, depois }) => ({
       rotulo,
       antes,
