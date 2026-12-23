@@ -1,8 +1,20 @@
 # 6. Segurança: Meu plano no celular
 
-- **Rodada:** 2
+- **Rodada:** 3
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** segurança
+
+## Rodada 3
+
+**Sem impacto de segurança, e nenhuma pendência nova.** Analisei só `6355ea3..HEAD`.
+
+- **`historico.maiorNaVoltaKm`:** necessário, porque é ele que limita o primeiro longão depois de um objetivo (RN-15). Sai das marcações que já estavam guardadas, só existe junto de `objetivo`, e nada novo é perguntado.
+- **Leitura:** nulo, texto, lista, objeto, negativo, `1e999` e acima de 1.000 km são recusados. De 0 a 1.000, o plano sai finito, e o longão nunca passa do pico. Sem o campo, o plano antigo abre como antes.
+- **Texto e links em linhas:** só aparência. Nenhum dado a mais na tela, na URL ou em log, e nenhuma chamada de rede.
+- **P-94 e P-95:** os avisos estão no `CLAUDE.md`, corretos, e continuam lá depois do merge. Fechadas.
+- **Dependências, segredo e dado pessoal:** nada novo no diff nem nos commits. `npm audit` nos mesmos 38 avisos (P-96).
+
+Continuam abertas P-96, P-97 e P-98, como na rodada 2. Não verificado: iPhone, Android e Expo Go de verdade.
 
 ## Rodada 2
 
