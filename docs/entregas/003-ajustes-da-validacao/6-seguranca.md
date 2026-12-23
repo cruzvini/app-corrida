@@ -1,8 +1,27 @@
 # 6. Segurança: Ajustes da validação
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** segurança
+
+## Rodada 2
+
+**Nenhuma vulnerabilidade e nenhuma pendência nova.** Analisei só o código de `98b668e..79f3b46`. O que está abaixo desta seção é da rodada 1.
+
+| Pendência | Prova | Resultado |
+|---|---|---|
+| P-350 | "Apagar tudo?" cita os comentários nos dois textos, o do iPhone e o dos outros | passa |
+| P-351 | A variável vai no comando dos testes de integração, e na rodada 1 vi que ela impede o envio. Falta o CI, quando existir, e a linha no `CLAUDE.md`, que espera o ok do usuário. Até lá, `npx supabase` digitado à mão continua enviando | passa, nos testes |
+| P-344, campo `detalhadaEm` | 10.500 adulterações: 817 aceitas, só com data válida, e nenhuma derruba abertura, faixa, prévia, confirmação nem desfazer. A recusa não leva o valor lido | passa |
+| P-344, dado novo | É uma data que diz quando o app voltou a ser aberto. Tem uso (RN-89), e guardar todas as aberturas foi descartado. Fica dentro do plano e sai com "Apagar tudo". Um provedor de plano não consegue preenchê-lo | passa |
+| P-341, falha ao salvar | A folha mostra uma frase fixa, sem motivo, dado nem log. Confirmar usa a mesma gravação do comentário, em que apagar tudo no meio não traz nada de volta (teste da loja) | passa |
+
+- **Observação:** um `detalhadaEm` inválido faz o plano inteiro ser recusado, como qualquer outra data do plano, e a tela de falha aparece. Só acontece com o arquivo alterado por fora.
+- **Dependências, permissões, rede, segredo e dado pessoal:** nada novo no diff. O lock não mudou, então não repeti o `npm audit`.
+
+Não verificado: iPhone, Android e Expo Go de verdade.
+
+## Rodada 1
 
 **Nenhuma vulnerabilidade.** O comentário fica só no aparelho, e apagar apaga. Abri duas pendências baixas, [P-350 e P-351](pendencias.md), que não abrem rodada: entram na que o QA já abriu. Analisei só o código desde `feat/002-blocos-workout-e-cores`.
 
