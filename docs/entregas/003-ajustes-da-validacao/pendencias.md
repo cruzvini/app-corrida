@@ -16,6 +16,8 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-320 | 1 | design | desenvolvedor | baixa | Superiores e inferiores são "Força" na faixa, com o mesmo ícone. UX decidiu: "Superior" e "Inferior" | corrigida (rodada 1): "Superior" e "Inferior", em letra estreita |
 | P-330 | 1 | desenvolvedor | ux | baixa | Dois textos de recusa que o `2-ux.md` não previa: corrida com comentário que sairia do dia, e desfazer que apagaria um comentário (RN-85). Estão no [`4a-motor.md`](4a-motor.md) | aberta |
 | P-331 | 1 | desenvolvedor | ux | baixa | Três textos que o `2-ux.md` não previa, já no app: "A contagem volta para a semana 1, com corrida e caminhada." (prévia de quem passa a essa etapa); "Ainda sem treinos" e "O app ficou fechado", só no leitor de tela, em dia da faixa sem detalhe | aberta |
+| P-340 | 1 | qa | desenvolvedor | média | Na tela do objetivo, a meta digitada continua no campo depois de trocar a distância: "Sua meta para 21,1 km", 55:00. A prévia e o plano ficam com 2:06:10 (RN-78, RN-81) | aberta |
+| P-341 | 1 | qa | desenvolvedor | média | "Mudar para {data}" ou a semana mais leve, em "Mudar o plano", que não consegue salvar: abre o Hoje sem dizer nada (`2-ux.md`, 1.7) | aberta |
 
 As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) continuam lá, porque só fecham no aparelho.
 
@@ -89,6 +91,22 @@ As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) co
 - **Decisão de UX:** muda para "Superior" e "Inferior", inclusive como segundo nome em dia com corrida (seção 3 de [`2-ux.md`](2-ux.md) e UX-57). O nome completo continua no Hoje, no Plano, no detalhe e no leitor de tela.
 - Falta: trocar os dois "Força" em `apps/mobile/src/textos/nomesCurtos.ts` e os testes que os esperam, e conferir em 375 que "Superior" não encosta no vizinho (DS-35). Se encostar, letra estreita, como em "Descanso".
 - Com isso, cai a exceção do DS-08 da 002: a faixa distingue superiores de inferiores pelo nome.
+
+### P-340: a meta de outra distância fica no campo
+
+- Passos: plano "10 km em menos tempo", com 5 km em 28:00. Mudar o plano, Objetivo, digitar 55:00 na meta e tocar em "21,1 km".
+- Obtido: o campo diz "Sua meta para 21,1 km" e mostra **55:00**, sem erro. "Ver o que muda" mostra, e grava, 2:06:10. Voltar da prévia já mostra 2:06:10.
+- Esperado: "com outra distância, vem a sugestão nova" (RN-78), e o que aparece antes de confirmar é o que será gravado (RN-81). É a P-270 da 002 por outro caminho.
+- Causa provável: `useMetaDigitada` só se limpa nas alternativas de risco. `TelaObjetivo` não limpa ao mudar a distância.
+- Evidência: navegador, 375 × 667, em 20/01/2027. Acontece sempre.
+
+### P-341: data que não salvou, e o Hoje não diz
+
+- Passos: Mudar o plano, "Data do objetivo", outra data, com o armazenamento recusando a gravação, e "Mudar para {data}". O mesmo com "Deixar a semana mais leve".
+- Obtido: o Hoje abre sem "Pronto." e **sem** "Não consegui salvar". A data continua a antiga. Só o leitor de tela ouve o aviso.
+- Esperado: "Não consegui salvar. Tente de novo.", como em "Marcar como feito" e na prévia (`2-ux.md`, 1.7; e o limite que o `4-desenvolvimento.md` declara: "o Hoje diz").
+- Causa provável: o `AvisoDeErro` da tela única apaga o erro ao perder o foco, no mesmo instante em que ele nasce.
+- Evidência: navegador, com `setItem` lançando erro. Durante 3 s depois do toque, `nao-salvou` nunca aparece.
 
 <!--
 ### P-01: título
