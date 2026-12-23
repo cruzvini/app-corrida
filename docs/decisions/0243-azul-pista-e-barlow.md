@@ -1,6 +1,6 @@
 # ADR 0243: Azul-pista como única cor e Barlow no lugar da DM Sans
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0251)
 - **Data:** 2026-12-22
 - **Revisa:** [ADR 0138](0138-identidade-visual.md) (cor, status e tipografia), [ADR 0140](0140-direcao-visual-esportiva.md) (base fechada, leitor de tela e letra do sistema), [ADR 0149](0149-chips-de-status-do-treino.md) e [ADR 0155](0155-chip-de-nao-feito.md)
 - **Complementa:** [ADR 0242](0242-a-linha-do-treino.md)

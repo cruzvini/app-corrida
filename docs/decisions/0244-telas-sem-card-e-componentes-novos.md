@@ -1,6 +1,6 @@
 # ADR 0244: Telas sem card, com borda a borda e componentes redesenhados
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0251)
 - **Data:** 2026-12-22
 - **Substitui:** [ADR 0147](0147-icone-do-hoje-elevado.md)
 - **Revisa:** [ADR 0140](0140-direcao-visual-esportiva.md) (Reanimated), [ADR 0145](0145-antes-e-depois-com-riscado-e-seta.md), [ADR 0149](0149-chips-de-status-do-treino.md), [ADR 0150](0150-aviso-neutro-de-falha-do-strava.md), [ADR 0152](0152-folha-da-escolha-do-treino.md), [ADR 0154](0154-cabecalho-e-secoes-do-detalhe.md), [ADR 0155](0155-chip-de-nao-feito.md), [ADR 0163](0163-dialogo-de-confirmacao.md), [ADR 0165](0165-secoes-em-grupo-sem-contorno.md), [ADR 0167](0167-card-do-objetivo.md), [ADR 0169](0169-dias-da-semana-em-grupo.md), [ADR 0190](0190-aviso-de-risco-na-proposta.md), [ADR 0194](0194-linhas-de-dados-do-perfil.md), [ADR 0197](0197-editar-perfil.md), [ADR 0198](0198-contador-da-frequencia.md), [ADR 0199](0199-campo-que-mudou.md), [ADR 0202](0202-boas-vindas-com-a-marca-no-alto.md), [ADR 0207](0207-progresso-do-setup.md), [ADR 0208](0208-opcoes-de-escolha.md), [ADR 0210](0210-risco-no-setup.md) e [ADR 0211](0211-resumo-do-setup.md)

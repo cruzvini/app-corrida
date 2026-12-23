@@ -8,10 +8,13 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-201 | 1 | produto | desenvolvedor | média | O código supõe que longão com mais de um bloco tem final moderado, e que objetivo com pace tem meta (RN-60 e RN-66) | aberta |
 | P-202 | 1 | produto | desenvolvedor | média | O plano salvo precisa ganhar os blocos sem virar mudança (RN-69) | aberta |
 | P-203 | 1 | produto | seguranca | média | Primeiro dado que sai do app: conteúdo do arquivo, resto no aparelho e textos da RN-52 (RN-76) | aberta |
-| P-204 | 1 | produto | ux | baixa | Onde oferecer o tempo recente a quem já tem plano, e como explicar zona sem alongar o treino (RN-64, 67 e 68) | respondida em `2-ux.md`, falta passar pelas outras etapas |
-| P-210 | 1 | ux | produto | baixa | A RN-64 pede esforço, zona e pace de todo bloco no Hoje, e ali o aquecimento, o trote, o desaquecimento e a caminhada vão sem zona e sem pace | aberta: o Design segue com o `2-ux.md` |
+| P-204 | 1 | produto | ux | baixa | Onde oferecer o tempo recente a quem já tem plano, e como explicar zona sem alongar o treino (RN-64, 67 e 68) | respondida em `2-ux.md` e desenhada em `3-design.md` (seção 5), falta passar pelas outras etapas |
+| P-210 | 1 | ux | produto | baixa | A RN-64 pede esforço, zona e pace de todo bloco no Hoje, e ali o aquecimento, o trote, o desaquecimento e a caminhada vão sem zona e sem pace | aberta: o Design seguiu o `2-ux.md` |
 | P-211 | 1 | ux | desenvolvedor e usuário | média | O texto do Apple Watch supõe o que o iPhone mostra ao compartilhar. Conferir junto com a P-200 | aberta |
 | P-212 | 1 | ux | produto | baixa | A RN-10 não diz que o tempo recente precisa ser de esforço máximo, e a ajuda do campo passou a dizer | aberta |
+| P-220 | 1 | design | ux e produto | baixa | A faixa voltou a ter texto: nomes curtos novos, medida no leitor de tela; a RN-77, o UX-32 e a tabela da faixa ficaram para trás | aberta: vale o `3-design.md` |
+| P-221 | 1 | design | ux | baixa | Textos novos que vieram da prancha escolhida: a legenda e os nomes nas raias | aberta: vale o `3-design.md` |
+| P-222 | 1 | design | desenvolvedor | média | As folgas em 375 × 667 e as larguras da faixa foram medidas no protótipo, não no app | aberta |
 
 ## Detalhes
 
@@ -63,6 +66,24 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - A previsão da RN-10 e a `P60` da RN-27 supõem uma corrida no limite. Com um tempo de treino leve, os paces saem lentos demais.
 - A ajuda do campo passou a dizer: "Dos últimos 3 meses, de prova ou de treino em que você correu o mais rápido que conseguia." Não muda conta nem limite.
 - Esperado: Produto confirma e completa a RN-10.
+
+### P-220: nomes e leitura da faixa
+
+- O usuário escolheu a faixa com distância e nome (23/12), depois do `2-ux.md`, que a pedia sem texto e sem a medida no leitor de tela.
+- Nomes que não são os de UX: "Acelera" (progressivo), "Tiros" (intervalado), "Ritmo" (ritmo do objetivo), "Corrida" (corrida e caminhada), "Força" (superiores e inferiores), "Bike", "Bola" e "Ioga" (ioga ou pilates). "Tiros" e "Força" estavam na prancha; os outros são meus, pela largura de 50 pt.
+- No Plano, como na prancha, a medida sai do nome ("Leve") e vai para a direita ("5 km"). O leitor de tela continua lendo os dois.
+- "Força" não diz qual das duas, e "Ioga" não serve bem a quem faz pilates.
+- Esperado: UX confirma ou troca as palavras (até 48 pt em letra 13) e atualiza o UX-32; Produto atualiza a RN-77.
+
+### P-221: textos das raias
+
+- "Zona cardíaca de cada trecho" e os cinco nomes de esforço ao lado das raias não estão no `2-ux.md`. Os nomes são os da tabela dele.
+- Esperado: UX confirma.
+
+### P-222: conferir as medidas no app
+
+- Protótipo: progressivo com vírgula termina em 536 de 609, e as raias, em 457 de 590 (`3-design.md`, seções 3 e 4).
+- Esperado: DS-07, DS-14 e DS-15 medidos no app em 375 × 667.
 
 <!--
 ### P-01: título

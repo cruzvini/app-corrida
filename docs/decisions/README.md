@@ -245,17 +245,20 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0237 | [Treino sem resposta fica pendente, e a semana vira ao abrir o app](0237-pendente-e-virada-da-semana.md) | Aceita |
 | 0238 | [Três abas até o Piu e a caixa de entrada existirem](0238-tres-abas-ate-o-piu-e-a-caixa-de-entrada.md) | Aceita |
 | 0239 | [Setup em cinco passos, com o objetivo primeiro](0239-setup-em-cinco-passos-com-o-objetivo-primeiro.md) | Aceita (revisada pelo ADR 0248) |
-| 0240 | [Marcar e mudar o treino onde ele aparece](0240-marcar-e-mudar-o-treino-onde-ele-aparece.md) | Aceita |
+| 0240 | [Marcar e mudar o treino onde ele aparece](0240-marcar-e-mudar-o-treino-onde-ele-aparece.md) | Aceita (revisada pelo ADR 0252) |
 | 0241 | [Plano em uma tela só, com a semana atual primeiro](0241-plano-em-uma-tela-com-a-semana-primeiro.md) | Aceita |
-| 0242 | [A linha do treino como identidade, com contorno para o previsto e cor cheia para o feito](0242-a-linha-do-treino.md) | Aceita |
-| 0243 | [Azul-pista como única cor e Barlow no lugar da DM Sans](0243-azul-pista-e-barlow.md) | Aceita |
-| 0244 | [Telas sem card, com borda a borda e componentes redesenhados](0244-telas-sem-card-e-componentes-novos.md) | Aceita |
+| 0242 | [A linha do treino como identidade, com contorno para o previsto e cor cheia para o feito](0242-a-linha-do-treino.md) | Aceita (revisada pelos ADRs 0251, 0252 e 0253) |
+| 0243 | [Azul-pista como única cor e Barlow no lugar da DM Sans](0243-azul-pista-e-barlow.md) | Aceita (revisada pelo ADR 0251) |
+| 0244 | [Telas sem card, com borda a borda e componentes redesenhados](0244-telas-sem-card-e-componentes-novos.md) | Aceita (revisada pelo ADR 0251) |
 | 0245 | [Motor com estado serializável, prévia antes de aplicar e geração por peças](0245-motor-com-estado-serializavel-e-previa.md) | Aceita |
 | 0246 | [Recuperação depois do objetivo e volta dos longões pelo teto do nível](0246-recuperacao-e-volta-dos-longoes.md) | Aceita |
 | 0247 | [Blocos em toda corrida, com cinco esforços e zona cardíaca](0247-blocos-em-toda-corrida-com-zona.md) | Aceita |
 | 0248 | [Pace em qualquer objetivo, com tempo recente opcional](0248-pace-em-qualquer-objetivo.md) | Aceita |
 | 0249 | [Exportar a corrida em `.workout` para o Apple Watch](0249-exportar-corrida-em-workout.md) | Aceita |
 | 0250 | [Hoje resume os blocos, e o detalhe explica](0250-hoje-resume-os-blocos-e-o-detalhe-explica.md) | Aceita |
+| 0251 | [Paleta Pista, com o vermelho só em ação, linha do treino e feito](0251-paleta-pista.md) | Aceita |
+| 0252 | [Faixa de 7 dias e listas só com texto, sem silhueta](0252-faixa-e-listas-so-com-texto.md) | Aceita |
+| 0253 | [No detalhe, a linha do treino corre em cinco raias, uma por zona](0253-raias-no-detalhe.md) | Aceita |
 
 ## Como criar um novo ADR
 
