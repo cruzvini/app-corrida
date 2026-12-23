@@ -1,25 +1,15 @@
 // "Mudar o plano": as respostas preenchidas, o que muda e a confirmação (RN-46). Nada vale até
 // confirmar, e sair descarta.
 import type { Previa } from '@app-corrida/rules-engine';
-import { useLocalSearchParams, usePreventRemove } from 'expo-router';
-import { useEffect, useMemo, useState } from 'react';
+import { useLocalSearchParams } from 'expo-router';
+import { useMemo, useState } from 'react';
 import { StyleSheet } from 'react-native';
 
+import { anunciar, Botao, Margem, NavegacaoDoTopo, Rodape, Tela, Texto } from '../../componentes';
 import {
-  anunciar,
-  BlocoDeAviso,
-  Botao,
-  Margem,
-  NavegacaoDoTopo,
-  Rodape,
-  Tela,
-  Texto,
-  vibrar,
-} from '../../componentes';
-import {
-  montarConfirmacao,
-  montarPrevia,
   montarRespostasDoPlano,
+  mudouOTempo,
+  notaDoTempo,
   passoDoCampo,
   useAcoes,
   useRetrato,
@@ -32,39 +22,28 @@ import {
   MUDAR_O_PLANO,
   lerOrigem,
   nomeDaOrigem,
-  O_DIA_VIROU,
   RESUMO,
   textoDaRecusa,
 } from '../../textos';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
-import { DialogoDoApp } from '../comum/DialogoDoApp';
-import { LinhasDoPlano } from '../comum/LinhasDoPlano';
-import { ConteudoDaPrevia } from '../folhas/ConteudoDaPrevia';
 import { useNavegar } from '../navegacao';
 import { LinhasDoResumo } from '../setup/LinhasDoResumo';
 import { PassoDoSetup, type PassoDePerguntas } from '../setup/PassoDoSetup';
 import { useDemora } from '../setup/ResumoDoSetup';
 import { usePercurso } from '../setup/usePercurso';
+import { useConfirmarPrevia, useEdicaoEmCurso } from './edicao';
+import { BlocoDoAviso, chaveDaPrevia, OQueMuda, type Aviso } from './OQueMuda';
+import { useSaida } from './useSaida';
 
 export function TelaMudarPlano() {
-  const { edicao } = useRetrato();
-  const { comecarEdicao, descartarEdicao } = useAcoes();
-  // Confirmar encerra a edição antes de a tela sair: até lá, ela continua desenhada.
-  const [ultima, setUltima] = useState(edicao);
-  if (edicao && edicao !== ultima) setUltima(edicao);
-  // Aberta direto pelo endereço, na web, ninguém começou a edição.
-  const falta = ultima === null;
-  useEffect(() => {
-    if (falta) comecarEdicao();
-  }, [falta, comecarEdicao]);
-  useEffect(() => descartarEdicao, [descartarEdicao]);
-  return ultima && <MudarPlano edicao={ultima} />;
+  const edicao = useEdicaoEmCurso();
+  return edicao && <MudarPlano edicao={edicao} />;
 }
 
 function MudarPlano({ edicao }: { edicao: Edicao }) {
   const { origem } = useLocalSearchParams<{ origem?: string }>();
   const { estado, contexto, montando } = useRetrato();
-  const { editar, trocarEdicao, preverEdicao, aplicar, lerRetrato } = useAcoes();
+  const { editar, trocarEdicao, preverEdicao } = useAcoes();
   const { irParaOHoje, voltar } = useNavegar();
   const { hoje } = contexto;
   const { respostas, mudou } = edicao;
@@ -105,21 +84,11 @@ function MudarPlano({ edicao }: { edicao: Edicao }) {
     setAviso(erro.tipo === 'falha' ? { falha: true } : { texto });
   };
 
-  const confirmar = async (escolhida: Previa) => {
-    const resposta = aplicar(escolhida);
-    if (resposta.ok) {
-      vibrar.sucesso();
-      const agora = lerRetrato();
-      const confirmacao = montarConfirmacao(agora.estado, agora.contexto, resposta.valor);
-      if (confirmacao) anunciar(confirmacao.texto);
-      liberar(irParaOHoje);
-    } else if (resposta.erro === 'previaVencida') {
-      await verOQueMuda();
-      setAviso({ texto: O_DIA_VIROU });
-    } else if (resposta.erro !== 'repetido') {
-      setAviso({ texto: textoDaRecusa(resposta.erro) });
-    }
-  };
+  const confirmar = useConfirmarPrevia({
+    refazer: verOQueMuda,
+    avisar: (texto) => setAviso({ texto }),
+    sair: () => liberar(irParaOHoje),
+  });
 
   const voltarPara = { rotulo: BOTOES.voltar, aoTocar: perguntar };
   if (percurso.passo && percurso.passo !== 'resumo') {
@@ -141,6 +110,10 @@ function MudarPlano({ edicao }: { edicao: Edicao }) {
             primeiroPlano: false,
             semInicio: hoje >= estado.plano!.respostas.inicio,
             semMarcar: percurso.naEntrada,
+            // Passar para "Melhorar o tempo" traz para cá sem a pessoa pedir.
+            precisaDeSaida: percurso.emSeguida,
+            notaDoTempo: notaDoTempo(estado, contexto),
+            semRiscoDoTempo: !mudouOTempo(estado, respostas),
           }}
         />
         {dialogo}
@@ -151,6 +124,7 @@ function MudarPlano({ edicao }: { edicao: Edicao }) {
     <>
       {previa ? (
         <OQueMuda
+          key={chaveDaPrevia(previa)}
           previa={previa}
           aviso={aviso}
           aoVoltar={perguntar}
@@ -169,18 +143,6 @@ function MudarPlano({ edicao }: { edicao: Edicao }) {
       )}
       {dialogo}
     </>
-  );
-}
-
-/** A falha tem título e texto; os outros avisos são uma frase. */
-type Aviso = { readonly falha: true } | { readonly falha?: false; readonly texto: string };
-
-function BlocoDoAviso({ aviso }: { aviso: Aviso | null }) {
-  if (!aviso) return null;
-  return aviso.falha ? (
-    <BlocoDeAviso {...FALHA_AO_MONTAR} testID="falha-ao-montar" />
-  ) : (
-    <BlocoDeAviso texto={aviso.texto} testID="recado" />
   );
 }
 
@@ -247,93 +209,6 @@ function Respostas({
       {resumo && <LinhasDoResumo resumo={resumo} aoEditar={aoEditar} />}
     </Tela>
   );
-}
-
-type PropsDaPrevia = {
-  previa: Previa;
-  aviso: Aviso | null;
-  aoVoltar: () => void;
-  aoConfirmar: () => void;
-};
-
-function OQueMuda({ previa, aviso, aoVoltar, aoConfirmar }: PropsDaPrevia) {
-  const { estado } = useRetrato();
-  const folha = useMemo(() => montarPrevia(estado, previa), [estado, previa]);
-  return (
-    <Tela
-      testID="tela-o-que-muda"
-      topo={<NavegacaoDoTopo voltar={{ rotulo: BOTOES.voltar, aoTocar: aoVoltar }} />}
-      rodape={
-        <Rodape>
-          <BlocoDoAviso aviso={aviso} />
-          <Botao rotulo={folha.botao} testID="confirmar" aoTocar={aoConfirmar} />
-          <Botao rotulo={BOTOES.cancelar} variante="secundario" aoTocar={aoVoltar} />
-        </Rodape>
-      }
-    >
-      <Margem style={estilos.titulo}>
-        <Texto estilo="titulo" cabecalho>
-          {MUDAR_O_PLANO.oQueMuda}
-        </Texto>
-        {folha.apoio && (
-          <Texto estilo="apoio" cor="textoSecundario">
-            {folha.apoio}
-          </Texto>
-        )}
-        {folha.recuperacao && (
-          <Texto estilo="apoio" cor="textoSecundario">
-            {folha.recuperacao}
-          </Texto>
-        )}
-      </Margem>
-      <LinhasDoPlano linhas={folha.linhasDoPlano} />
-      <ConteudoDaPrevia folha={folha} />
-    </Tela>
-  );
-}
-
-/**
- * Sair pelo voltar da tela, pelo gesto do iPhone ou pelo botão do Android: primeiro volta um passo;
- * depois, se algo mudou, pergunta antes de descartar.
- */
-function useSaida({
-  temPassos,
-  mudou,
-  voltarUmPasso,
-  sair,
-}: {
-  temPassos: boolean;
-  mudou: boolean;
-  voltarUmPasso: () => void;
-  sair: () => void;
-}) {
-  const [aberto, setAberto] = useState(false);
-  /** O que fazer depois que a tela deixar de segurar a saída. */
-  const [depois, setDepois] = useState<{ readonly ir: () => void } | null>(null);
-  usePreventRemove(depois === null && (temPassos || mudou), () => {
-    if (temPassos) voltarUmPasso();
-    else setAberto(true);
-  });
-  useEffect(() => depois?.ir(), [depois]);
-  return {
-    perguntar: () => {
-      if (temPassos) voltarUmPasso();
-      else if (mudou) setAberto(true);
-      else sair();
-    },
-    liberar: (ir: () => void) => setDepois({ ir }),
-    dialogo: (
-      <DialogoDoApp
-        qual="descartar"
-        aberto={aberto}
-        aoCancelar={() => setAberto(false)}
-        aoConfirmar={() => {
-          setAberto(false);
-          setDepois({ ir: sair });
-        }}
-      />
-    ),
-  };
 }
 
 const estilos = StyleSheet.create({

@@ -31,6 +31,7 @@ export function Raiz({ fontesProntas }: { fontesProntas: boolean }) {
         <Stack.Screen name="treino/[id]" />
         <Stack.Screen name="mudancas" />
         <Stack.Screen name="mudar-plano" />
+        <Stack.Screen name="tempo-recente" />
       </Stack.Protected>
     </Stack>
   );

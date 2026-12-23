@@ -35,6 +35,8 @@ export function usePercurso({ respostas, hoje, trocar, aoMudar, entrada = null }
     passo: percurso?.visitados.at(-1) ?? null,
     /** Está no passo de entrada, e nada foi salvo ainda. */
     naEntrada: percurso?.deEntrada === true && percurso.visitados.length === 1,
+    /** Veio em seguida de outro passo, que passou a precisar deste. */
+    emSeguida: (percurso?.visitados.length ?? 0) > 1,
     editar: (passo: Passo) => ir({ antes: respostas, visitados: [passo] }),
     /** "Salvar". */
     seguir: () => {
