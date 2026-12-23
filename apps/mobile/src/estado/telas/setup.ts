@@ -215,11 +215,28 @@ export const DISTANCIAS_DO_TEMPO = [5, 10, 21.1].map(comRotulo);
 
 // --- S2: corrida mais longa ----------------------------------------------------------------------
 
+/** O objetivo depois do qual o longão volta bem menor, e o app diz por quê (2-ux.md, S2 e S4). */
+const OBJETIVO_LONGO_KM = 10;
+
+function vemDeObjetivoLongo(respostas: RespostasParciais, hoje: DataISO): boolean {
+  const { inicio = hoje } = respostas;
+  const recuperacao = recuperacaoInicial({ ...respostas, inicio }, hoje);
+  return recuperacao !== null && recuperacao.distanciaKm > OBJETIVO_LONGO_KM;
+}
+
 /** Embaixo do campo. Se o número passa do teto, diz de quanto é o primeiro longão (RN-15). */
-export function ajudaDaMaisLonga(respostas: RespostasParciais): string {
+export function ajudaDaMaisLonga(
+  respostas: RespostasParciais,
+  hoje: DataISO,
+  /** "Corri e não marquei", com semanas sem treinos para marcar. */
+  semMarcar = false,
+): string {
   return (
-    textos.notaDoPrimeiroLongao(respostas.corridaMaisLongaKm, primeiroLongao(respostas)) ??
-    textos.PASSO_CORRIDA.ajudaDaMaisLonga
+    textos.notaDoPrimeiroLongao(
+      respostas.corridaMaisLongaKm,
+      primeiroLongao(respostas),
+      vemDeObjetivoLongo(respostas, hoje),
+    ) ?? textos.PASSO_CORRIDA[semMarcar ? 'ajudaSemMarcar' : 'ajudaDaMaisLonga']
   );
 }
 
@@ -356,6 +373,8 @@ export function montarDatas(respostas: RespostasParciais, hoje: DataISO): PassoD
                 distanciaKm: respostas.distanciaKm!,
                 corridasPorSemana: respostas.corridasPorSemana!,
                 nivel: respostas.nivel!,
+                corridaMaisLongaKm: respostas.corridaMaisLongaKm ?? null,
+                depoisDaRecuperacao: vemDeObjetivoLongo(respostas, hoje),
               }),
               emUso: emUso || data === prazo.data,
             },
@@ -464,6 +483,7 @@ function notaDaCorridaDe(
       informadaKm === historico?.maiorCorridaKm &&
       informadaKm !== plano?.respostas.corridaMaisLongaKm,
     comObjetivoFeito,
+    depoisDaRecuperacao: vemDeObjetivoLongo(respostas, hoje),
   });
 }
 

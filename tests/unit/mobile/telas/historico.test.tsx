@@ -184,6 +184,11 @@ describe('"Corri e não marquei" (P-84)', () => {
     expect(textoDe('passo-corrida')).toContain(
       'O app ficou fechado, e essas semanas não têm treinos para marcar. Diga qual foi a sua corrida mais longa',
     );
+    // Com o teclado aberto, o apoio sai da tela: a ajuda do campo repete o motivo (P-120).
+    expect(textoDe('passo-corrida')).toContain(
+      'Sem parar para caminhar. Essas semanas não têm treinos para marcar, e o plano se refaz com esta distância.',
+    );
+    expect(textoDe('passo-corrida')).not.toContain('É a base do plano');
     expect(screen.getByTestId('corrida-mais-longa')).toHaveProp('value', '');
     // Voltar sai para o Hoje, sem perguntar e sem mudar nada, mesmo com algo digitado.
     await escrever('corrida-mais-longa', '9');

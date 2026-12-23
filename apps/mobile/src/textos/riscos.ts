@@ -62,8 +62,11 @@ function fraseDaSemanaPuxada(risco: Extract<Risco, { codigo: 'RK-7' }>, hoje: Da
     }
     case 'pernaNaVespera':
       return `${NOME_DO_TIPO[risco.atividade]} fica na véspera do ${tipoNaFrase(risco.puxado)}.`;
-    case 'longaoAcimaDoPasso':
-      return `O longão fica ${distancia(risco.diferencaKm)} maior que qualquer corrida das 4${NBSP}semanas antes dele.`;
+    case 'longaoAcimaDoPasso': {
+      const dia = diaEmFrase(risco.data, hoje);
+      // Com data, "domingo, 10 jan" pede a vírgula que fecha o aposto.
+      return `O longão de ${dia}${dia.includes(',') ? ',' : ''} fica ${distancia(risco.diferencaKm)} maior que qualquer corrida das 4${NBSP}semanas antes dele.`;
+    }
   }
 }
 

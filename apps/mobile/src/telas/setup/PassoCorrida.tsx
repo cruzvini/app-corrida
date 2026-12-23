@@ -65,7 +65,7 @@ export function PassoCorrida(props: PropsDoPasso) {
                     {...UNIDADES.km}
                     ref={(campo) => campos.registrarEntrada('corridaMaisLongaKm', campo)}
                     rotulo={PASSO_CORRIDA.maisLonga}
-                    ajuda={ajudaDaMaisLonga(respostas)}
+                    ajuda={ajudaDaMaisLonga(respostas, hoje, semMarcar)}
                     valor={maisLonga}
                     aoMudar={(texto) => {
                       setMaisLonga(texto);

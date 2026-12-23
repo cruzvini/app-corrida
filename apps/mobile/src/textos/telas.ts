@@ -50,6 +50,9 @@ export const PASSO_CORRIDA = {
   apoio: 'Na dúvida entre dois, fique com o mais leve.',
   maisLonga: 'Sua corrida mais longa nas últimas 4 semanas',
   ajudaDaMaisLonga: 'Sem parar para caminhar. É a base do plano. Se não correu, coloque 0.',
+  /** A mesma, em "Corri e não marquei": com o teclado aberto, o apoio sai da tela (P-120). */
+  ajudaSemMarcar:
+    'Sem parar para caminhar. Essas semanas não têm treinos para marcar, e o plano se refaz com esta distância.',
   /** "Corri e não marquei", quando as semanas paradas não têm treinos para marcar (P-84). */
   semMarcar:
     'O app ficou fechado, e essas semanas não têm treinos para marcar. Diga qual foi a sua corrida mais longa, e o plano se refaz com ela.',

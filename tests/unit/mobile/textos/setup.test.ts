@@ -105,6 +105,36 @@ describe('sugestões e notas', () => {
     );
   });
 
+  test('P-130: a data sugerida diz por que o plano parte de menos que antes', () => {
+    const respostas = {
+      distanciaKm: 42.2,
+      corridasPorSemana: 4,
+      nivel: 'intermediario',
+      corridaMaisLongaKm: 30,
+      depoisDaRecuperacao: true,
+    } as const;
+    const prazo = {
+      data: '2027-11-07',
+      semanasCheias: 21,
+      semanasDeRecuperacao: 3,
+      daCaminhada: false,
+      aPartirDeKm: 12,
+    };
+    const semMotivo =
+      'Sugerida: 21 semanas cheias, 3 delas de recuperação, para subir aos poucos a partir de 12 km, com 4 corridas por semana, no nível Intermediário.';
+    expect(comum(motivoDoPrazo(prazo, respostas))).toBe(
+      `${semMotivo} Voltar direto aos 30 km de antes, logo depois das semanas leves, aumenta o risco de lesão.`,
+    );
+    const outras = [
+      { depoisDaRecuperacao: false },
+      { corridaMaisLongaKm: 12.4 },
+      { corridaMaisLongaKm: null },
+    ];
+    for (const mudanca of outras) {
+      expect(comum(motivoDoPrazo(prazo, { ...respostas, ...mudanca }))).toBe(semMotivo);
+    }
+  });
+
   test('P-70: a nota da recuperação diz quantas semanas e por quê', () => {
     const base = { semanas: 3, distanciaKm: 42.2, daCaminhada: false, ateOObjetivo: false };
     const nota = (mudancas: Partial<typeof base>) =>
@@ -135,6 +165,10 @@ describe('sugestões e notas', () => {
     expect(comum(notaDoPrimeiroLongao(30, 18))).toBe(
       'O primeiro longão é de 18 km. Correr 30 km uma vez não é o mesmo que correr 30 km toda semana.',
     );
+    expect(comum(notaDoPrimeiroLongao(30, 12, true))).toBe(
+      'O primeiro longão é de 12 km, porque vem depois da recuperação.',
+    );
+    expect(notaDoPrimeiroLongao(18.4, 18, true)).toBeNull();
     expect(notaDoPrimeiroLongao(18.4, 18)).toBeNull();
     expect(notaDoPrimeiroLongao(null, 18)).toBeNull();
     expect(notaDoPrimeiroLongao(3, null)).toBeNull();
@@ -153,6 +187,9 @@ describe('sugestões e notas', () => {
     expect(nota({})).toBe('É a maior que você marcou nas últimas 4 semanas. Confira.');
     expect(nota({ informadaKm: 30, primeiroKm: 12, comObjetivoFeito: true })).toBe(
       'É a maior que você marcou nas últimas 4 semanas, sem contar o objetivo. Confira. O primeiro longão é de 12 km.',
+    );
+    expect(nota({ informadaKm: 30, primeiroKm: 12, depoisDaRecuperacao: true })).toBe(
+      'É a maior que você marcou nas últimas 4 semanas. Confira. O primeiro longão é de 12 km, porque vem depois da recuperação.',
     );
     const pausa = { dias: 15, km: 6, voltouEtapa: false };
     const parado = { informadaKm: 6, primeiroKm: 6, historico: { ...base.historico, pausa } };
@@ -298,6 +335,17 @@ describe('riscos', () => {
       'Com essa combinação, inferiores cai na véspera do longão.',
     ],
     [
+      // P-133: a mais de 6 dias, com a data entre vírgulas.
+      { codigo: 'RK-7', motivo: 'longaoAcimaDoPasso', data: '2027-01-10', diferencaKm: 5 },
+      'Semana puxada',
+      'O longão de domingo, 10 jan 2027, fica 5 km maior que qualquer corrida das 4 semanas antes dele.',
+    ],
+    [
+      { codigo: 'RK-7', motivo: 'longaoAcimaDoPasso', data: HOJE, diferencaKm: 0.5 },
+      'Semana puxada',
+      'O longão de hoje fica 0,5 km maior que qualquer corrida das 4 semanas antes dele.',
+    ],
+    [
       { codigo: 'RK-7', motivo: 'puxadosSeguidos', dias: ['2026-12-23', '2026-12-24'] },
       'Semana puxada',
       'Amanhã e quinta ficam com treinos puxados seguidos.',
@@ -316,7 +364,7 @@ describe('riscos', () => {
     [
       { codigo: 'RK-7', motivo: 'longaoAcimaDoPasso', data: '2026-12-27', diferencaKm: 2 },
       'Semana puxada',
-      'O longão fica 2 km maior que qualquer corrida das 4 semanas antes dele.',
+      'O longão de domingo fica 2 km maior que qualquer corrida das 4 semanas antes dele.',
     ],
     [
       // P-76: o primeiro já passou, às vezes no plano anterior.

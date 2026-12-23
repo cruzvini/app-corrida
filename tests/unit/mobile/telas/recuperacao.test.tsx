@@ -2,6 +2,7 @@
 // (P-70, RN-15 e RN-41).
 import type { Estado, RespostasParciais } from '@app-corrida/rules-engine';
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals';
+import { screen } from '@testing-library/react-native';
 
 import { comPlano, viver } from '../estado/apoio';
 import { abrirApp, escrever, existe, textoDe, tocar, tocarEm } from './apoio';
@@ -44,7 +45,7 @@ test('P-70 e CA-34: o plano novo depois da maratona começa leve, e cada tela di
   // A maior marcada não é a prova, e o primeiro longão é menor que ela.
   const corrida = textoDe('resposta-corrida');
   expect(corrida).toContain('sem contar o objetivo. Confira.');
-  expect(corrida).toMatch(/O primeiro longão é de 12 km\./);
+  expect(corrida).toContain('O primeiro longão é de 12 km, porque vem depois da recuperação.');
   await tocar('montar');
   expect(textoDe('tela-hoje')).toMatch(/Semana 1 de \d+, de recuperação/);
   expect(textoDe('tela-hoje')).not.toContain('Longão');
@@ -74,6 +75,53 @@ test('P-70: mudar o plano de novo dentro do prazo repete a nota em "O que muda" 
   expect(textoDe('tela-o-que-muda')).toContain(NOTA);
   await tocar('confirmar');
   expect(textoDe('confirmacao')).toMatch(/Pronto\. Plano novo: 10 km até .*\. As 3 primeiras/);
+});
+
+test('P-130 e CA-42: maratona depois de maratona, com as sugestões, volta em 12 km e diz por quê', async () => {
+  const { repositorio } = await abrirApp(SEGUNDA, { inicial: concluido });
+  await tocar('plano-novo');
+  await tocar('seguir');
+  const datas = textoDe('passo-datas');
+  expect(datas).toContain('Domingo, 7 nov');
+  expect(datas).toContain(
+    'Sugerida: 21 semanas cheias, 3 delas de recuperação, para subir aos poucos a partir de 12 km, com 4 corridas por semana, no nível Intermediário. Voltar direto aos 30 km de antes, logo depois das semanas leves, aumenta o risco de lesão.',
+  );
+  expect(existe('risco-RK-1')).toBe(false);
+  await tocar('seguir');
+  const corrida = textoDe('resposta-corrida');
+  expect(corrida).toContain('corrida mais longa de 30 km');
+  expect(corrida).toContain('O primeiro longão é de 12 km, porque vem depois da recuperação.');
+  await tocar('resposta-corrida-editar');
+  expect(textoDe('passo-corrida')).toContain(
+    'O primeiro longão é de 12 km, porque vem depois da recuperação.',
+  );
+  expect(textoDe('passo-corrida')).not.toContain('uma vez não é o mesmo');
+  await tocarEm('Salvar');
+  await tocar('montar');
+  const { semanas } = repositorio.guardado()!.plano!;
+  expect(semanas.slice(0, 5).map(({ longaoKm }) => longaoKm)).toEqual([null, null, null, 12, 13]);
+});
+
+test('P-130: sem a frase depois de 5 km, e para o Avançado que volta nos mesmos 17 km', async () => {
+  const voltar = async (respostas: RespostasParciais, distancia: string) => {
+    const inicial = viver(await comPlano(respostas, '2027-01-04'), '2027-01-04', '2027-06-13');
+    await abrirApp(SEGUNDA, { inicial });
+    await tocar('plano-novo');
+    await tocar(`distanciaKm-${distancia}`);
+    await tocar('seguir');
+    const datas = textoDe('passo-datas');
+    await tocar('seguir');
+    return `${datas} ${textoDe('resposta-corrida')}`;
+  };
+  const cinco = await voltar({ ...MARATONA, distanciaKm: 5, corridaMaisLongaKm: 8 }, '10');
+  expect(cinco).toMatch(/1 delas de recuperação, para subir aos poucos a partir de 8 km/);
+  expect(cinco).not.toMatch(/Voltar direto|depois da recuperação/);
+  await screen.unmount();
+  jest.restoreAllMocks();
+  const avancado = { nivel: 'avancado', corridasPorSemana: 5 } as const;
+  const meia = await voltar({ ...MARATONA, ...avancado, distanciaKm: 21.1 }, '21.1');
+  expect(meia).toMatch(/2 delas de recuperação, para subir aos poucos a partir de 17 km/);
+  expect(meia).not.toMatch(/Voltar direto|depois da recuperação/);
 });
 
 describe('S2', () => {

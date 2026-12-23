@@ -88,15 +88,25 @@ export function motivoDoPrazo(
     distanciaKm,
     corridasPorSemana,
     nivel,
-  }: Pick<Respostas, 'distanciaKm' | 'corridasPorSemana' | 'nivel'>,
+    corridaMaisLongaKm = null,
+    depoisDaRecuperacao = false,
+  }: Pick<Respostas, 'distanciaKm' | 'corridasPorSemana' | 'nivel'> & {
+    corridaMaisLongaKm?: number | null;
+    /** O plano começa pela recuperação de um objetivo acima de 10 km. */
+    depoisDaRecuperacao?: boolean;
+  },
 ): string {
   const semanas = contar(prazo.semanasCheias, 'semana cheia', 'semanas cheias');
   const corridas = `com ${contar(corridasPorSemana, 'corrida')} por semana`;
   const { semanasDeRecuperacao: leves } = prazo;
   const quais = leves > 0 ? `${semanas}, ${leves} delas de recuperação,` : semanas;
-  return prazo.daCaminhada || prazo.aPartirDeKm === null
-    ? `Sugerida: ${quais} para ir da caminhada até ${distancia(distanciaKm ?? 0)}, ${corridas}.`
-    : `Sugerida: ${quais} para subir aos poucos a partir de ${distancia(prazo.aPartirDeKm)}, ${corridas}, no nível ${NOME_DO_NIVEL[nivel]}.`;
+  if (prazo.daCaminhada || prazo.aPartirDeKm === null) {
+    return `Sugerida: ${quais} para ir da caminhada até ${distancia(distanciaKm ?? 0)}, ${corridas}.`;
+  }
+  const motivo = `Sugerida: ${quais} para subir aos poucos a partir de ${distancia(prazo.aPartirDeKm)}, ${corridas}, no nível ${NOME_DO_NIVEL[nivel]}.`;
+  return depoisDaRecuperacao && passaDoTeto(corridaMaisLongaKm, prazo.aPartirDeKm)
+    ? `${motivo} Voltar direto a${osKm(corridaMaisLongaKm!)} de antes, logo depois das semanas leves, aumenta o risco de lesão.`
+    : motivo;
 }
 
 /** S5, abaixo da meta. */
@@ -162,14 +172,24 @@ function passaDoTeto(informadaKm: number | null | undefined, primeiroKm: number 
   return informadaKm != null && primeiroKm !== null && informadaKm - primeiroKm >= 0.5;
 }
 
+/** "O primeiro longão é de 12 km, porque vem depois da recuperação." */
+function primeiroLongaoDe(primeiroKm: number, depoisDaRecuperacao: boolean): string {
+  const motivo = depoisDaRecuperacao ? ', porque vem depois da recuperação' : '';
+  return `O primeiro longão é de ${distancia(primeiroKm)}${motivo}.`;
+}
+
 /** S2, no lugar da ajuda do campo. Nula se o plano parte do que a pessoa informou. */
 export function notaDoPrimeiroLongao(
   informadaKm: number | null | undefined,
   primeiroKm: number | null,
+  /** O plano começa pela recuperação de um objetivo acima de 10 km. */
+  depoisDaRecuperacao = false,
 ): string | null {
   if (!passaDoTeto(informadaKm, primeiroKm)) return null;
+  const primeiro = primeiroLongaoDe(primeiroKm!, depoisDaRecuperacao);
+  if (depoisDaRecuperacao) return primeiro;
   const vez = distancia(informadaKm!);
-  return `O primeiro longão é de ${distancia(primeiroKm!)}. Correr ${vez} uma vez não é o mesmo que correr ${vez} toda semana.`;
+  return `${primeiro} Correr ${vez} uma vez não é o mesmo que correr ${vez} toda semana.`;
 }
 
 /** Embaixo de "Sua corrida hoje", no resumo e em "Mudar o plano" (RN-15, RN-40 e RN-46). */
@@ -179,6 +199,7 @@ export function notaDaCorrida({
   historico,
   marcada,
   comObjetivoFeito,
+  depoisDaRecuperacao = false,
 }: {
   informadaKm: number | null;
   primeiroKm: number | null;
@@ -187,6 +208,8 @@ export function notaDaCorrida({
   marcada: boolean;
   /** O objetivo foi feito nas últimas 4 semanas, e não conta como a maior. */
   comObjetivoFeito: boolean;
+  /** O plano começa pela recuperação de um objetivo acima de 10 km. */
+  depoisDaRecuperacao?: boolean;
 }): string | null {
   const pausa = historico?.pausa;
   const partes: string[] = [];
@@ -203,7 +226,7 @@ export function notaDaCorrida({
     partes.push(`É a maior que você marcou nas últimas 4${NBSP}semanas${semObjetivo}. Confira.`);
   }
   if (passaDoTeto(informadaKm, primeiroKm)) {
-    partes.push(`O primeiro longão é de ${distancia(primeiroKm!)}.`);
+    partes.push(primeiroLongaoDe(primeiroKm!, depoisDaRecuperacao));
   }
   return partes.length > 0 ? partes.join(' ') : null;
 }
