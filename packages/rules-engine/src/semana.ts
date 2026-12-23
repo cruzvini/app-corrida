@@ -129,10 +129,14 @@ function comQualidades(
   );
   const nesteDia = new Map<DataISO, Qualidade>();
   if (qualidades[0] === 'ritmoDoObjetivo') {
-    // Segunda-feira só serve se o domingo não teve longão.
+    // Segunda-feira só serve se o domingo não teve longão, nem perna que ninguém esperava ali: a
+    // semana de recuperação não tem puxado no domingo e pode ter perna nele.
     const depoisDeLongao =
       respostas.corridasPorSemana > 1 &&
-      semanas.some(({ numero, longaoKm }) => numero === semana.numero - 1 && longaoKm !== null);
+      semanas.some(
+        ({ numero, longaoKm, tipo }) =>
+          numero === semana.numero - 1 && (longaoKm !== null || tipo === 'recuperacao'),
+      );
     const longe = corridas
       .filter(
         ({ data, tipo }) =>

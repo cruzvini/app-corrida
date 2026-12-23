@@ -329,6 +329,34 @@ describe('P-70: ponto de partida e recuperação (RN-15, RN-41 e CA-34)', () => 
     expect(naSemana.plano!.semanas).toMatchObject([{ tipo: 'objetivo', leveKm: 5 }]);
   });
 
+  it('segunda depois da recuperação não tem ritmo do objetivo: o domingo pode ter tido perna', () => {
+    // Achado na varredura: recuperação até 31/01, com funcional no domingo, e objetivo em 06/02.
+    const plano = planoDe(
+      completas(
+        {
+          ...BASE,
+          objetivo: 'melhorarTempo',
+          distanciaKm: 15,
+          idade: 60,
+          atividades: { funcional: 6, ciclismo: 2 },
+          inicio: '2027-01-16',
+          dataDoObjetivo: '2027-02-06',
+          historico: {
+            maiorCorridaKm: 21,
+            etapa: null,
+            objetivo: { data: '2027-01-09', distanciaKm: 50 },
+          },
+        },
+        '2027-01-16',
+      ),
+    );
+    const treinos = comDetalhe(plano).flatMap((semana) => semana.treinos);
+    const tipos = (dia: DataISO) =>
+      treinos.filter(({ data }) => data === dia).map(({ tipo }) => tipo);
+    expect(tipos('2027-01-31')).toEqual(['leve', 'funcional']);
+    expect(tipos('2027-02-01')[0]).toBe('leve');
+  });
+
   it('sem objetivo definido também começa pela recuperação', () => {
     const novo = depoisDoConcluido(depoisDaMaratona(), { objetivo: 'semObjetivo' }, DEPOIS);
     expect(
