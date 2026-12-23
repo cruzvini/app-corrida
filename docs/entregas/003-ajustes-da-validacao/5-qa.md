@@ -1,8 +1,44 @@
 # 5. QA: Ajustes da validação
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** testes
+
+## Rodada 2
+
+**As dez correções funcionam, e não achei regressão.** Sobrou um caminho raro da P-345, que abri como **P-370**, baixa. Nada errado se grava por ele, então não segura a entrega. Código testado: `bed13b1`.
+
+| Pendência | Critérios | O que fiz | Resultado |
+|---|---|---|---|
+| P-340 | CA-103, UX-63 | 55:00 e 21,1 km: campo, tela única, prévia e plano com 2:06:10. De volta a 10 km, 56:50, ou 55:00 se era a do plano. "Outra" algarismo por algarismo, com vírgula | passa |
+| P-341 | CA-104, UX-64, DS-46 | Data, semana mais leve, mover e tirar treino, com a gravação falhando duas vezes, toque duplo ao voltar e meia-noite com a folha aberta | passa. O plano salvo não muda, o botão não sai do lugar, e fica um registro só |
+| P-342 | CA-105, UX-65 | Os três objetivos do Perfil até o fim, "Fechar", os endereços digitados à mão e o dia virando com a tela ou a folha aberta | passa. O plano concluído e o comentário continuam iguais |
+| P-343 | CA-106, UX-66, DS-48 | Só 3 corridas, no dia do objetivo já feito. Depois, outra data, e voltar atrás | passa: a mesma frase nas três telas, também para o leitor de tela |
+| P-344 | CA-107, UX-67, DS-45 | Aberto até 20/01 e de novo em 12/02: faixa, Plano, data nova, semana mais leve, desfazer, semana seguinte e plano recomeçado | passa. Sobram 11 entre dois dias seguidos, e o descanso de verdade continua |
+| P-345 | CA-108, UX-68 | Vazio, 0, 5, 9 e 55:99, pelo objetivo e pelo tempo recente, com o voltar da tela e o do navegador | passa, menos a **P-370** |
+| P-346 | UX-69 | Setas até os dois limites, pelo teclado | passa: indisponível, com o foco, e volta a valer |
+| P-350 | CA-109, UX-70 | Diálogo na web; o do iPhone, na suíte | passa |
+| P-351 | – | Os testes de integração com um `npx` de mentira | passa: a variável chega ao comando |
+| P-360 | DS-47 | 21,1 km em 25/01, nos dois tamanhos e nos dois temas. Aceitar a data sugerida | passa: título de 509 a 533, e o rodapé começa em 559 |
+| P-330 | UX-71 | Li os dois textos no código e rodei as recusas na suíte do motor | passa: iguais aos do `2-ux.md`. Não repeti na tela |
+
+**Regressão**
+
+| O quê | Quanto | Resultado |
+|---|---|---|
+| Edição sorteada pela loja: meta, distância, tempo, data e sair no meio, com falha e toque duplo ao confirmar | 6.257 pessoas, 4.472 prévias confirmadas | a tela, a prévia e o plano gravado iguais. Só apareceu a P-370 |
+| Vidas sorteadas do motor, sementes 21 a 23 | 1.200 | sem erro. A P-361 não apareceu |
+| Estados salvos pela 001, pela 002 e pela rodada 1 da 003 | 12 arquivos | treinos iguais, com o mesmo número de planos anteriores e de mudanças. Os sete da 001 e da 002 desfizeram, com o que foi feito mantido. Fecha o `rodada1`, que não valeu na outra rodada |
+| Estado antigo reaberto semanas depois | 3 | só a semana nova ganha o dia em que foi detalhada |
+| Trocas entre os objetivos (CA-76, 78, 80 e 83), antes do início e desfazer | 5 roteiros | passa |
+| Letra a 130 e 200%, em 375: faixa, Plano, folha da data com a falha, objetivo com risco | 5 telas em cada | nada cortado. O risco fica abaixo da primeira tela, e o DS-47 só vale na letra padrão |
+| `lint`, `format:check`, `typecheck` e `test:unit` | 1.675 testes, com o meu | sem erro |
+
+**Teste novo:** a P-370 em `telas/mudarPlanoAchados.test.tsx`, em `test.failing`.
+
+**Limites:** P-311, P-312 e o leitor de tela de verdade continuam só no aparelho. Os testes de integração em si pedem Docker. A P-361 e a P-362 continuam abertas, baixas.
+
+Daqui para baixo, o parecer da rodada 1.
 
 **Nenhum plano, marcação ou comentário se perde, e os nove pedidos do usuário funcionam.** Devolvo por três achados médios, todos em volta de "Mudar o plano".
 
@@ -77,4 +113,6 @@
 - **Emoji composto** (família, bandeira) conta mais de um para os 500. O `4a-motor.md` já diz isso, e o contador mostra o número certo.
 - **Para Segurança (P-304):** o diálogo "Apagar tudo?" fala de plano, marcações e respostas, e não cita os comentários, que também são apagados.
 
-VEREDITO: devolvido (P-340, P-341, P-342)
+Na rodada 1, foi devolvido por P-340, P-341 e P-342.
+
+VEREDITO: aprovado

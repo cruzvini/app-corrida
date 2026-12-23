@@ -195,6 +195,19 @@ describe('P-345: meta apagada ou incompleta ao sair (RN-78, CA-108, UX-68)', () 
     expect(existe('dialogo-descartar')).toBe(true);
     expect(repositorio.guardado()!.plano).toEqual(planoB.plano);
   });
+
+  // Passa enquanto o defeito existe. Corrigida a P-370, trocar por `test`.
+  test.failing('P-370: incompleta, com "Outra" aberta, volta a última válida', async () => {
+    await abrirMudarOPlano();
+    await tocar('resposta-objetivo');
+    const doPlano = valorDe('meta');
+    await escrever('meta', '59');
+    await tocar('distanciaKm-outra');
+    await tocar('voltar');
+    await tocar('resposta-objetivo');
+    await tocar('distanciaKm-10');
+    expect(valorDe('meta')).toBe(doPlano);
+  });
 });
 
 test('P-360 e DS-47: o risco do prazo vem logo depois da data, e antes do tempo recente', async () => {
