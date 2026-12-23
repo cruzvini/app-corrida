@@ -12,7 +12,9 @@ import {
   Margem,
   Medida,
   NavegacaoDoTopo,
+  NomeDaAtividade,
   ParDeAcoes,
+  Registro,
   Rodape,
   Tela,
   Texto,
@@ -29,13 +31,21 @@ import {
   type AcaoDoDetalhe,
   type TelaDetalhe as Conteudo,
 } from '../../estado';
-import { ehIPhone } from '../../plataforma';
+import { temAcaoDoRelogio } from '../../plataforma';
 import { espaco, medidas } from '../../tema';
-import { DETALHE, lerOrigem, nomeDaOrigem, ROTULOS_DAS_RAIAS, type Origem } from '../../textos';
+import {
+  DETALHE,
+  lerOrigem,
+  nomeDaOrigem,
+  REGISTRO,
+  ROTULOS_DAS_RAIAS,
+  type Origem,
+} from '../../textos';
 import { AvisoDaSemana } from '../comum/AvisoDaSemana';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
 import { AvisoNoTopo, useConfirmacao } from '../comum/AvisoNoTopo';
 import { useAcoesDoAviso } from '../comum/useAcoesDoAviso';
+import { useComoFoi } from '../comum/useComoFoi';
 import { useDesfazer } from '../comum/useDesfazer';
 import { useMarcar } from '../comum/useMarcar';
 import { FolhaDeMudanca, useFolhaDeMudanca } from '../folhas/FolhaDeMudanca';
@@ -74,6 +84,7 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
   );
   const folha = useFolhaDeMudanca({ aoConcluir: irParaOAlto });
   const doAviso = useAcoesDoAviso(undefined, folha.abrir);
+  const comoFoi = useComoFoi();
 
   // Marcar aqui pode refazer a conta da semana: o aviso do Hoje aparece também aqui, mas só o que
   // nasceu nesta visita.
@@ -108,7 +119,7 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
     },
   };
 
-  const { situacao, trechos, blocos, nota, zona, relogio } = treino;
+  const { situacao, trechos, atividade, blocos, nota, zona, relogio, registro } = treino;
   const temAviso = confirmacao !== null || recado !== null || avisoNovo !== null;
   return (
     <>
@@ -133,6 +144,7 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
         <TreinoNoTopo
           key={id}
           trechos={trechos}
+          atividade={atividade ?? undefined}
           situacao={situacao}
           raias={ROTULOS_DAS_RAIAS}
           feito={
@@ -158,12 +170,23 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
                 </Margem>
               )}
               <Margem style={estilos.cabeca}>
-                <Texto estilo="titulo" cabecalho>
-                  {treino.titulo}
-                </Texto>
-                <Texto estilo="apoio" cor="textoSecundario">
-                  {treino.subtitulo}
-                </Texto>
+                {atividade ? (
+                  <>
+                    <Texto estilo="apoioForte">{treino.subtitulo}</Texto>
+                    <View accessible accessibilityRole="header" accessibilityLabel={treino.titulo}>
+                      <NomeDaAtividade nome={treino.titulo} seta={false} />
+                    </View>
+                  </>
+                ) : (
+                  <>
+                    <Texto estilo="titulo" cabecalho>
+                      {treino.titulo}
+                    </Texto>
+                    <Texto estilo="apoio" cor="textoSecundario">
+                      {treino.subtitulo}
+                    </Texto>
+                  </>
+                )}
                 {/* Feito, quem diz a situação é o campo de cor embaixo da linha. */}
                 {situacao !== 'feito' && (
                   <View style={estilos.situacao} testID={`situacao-${situacao}`}>
@@ -184,17 +207,33 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
                   </View>
                 )}
               </Margem>
-              {/* Outra atividade não tem número: o chão fica longe do texto, como no Hoje (P-111). */}
-              <View
-                testID="acima-da-linha"
-                style={{ height: treino.medida ? 0 : medidas.linhaDoTreino.acimaDoChao }}
-              />
             </>
           }
         />
         <Margem>
+          {registro && (
+            <View style={estilos.comoFoi} testID="como-foi">
+              <Texto estilo="secao" cabecalho>
+                {REGISTRO.titulo}
+              </Texto>
+              {(registro.grupos || registro.comentario) && (
+                <View style={estilos.registro}>
+                  <Registro inteiro grupos={registro.grupos} comentario={registro.comentario} />
+                </View>
+              )}
+              <View style={estilos.registrar}>
+                <Botao
+                  {...registro.acao}
+                  variante="secundario"
+                  tamanho="compacto"
+                  aoTocar={() => comoFoi.abrir(id)}
+                  testID="registrar"
+                />
+              </View>
+            </View>
+          )}
           {blocos.length > 0 && (
-            <View style={estilos.blocos}>
+            <View style={registro ? estilos.depoisDoRegistro : estilos.blocos}>
               <View style={estilos.tituloDosBlocos}>
                 <Texto estilo="secao" cabecalho>
                   {DETALHE.blocos}
@@ -225,19 +264,22 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
             </GrupoDeLinks>
           )}
           {treino.comoFazer && (
-            <View style={estilos.secao} testID="como-fazer">
+            <View
+              style={[estilos.secao, registro && blocos.length === 0 && estilos.depoisDoRegistro]}
+              testID="como-fazer"
+            >
               <Texto estilo="secao" cabecalho>
                 {DETALHE.comoFazer}
               </Texto>
               <Texto>{treino.comoFazer}</Texto>
             </View>
           )}
-          {relogio && ehIPhone() && (
+          {relogio && temAcaoDoRelogio() && (
             <NoAppleWatch
               key={id}
               id={id}
               relogio={relogio}
-              aoMostrarFalha={() => rolagem.current?.scrollToEnd({ animated: true })}
+              aoMostrarResposta={() => rolagem.current?.scrollToEnd({ animated: true })}
             />
           )}
           {nota && (
@@ -259,6 +301,7 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
         </Margem>
       </Tela>
       <FolhaDeMudanca {...folha.props} origem={origem} />
+      {comoFoi.folha}
       {dialogo}
     </>
   );
@@ -311,6 +354,10 @@ const estilos = StyleSheet.create({
   medida: { marginTop: espaco[3] },
   apoioDoFeito: { marginTop: 14 },
   blocos: { marginTop: espaco[5] },
+  comoFoi: { marginTop: espaco[5] },
+  registro: { marginTop: 6 },
+  registrar: { marginTop: espaco[3] },
+  depoisDoRegistro: { marginTop: espaco[6] },
   tituloDosBlocos: { marginBottom: espaco[1] },
   zona: { marginTop: espaco[2] },
   secao: { marginTop: espaco[5], gap: espaco[1] },

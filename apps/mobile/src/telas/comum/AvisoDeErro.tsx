@@ -3,7 +3,7 @@
 import { useFocusEffect } from 'expo-router';
 import { useCallback, useEffect } from 'react';
 
-import { anunciar, BlocoDeAviso, Margem } from '../../componentes';
+import { anunciar, Margem, MensagemDeErro } from '../../componentes';
 import { useAcoes, useRetrato } from '../../estado';
 import { espaco } from '../../tema';
 import { NAO_SALVOU } from '../../textos';
@@ -17,8 +17,9 @@ export function AvisoDeErro() {
   useFocusEffect(useCallback(() => dispensarErro, [dispensarErro]));
   if (!erro) return null;
   return (
-    <Margem style={{ paddingVertical: espaco[2] }}>
-      <BlocoDeAviso texto={NAO_SALVOU} testID="nao-salvou" />
+    // A tarja já traz 8 em cima.
+    <Margem style={{ paddingBottom: espaco[2] }}>
+      <MensagemDeErro texto={NAO_SALVOU} testID="nao-salvou" />
     </Margem>
   );
 }
