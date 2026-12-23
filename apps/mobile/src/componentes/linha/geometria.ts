@@ -222,11 +222,15 @@ export type DesenhoDaSilhueta = {
   readonly caminho: string;
 };
 
-/** Forma fechada do treino, apoiada embaixo. A altura é fixa, para comparar treinos de olho. */
+/**
+ * Forma fechada do treino, apoiada embaixo. A escala da altura é fixa, para comparar treinos de olho.
+ * `justa` tira a sobra de cima: numa lista, o desenho fica no centro da linha (P-112).
+ */
 export function desenharSilhueta(
   trechos: readonly Trecho[],
   altura: number,
   medida: { readonly porKm: number } | { readonly largura: number },
+  justa = false,
 ): DesenhoDaSilhueta {
   const { traco } = PEQUENA;
   const validos = comTamanho(trechos);
@@ -241,16 +245,18 @@ export function desenharSilhueta(
     'largura' in medida ? medida.largura : Math.max(minima, tamanhoTotal(validos) * medida.porKm);
   const rampa = Math.min(PEQUENA.rampa, util * (temRepeticoes ? 0.055 : 0.12));
 
-  const chao = altura - traco / 2;
   const pontos = pontosDoTreino(simples, util, altura - traco, { margem: 0, rampa })
     // O primeiro e o último ponto são o chão até as bordas, que aqui não existe.
     .slice(1, -1)
     .map(([x, y]): Ponto => [x + traco / 2, y]);
+  const usada = justa && validos.length ? Math.max(...pontos.map(([, y]) => y)) + traco : altura;
   return {
     largura: util + traco,
-    altura,
+    altura: usada,
     traco,
-    caminho: validos.length ? `${caminhoArredondado(pontos, chao, PEQUENA.canto)}Z` : '',
+    caminho: validos.length
+      ? `${caminhoArredondado(pontos, usada - traco / 2, PEQUENA.canto)}Z`
+      : '',
   };
 }
 

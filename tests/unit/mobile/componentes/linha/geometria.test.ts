@@ -237,7 +237,26 @@ describe('desenharSilhueta', () => {
     }
   });
 
+  it('P-112: justa, tem a altura do desenho; a escala entre os treinos não muda', () => {
+    const justa = (trechos: readonly Trecho[]) => desenharSilhueta(trechos, 28, { porKm: 2 }, true);
+    const altura = (trechos: readonly Trecho[]) => {
+      const { caminho } = desenharSilhueta(trechos, 28, { porKm: 2 });
+      const ys = numerosDe(caminho).filter((_, i) => i % 2 === 1);
+      return 28 - Math.min(...ys) + 1;
+    };
+    for (const trechos of [LEVE_1, LONGAO_32, OITO_DE_400, CORRIDA_E_CAMINHADA]) {
+      const desenho = justa(trechos);
+      expect(desenho.altura).toBeCloseTo(altura(trechos), 1);
+      const ys = numerosDe(desenho.caminho).filter((_, i) => i % 2 === 1);
+      // Meio traço de cada lado: o desenho enche a caixa e não sai dela.
+      expect(Math.min(...ys)).toBeCloseTo(1, 1);
+      expect(Math.max(...ys)).toBeCloseTo(desenho.altura - 1, 1);
+    }
+    expect(justa(LEVE_1).altura).toBeLessThan(justa(OITO_DE_400).altura);
+  });
+
   it('não desenha nada sem trechos', () => {
+    expect(desenharSilhueta([], 24, { porKm: 4 }, true).altura).toBe(24);
     expect(desenharSilhueta([], 24, { porKm: 4 }).caminho).toBe('');
   });
 });

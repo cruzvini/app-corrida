@@ -97,7 +97,7 @@ function SilhuetaDoLado({
 }) {
   // Com a letra a partir de 160%, o nome usa a largura toda.
   const { muitoGrande } = useEscalaDaLetra();
-  return corrida && !muitoGrande ? <Silhueta corrida={corrida} {...props} /> : null;
+  return corrida && !muitoGrande ? <Silhueta corrida={corrida} justa {...props} /> : null;
 }
 
 const estilos = StyleSheet.create({

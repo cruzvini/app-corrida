@@ -117,7 +117,7 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
         }
         rodape={
           treino.acoes.length > 0 && (
-            <Rodape comDivisoria>
+            <Rodape>
               <Acoes acoes={treino.acoes} fazer={fazer} rotuloDeMudar={treino.rotuloDeMudar} />
             </Rodape>
           )
@@ -163,7 +163,11 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
             </View>
           )}
         </Margem>
-        <View style={{ height: espaco[1] }} />
+        {/* Outra atividade não tem número: o chão fica longe do texto, como no Hoje (P-111). */}
+        <View
+          testID="acima-da-linha"
+          style={{ height: treino.medida ? espaco[1] : medidas.linhaDoTreino.acimaDoChao }}
+        />
         <LinhaComFeito
           key={id}
           trechos={corrida?.trechos ?? SEM_TRECHOS}

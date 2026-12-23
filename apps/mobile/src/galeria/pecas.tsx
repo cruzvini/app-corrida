@@ -50,7 +50,7 @@ import {
   type Situacao,
 } from '../componentes';
 import { espaco, medidas, useTheme } from '../tema';
-import { DIALOGOS, PASSO_OBJETIVO, PERFIL } from '../textos';
+import { DIALOGOS, PASSO_CORRIDA, PASSO_OBJETIVO, PERFIL } from '../textos';
 import * as ex from './exemplos';
 
 const { nada } = ex;
@@ -366,7 +366,7 @@ function S2() {
                 valor={longa}
                 aoMudar={setLonga}
                 testID="corrida-mais-longa"
-                ajuda="Sem parar para caminhar. O plano começa daqui. Se não correu, coloque 0."
+                ajuda={PASSO_CORRIDA.ajudaDaMaisLonga}
               />
             )}
           </OpcaoDeEscolha>
@@ -655,7 +655,7 @@ function Detalhe() {
       testID="peca"
       topo={<NavegacaoDoTopo voltar={{ rotulo: 'Hoje', aoTocar: nada }} />}
       rodape={
-        <Rodape comDivisoria>
+        <Rodape>
           <Acoes />
         </Rodape>
       }

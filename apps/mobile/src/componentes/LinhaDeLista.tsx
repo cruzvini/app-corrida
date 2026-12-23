@@ -79,7 +79,7 @@ export function LinhaDeLista({
       </View>
       {figura && !muitoGrande && (
         <View style={estilos.figura}>
-          <Figura figura={figura} escala={escala} icone={medidas.lista.icone} />
+          <Figura figura={figura} escala={escala} icone={medidas.lista.icone} justa />
         </View>
       )}
       {seta && !inativa && (
@@ -281,7 +281,7 @@ const estilos = StyleSheet.create({
   },
   noAlto: { alignItems: 'flex-start' },
   textos: { flex: 1 },
-  figura: { width: medidas.silhueta.noPlano.larguraMaxima },
+  figura: { width: medidas.silhueta.noPlano.larguraMaxima, alignSelf: 'center' },
   apoio: { flexDirection: 'row', alignItems: 'center', gap: espaco[1] },
   textoDoApoio: { flexShrink: 1 },
   comAcoes: {

@@ -17,6 +17,7 @@ import {
   type Corrida,
   type DiaDaFaixa,
 } from '../../../../apps/mobile/src/componentes';
+import { medidas } from '../../../../apps/mobile/src/tema';
 import { usarAparelho } from '../aparelho';
 
 const OCULTOS = { includeHiddenElements: true };
@@ -92,6 +93,22 @@ describe('FaixaDeSeteDias', () => {
 });
 
 describe('LinhaDeLista', () => {
+  it('P-112: a silhueta fica no centro da linha; na faixa, os dias dividem o chão', async () => {
+    const figura = { tipo: 'corrida', corrida: leve(5), situacao: 'previsto' } as const;
+    const { noPlano, noAntesEDepois, naFaixa } = medidas.silhueta;
+    const desenho = () => screen.getByTestId('silhueta-previsto', OCULTOS).children[0];
+    await render(<LinhaDeLista nome="Leve 5 km" figura={figura} />);
+    expect(desenho()).not.toHaveProp('height', noPlano.altura);
+    await screen.unmount();
+    const depois = { texto: 'Leve 5 km', corrida: leve(5) };
+    const dia = { chave: 'qua', dia: 'Qua', numero: 6, rotuloDeAcessibilidade: 'Quarta' };
+    await render(<AntesEDepois dias={[{ ...dia, antes: { texto: 'Descanso' }, depois }]} />);
+    expect(desenho()).not.toHaveProp('height', noAntesEDepois.altura);
+    await screen.unmount();
+    await render(<FaixaDeSeteDias dias={[{ ...DIAS[1]!, figura }]} />);
+    expect(desenho()).toHaveProp('height', naFaixa.altura);
+  });
+
   it('diz tudo num rótulo só e abre com o toque', async () => {
     const aoTocar = jest.fn();
     await render(

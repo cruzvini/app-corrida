@@ -23,10 +23,11 @@ export function ListaComDivisorias({ children, deBorda = false, ...props }: Prop
   );
 }
 
-export function Divisoria({ deBorda = false }: { deBorda?: boolean }) {
+export function Divisoria({ deBorda = false, testID }: { deBorda?: boolean; testID?: string }) {
   const { cores } = useTheme();
   return (
     <View
+      testID={testID}
       style={[
         estilos.divisoria,
         { backgroundColor: cores.linha },

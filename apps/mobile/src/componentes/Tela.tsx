@@ -97,19 +97,13 @@ export function Voltar({ rotulo, aoTocar, rotuloDeAcessibilidade }: Acao) {
   );
 }
 
-/** Rodapé fixo com as ações da tela. */
-export function Rodape({
-  children,
-  comDivisoria = false,
-}: {
-  children: ReactNode;
-  comDivisoria?: boolean;
-}) {
+/** Rodapé fixo com as ações da tela. O fio em cima diz que o conteúdo continua embaixo dele. */
+export function Rodape({ children }: { children: ReactNode }) {
   const { cores } = useTheme();
   const { bottom } = useSafeAreaInsets();
   return (
     <View style={{ backgroundColor: cores.fundo }}>
-      {comDivisoria && <Divisoria deBorda />}
+      <Divisoria deBorda testID="fio-do-rodape" />
       <View style={[estilos.rodape, { paddingBottom: Math.max(bottom + espaco[1], espaco[3]) }]}>
         {children}
       </View>

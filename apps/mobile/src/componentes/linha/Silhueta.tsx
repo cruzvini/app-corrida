@@ -31,16 +31,20 @@ export function Silhueta({
   corrida,
   situacao,
   escala,
+  justa = false,
 }: {
   corrida: Corrida;
   situacao: Situacao;
   escala: Escala;
+  /** Na altura do desenho, para ficar no centro da linha. Sem ela, os dias dividem o mesmo chão. */
+  justa?: boolean;
 }) {
   const { cores } = useTheme();
   const desenho = desenharSilhueta(
     corrida.trechos,
     escala.altura,
     corrida.porTempo ? { largura: LARGURA_POR_TEMPO } : { porKm: escala.porKm },
+    justa,
   );
   const cheia = situacao === 'feito';
   const cor = cheia ? cores.cor : situacao === 'naoFeito' ? cores.contorno : cores.traco;
@@ -66,13 +70,15 @@ export function Figura({
   figura,
   escala,
   icone = medidas.faixa.icone,
+  justa = false,
 }: {
   figura: FiguraDoDia;
   escala: Escala;
   icone?: number;
+  justa?: boolean;
 }) {
   return figura.tipo === 'corrida' ? (
-    <Silhueta corrida={figura.corrida} situacao={figura.situacao} escala={escala} />
+    <Silhueta corrida={figura.corrida} situacao={figura.situacao} escala={escala} justa={justa} />
   ) : (
     <Icone nome={figura.atividade} tamanho={icone} cor="textoSecundario" />
   );

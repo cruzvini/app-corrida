@@ -3,7 +3,16 @@
 //
 // É um Modal do React Native: o leitor de tela fica preso nela. No iOS, um Modal só abre por cima
 // de outro se estiver dentro dele, então um diálogo sobre a folha precisa ser filho dela.
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import {
   Animated,
   Modal,
@@ -17,6 +26,7 @@ import {
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { curva, duracao, espaco, margemDaTela, medidas, raio, useTheme } from '../tema';
+import { TOQUE_DUPLO_MS } from '../toqueDuplo';
 import {
   DRIVER_NATIVO,
   focarNoLeitor,
@@ -24,6 +34,7 @@ import {
   useValorAnimado,
   type AlvoDeFoco,
 } from './acessibilidade';
+import { Divisoria } from './ListaComDivisorias';
 import { ContextoDaSuperficie } from './superficie';
 import { Voltar } from './Tela';
 import { Texto } from './Texto';
@@ -41,6 +52,8 @@ type Props = {
   /** Botões, sempre visíveis embaixo do que rola. */
   rodape?: ReactNode;
   children?: ReactNode;
+  /** Para rolar até o que acabou de aparecer. */
+  refDaRolagem?: Ref<ComponentRef<typeof ScrollView>> | undefined;
   testID?: string;
 };
 
@@ -56,6 +69,7 @@ export function Folha({
   voltar,
   rodape,
   children,
+  refDaRolagem,
   testID,
 }: Props) {
   const { cores } = useTheme();
@@ -70,6 +84,7 @@ export function Folha({
   const { montada, abertura } = useAbertura(aberta);
   const { arrasto, gestos } = useArrasto(aoFechar);
   const reduzido = useMovimentoReduzido();
+  const aceitaToque = useDepoisDoToqueDuplo(aberta, titulo);
 
   const refDoTitulo = useRef<AlvoDeFoco>(null);
   // O título muda quando a folha passa de um passo a outro: o leitor de tela recomeça por ele.
@@ -100,13 +115,16 @@ export function Folha({
           <Pressable
             testID="veu"
             style={estilos.tudo}
-            onPress={aoFechar}
+            onPress={() => {
+              if (aceitaToque) aoFechar();
+            }}
             accessibilityRole="button"
             accessibilityLabel="Fechar"
           />
         </Animated.View>
         <Animated.View
           accessibilityViewIsModal
+          pointerEvents={aceitaToque ? 'auto' : 'none'}
           onLayout={(evento) => setAltura(evento.nativeEvent.layout.height)}
           style={[
             estilos.folha,
@@ -134,8 +152,10 @@ export function Folha({
           </View>
           <ContextoDaSuperficie value="folha">
             <ScrollView
+              testID="rolagem-da-folha"
               // Outro passo da folha começa do alto.
               key={titulo}
+              {...(refDaRolagem ? { ref: refDaRolagem } : null)}
               style={estilos.rolagem}
               scrollEnabled={rola}
               showsVerticalScrollIndicator={false}
@@ -144,6 +164,8 @@ export function Folha({
             >
               {children}
             </ScrollView>
+            {/* O que rola passa por baixo dos botões: o fio diz que há mais (P-114). */}
+            {rodape && rola && <Divisoria deBorda testID="fio-do-rodape" />}
             <View
               style={[
                 estilos.rodape,
@@ -158,6 +180,20 @@ export function Folha({
       </View>
     </Modal>
   );
+}
+
+/**
+ * O segundo toque de um toque duplo cai no que acabou de aparecer: no véu, que fecharia a folha, ou
+ * num botão do passo novo (P-79). A folha só aceita toque depois dele.
+ */
+function useDepoisDoToqueDuplo(aberta: boolean, passo: string): boolean {
+  const atual = aberta ? passo : null;
+  const [pronto, setPronto] = useState<string | null>(null);
+  useEffect(() => {
+    const espera = setTimeout(() => setPronto(atual), TOQUE_DUPLO_MS);
+    return () => clearTimeout(espera);
+  }, [atual]);
+  return atual !== null && pronto === atual;
 }
 
 /** Mantém montada até acabar de descer, e só então some. Serve à folha e ao diálogo. */

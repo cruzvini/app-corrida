@@ -154,6 +154,8 @@ export const linhaDoTreino = {
   alturaNoHoje: 98,
   alturaNoDetalhe: 132,
   chaoDoDescanso: 8,
+  /** Do último texto ao chão, quando não há linha: descanso e outra atividade. */
+  acimaDoChao: 22,
 } as const;
 
 export const silhueta = {
