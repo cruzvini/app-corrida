@@ -687,6 +687,160 @@ export interface OpcaoDeDia {
 }
 
 // ---------------------------------------------------------------------------------------------
+// Editar o plano em andamento (RN-78 a RN-81)
+// ---------------------------------------------------------------------------------------------
+
+/** O que a prévia compara. `corridaHoje` junta nível, corrida mais longa e idade. */
+export type RespostaDoPlano =
+  | 'objetivo'
+  | 'data'
+  | 'tempoRecente'
+  | 'meta'
+  | 'corridasPorSemana'
+  | 'atividades'
+  | 'corridaHoje';
+
+/** O que a troca faz com o plano inteiro. O mesmo na edição, acima do botão, e na prévia. */
+export interface EfeitoNoPlano {
+  /** `recomeca` volta à contagem da semana 1 (RN-80). */
+  readonly tipo: 'continua' | 'recomeca';
+  /** O primeiro dia do plano novo. Em `continua`, hoje ou o início, se ele ainda não começou. */
+  readonly desde: DataISO;
+  readonly antesDoInicio: boolean;
+  /** De onde o plano novo parte. Um dos dois é nulo; em `continua`, os dois. */
+  readonly parteDe: { readonly longaoKm: number | null; readonly etapa: number | null };
+  readonly mudou: readonly RespostaDoPlano[];
+  /** O que ficou igual e existe no plano: sem objetivo, por exemplo, não há `data`. */
+  readonly naoMuda: readonly RespostaDoPlano[];
+  readonly antes: Respostas;
+  /** As respostas que serão gravadas, inclusive a meta (P-270 da 002). */
+  readonly depois: Respostas;
+}
+
+export type EfeitoDaEdicao =
+  | EfeitoNoPlano
+  /** Não mudou, ou mudou e voltou ao que era. */
+  | { readonly tipo: 'nada' }
+  /** Falta ou está errada alguma resposta. Só a distância, com `obrigatorio`: "Falta só a distância". */
+  | { readonly tipo: 'incompleta'; readonly erros: readonly ErroDeResposta[] };
+
+/** De onde vem a data do objetivo que está na edição (RN-78 e RN-79). */
+export type DataNaEdicao =
+  | { readonly tipo: 'semData' }
+  /** Sem distância, não há o que sugerir. */
+  | { readonly tipo: 'faltaDistancia' }
+  | { readonly tipo: 'doPlano'; readonly data: DataISO }
+  /** `antes` é a do plano, para "Voltar para {data}". Nula se ele não tinha. */
+  | { readonly tipo: 'trocada'; readonly data: DataISO; readonly antes: DataISO | null }
+  /** O plano não tinha data. `prazo` explica a sugestão. */
+  | { readonly tipo: 'sugerida'; readonly data: DataISO; readonly prazo: PrazoSugerido }
+  /** A do plano deixou de caber na RN-08, e a sugerida entrou no lugar. */
+  | {
+      readonly tipo: 'naoCabe';
+      readonly data: DataISO;
+      readonly antes: DataISO;
+      readonly motivo: 'antesDoInicio' | 'longeDemais';
+      readonly prazo: PrazoSugerido;
+    };
+
+// ---------------------------------------------------------------------------------------------
+// Registro do treino (RN-83 a RN-86)
+// ---------------------------------------------------------------------------------------------
+
+export type GrupoMuscular =
+  | 'peito'
+  | 'costas'
+  | 'ombros'
+  | 'biceps'
+  | 'triceps'
+  | 'abdomen'
+  | 'quadriceps'
+  | 'posterior'
+  | 'gluteos'
+  | 'panturrilha';
+
+export interface Registro {
+  /** Texto da pessoa, sem interpretação. Nunca vai para log, erro, mudança nem `.workout`. */
+  readonly comentario: string | null;
+  /** Na ordem da lista. Vazio é o mesmo que não ter registrado. */
+  readonly grupos: readonly GrupoMuscular[];
+}
+
+/** No estado, um por treino, fora do plano: mudar ou desfazer o plano não mexe nele. */
+export interface RegistroGuardado extends Registro {
+  readonly treinoId: string;
+}
+
+/** O que a folha "Como foi?" pode oferecer agora para um treino. */
+export interface OQueRegistrar {
+  readonly comentario: boolean;
+  readonly grupos: boolean;
+}
+
+export type MotivoDeNaoRegistrar =
+  | 'treinoNaoExiste'
+  /** Sem resposta, previsto ou futuro: primeiro a pessoa diz se fez. */
+  | 'semResposta'
+  /** Só musculação feita tem grupos. */
+  | 'semGrupos'
+  /** Só espaços. Para apagar, o comentário é nulo. */
+  | 'comentarioVazio'
+  | 'comentarioLongo';
+
+// ---------------------------------------------------------------------------------------------
+// Faixa do Hoje (RN-87 e RN-89)
+// ---------------------------------------------------------------------------------------------
+
+export interface TreinoDaFaixa {
+  readonly treino: Treino;
+  readonly situacao: Situacao;
+}
+
+/**
+ * - `treino`: há pelo menos um, mesmo não feito.
+ * - `descanso`: dia de plano, com a semana detalhada e nada previsto.
+ * - `semDetalhe`: o plano ainda não tem os treinos do dia.
+ * - `appFechado`: a semana passou sem ninguém abrir o app.
+ * - `semPlano`: antes, depois ou entre dois planos.
+ */
+export type TipoDeDiaDaFaixa = 'treino' | 'descanso' | 'semDetalhe' | 'appFechado' | 'semPlano';
+
+export interface DiaDaFaixa {
+  readonly data: DataISO;
+  readonly tipo: TipoDeDiaDaFaixa;
+  /** A corrida primeiro: uma marca para cada um, na ordem dos nomes. */
+  readonly treinos: readonly TreinoDaFaixa[];
+}
+
+/** De segunda a domingo, sempre com sete dias. */
+export interface SemanaDaFaixa {
+  readonly segunda: DataISO;
+  readonly domingo: DataISO;
+  /** De que plano são os dias. `misto`: a semana em que um plano deu lugar a outro. */
+  readonly plano: 'atual' | 'anterior' | 'misto' | 'nenhum';
+  /** Número, volume, longão e etapa. Nula em `misto` e `nenhum`. */
+  readonly semana: Semana | null;
+  /** O que dizer no lugar dos dias. Nulo quando algum dia tem o que mostrar. */
+  readonly semDias: 'semDetalhe' | 'appFechado' | 'semPlano' | null;
+  /** O objetivo do plano atual, se cai nesta semana. */
+  readonly objetivo: { readonly data: DataISO; readonly distanciaKm: number } | null;
+  readonly dias: readonly DiaDaFaixa[];
+}
+
+export interface FaixaDoHoje {
+  /** Hoje, 3 dias antes e 3 depois. */
+  readonly aoAbrir: readonly DiaDaFaixa[];
+  /** Todas, em ordem e sem falha, da do primeiro plano guardado à última que se vê. */
+  readonly semanas: readonly SemanaDaFaixa[];
+  /**
+   * Posição em `semanas` para onde a seta leva a partir de `aoAbrir`. Nula no limite: tudo o que há
+   * naquele lado já está à vista.
+   */
+  readonly paraTras: number | null;
+  readonly paraFrente: number | null;
+}
+
+// ---------------------------------------------------------------------------------------------
 // Estado
 // ---------------------------------------------------------------------------------------------
 
