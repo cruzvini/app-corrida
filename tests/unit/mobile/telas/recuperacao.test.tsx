@@ -86,7 +86,7 @@ test('P-130 e CA-42: maratona depois de maratona, com as sugestões, volta em 12
   expect(datas).toContain(
     'Sugerida: 21 semanas cheias, 3 delas de recuperação, para subir aos poucos a partir de 12 km, com 4 corridas por semana, no nível Intermediário. Voltar direto aos 30 km de antes, logo depois das semanas leves, aumenta o risco de lesão.',
   );
-  expect(existe('risco-RK-1')).toBe(false);
+  expect(existe('risco-RK-1-prazoCurto')).toBe(false);
   await tocar('seguir');
   const corrida = textoDe('resposta-corrida');
   expect(corrida).toContain('corrida mais longa de 30 km');
