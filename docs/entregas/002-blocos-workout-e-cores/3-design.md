@@ -1,12 +1,28 @@
 # 3. Design: Blocos, .workout e cores
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** design (interface)
 - **Base:** [`3-design.md` da 001](../001-meu-plano-no-celular/3-design.md). O que não aparece aqui continua valendo. Textos em [`2-ux.md`](2-ux.md).
 - **Telas:** [`prototipo.html`](prototipo.html), com as letras do app (rode `npm install` antes). **Decisões:** ADRs [0251](../../decisions/0251-paleta-pista.md), [0252](../../decisions/0252-faixa-e-listas-so-com-texto.md) e [0253](../../decisions/0253-raias-no-detalhe.md).
 
 **Como ler:** o protótipo manda na aparência, e este documento, nos números e nos estados. Medidas em pt. Cor, faixa só com texto e raias foram escolhidas pelo usuário e não voltam à discussão.
+
+## Rodada 2
+
+As seções abaixo foram corrigidas no lugar. Nenhum token, componente ou cor novo.
+
+| Pendência | Decisão de design | Onde |
+|---|---|---|
+| P-241 | a frase entra embaixo da ajuda do campo, em `apoio` na cor `texto`. Na prévia, é parte do parágrafo de apoio | 5 |
+| P-251 | `BlocoDeAviso` neutro, a primeira coisa do chão no S1, antes do título | 6 |
+| P-243 | os blocos fecham a tela. Nada ocupa o lugar de "Como fazer" | 3 |
+| P-220, P-221 | textos confirmados por UX, sem mudança aqui | 2 e 3 |
+| P-222 | medidas conferidas no app; falta o aparelho | 4 |
+
+**Fidelidade:** olhei as capturas do app (Hoje, detalhe, Plano, Perfil, setup, tempo recente e prévia, nos dois temas, com letra em 130 e 200%). Cores, topo, faixa, raias e hierarquia dos blocos seguem este documento. Abri só a **P-260**: ao marcar a corrida de hoje com outra atividade ainda por fazer, a faixa não muda em nada.
+
+**O que o Desenvolvedor muda por causa do design:** o lugar da nota da corrida e caminhada (seção 5) e a rolagem até a frase da P-241.
 
 ## A ideia, com as três escolhas juntas
 
@@ -142,7 +158,8 @@ Uma coluna, de cima para baixo, centrada:
 | Feito | disco `cor` com o visto branco (`CheckCircle` cheio sobre um disco branco) | |
 | Não feito | círculo vazado com X, em apoio | número riscado (2) e em apoio |
 | Sem resposta | círculo cheio com "?", em `texto` | |
-| Dois treinos, situações diferentes | círculo meio cheio, em `cor` | nada riscado |
+| Dois treinos, um feito e outro não feito | círculo meio cheio, em `cor` | nada riscado |
+| Dois treinos, um feito e outro ainda previsto | nenhuma, pela regra da 001. Proponho o círculo meio cheio (P-260) | nada riscado |
 
 Em hoje, `texto` e apoio usam os tons do topo.
 
@@ -209,6 +226,8 @@ Renderizei a tabela de exemplos de Produto e os extremos (leve de 2, longão de 
 
 Título "Blocos" (`secao`, 20 acima). Cada bloco: nome em `textoForte` e pace em `valor` na primeira linha; esforço e zona em `apoio`, `textoSecundario`, na segunda; 6 em cima e embaixo, 57 no total. O texto é o do `2-ux.md`: "zona 1 ou 2", e não "1 a 2" como na prancha.
 
+**Corrida com os blocos antigos (P-243):** sem raias, sem zona e **sem a seção "Como fazer"**, nem o título dela. Depois do último bloco vem a nota de mudança, se houver, 20 abaixo; senão, só o respiro do fim da tela (28). Não pôr fio, texto nem espaço no lugar: a tela fica curta, e o chão vazio até o rodapé está certo. Outra atividade mantém a seção.
+
 ## 4. Hoje
 
 **A linha solta continua**, com cinco alturas no lugar de três, sobre a altura base (**76**, era 98): caminhada 0,1; bem leve e trote 0,2; leve 0,4; moderado 0,6; forte 0,8; muito forte 1. Treino antigo usa as mesmas alturas pelo nome do esforço. Previsto em `cor`; feito com linha branca e área em `cor`; não feito em `raia`, tracejado.
@@ -228,7 +247,7 @@ Título "Blocos" (`secao`, 20 acima). Cada bloco: nome em `textoForte` e pace em
 
 **Botões lado a lado**, 10 depois do último bloco, como na 001. A prancha empilhava, mas isso não foi objeto da escolha e gastaria mais 54.
 
-**Folga em 375 × 667**, medida no protótipo com as letras do app, área segura de 20 e a semana em segunda linha. A barra começa em 609.
+**Folga em 375 × 667** (o app mediu 76 no pior caso, `4b-visual.md`), medida no protótipo com as letras do app, área segura de 20 e a semana em segunda linha. A barra começa em 609.
 
 | Treino | "Marcar como feito" termina em | Folga |
 |---|---|---|
@@ -255,9 +274,25 @@ Em 375, a linha mais apertada ainda tem 60 entre o nome e o valor. Um aviso no t
 
 **Explicação da zona:** `apoio`, `textoSecundario`, 8 depois do último bloco. **"Adicionar pace aos treinos":** link em `traco`, 44 de altura, logo abaixo.
 
-**Setup, S2:** "Tenho um tempo recente" é link em `traco` dentro da opção marcada, com o apoio 2 abaixo. Aberto, os campos entram em 220 ms no mesmo fundo; atalhos livres em `fundo`, marcado em `atual`. "Seguir sem o tempo" é link, 8 abaixo da ajuda ou do erro.
+**Setup, S2:** "Tenho um tempo recente" é link em `traco` dentro da opção marcada, com o apoio 2 abaixo. Aberto, os campos entram em 220 ms no mesmo fundo; atalhos livres em `fundo`, marcado em `atual`. "Seguir sem o tempo" é link, 8 abaixo do que vier por último: ajuda ou frase do tempo lento.
 
 **Tela do tempo recente:** título `titulo`, apoio em `texto`, `textoSecundario`; atalhos de distância; campo "Tempo"; ajuda em `apoio`; e a meta, se houver, 28 abaixo. Rodapé com o principal e, se já há tempo, "Tirar o tempo", secundário, embaixo dele. Tirar não apaga nada do plano, então não usa âmbar.
+
+**Frase do tempo lento (P-241)**, no S2, no S5 e na tela do tempo recente, inclusive dentro de "Mudar o plano":
+
+| Item | Valor |
+|---|---|
+| Lugar | logo abaixo da ajuda do campo "Tempo", 8 de distância, na mesma margem. Antes de "Seguir sem o tempo" ou da meta, que continua 28 abaixo |
+| Estilo | `apoio` em `texto`; a ajuda segue em `textoSecundario`. É a resposta ao que a pessoa digitou, então se lê antes da ajuda. Sem ícone, fundo, fio ou âmbar, e o fio do campo não muda de cor |
+| Contraste | 16,0 / 17,3 no chão; 14,0 / 14,0 na opção marcada do S2 |
+| Altura | 63 em 375, três linhas, na margem da tela e na opção |
+| Entrada e saída | entra com `Aparecer` (220 ms; só opacidade no movimento reduzido) e sai na hora. Sem vibração |
+| Com o teclado aberto | se nascer atrás do rodapé, a tela rola só até a frase inteira ficar 12 acima dele. Do rótulo ao fim da frase são cerca de 220 (240 no S2), e cabem com o campo à vista. O foco não sai do campo |
+| Com erro no campo | só o erro |
+
+**Corrida e caminhada:** "O pace aparece quando os treinos passarem a ser só de corrida." sai de baixo do título e passa a morar nesse mesmo lugar, em `apoio` e `textoSecundario`. A frase do tempo lento a substitui ali. Se a nota ficasse no alto, sumiria no meio da digitação, e o campo pularia sob o dedo.
+
+**Na prévia**, a frase continua o parágrafo de apoio, igual a ele (`apoio`, `textoSecundario`), sem bloco nem destaque: a linha "Pace do leve", com "Sem pace" em `textoForte`, já mostra o efeito.
 
 **Prévia, "O que muda":** linhas do resumo, com rótulo em `apoio`, o antes riscado em `textoSecundario` e o depois em `textoForte`. Notas em `apoio`. Risco novo no bloco de aviso.
 
@@ -270,7 +305,8 @@ Em 375, a linha mais apertada ainda tem 60 entre o nome e o valor. Um aviso no t
 | Plano, gráfico | Contorno do previsto e área do feito em `cor`. Número da semana atual em bloco `atual`. Legenda igual |
 | Antes e depois, próximo treino, pendentes | Sem silhueta: o texto já diz treino e medida. A seta do "depois" em `textoSecundario` |
 | Plano concluído | Título e silhueta do plano no topo: previsto em linha branca, feito em `cor`. Texto no campo vermelho, em `sobreCor` |
-| Setup, S1 | Topo com a marca, a linha da marca em `cor` e o progresso em `sobreTopo` sobre `superficieNoTopo` |
+| Setup, S1 | Topo com a marca, a linha da marca em `cor` (some em tela com menos de 700 de altura) e o progresso em `sobreTopo` sobre `superficieNoTopo` |
+| **Setup, S1, com a cópia que ficou (P-251)** | `BlocoDeAviso` neutro, sem título, ícone ou ação, no chão: 16 abaixo do topo, na margem da tela, rolando com o conteúdo. O título vem 24 abaixo, como sempre. Texto em `apoio` e `texto`, e não em 17, para a pergunta seguir dominante. Já está lá quando a tela abre, sem movimento nem vibração, e recebe o primeiro foco do leitor de tela. Em 375 × 667 mede 133: o título, o apoio e duas opções aparecem sem rolar, e a terceira, cortada pelo fio do rodapé, mostra que continua |
 | Setup, demais passos | Progresso em `texto` sobre `linha`. Opção marcada em `superficie`, com círculo `atual`. Atalho marcado em `atual`, apoio dele em `sobreAtual`. Só "Continuar" é vermelho |
 | Calendário do sistema | Destaque em `cor`: o iPhone escreve em branco por cima dele, e `atual` sumiria no escuro |
 | Folhas e diálogos | Cores novas. Principal em `cor`, secundário em `superficieNaFolha` |
@@ -303,11 +339,18 @@ Vibração e movimento não mudam. **Reaproveitar:** `geometria.ts` (as alturas 
 | DS-17 | No detalhe, "Compartilhar com o Apple Watch" é secundário, e só "Marcar como feito" é vermelho |
 | DS-18 | Nenhuma silhueta de treino na faixa, no Plano, no antes e depois ou nos pendentes |
 | DS-19 | Ícone vermelho com traço branco; abertura `#2A2729` nos dois temas |
+| DS-20 | A frase da P-241 aparece 8 abaixo da ajuda, em `apoio` na cor `texto`, nos dois temas, sem ícone, fundo nem âmbar. O fio do campo não muda por causa dela |
+| DS-21 | Em 375 × 667, com o teclado aberto, a frase da P-241 aparece inteira junto do campo, e o foco fica nele |
+| DS-22 | Em corrida e caminhada, a nota do pace fica embaixo da ajuda do campo. Digitar um tempo lento a troca pela frase, e o campo não sai do lugar por causa da troca |
+| DS-23 | Com a cópia presa, o S1 abre com o bloco neutro entre o topo e o título, sem âmbar, ícone ou botão. Em 375 × 667, o título e duas opções aparecem sem rolar, e "Continuar" funciona |
+| DS-24 | Corrida com os blocos antigos: depois do último bloco vem a nota de mudança ou o fim da tela. Nenhum título, fio ou espaço de seção vazia |
+| DS-25 | A 200%, a frase e o bloco crescem com a letra, sem corte nem sobreposição, e a tela rola |
 
 ## Conferência e limites
 
 - **Reprovei no caminho:** o traço do longão de 32 km, que afinava à toa por causa do desaquecimento (hoje só repetição afina); o feito como um bloco solto no meio das raias (hoje vai até a borda); "12,5 km" e "Descanso" em 12, que não cabiam em 375.
-- **Não conferido:** nada foi medido no app nem em aparelho. As folgas são do protótipo, e por isso o DS-15 pede 40, e não 73. O Hoje e o detalhe em 200% seguem as regras da 001, sem render novo. Falta ver o vermelho no sol.
-- **Pendências:** abri P-220 a P-222 em [`pendencias.md`](pendencias.md). Nenhuma impede o desenvolvimento.
+- **Conferido na rodada 2:** as capturas do app e, num esboço em 375 com as letras do app, a altura e as quebras das duas mensagens, nos dois temas.
+- **Não conferido:** nada em aparelho, nem o vermelho no sol. As duas mensagens ainda não existem no app: o teclado (DS-21) e os 200% (DS-25) são regra, não medida.
+- **Pendências:** abri a P-260, baixa, em [`pendencias.md`](pendencias.md). Ela não impede o desenvolvimento.
 
 VEREDITO: aprovado
