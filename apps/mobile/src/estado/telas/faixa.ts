@@ -36,9 +36,10 @@ function nomesDoDia({ tipo, treinos }: DiaDoMotor): readonly NomeNaFaixa[] {
       return [textos.NOME_NA_FAIXA.descanso];
     case 'semPlano':
       return textos.SEM_PLANO_NA_FAIXA;
+    case 'appFechado':
+      return textos.APP_FECHADO_NA_FAIXA;
     // Dia que o plano ainda não detalhou nunca aparece como descanso (RN-89).
     case 'semDetalhe':
-    case 'appFechado':
       return [];
   }
 }

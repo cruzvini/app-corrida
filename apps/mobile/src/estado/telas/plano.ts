@@ -7,6 +7,7 @@ import {
   domingoDe,
   fasesDoPlano,
   momentoDoPlano,
+  passouComOAppFechado,
   riscosEmVigor,
   rotuloDaSemana,
   segundaDe,
@@ -33,7 +34,7 @@ export interface LinhaDoDia {
   readonly chave: string;
   /** Nulo no segundo treino do mesmo dia: a coluna fica vazia. */
   readonly dia: { readonly nome: string; readonly numero: number } | null;
-  /** "Intervalado" ou "Descanso". */
+  /** "Intervalado", "Descanso" ou "O app ficou fechado". */
   readonly nome: string;
   /** À direita, e não no nome: "7 km" (ADR 0252). Nula em outra atividade e no descanso. */
   readonly medida: textos.MedidaDoTreino | null;
@@ -131,23 +132,31 @@ function apoioDaLinha(treino: Treino, hoje: DataISO): string | null {
     : null;
 }
 
-function linhasDoDia(data: DataISO, treinos: readonly Treino[], hoje: DataISO): LinhaDoDia[] {
+function linhasDoDia(
+  data: DataISO,
+  treinos: readonly Treino[],
+  hoje: DataISO,
+  /** A do dia, para dizer descanso só quando é (RN-89). */
+  semana: Semana | null = null,
+): LinhaDoDia[] {
   const dia = { nome: textos.maiuscula(textos.diaCurto(data)), numero: textos.numeroDoDia(data) };
   const diaFalado = textos.falar(textos.maiuscula(textos.dataCompleta(data, hoje)));
   const comum = { hoje: data === hoje };
   if (treinos.length === 0) {
+    const fechado = semana !== null && passouComOAppFechado(semana, data, hoje);
+    const nome = textos.DIA_SEM_TREINO[fechado ? 'appFechado' : 'descanso'];
     return [
       {
         ...comum,
         chave: data,
         dia,
-        nome: 'Descanso',
+        nome,
         medida: null,
         atividade: null,
         apoio: comum.hoje ? 'Hoje' : null,
         marca: undefined,
         treinoId: null,
-        rotuloDeAcessibilidade: `${diaFalado}, descanso${comum.hoje ? ', hoje' : ''}`,
+        rotuloDeAcessibilidade: `${diaFalado}, ${textos.minuscula(nome)}${comum.hoje ? ', hoje' : ''}`,
       },
     ];
   }
@@ -191,7 +200,7 @@ export function montarDia(
 function diasDaSemana(estado: Estado, semana: Semana, hoje: DataISO): LinhaDoDia[] {
   return diasComTreinos(estado, segundaDe(semana.inicio), semana.fim)
     .filter(({ data, treinos }) => data >= semana.inicio || treinos.length > 0)
-    .flatMap(({ data, treinos }) => linhasDoDia(data, treinos, hoje));
+    .flatMap(({ data, treinos }) => linhasDoDia(data, treinos, hoje, semana));
 }
 
 // --- Semanas -------------------------------------------------------------------------------------
@@ -202,7 +211,8 @@ function lugarDa(semana: Semana, hoje: DataISO): textos.LugarDaSemana {
 }
 
 /** Os dias de uma semana que passou, só com os treinos do plano dela. */
-function diasDaPassada({ inicio, fim, treinos }: Semana, hoje: DataISO): LinhaDoDia[] | null {
+function diasDaPassada(semana: Semana, hoje: DataISO): LinhaDoDia[] | null {
+  const { inicio, fim, treinos } = semana;
   return (
     treinos &&
     diasDe(inicio, fim).flatMap((data) =>
@@ -210,6 +220,7 @@ function diasDaPassada({ inicio, fim, treinos }: Semana, hoje: DataISO): LinhaDo
         data,
         treinos.filter((treino) => treino.data === data),
         hoje,
+        semana,
       ),
     )
   );

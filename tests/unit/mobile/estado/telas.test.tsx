@@ -529,6 +529,64 @@ describe('Plano', () => {
   });
 });
 
+describe('CA-107 e UX-67: app fechado de 12/01 a 12/02, uma sexta', () => {
+  const SEXTA = '2027-02-12';
+  const naVolta = async () =>
+    motor.abrirODia(
+      viver(await comPlano(PLANO_B, '2027-01-06'), '2027-01-06', '2027-01-12'),
+      contexto(SEXTA),
+    );
+
+  test('a faixa diz "App fechado", ao abrir e na semana, sem marca, ícone nem toque', async () => {
+    const { faixa } = hojeEm(await naVolta(), SEXTA);
+    const daSemana = faixa!.semanaEm(Math.floor(faixa!.posicaoDeHoje / 7)).dias;
+    const fechados = [...faixa!.aoAbrir.dias.slice(0, 3), ...daSemana.slice(0, 4)];
+    expect(fechados.map(({ dia }) => dia)).toEqual([
+      'Ter',
+      'Qua',
+      'Qui',
+      'Seg',
+      'Ter',
+      'Qua',
+      'Qui',
+    ]);
+    for (const fechado of fechados) {
+      expect(fechado).toMatchObject({
+        nomes: [
+          { texto: 'App', estreito: true },
+          { texto: 'fechado', estreito: true },
+        ],
+        medida: null,
+        atividade: null,
+        marcas: [],
+        treinos: [],
+      });
+      expect(fechado.rotuloDeAcessibilidade).toMatch(/O app ficou fechado$/);
+    }
+    const deHoje = [...faixa!.aoAbrir.dias.slice(3), ...daSemana.slice(4)];
+    expect(deHoje.flatMap(({ nomes }) => nomes.map(({ texto }) => texto))).toContain('Descanso');
+  });
+
+  test('o Plano diz "O app ficou fechado", nesta semana e depois, e o descanso de verdade fica', async () => {
+    const estado = await naVolta();
+    const nomes = (dias: readonly { nome: string }[]) => dias.map(({ nome }) => nome);
+    const { estaSemana } = montarTelaDoPlano(estado, contexto(SEXTA))!;
+    const fechado = 'O app ficou fechado';
+    expect(nomes(estaSemana!.dias).slice(0, 4)).toEqual(Array(4).fill(fechado));
+    expect(nomes(estaSemana!.dias).slice(4)).toContain('Descanso');
+    expect(estaSemana!.dias[0]).toMatchObject({
+      treinoId: null,
+      apoio: null,
+      rotuloDeAcessibilidade: 'Segunda, 8 de fevereiro, o app ficou fechado',
+    });
+    const depois = '2027-02-16';
+    const { anteriores } = montarTelaDoPlano(viver(estado, SEXTA, depois), contexto(depois))!;
+    expect(nomes(anteriores!.planos[0]!.semanas[0]!.dias!).slice(0, 4)).toEqual(
+      Array(4).fill(fechado),
+    );
+  });
+});
+
 describe('Mudar treino', () => {
   const HOJE = '2027-01-20'; // quarta, com progressivo; domingo é o longão
   const preparar = async () =>

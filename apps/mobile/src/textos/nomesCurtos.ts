@@ -31,6 +31,12 @@ export const NOME_NA_FAIXA: Readonly<Record<TipoDeTreino | 'descanso', NomeNaFai
 /** Dia fora de um plano, numa semana com outros dias: as duas linhas da coluna. */
 export const SEM_PLANO_NA_FAIXA: readonly NomeNaFaixa[] = [apoio('Sem'), apoio('plano')];
 
+/** Estreito: em 13, quatro dias seguidos viram uma frase só em 375 (DS-45). */
+export const APP_FECHADO_NA_FAIXA: readonly NomeNaFaixa[] = [
+  { ...apoio('App'), estreito: true },
+  { ...apoio('fechado'), estreito: true },
+];
+
 /** O que se lê nas raias: a legenda em cima e o esforço de cada zona ao lado. */
 export const ROTULOS_DAS_RAIAS: {
   readonly legenda: string;
