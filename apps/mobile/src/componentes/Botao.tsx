@@ -1,4 +1,4 @@
-// Botão, link e par de ações (ADR 0244). A hierarquia vem da posição e da cor, e não da moldura.
+// Botão, link e par de ações (ADRs 0244 e 0251). A hierarquia vem da posição e da cor, e não da moldura.
 import type { ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
@@ -23,7 +23,7 @@ type PropsDoBotao = Acao & {
   icone?: NomeDoIcone;
   /** Já está fazendo: o texto diz o que é, e outro toque não conta. */
   ocupado?: boolean;
-  /** "Apagar tudo": texto em vermelho. */
+  /** "Apagar tudo": texto em âmbar, para não parecer uma ação comum. */
   destrutivo?: boolean;
   testID?: string;
 };
@@ -41,14 +41,11 @@ export function Botao({
 }: PropsDoBotao) {
   const { cores } = useTheme();
   const corDoControle = useCorDoControle();
-  const noAviso = useSuperficie() === 'aviso';
+  const superficie = useSuperficie();
+  const noAviso = superficie === 'aviso' || superficie === 'avisoNoTopo';
   const principal = variante === 'principal';
   const compacto = tamanho === 'compacto';
-  const corDoTexto: NomeDaCor = destrutivo
-    ? 'risco'
-    : principal || corDoControle === 'sobreCorBotao'
-      ? 'sobreCor'
-      : 'texto';
+  const corDoTexto: NomeDaCor = destrutivo ? 'risco' : principal ? 'sobreCor' : 'texto';
 
   return (
     <Pressable
@@ -59,6 +56,7 @@ export function Botao({
       onPress={ocupado ? undefined : aoTocar}
       style={({ pressed }) => [
         estilos.botao,
+        icone && !compacto && estilos.comIcone,
         compacto && estilos.compacto,
         compacto && (icone || noAviso) && estilos.justo,
         principal
@@ -66,7 +64,13 @@ export function Botao({
           : { backgroundColor: cores[corDoControle], opacity: pressed && !ocupado ? 0.7 : 1 },
       ]}
     >
-      {icone && <Icone nome={icone} tamanho={ICONE_DO_BOTAO} cor="traco" />}
+      {icone && (
+        <Icone
+          nome={icone}
+          tamanho={compacto ? medidas.botao.iconeCompacto : medidas.botao.icone}
+          cor={compacto ? 'traco' : corDoTexto}
+        />
+      )}
       <Texto
         estilo={noAviso ? 'apoioForte' : compacto ? 'botaoCompacto' : 'botao'}
         cor={corDoTexto}
@@ -79,7 +83,7 @@ export function Botao({
 }
 
 type PropsDoLink = Acao & {
-  cor?: 'traco' | 'risco' | 'sobreCor';
+  cor?: 'traco' | 'risco';
   icone?: NomeDoIcone;
   testID?: string;
 };
@@ -92,6 +96,8 @@ export function Link({
   icone,
   testID,
 }: PropsDoLink) {
+  // Sobre o topo o link é branco como o texto: dentro do aviso, só o sublinhado o distingue.
+  const sublinhado = useSuperficie() === 'avisoNoTopo';
   return (
     <Pressable
       testID={testID}
@@ -105,7 +111,11 @@ export function Link({
       ]}
     >
       {icone && <Icone nome={icone} tamanho={medidas.navegacao.icone} cor={cor} />}
-      <Texto estilo="textoForte" cor={cor} style={estilos.textoDoLink}>
+      <Texto
+        estilo="textoForte"
+        cor={cor}
+        style={[estilos.textoDoLink, sublinhado && estilos.sublinhado]}
+      >
         {rotulo}
       </Texto>
     </Pressable>
@@ -171,8 +181,6 @@ export function ParDeAcoes({
   );
 }
 
-const ICONE_DO_BOTAO = 14;
-
 const estilos = StyleSheet.create({
   botao: {
     minHeight: medidas.botao.altura,
@@ -184,6 +192,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     gap: medidas.botao.vao,
   },
+  comIcone: { gap: medidas.botao.vaoLargo },
   compacto: {
     minHeight: medidas.botao.alturaCompacta,
     borderRadius: raio.controle,
@@ -205,6 +214,7 @@ const estilos = StyleSheet.create({
     gap: medidas.botao.vao,
   },
   textoDoLink: { flexShrink: 1 },
+  sublinhado: { textDecorationLine: 'underline' },
   links: { flexDirection: 'row', flexWrap: 'wrap', columnGap: espaco[5], rowGap: espaco[2] },
   linksComLetraGrande: { marginTop: espaco[2] },
   linksNoAviso: { marginBottom: -10 },

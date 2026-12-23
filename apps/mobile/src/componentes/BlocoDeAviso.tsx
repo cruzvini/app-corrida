@@ -2,14 +2,16 @@
 //
 // - Mudança feita: só texto e o link "Desfazer".
 // - Volta, longão menor, plano pronto: título, texto e links.
-// - Risco: título em vermelho com ícone e botões. Avisa e não impede, então não parece erro.
+// - Risco: título em âmbar com ícone e botões. Avisa e não impede, então não parece erro.
+//
+// No topo, o texto e o ícone ficam brancos, e o link, sublinhado.
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import { espaco, medidas, raio, useTheme } from '../tema';
+import { espaco, medidas, raio, useTheme, type NomeDaCor } from '../tema';
 import { Botao, GrupoDeLinks, Link } from './Botao';
 import { Icone } from './Icone';
-import { ContextoDaSuperficie, useSuperficie } from './superficie';
+import { ContextoDaSuperficie, ehNoTopo, useSuperficie } from './superficie';
 import { Texto } from './Texto';
 import type { Acao } from './tipos';
 
@@ -33,16 +35,16 @@ export function BlocoDeAviso({
   testID,
 }: Props) {
   const { cores } = useTheme();
-  const naFolha = useSuperficie() === 'folha';
+  const superficie = useSuperficie();
+  const noTopo = ehNoTopo(superficie);
+  const fundo: NomeDaCor = noTopo
+    ? 'superficieNoTopo'
+    : superficie === 'folha'
+      ? 'superficieNaFolha'
+      : 'superficie';
   return (
-    <ContextoDaSuperficie value="aviso">
-      <View
-        testID={testID}
-        style={[
-          estilos.bloco,
-          { backgroundColor: naFolha ? cores.superficieNaFolha : cores.superficie },
-        ]}
-      >
+    <ContextoDaSuperficie value={noTopo ? 'avisoNoTopo' : 'aviso'}>
+      <View testID={testID} style={[estilos.bloco, { backgroundColor: cores[fundo] }]}>
         {titulo && (
           <View style={estilos.titulo}>
             {risco && <Icone nome="aviso" tamanho={medidas.aviso.icone} cor="risco" />}

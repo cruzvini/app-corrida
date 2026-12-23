@@ -1,4 +1,4 @@
-// O pulso do ícone Ritmo que vira treino, no campo azul do primeiro passo do setup.
+// O pulso do ícone Ritmo que vira treino, no topo do primeiro passo do setup.
 import { useWindowDimensions, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -20,7 +20,7 @@ export function LinhaDaMarca() {
         <Path
           d={caminhoDaMarca(width)}
           fill="none"
-          stroke={cores.sobreCor}
+          stroke={cores.cor}
           strokeWidth={8}
           strokeLinejoin="round"
         />

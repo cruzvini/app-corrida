@@ -6,10 +6,10 @@ import { alvoDeToque, espaco, margemDaTela, medidas, useEscalaDaLetra, useTheme 
 import { Link } from './Botao';
 import { ColunaDoDia } from './ColunaDoDia';
 import { Icone, MarcaDaSituacao } from './Icone';
-import { Figura, type Escala } from './linha/Silhueta';
+import { MedidaEmLinha } from './Medida';
 import { useCorDoControle } from './superficie';
 import { Texto } from './Texto';
-import type { Acao, Atividade, FiguraDoDia, SituacaoComMarca } from './tipos';
+import type { Acao, Atividade, MedidaCurta, SituacaoComMarca } from './tipos';
 
 type PropsDaLinha = {
   nome: string;
@@ -20,10 +20,10 @@ type PropsDaLinha = {
   marca?: SituacaoComMarca | undefined;
   /** Coluna do dia. `null` deixa a coluna vazia, no segundo treino do mesmo dia. */
   dia?: { readonly nome: string; readonly numero: number } | null;
-  /** Silhueta ou ícone, numa coluna só. Com letra a partir de 160%, sai, e o nome usa a largura. */
-  figura?: FiguraDoDia | undefined;
-  /** Escala comum às figuras da lista: `escalaDasFiguras`. */
-  escala?: Escala;
+  /** À direita, em número grande: o nome não repete a medida (ADR 0252). */
+  medida?: MedidaCurta | null | undefined;
+  /** Ícone da outra atividade, no lugar da medida. Com letra a partir de 160%, sai. */
+  atividade?: Atividade | undefined;
   seta?: 'avancar' | 'abrir' | 'recolher';
   /** Faixa de fundo de borda a borda. */
   hoje?: boolean;
@@ -46,8 +46,8 @@ export function LinhaDeLista({
   apoio,
   marca,
   dia,
-  figura,
-  escala = medidas.silhueta.noPlano,
+  medida,
+  atividade,
   seta,
   hoje = false,
   inativa = false,
@@ -77,10 +77,9 @@ export function LinhaDeLista({
           </View>
         )}
       </View>
-      {figura && !muitoGrande && (
-        <View style={estilos.figura}>
-          <Figura figura={figura} escala={escala} icone={medidas.lista.icone} justa />
-        </View>
+      {medida && <MedidaEmLinha {...medida} />}
+      {atividade && !muitoGrande && (
+        <Icone nome={atividade} tamanho={medidas.lista.icone} cor="textoSecundario" />
       )}
       {seta && !inativa && (
         <Icone
@@ -93,7 +92,10 @@ export function LinhaDeLista({
   );
 
   const rotulo =
-    rotuloDeAcessibilidade ?? [dia?.nome, dia?.numero, nome, apoio].filter(Boolean).join(', ');
+    rotuloDeAcessibilidade ??
+    [dia?.nome, dia?.numero, nome, medida && `${medida.numero} ${medida.unidade}`, apoio]
+      .filter(Boolean)
+      .join(', ');
   const estilo = [
     estilos.linha,
     { minHeight: altura },
@@ -281,7 +283,6 @@ const estilos = StyleSheet.create({
   },
   noAlto: { alignItems: 'flex-start' },
   textos: { flex: 1 },
-  figura: { width: medidas.silhueta.noPlano.larguraMaxima, alignSelf: 'center' },
   apoio: { flexDirection: 'row', alignItems: 'center', gap: espaco[1] },
   textoDoApoio: { flexShrink: 1 },
   comAcoes: {

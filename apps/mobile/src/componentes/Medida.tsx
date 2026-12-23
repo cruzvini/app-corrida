@@ -1,4 +1,4 @@
-// O número que domina a tela, os blocos do treino e o título com seta (ADR 0242).
+// O número que domina a tela, a medida curta das listas e o título com seta (ADRs 0242 e 0252).
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -8,10 +8,12 @@ import {
   medidas,
   tipografia,
   useEscalaDaLetra,
+  useTheme,
   type NomeDoEstilo,
 } from '../tema';
 import { Icone } from './Icone';
 import { aumentoMaximoDo, Texto } from './Texto';
+import type { MedidaCurta } from './tipos';
 
 type Props = {
   numero: string;
@@ -81,25 +83,44 @@ export function TituloComSeta({ titulo, seta = true }: { titulo: string; seta?: 
   );
 }
 
-/** Um bloco do treino: o que fazer e, à direita, o pace ou a intensidade. */
-export function LinhaDeBloco({
-  nome,
-  valor,
-  rotuloDeAcessibilidade,
-}: {
-  nome: string;
-  valor?: string | undefined;
-  rotuloDeAcessibilidade?: string;
-}) {
-  const { grande } = useEscalaDaLetra();
+type PropsDaCurta = MedidaCurta & {
+  /** `naFaixa` tem a letra e o vão da faixa de sete dias; sem ele, os da linha do Plano. */
+  naFaixa?: boolean;
+  /** Treino não feito, na faixa: o número riscado e apagado. */
+  riscada?: boolean;
+};
+
+/** Número grande com a unidade pequena na mesma base: "7 km". */
+export function MedidaEmLinha({ numero, unidade, naFaixa = false, riscada = false }: PropsDaCurta) {
+  const { escala } = useEscalaDaLetra();
+  const { cores } = useTheme();
+  const letra = naFaixa ? 'medidaDaFaixa' : 'secao';
+  const letraDaUnidade = naFaixa ? 'unidadeDaFaixa' : 'legenda';
   return (
     <View
-      accessible
-      accessibilityLabel={rotuloDeAcessibilidade ?? [nome, valor].filter(Boolean).join(', ')}
-      style={grande ? estilos.blocoEmpilhado : estilos.bloco}
+      style={[
+        estilos.curta,
+        { gap: naFaixa ? 2 : espaco[1], paddingBottom: sobraAbaixoDaBase(letra, escala) },
+      ]}
     >
-      <Texto style={grande ? undefined : { flex: 1 }}>{nome}</Texto>
-      {valor && <Texto estilo="valor">{valor}</Texto>}
+      <NaBase estilo={letra}>
+        <Texto estilo={letra} cor={riscada ? 'textoSecundario' : 'texto'} numberOfLines={1}>
+          {numero}
+        </Texto>
+        {riscada && (
+          <View
+            testID="risco-na-medida"
+            style={[estilos.riscoNaMedida, { backgroundColor: cores.textoSecundario }]}
+          />
+        )}
+      </NaBase>
+      {unidade !== '' && (
+        <NaBase estilo={letraDaUnidade}>
+          <Texto estilo={letraDaUnidade} cor="textoSecundario" numberOfLines={1}>
+            {unidade}
+          </Texto>
+        </NaBase>
+      )}
     </View>
   );
 }
@@ -118,6 +139,7 @@ const estilos = StyleSheet.create({
   numero: { flexDirection: 'row', alignItems: 'flex-end', gap: espaco[2] },
   titulo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   textoDoTitulo: { flexShrink: 1 },
-  bloco: { flexDirection: 'row', gap: espaco[4], paddingVertical: 6 },
-  blocoEmpilhado: { paddingVertical: 10 },
+  curta: { flexDirection: 'row', alignItems: 'flex-end' },
+  // Um traço de 2, que o `line-through` do iPhone não deixa escolher, no meio dos algarismos.
+  riscoNaMedida: { position: 'absolute', left: -1, right: -1, top: '50%', height: 2 },
 });

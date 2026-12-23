@@ -9,6 +9,7 @@ import { Link } from './Botao';
 import { Divisoria } from './ListaComDivisorias';
 import { ContextoDaSuperficie } from './superficie';
 import { Texto } from './Texto';
+import { BarraDeStatusClara, TopoAcimaDaTela } from './Topo';
 import type { Acao } from './tipos';
 
 type PropsDaTela = {
@@ -17,8 +18,13 @@ type PropsDaTela = {
   topo?: ReactNode;
   /** Fica parado embaixo, acima do teclado. */
   rodape?: ReactNode;
-  /** O topo cuida da própria área segura, como o campo azul do primeiro passo do setup. */
-  topoAteABorda?: boolean;
+  /**
+   * A tela começa com um `Topo`: a área segura e o que fica parado em cima ganham a cor dele, a
+   * barra de status fica clara, e puxar a tela para baixo mostra o topo, e não o chão.
+   */
+  comTopo?: boolean;
+  /** Respiro no fim do que rola. */
+  respiroNoFim?: number;
   /** Para rolar até um campo com erro. */
   refDaRolagem?: Ref<ComponentRef<typeof ScrollView>>;
   testID?: string;
@@ -28,7 +34,8 @@ export function Tela({
   children,
   topo,
   rodape,
-  topoAteABorda = false,
+  comTopo = false,
+  respiroNoFim = espaco[6],
   refDaRolagem,
   testID,
 }: PropsDaTela) {
@@ -40,16 +47,23 @@ export function Tela({
       behavior="padding"
       // O respiro da área segura do rodapé fica atrás do teclado, e não acima dele.
       keyboardVerticalOffset={-bottom}
-      style={[estilos.tela, { backgroundColor: cores.fundo, paddingTop: topoAteABorda ? 0 : top }]}
+      style={[estilos.tela, { backgroundColor: cores.fundo }]}
     >
-      {topo}
+      {comTopo && <BarraDeStatusClara />}
+      <View
+        testID="area-segura"
+        style={{ paddingTop: top, backgroundColor: comTopo ? cores.topo : cores.fundo }}
+      >
+        <ContextoDaSuperficie value={comTopo ? 'topo' : 'fundo'}>{topo}</ContextoDaSuperficie>
+      </View>
       <ScrollView
         {...(refDaRolagem ? { ref: refDaRolagem } : null)}
         style={estilos.tela}
-        contentContainerStyle={estilos.conteudo}
+        contentContainerStyle={[estilos.conteudo, { paddingBottom: respiroNoFim }]}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
       >
+        {comTopo && <TopoAcimaDaTela />}
         {children}
       </ScrollView>
       {rodape}
@@ -111,20 +125,9 @@ export function Rodape({ children }: { children: ReactNode }) {
   );
 }
 
-/** Fundo na cor do app, com o que está dentro nas cores que valem sobre ele. */
-export function CampoDaMarca({ children }: { children: ReactNode }) {
-  const { cores } = useTheme();
-  const { top } = useSafeAreaInsets();
-  return (
-    <View style={{ backgroundColor: cores.cor, paddingTop: top }}>
-      <ContextoDaSuperficie value="cor">{children}</ContextoDaSuperficie>
-    </View>
-  );
-}
-
 const estilos = StyleSheet.create({
   tela: { flex: 1 },
-  conteudo: { flexGrow: 1, paddingBottom: espaco[6] },
+  conteudo: { flexGrow: 1 },
   margem: { paddingHorizontal: margemDaTela },
   navegacao: {
     minHeight: medidas.navegacao.altura,

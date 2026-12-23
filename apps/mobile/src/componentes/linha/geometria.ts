@@ -1,24 +1,27 @@
-// Geometria da linha do treino (ADR 0242): a altura é o esforço, e a largura, a distância ou o
-// tempo. Funções puras, portadas do script de docs/entregas/001-meu-plano-no-celular/prototipo.html.
+// Geometria da linha do treino solta, do Hoje (ADR 0242), e do gráfico do plano: a altura é o
+// esforço, e a largura, a distância ou o tempo. A das raias está em geometriaDasRaias.ts.
 import type { Esforco, Trecho } from '../tipos';
 
 export type Ponto = readonly [x: number, y: number];
 
 /** Altura de cada esforço sobre a altura base. */
 export const ALTURA_DO_ESFORCO: Readonly<Record<Esforco, number>> = {
-  caminhada: 0.16,
-  leve: 0.36,
-  moderado: 0.68,
-  forte: 1,
+  caminhada: 0.1,
+  bemLeve: 0.2,
+  leve: 0.4,
+  moderado: 0.6,
+  forte: 0.8,
+  muitoForte: 1,
 };
 
 /** A rampa entre dois esforços nunca passa desta parte do trecho. */
-const PARTE_DA_RAMPA = 0.42;
+export const PARTE_DA_RAMPA = 0.42;
 
 const somar = (valores: readonly number[]) => valores.reduce((soma, valor) => soma + valor, 0);
 
 /** Só trechos com tamanho entram no desenho. */
-const comTamanho = (trechos: readonly Trecho[]) => trechos.filter((trecho) => trecho.tamanho > 0);
+export const comTamanho = (trechos: readonly Trecho[]) =>
+  trechos.filter((trecho) => trecho.tamanho > 0);
 
 /** Soma dos tamanhos: a distância ou o tempo do treino. */
 export const tamanhoTotal = (trechos: readonly Trecho[]) =>
@@ -64,7 +67,7 @@ export function pontosDoTreino(
 }
 
 /** Número curto para o atributo `d` do SVG. */
-const n = (valor: number) => String(Math.round(valor * 10) / 10);
+export const n = (valor: number) => String(Math.round(valor * 10) / 10);
 
 /**
  * Caminho SVG pelos pontos, com os cantos arredondados. Aqui o y vira para baixo: o chão fica em
@@ -97,7 +100,7 @@ export function caminhoArredondado(pontos: readonly Ponto[], chao: number, raio:
     .join('');
 }
 
-// Linha grande, do Hoje e do detalhe ---------------------------------------------------------
+// Linha do Hoje ---------------------------------------------------------
 
 const GRANDE = {
   /** O chão entra e sai pelas bordas da tela. */
@@ -110,8 +113,8 @@ const GRANDE = {
   parteDoTrecho: 0.62,
   /** Do topo do desenho ao centro do traço mais alto. */
   topo: 5,
-  /** Do centro do chão até a base do desenho. */
-  base: 5,
+  /** Do centro do chão até a base do desenho, com o respiro que a área do feito cobre. */
+  base: 10,
 } as const;
 
 export type DesenhoDaLinha = {
@@ -124,6 +127,15 @@ export type DesenhoDaLinha = {
   readonly area: string;
 };
 
+/**
+ * Só a repetição e o trote afinam o traço: o desaquecimento de um longão é curto, mas sozinho não
+ * vira borrão. Treino antigo não diz o que se repete, então conta tudo.
+ */
+function queAfinam(trechos: readonly Trecho[]): readonly Trecho[] {
+  const antigo = trechos.every(({ zona }) => !zona);
+  return antigo ? trechos : trechos.filter(({ papel }) => papel !== undefined);
+}
+
 /** A linha do treino de borda a borda. Ocupa só a altura do maior esforço: um leve é baixo. */
 export function desenharLinha(
   trechos: readonly Trecho[],
@@ -135,12 +147,13 @@ export function desenharLinha(
   const chao = GRANDE.topo + maiorAltura;
   const altura = chao + GRANDE.base;
 
-  const menorTrecho = Math.min(...validos.map((t) => t.tamanho));
-  const larguraDoMenor =
-    (menorTrecho / tamanhoTotal(validos)) * Math.max(0, largura - 2 * GRANDE.margem);
-  const traco = validos.length
-    ? Math.min(GRANDE.traco, Math.max(GRANDE.tracoMinimo, GRANDE.parteDoTrecho * larguraDoMenor))
-    : GRANDE.traco;
+  const estreitos = queAfinam(validos).map(
+    ({ tamanho }) => (tamanho / tamanhoTotal(validos)) * Math.max(0, largura - 2 * GRANDE.margem),
+  );
+  const traco = Math.min(
+    GRANDE.traco,
+    Math.max(GRANDE.tracoMinimo, GRANDE.parteDoTrecho * Math.min(...estreitos)),
+  );
 
   const contorno = caminhoArredondado(
     pontosDoTreino(validos, largura, alturaBase, GRANDE),
@@ -153,110 +166,6 @@ export function desenharLinha(
     traco: Math.round(traco * 10) / 10,
     contorno,
     area: `${contorno}L${n(largura)} ${n(altura)}L0 ${n(altura)}Z`,
-  };
-}
-
-// Silhueta, da faixa, do Plano e do antes e depois ------------------------------------------
-
-const PEQUENA = {
-  rampa: 4,
-  canto: 2,
-  traco: 2,
-  larguraMinima: 12,
-  larguraMinimaComBlocos: 28,
-  larguraDasRepeticoes: 36,
-  repeticoes: 3,
-} as const;
-
-/** Trechos mais fortes que os dois vizinhos: as repetições de um intervalado ou de um limiar. */
-function repeticoesDe(trechos: readonly Trecho[]): Trecho[] {
-  return trechos.filter((trecho, i) => {
-    const antes = trechos[i - 1];
-    const depois = trechos[i + 1];
-    if (!antes || !depois) return false;
-    const altura = ALTURA_DO_ESFORCO[trecho.esforco];
-    return ALTURA_DO_ESFORCO[antes.esforco] < altura && ALTURA_DO_ESFORCO[depois.esforco] < altura;
-  });
-}
-
-/**
- * Em tamanho pequeno, várias repetições viram um borrão: mostra até 3, com trechos iguais.
- * Treino sem repetição volta como veio.
- */
-export function simplificar(trechos: readonly Trecho[]): readonly Trecho[] {
-  const repeticoes = repeticoesDe(trechos);
-  const [repeticao] = repeticoes;
-  const primeiro = trechos[0];
-  const ultimo = trechos.at(-1);
-  if (repeticoes.length < 2 || !repeticao || !primeiro || !ultimo) return trechos;
-
-  const descanso = trechos[trechos.indexOf(repeticao) + 1] ?? ultimo;
-  const quantas = Math.min(PEQUENA.repeticoes, repeticoes.length);
-  const meio = Array.from({ length: quantas }, (_, i): Trecho[] => {
-    const forte = { esforco: repeticao.esforco, tamanho: 0.95 };
-    return i < quantas - 1 ? [forte, { esforco: descanso.esforco, tamanho: 0.95 }] : [forte];
-  }).flat();
-  return [
-    { esforco: primeiro.esforco, tamanho: 1.5 },
-    ...meio,
-    { esforco: ultimo.esforco, tamanho: 1.1 },
-  ];
-}
-
-/**
- * Pontos por quilômetro da semana inteira. Se a maior corrida passaria da largura máxima, a semana
- * toda encolhe junto, para as larguras continuarem comparáveis.
- */
-export function escalaDaSemana(
-  distancias: readonly number[],
-  { porKm, larguraMaxima }: { porKm: number; larguraMaxima: number },
-): number {
-  const maior = Math.max(0, ...distancias);
-  return maior * porKm > larguraMaxima ? larguraMaxima / maior : porKm;
-}
-
-export type DesenhoDaSilhueta = {
-  readonly largura: number;
-  readonly altura: number;
-  readonly traco: number;
-  readonly caminho: string;
-};
-
-/**
- * Forma fechada do treino, apoiada embaixo. A escala da altura é fixa, para comparar treinos de olho.
- * `justa` tira a sobra de cima: numa lista, o desenho fica no centro da linha (P-112).
- */
-export function desenharSilhueta(
-  trechos: readonly Trecho[],
-  altura: number,
-  medida: { readonly porKm: number } | { readonly largura: number },
-  justa = false,
-): DesenhoDaSilhueta {
-  const { traco } = PEQUENA;
-  const validos = comTamanho(trechos);
-  const simples = simplificar(validos);
-  const temRepeticoes = simples !== validos;
-  const minima = temRepeticoes
-    ? PEQUENA.larguraDasRepeticoes
-    : validos.length > 1
-      ? PEQUENA.larguraMinimaComBlocos
-      : PEQUENA.larguraMinima;
-  const util =
-    'largura' in medida ? medida.largura : Math.max(minima, tamanhoTotal(validos) * medida.porKm);
-  const rampa = Math.min(PEQUENA.rampa, util * (temRepeticoes ? 0.055 : 0.12));
-
-  const pontos = pontosDoTreino(simples, util, altura - traco, { margem: 0, rampa })
-    // O primeiro e o último ponto são o chão até as bordas, que aqui não existe.
-    .slice(1, -1)
-    .map(([x, y]): Ponto => [x + traco / 2, y]);
-  const usada = justa && validos.length ? Math.max(...pontos.map(([, y]) => y)) + traco : altura;
-  return {
-    largura: util + traco,
-    altura: usada,
-    traco,
-    caminho: validos.length
-      ? `${caminhoArredondado(pontos, usada - traco / 2, PEQUENA.canto)}Z`
-      : '',
   };
 }
 

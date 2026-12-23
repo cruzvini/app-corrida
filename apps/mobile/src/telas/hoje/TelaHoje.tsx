@@ -5,12 +5,14 @@ import { StyleSheet, View, type ScrollView } from 'react-native';
 
 import {
   BlocoDeAviso,
+  DataESemana,
   FaixaDeSeteDias,
   LinhaComAcoes,
   Link,
   Margem,
   Tela,
   Texto,
+  Topo,
   vibrar,
 } from '../../componentes';
 import {
@@ -33,6 +35,7 @@ import { useNavegar } from '../navegacao';
 import { FolhaDoDia } from './FolhaDoDia';
 import { DiaDeDescanso, PlanoConcluido, PlanoPorComecar, TreinoDeHoje } from './partes';
 import { TreinosSemResposta } from './Pendentes';
+import { textosDoDia } from './textosDoDia';
 
 export function TelaHoje() {
   const { estado, contexto, respondidos } = useRetrato();
@@ -95,35 +98,31 @@ function Hoje({ tela }: { tela: Conteudo }) {
 
   return (
     <>
-      <Tela testID="tela-hoje" refDaRolagem={rolagem} topo={<AvisoDeErro />}>
-        {!semRotulo && (
-          <Margem style={estilos.cabecalho}>
-            <Texto estilo="textoForte" cabecalho>
-              {tela.data}
-            </Texto>
-            {tela.rotulo && (
-              <Texto estilo="apoio" cor="textoSecundario">
-                {tela.rotulo}
-              </Texto>
-            )}
-          </Margem>
-        )}
-        {temAvisoNoTopo && (
-          <Margem style={estilos.avisoNoTopo}>
-            {confirmacao || recado ? (
-              <AvisoNoTopo
-                confirmacao={confirmacao}
-                recado={recado}
-                aoDesfazer={pedirParaDesfazer}
-              />
-            ) : (
-              volta && <AvisoDaSemana aviso={volta} acoes={doAviso(volta)} />
-            )}
-          </Margem>
-        )}
-        {/* No plano concluído, o objetivo sem resposta vem antes do resumo. */}
-        {semRotulo && semResposta}
-        <View style={temAvisoNoTopo ? estilos.principalComAviso : estilos.principal}>
+      <Tela testID="tela-hoje" comTopo refDaRolagem={rolagem} topo={<AvisoDeErro />}>
+        <Topo>
+          {!semRotulo && (
+            <Margem style={estilos.cabecalho}>
+              <DataESemana data={tela.data} semana={tela.rotulo ?? undefined} />
+            </Margem>
+          )}
+          {temAvisoNoTopo && (
+            <Margem style={estilos.avisoNoTopo}>
+              {confirmacao || recado ? (
+                <AvisoNoTopo
+                  confirmacao={confirmacao}
+                  recado={recado}
+                  aoDesfazer={pedirParaDesfazer}
+                />
+              ) : (
+                volta && <AvisoDaSemana aviso={volta} acoes={doAviso(volta)} />
+              )}
+            </Margem>
+          )}
+          {/* No plano concluído, o objetivo sem resposta vem antes do resumo. */}
+          {semRotulo && semResposta}
+          <View style={temAvisoNoTopo ? estilos.principalComAviso : estilos.principal} />
+        </Topo>
+        <View>
           {principal.tipo === 'treino' && (
             <TreinoDeHoje
               card={principal}
@@ -188,6 +187,7 @@ function Hoje({ tela }: { tela: Conteudo }) {
             <FaixaDeSeteDias
               dias={faixa.map(({ treinos, ...umDia }) => ({
                 ...umDia,
+                ...textosDoDia(estado, { treinos, ...umDia }),
                 aoTocar:
                   treinos.length === 0
                     ? undefined
@@ -223,8 +223,8 @@ function Hoje({ tela }: { tela: Conteudo }) {
 const estilos = StyleSheet.create({
   cabecalho: { paddingTop: 6 },
   avisoNoTopo: { marginTop: espaco[3] },
-  principal: { marginTop: 14 },
-  principalComAviso: { marginTop: 18 },
+  principal: { height: espaco[2] },
+  principalComAviso: { height: espaco[3] },
   outra: { marginTop: 10 },
   bloco: { marginTop: espaco[4] },
   faixa: { marginTop: 14 },

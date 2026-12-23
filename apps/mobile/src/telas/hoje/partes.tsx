@@ -7,16 +7,16 @@ import {
   CampoDeFeito,
   FORA_DO_LEITOR,
   Icone,
-  LinhaComFeito,
   LinhaDeBloco,
   LinhaDoTreino,
   Margem,
   Medida,
   ParDeAcoes,
-  Silhueta,
   SilhuetaDoPlano,
   Texto,
   TituloComSeta,
+  Topo,
+  TreinoNoTopo,
   type Trecho,
 } from '../../componentes';
 import type {
@@ -51,37 +51,50 @@ export function TreinoDeHoje({
   const { titulo, medida, apoio, corrida, blocos, nota, objetivo, situacao } = card;
   return (
     <View testID={`treino-de-hoje-${situacao}`}>
-      <Pressable
-        testID="abrir-treino"
-        accessibilityRole="button"
-        accessibilityLabel={card.rotuloDeAcessibilidade}
-        onPress={aoAbrir}
-        style={({ pressed }) => [
-          estilos.cabeca,
-          !medida && estilos.cabecaSemMedida,
-          pressed && estilos.pressionado,
-        ]}
-      >
-        {medida ? (
-          <>
-            <TituloComSeta titulo={titulo} seta={card.comSeta} />
-            <Medida {...medida} apoio={apoio ?? undefined} />
-          </>
-        ) : (
-          <Texto estilo="grande">{titulo}</Texto>
-        )}
-      </Pressable>
-      <LinhaComFeito
+      <TreinoNoTopo
         // O treino de outro dia não herda a animação do anterior.
         key={card.id}
         trechos={corrida?.trechos ?? SEM_TRECHOS}
         situacao={situacao}
         aoTocar={aoAbrir}
-        feito={{
-          texto: card.texto ?? undefined,
-          apoio: card.proximo ?? undefined,
-          acao: { rotulo: HOJE.desmarcar, aoTocar: aoDesmarcar },
-        }}
+        feito={
+          <Margem style={estilos.feito}>
+            <View testID="depois-de-feito">
+              {card.texto && <Texto>{card.texto}</Texto>}
+              {card.proximo && <Texto cor="textoSecundario">{card.proximo}</Texto>}
+            </View>
+            <View style={estilos.desmarcar}>
+              <Botao
+                rotulo={HOJE.desmarcar}
+                variante="secundario"
+                tamanho="compacto"
+                aoTocar={aoDesmarcar}
+              />
+            </View>
+          </Margem>
+        }
+        cabeca={
+          <Pressable
+            testID="abrir-treino"
+            accessibilityRole="button"
+            accessibilityLabel={card.rotuloDeAcessibilidade}
+            onPress={aoAbrir}
+            style={({ pressed }) => [
+              estilos.cabeca,
+              !medida && estilos.cabecaSemMedida,
+              pressed && estilos.pressionado,
+            ]}
+          >
+            {medida ? (
+              <>
+                <TituloComSeta titulo={titulo} seta={card.comSeta} />
+                <Medida {...medida} apoio={apoio ?? undefined} />
+              </>
+            ) : (
+              <Texto estilo="grande">{titulo}</Texto>
+            )}
+          </Pressable>
+        }
       >
         {situacao === 'naoFeito' ? (
           <Margem style={estilos.naoFeito}>
@@ -132,7 +145,7 @@ export function TreinoDeHoje({
             </View>
           </Margem>
         )}
-      </LinhaComFeito>
+      </TreinoNoTopo>
     </View>
   );
 }
@@ -152,23 +165,25 @@ type PropsDoGrande = {
 function DiaSemTreino({ sobre, titulo, proximo, comAviso, aoAbrir, children }: PropsDoGrande) {
   return (
     <View>
-      <Margem style={[estilos.grande, comAviso && estilos.grandeComAviso]}>
-        {sobre ? (
-          // Um cabeçalho só para o leitor de tela: a frase inteira.
-          <View
-            accessible
-            accessibilityRole="header"
-            accessibilityLabel={falar(`${sobre} ${titulo}`)}
-            style={estilos.tituloComSobre}
-          >
-            <Texto estilo="tipo">{sobre}</Texto>
+      <Topo>
+        <Margem style={[estilos.grande, comAviso && estilos.grandeComAviso]}>
+          {sobre ? (
+            // Um cabeçalho só para o leitor de tela: a frase inteira.
+            <View
+              accessible
+              accessibilityRole="header"
+              accessibilityLabel={falar(`${sobre} ${titulo}`)}
+              style={estilos.tituloComSobre}
+            >
+              <Texto estilo="tipo">{sobre}</Texto>
+              <Texto estilo="grande">{titulo}</Texto>
+            </View>
+          ) : (
             <Texto estilo="grande">{titulo}</Texto>
-          </View>
-        ) : (
-          <Texto estilo="grande">{titulo}</Texto>
-        )}
-      </Margem>
-      <LinhaDoTreino trechos={SEM_TRECHOS} situacao="previsto" />
+          )}
+        </Margem>
+        <LinhaDoTreino trechos={SEM_TRECHOS} situacao="previsto" />
+      </Topo>
       {proximo && (
         <Pressable
           testID="proximo-treino"
@@ -183,14 +198,6 @@ function DiaSemTreino({ sobre, titulo, proximo, comAviso, aoAbrir, children }: P
             </Texto>
             <Texto estilo="tipo">{proximo.texto}</Texto>
           </View>
-          {proximo.corrida && (
-            <Silhueta
-              corrida={proximo.corrida}
-              situacao="previsto"
-              escala={medidas.silhueta.noProximo}
-              justa
-            />
-          )}
           <Icone nome="avancar" tamanho={medidas.lista.seta} cor="textoSecundario" />
         </Pressable>
       )}
@@ -239,13 +246,15 @@ export function PlanoConcluido({
 }) {
   return (
     <View testID="plano-concluido">
-      <Margem style={estilos.concluido}>
-        <Texto estilo="grande" cabecalho>
-          {dia.titulo}
-        </Texto>
-      </Margem>
-      <SilhuetaDoPlano previsto={dia.previsto} feito={dia.feito} />
-      <CampoDeFeito texto={dia.texto} />
+      <Topo>
+        <Margem style={estilos.concluido}>
+          <Texto estilo="grande" cabecalho>
+            {dia.titulo}
+          </Texto>
+        </Margem>
+        <SilhuetaDoPlano previsto={dia.previsto} feito={dia.feito} />
+        <CampoDeFeito texto={dia.texto} />
+      </Topo>
       <Margem style={estilos.botoesDoConcluido}>
         <Botao rotulo={HOJE.planoNovo} aoTocar={aoMontarNovo} testID="plano-novo" />
         <Botao rotulo={HOJE.verOQueTerminou} variante="secundario" aoTocar={aoVerOPlano} />
@@ -255,14 +264,16 @@ export function PlanoConcluido({
 }
 
 const estilos = StyleSheet.create({
-  cabeca: { paddingHorizontal: medidas.margemDaTela, gap: 6, paddingBottom: espaco[1] },
+  cabeca: { paddingHorizontal: medidas.margemDaTela, gap: espaco[1] },
   /** Só outra atividade: a composição do descanso, com o nome longe do chão. */
   cabecaSemMedida: {
     paddingTop: espaco[6],
     paddingBottom: medidas.linhaDoTreino.acimaDoChao,
   },
   pressionado: { opacity: 0.6 },
-  corpo: { paddingTop: 6 },
+  feito: { paddingTop: 18 },
+  desmarcar: { marginTop: 14 },
+  corpo: { paddingTop: espaco[2] },
   acoes: { marginTop: 10 },
   naoFeito: { paddingTop: 14, gap: espaco[2] },
   situacao: { flexDirection: 'row', alignItems: 'center', gap: 6 },

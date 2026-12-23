@@ -1,5 +1,5 @@
 // As telas do protótipo montadas só com os componentes, uma por peça. Serve para comparar lado a
-// lado com docs/entregas/001-meu-plano-no-celular/prototipo.html; não são as telas do app.
+// lado com os protótipos em docs/entregas/; não são as telas do app.
 import { useState, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -8,12 +8,13 @@ import {
   Atalhos,
   BarraDeAbas,
   BlocoDeAviso,
+  BlocoNoDetalhe,
   Botao,
-  CampoDaMarca,
   CampoDeFeito,
   CampoDeNumero,
   CampoDeTempo,
   Contador,
+  DataESemana,
   Dialogo,
   FaixaDeSeteDias,
   Folha,
@@ -23,7 +24,6 @@ import {
   Icone,
   LegendaDoVolume,
   LinhaComAcoes,
-  LinhaComFeito,
   LinhaDaMarca,
   LinhaDeBloco,
   LinhaDeDado,
@@ -34,23 +34,26 @@ import {
   ListaComDivisorias,
   Margem,
   Medida,
+  MensagemDeErro,
   NavegacaoDoTopo,
   OpcaoDeEscolha,
   ParDeAcoes,
   Progresso,
+  Raias,
   Rodape,
-  Silhueta,
   SilhuetaDoPlano,
   Tela,
   Texto,
   TituloComSeta,
+  Topo,
+  TreinoNoTopo,
   type Corrida,
   type DiaDaFaixa,
-  type FiguraDoDia,
   type Situacao,
 } from '../componentes';
 import { espaco, medidas, useTheme } from '../tema';
 import { DIALOGOS, PASSO_CORRIDA, PASSO_OBJETIVO, PERFIL } from '../textos';
+import { ROTULOS_DAS_RAIAS } from '../textos/nomesCurtos';
 import * as ex from './exemplos';
 
 const { nada } = ex;
@@ -70,31 +73,69 @@ function Abas({ atual, dia }: { atual: 0 | 1 | 2; dia: number }) {
   return <BarraDeAbas {...props} />;
 }
 
-function Cabecalho({ data, semana }: { data: string; semana: string }) {
-  return (
-    <Margem style={{ paddingTop: 6 }}>
-      <Texto estilo="textoForte" cabecalho>
-        {data}
-      </Texto>
-      <Texto estilo="apoio" cor="textoSecundario">
-        {semana}
-      </Texto>
-    </Margem>
-  );
-}
+const PACES = {
+  bemLeve: '7:20 a 8:10/km',
+  leve: '6:45 a 7:35/km',
+  moderado: '6:10 a 6:40/km',
+  forte: '5:50 a 6:10/km',
+  muitoForte: '5:25 a 5:40/km',
+};
 
-const PACE_LEVE = '6:45 a 7:35/km';
+type Bloco = ComponentProps<typeof LinhaDeBloco>;
 
-const BLOCOS: readonly (readonly [string, string?])[] = [
-  ['Aquecimento 2,8 km', PACE_LEVE],
-  ['3 × 800 m', '5:25 a 5:40/km'],
-  ['Trote de 400 m entre as repetições', PACE_LEVE],
-  ['Desaquecimento 1 km', PACE_LEVE],
-];
+const bemLeve = (nome: string): Bloco => ({ nome, valor: 'Bem leve', tipoDoValor: 'apagado' });
+const comPace = (nome: string, valor: string, zona: string, apoio?: string): Bloco => ({
+  nome,
+  valor,
+  zona,
+  apoio,
+});
+const semPace = (nome: string, valor: string, zona: string, apoio?: string): Bloco => ({
+  ...comPace(nome, valor, zona, apoio),
+  tipoDoValor: 'palavra',
+});
 
-function Blocos({ blocos }: { blocos: typeof BLOCOS }) {
-  return blocos.map(([nome, valor]) => <LinhaDeBloco key={nome} nome={nome} valor={valor} />);
-}
+const BLOCOS = {
+  leve: [
+    bemLeve('Aquecimento 1 km'),
+    comPace('Leve 3,5 km', PACES.leve, 'zona 2'),
+    bemLeve('Desaquecimento 0,5 km'),
+  ],
+  progressivo: [
+    bemLeve('Aquecimento 1 km'),
+    comPace('Leve 1,5 km', PACES.leve, 'zona 2'),
+    comPace('Moderado 2 km', PACES.moderado, 'zona 3'),
+    comPace('Forte 1 km', PACES.forte, 'zona 4'),
+    bemLeve('Desaquecimento 0,5 km'),
+  ],
+  progressivoSemPace: [
+    bemLeve('Aquecimento 1 km'),
+    semPace('Leve 1,5 km', 'Dá para conversar', 'zona 2'),
+    semPace('Moderado 2 km', 'Frases curtas', 'zona 3'),
+    semPace('Forte 1 km', 'Só palavras soltas', 'zona 4'),
+    bemLeve('Desaquecimento 0,5 km'),
+  ],
+  limiarSemPace: [
+    bemLeve('Aquecimento 1,5 km'),
+    semPace('Leve 1,5 km', 'Dá para conversar', 'zona 2'),
+    semPace('3 × 1 km', 'Só palavras soltas', 'zona 4', 'Forte, com trote de 250 m entre elas'),
+    bemLeve('Desaquecimento 1 km'),
+  ],
+  intervalado: [
+    bemLeve('Aquecimento 1,5 km'),
+    comPace('Leve 1,3 km', PACES.leve, 'zona 2'),
+    comPace('3 × 800 m', PACES.muitoForte, 'zona 5', 'Muito forte, com trote de 400 m entre elas'),
+    bemLeve('Desaquecimento 1 km'),
+  ],
+  caminhada: [
+    { nome: 'Caminhada 5 min' },
+    {
+      nome: 'Corra 1 min, caminhe 2 min, 8 vezes',
+      apoio: 'Correndo: leve, dá para conversar, zona 2',
+    },
+    { nome: 'Caminhada 5 min' },
+  ],
+} as const satisfies Record<string, readonly Bloco[]>;
 
 function Acoes({ aoMarcar = nada }: { aoMarcar?: () => void }) {
   return (
@@ -105,65 +146,73 @@ function Acoes({ aoMarcar = nada }: { aoMarcar?: () => void }) {
   );
 }
 
+/** A faixa encosta embaixo, 10 acima da barra, quando sobra tela. */
+function FaixaEmbaixo({ dias }: { dias: readonly DiaDaFaixa[] }) {
+  return (
+    <View style={estilos.faixaEmbaixo}>
+      <FaixaDeSeteDias dias={dias} />
+    </View>
+  );
+}
+
 type PropsDoHoje = {
-  data?: string;
-  semana?: string;
   tipo?: string;
   numero?: string;
   unidade?: string;
   apoio?: string;
   corrida?: Corrida;
   situacao?: Situacao;
-  blocos?: typeof BLOCOS;
+  blocos?: readonly Bloco[];
   dias?: readonly DiaDaFaixa[];
-  dia?: number;
   aviso?: ReactNode;
   depoisDosBotoes?: ReactNode;
-  antesDaFaixa?: number;
   sobre?: ReactNode;
 };
 
 function Hoje({
-  data = 'Quarta, 24 fev',
-  semana = 'Semana 8 de 10, fase específica',
-  tipo = 'Intervalado',
-  numero = '7',
+  tipo = 'Progressivo',
+  numero = '6',
   unidade = 'km',
-  apoio = 'cerca de 45 min',
-  corrida = ex.intervalado,
+  apoio = 'cerca de 41 min',
+  corrida = ex.progressivo,
   situacao: inicial = 'previsto',
-  blocos = BLOCOS,
+  blocos = BLOCOS.progressivo,
   dias,
-  dia = 24,
   aviso,
   depoisDosBotoes,
-  antesDaFaixa = 14,
   sobre,
 }: PropsDoHoje) {
   const [situacao, setSituacao] = useState(inicial);
   return (
     <View style={estilos.tudo}>
-      <Tela testID="peca">
-        <Cabecalho data={data} semana={semana} />
-        {aviso && <Margem style={{ marginTop: espaco[3] }}>{aviso}</Margem>}
-        <Margem style={{ marginTop: aviso ? 18 : 14 }}>
-          <TituloComSeta titulo={tipo} />
-          <View style={{ height: 6 }} />
-          <Medida
-            numero={numero}
-            unidade={unidade}
-            apoio={situacao === 'previsto' ? apoio : undefined}
-          />
-        </Margem>
-        <View style={{ height: 4 }} />
-        <LinhaComFeito
+      <Tela testID="peca" comTopo respiroNoFim={10}>
+        <TreinoNoTopo
           trechos={corrida.trechos}
           situacao={situacao}
-          feito={{
-            texto: 'Na semana: 1 de 4 corridas, 7 de 32 km.',
-            apoio: 'Próximo treino: sexta, leve 7 km',
-            acao: { rotulo: 'Desmarcar', aoTocar: () => setSituacao('previsto') },
-          }}
+          cabeca={
+            <Margem style={{ paddingTop: 6 }}>
+              <DataESemana data="Segunda, 28 dez" semana="Semana 10 de 12, fase específica" />
+              {aviso && <View style={{ marginVertical: espaco[3] }}>{aviso}</View>}
+              <View style={{ marginTop: aviso ? 0 : 8, marginBottom: 4 }}>
+                <TituloComSeta titulo={tipo} />
+              </View>
+              <Medida numero={numero} unidade={unidade} apoio={apoio} />
+            </Margem>
+          }
+          feito={
+            <Margem style={{ paddingTop: 18 }}>
+              <Texto>Na semana: 2 de 4 corridas, 12 de 29 km.</Texto>
+              <Texto cor="textoSecundario">Próximo treino: sexta, leve 6 km.</Texto>
+              <View style={{ marginTop: 14 }}>
+                <Botao
+                  rotulo="Desmarcar"
+                  variante="secundario"
+                  tamanho="compacto"
+                  aoTocar={() => setSituacao('previsto')}
+                />
+              </View>
+            </Margem>
+          }
         >
           {situacao === 'naoFeito' ? (
             <Margem style={{ paddingTop: 14, gap: espaco[2] }}>
@@ -171,7 +220,7 @@ function Hoje({
                 <Icone nome="naoFeito" tamanho={28} />
                 <Texto estilo="secao">Não feito</Texto>
               </View>
-              <Texto>Tudo bem. O próximo é sexta, leve 7 km.</Texto>
+              <Texto>Tudo bem. O próximo é sexta, leve 6 km.</Texto>
               <View style={{ marginTop: 6 }}>
                 <Botao
                   rotulo="Voltar para o plano"
@@ -182,18 +231,19 @@ function Hoje({
               </View>
             </Margem>
           ) : (
-            <Margem style={{ paddingTop: 6 }}>
-              <Blocos blocos={blocos} />
+            <Margem style={{ paddingTop: 8 }}>
+              {blocos.map((bloco, i) => (
+                <LinhaDeBloco key={i} {...bloco} />
+              ))}
               <View style={{ height: 10 }} />
               <Acoes aoMarcar={() => setSituacao('feito')} />
             </Margem>
           )}
-        </LinhaComFeito>
+        </TreinoNoTopo>
         {depoisDosBotoes}
-        <View style={{ height: antesDaFaixa }} />
-        <FaixaDeSeteDias dias={dias ?? ex.semana('feito', situacao)} />
+        <FaixaEmbaixo dias={dias ?? ex.semana(situacao === 'previsto' ? undefined : situacao)} />
       </Tela>
-      <Abas atual={1} dia={dia} />
+      <Abas atual={1} dia={28} />
       {sobre}
     </View>
   );
@@ -266,20 +316,18 @@ function S1() {
   return (
     <Tela
       testID="peca"
-      topoAteABorda
+      comTopo
       topo={
-        <CampoDaMarca>
+        <>
           <View style={estilos.marca}>
-            <Texto estilo="titulo" cor="sobreCor">
-              Live Run
-            </Texto>
-            <Texto estilo="apoio" cor="sobreCorSecundario">
+            <Texto estilo="titulo">Live Run</Texto>
+            <Texto estilo="apoio" cor="textoSecundario">
               1 de 5
             </Texto>
           </View>
           <LinhaDaMarca />
           <Progresso passo={1} total={5} />
-        </CampoDaMarca>
+        </>
       }
       rodape={
         <Rodape>
@@ -606,26 +654,48 @@ function Resumo() {
 function Descanso() {
   return (
     <View style={estilos.tudo}>
-      <Tela testID="peca">
-        <Cabecalho data="Sábado, 27 fev" semana="Semana 8 de 10, fase específica" />
-        <Margem style={{ marginTop: 92, marginBottom: 22 }}>
-          <Texto estilo="grande">{'Dia de\ndescanso'}</Texto>
-        </Margem>
-        <LinhaDoTreino trechos={[]} situacao="previsto" />
+      <Tela testID="peca" comTopo respiroNoFim={10}>
+        <Topo>
+          <Margem style={{ paddingTop: 6, paddingBottom: medidas.linhaDoTreino.acimaDoChao }}>
+            <DataESemana data="Sábado, 27 fev" semana="Semana 8 de 10, fase específica" />
+            <View style={{ height: 78 }} />
+            <Texto estilo="grande">{'Dia de\ndescanso'}</Texto>
+          </Margem>
+          <LinhaDoTreino trechos={[]} situacao="previsto" />
+        </Topo>
         <Margem style={estilos.proximo}>
-          <View style={{ flex: 1 }}>
-            <Texto estilo="apoio" cor="textoSecundario">
-              Próximo treino
-            </Texto>
-            <Texto estilo="tipo">Amanhã, longão 11 km</Texto>
-          </View>
-          <Silhueta corrida={ex.leve(11)} situacao="previsto" escala={{ altura: 32, porKm: 7 }} />
+          <Texto>Próximo treino: amanhã, longão 11 km</Texto>
           <Icone nome="avancar" tamanho={18} cor="textoSecundario" />
         </Margem>
-        <View style={{ height: 44 }} />
-        <FaixaDeSeteDias dias={ex.semanaDoDescanso} />
+        <FaixaEmbaixo dias={ex.semanaDoDescanso} />
       </Tela>
       <Abas atual={1} dia={27} />
+    </View>
+  );
+}
+
+function OutraAtividade({ situacao = 'previsto' }: { situacao?: Situacao }) {
+  return (
+    <View style={estilos.tudo}>
+      <Tela testID="peca" comTopo respiroNoFim={10}>
+        <TreinoNoTopo
+          trechos={[]}
+          situacao={situacao}
+          cabeca={
+            <Margem style={{ paddingTop: 6, paddingBottom: medidas.linhaDoTreino.acimaDoChao }}>
+              <DataESemana data="Quinta, 25 fev" semana="Semana 8 de 10, fase específica" />
+              <View style={{ height: 78 }} />
+              <Texto estilo="grande">Superiores</Texto>
+            </Margem>
+          }
+        >
+          <Margem style={{ paddingTop: 18 }}>
+            <Acoes />
+          </Margem>
+        </TreinoNoTopo>
+        <FaixaEmbaixo dias={ex.semanaDoDescanso} />
+      </Tela>
+      <Abas atual={1} dia={25} />
     </View>
   );
 }
@@ -633,12 +703,14 @@ function Descanso() {
 function Concluido() {
   return (
     <View style={estilos.tudo}>
-      <Tela testID="peca">
-        <Margem style={{ paddingTop: 26, paddingBottom: 26 }}>
-          <Texto estilo="grande">Plano concluído</Texto>
-        </Margem>
-        <SilhuetaDoPlano previsto={ex.volume.previsto} feito={ex.volume.concluido} />
-        <CampoDeFeito texto="Foram 10 semanas até os 10 km, com 62 de 63 treinos e 252,5 km." />
+      <Tela testID="peca" comTopo>
+        <Topo>
+          <Margem style={{ paddingTop: 26, paddingBottom: 26 }}>
+            <Texto estilo="grande">Plano concluído</Texto>
+          </Margem>
+          <SilhuetaDoPlano previsto={ex.volume.previsto} feito={ex.volume.concluido} />
+          <CampoDeFeito texto="Foram 10 semanas até os 10 km, com 62 de 63 treinos e 252,5 km." />
+        </Topo>
         <Margem style={{ marginTop: 22, gap: 10 }}>
           <Botao rotulo="Montar um plano novo" aoTocar={nada} />
           <Botao rotulo="Ver o plano que terminou" variante="secundario" aoTocar={nada} />
@@ -649,51 +721,114 @@ function Concluido() {
   );
 }
 
-function Detalhe() {
+type PropsDoDetalhe = {
+  corrida?: Corrida;
+  situacao?: Situacao;
+  falhou?: boolean;
+};
+
+const NOME_DA_SITUACAO = {
+  previsto: 'Previsto',
+  naoFeito: 'Não feito',
+  semResposta: 'Sem resposta',
+} as const;
+
+function Detalhe({
+  corrida = ex.limiar,
+  situacao: inicial = 'previsto',
+  falhou = false,
+}: PropsDoDetalhe) {
+  const [situacao, setSituacao] = useState(inicial);
+  const semZona = corrida === ex.antigo;
   return (
     <Tela
       testID="peca"
+      comTopo
       topo={<NavegacaoDoTopo voltar={{ rotulo: 'Hoje', aoTocar: nada }} />}
       rodape={
         <Rodape>
-          <Acoes />
+          {situacao === 'feito' ? (
+            <Botao
+              rotulo="Desmarcar"
+              variante="secundario"
+              aoTocar={() => setSituacao('previsto')}
+            />
+          ) : (
+            <Acoes aoMarcar={() => setSituacao('feito')} />
+          )}
         </Rodape>
       }
     >
-      <Margem style={{ marginTop: 6 }}>
-        <Texto estilo="titulo" cabecalho>
-          Intervalado
-        </Texto>
-        <View style={{ height: 2 }} />
-        <Texto estilo="apoio" cor="textoSecundario">
-          Quarta, 24 fev. Semana 8 de 10, fase específica
-        </Texto>
-        <View style={{ height: 2 }} />
-        <Texto estilo="apoioForte">Previsto</Texto>
-        <View style={{ height: 14 }} />
-        <Medida numero="7" unidade="km" apoio="cerca de 45 min" />
-      </Margem>
-      <View style={{ height: 4 }} />
-      <LinhaDoTreino
-        trechos={ex.intervalado.trechos}
-        situacao="previsto"
-        altura={medidas.linhaDoTreino.alturaNoDetalhe}
+      <TreinoNoTopo
+        trechos={corrida.trechos}
+        situacao={situacao}
+        raias={ROTULOS_DAS_RAIAS}
+        cabeca={
+          <Margem style={{ paddingTop: 6 }}>
+            <View style={{ gap: 2 }}>
+              <Texto estilo="titulo" cabecalho>
+                Limiar
+              </Texto>
+              <Texto estilo="apoio" cor="textoSecundario">
+                Quarta, 24 fev. Semana 8 de 10, fase específica
+              </Texto>
+              {situacao !== 'feito' && (
+                <Texto estilo="apoioForte">{NOME_DA_SITUACAO[situacao]}</Texto>
+              )}
+            </View>
+            <View style={{ height: 12 }} />
+            <Medida numero="7,5" unidade="km" apoio="cerca de 52 min" />
+          </Margem>
+        }
       />
       <Margem style={{ marginTop: 20 }}>
         <Texto estilo="secao" cabecalho>
           Blocos
         </Texto>
-        <View style={{ height: 4 }} />
-        <Blocos blocos={BLOCOS} />
-        <View style={{ height: 20 }} />
+        <BlocoNoDetalhe
+          nome="Aquecimento 1,5 km"
+          pace={PACES.bemLeve}
+          apoio={semZona ? 'Leve' : 'Bem leve, dá para cantar, zona 1 ou 2'}
+        />
+        <BlocoNoDetalhe nome="Leve 1,5 km" pace={PACES.leve} apoio="Dá para conversar, zona 2" />
+        <BlocoNoDetalhe
+          nome="3 × 1 km"
+          pace={PACES.forte}
+          apoio="Forte, só palavras soltas, zona 4"
+        />
+        <BlocoNoDetalhe
+          nome="Trote de 250 m entre elas"
+          pace={PACES.bemLeve}
+          apoio="Bem leve, dá para cantar"
+        />
+        <BlocoNoDetalhe
+          nome="Desaquecimento 1 km"
+          pace={PACES.bemLeve}
+          apoio="Bem leve, dá para cantar, zona 1 ou 2"
+        />
+        <View style={{ height: 8 }} />
+        <Texto estilo="apoio" cor="textoSecundario">
+          Zona é a faixa da frequência cardíaca, de 1 a 5, que o relógio mostra. Sem relógio ou na
+          dúvida, siga as palavras: se dá para conversar, está leve, mesmo em outra zona ou pace.
+        </Texto>
+        <Link rotulo="Adicionar pace aos treinos" aoTocar={nada} />
+        <View style={{ height: 28 }} />
         <Texto estilo="secao" cabecalho>
-          Como fazer
+          Apple Watch
         </Texto>
         <View style={{ height: 4 }} />
-        <Texto>
-          Corra forte nas repetições e trote devagar entre elas. A última deve sair no ritmo da
-          primeira.
+        <Texto estilo="apoio" cor="textoSecundario">
+          Precisa de um Apple Watch pareado com este iPhone. Ao compartilhar, escolha o app
+          Exercício.
         </Texto>
+        <View style={{ height: 12 }} />
+        <Botao
+          rotulo="Compartilhar com o Apple Watch"
+          variante="secundario"
+          icone="relogio"
+          aoTocar={nada}
+        />
+        {falhou && <MensagemDeErro texto="Não consegui preparar o treino. Tente de novo." />}
       </Margem>
     </Tela>
   );
@@ -799,8 +934,8 @@ const TROCA = [
     chave: 'qua',
     dia: 'Qua',
     numero: 24,
-    antes: { texto: 'Intervalado 7 km', corrida: ex.intervalado },
-    depois: { texto: 'Leve 7 km e inferiores', corrida: ex.leve(7) },
+    antes: { texto: 'Intervalado 7 km' },
+    depois: { texto: 'Leve 7 km e inferiores' },
     rotuloDeAcessibilidade:
       'Quarta, 24 de fevereiro. Antes: intervalado, 7 quilômetros. Depois: leve, 7 quilômetros, e inferiores',
   },
@@ -816,8 +951,8 @@ const TROCA = [
     chave: 'sex',
     dia: 'Sex',
     numero: 26,
-    antes: { texto: 'Leve 7 km', corrida: ex.leve(7) },
-    depois: { texto: 'Intervalado 7 km', corrida: ex.intervalado },
+    antes: { texto: 'Leve 7 km' },
+    depois: { texto: 'Intervalado 7 km' },
     rotuloDeAcessibilidade:
       'Sexta, 26 de fevereiro. Antes: leve, 7 quilômetros. Depois: intervalado, 7 quilômetros',
   },
@@ -927,55 +1062,51 @@ function Data() {
 // Plano e Perfil -------------------------------------------------------------------------------
 
 function DiasDaSemana() {
-  const corrida = (valor: Corrida, situacao: Situacao): FiguraDoDia => ({
-    tipo: 'corrida',
-    corrida: valor,
-    situacao,
-  });
-  const halter: FiguraDoDia = { tipo: 'atividade', atividade: 'musculacao' };
   const feito = { apoio: 'Feito', marca: 'feito' } as const;
+  const km = (numero: string) => ({ numero, unidade: 'km' });
   return (
     <View>
       <LinhaDeLista
         dia={{ nome: 'Seg', numero: 22 }}
-        nome="Leve 7 km"
+        nome="Leve"
         {...feito}
-        figura={corrida(ex.leve(7), 'feito')}
+        medida={km('5')}
         aoTocar={nada}
       />
-      <LinhaDeLista dia={null} nome="Superiores" {...feito} figura={halter} aoTocar={nada} />
+      <LinhaDeLista dia={null} nome="Superiores" {...feito} atividade="musculacao" aoTocar={nada} />
       <LinhaDeLista
         dia={{ nome: 'Ter', numero: 23 }}
-        nome="Superiores"
-        {...feito}
-        figura={halter}
+        nome="Leve"
+        apoio="Não feito"
+        marca="naoFeito"
+        medida={km('12,5')}
         aoTocar={nada}
       />
       <LinhaDeLista
         dia={{ nome: 'Qua', numero: 24 }}
-        nome="Intervalado 7 km"
+        nome="Intervalado"
         apoio="Hoje"
         hoje
-        figura={corrida(ex.intervalado, 'previsto')}
+        medida={km('7')}
         aoTocar={nada}
       />
       <LinhaDeLista
         dia={{ nome: 'Qui', numero: 25 }}
         nome="Inferiores"
-        figura={halter}
+        atividade="musculacao"
         aoTocar={nada}
       />
       <LinhaDeLista
         dia={{ nome: 'Sex', numero: 26 }}
-        nome="Leve 7 km"
-        figura={corrida(ex.leve(7), 'previsto')}
+        nome="Corrida e caminhada"
+        medida={{ numero: '34', unidade: 'min' }}
         aoTocar={nada}
       />
       <LinhaDeLista dia={{ nome: 'Sáb', numero: 27 }} nome="Descanso" inativa />
       <LinhaDeLista
         dia={{ nome: 'Dom', numero: 28 }}
-        nome="Longão 11 km"
-        figura={corrida(ex.leve(11), 'previsto')}
+        nome="Longão"
+        medida={km('11')}
         aoTocar={nada}
       />
     </View>
@@ -985,20 +1116,23 @@ function DiasDaSemana() {
 function Plano() {
   return (
     <View style={estilos.tudo}>
-      <Tela testID="peca">
-        <Margem style={{ paddingTop: 10 }}>
-          <Medida numero="10" unidade="km" />
-          <View style={{ height: 8 }} />
-          <Texto>Domingo, 14 mar. Faltam 18 dias.</Texto>
-          <Texto>Meta de 56:50</Texto>
-          <View style={{ height: 14 }} />
-          <Botao rotulo="Mudar o plano" variante="secundario" tamanho="compacto" aoTocar={nada} />
-          <View style={{ height: 28 }} />
+      <Tela testID="peca" comTopo>
+        <Topo respiro={18}>
+          <Margem style={{ paddingTop: 10 }}>
+            <Medida numero="10" unidade="km" />
+            <View style={{ height: 8 }} />
+            <Texto>Domingo, 14 mar 2027</Texto>
+            <Texto>Meta de 56:50, ritmo de 5:41/km</Texto>
+            <View style={{ height: 14 }} />
+            <Botao rotulo="Mudar o plano" variante="secundario" tamanho="compacto" aoTocar={nada} />
+          </Margem>
+        </Topo>
+        <Margem style={{ paddingTop: 28 }}>
           <View style={estilos.titulos}>
             <Texto estilo="secao" cabecalho>
               Esta semana
             </Texto>
-            <Texto estilo="textoForte">7 de 32 km feitos</Texto>
+            <Texto estilo="textoForte">12 de 29 km feitos</Texto>
           </View>
           <Texto estilo="apoio" cor="textoSecundario">
             22 a 28 fev. Semana 8 de 10, fase específica
@@ -1112,28 +1246,104 @@ function Perfil() {
 
 // Extremos -------------------------------------------------------------------------------------
 
-const TREINOS: readonly (readonly [string, Corrida])[] = [
-  ['Leve 1 km', ex.leve(1)],
-  ['Longão 32 km', ex.leve(32)],
-  ['Longão com final moderado', ex.longaoComFinal],
-  ['Progressivo', ex.progressivo],
-  ['Limiar 3 × 1 km', ex.limiar],
-  ['8 × 400 m', ex.oitoDe400],
-  ['8 × (1 + 2 min)', ex.caminhada],
-];
-
-function Linhas() {
+/** Cada treino da tabela de Produto e os extremos, na linha do Hoje e nas raias. */
+function Desenhos({ nasRaias }: { nasRaias: boolean }) {
   return (
-    <Tela testID="peca">
-      {TREINOS.map(([nome, corrida]) => (
-        <View key={nome} style={{ marginBottom: 14 }}>
-          <Margem style={estilos.titulos}>
-            <Texto estilo="apoioForte">{nome}</Texto>
-            <Silhueta corrida={corrida} situacao="previsto" escala={{ altura: 24, porKm: 1.4 }} />
-          </Margem>
-          <LinhaDoTreino trechos={corrida.trechos} situacao="previsto" altura={70} />
+    <Tela testID="peca" comTopo>
+      <Topo>
+        {ex.TREINOS.map(([nome, { trechos }]) => (
+          <View key={nome} style={{ marginBottom: 14 }}>
+            <Margem>
+              <Texto estilo="apoioForte">{nome}</Texto>
+            </Margem>
+            {nasRaias ? (
+              <Raias trechos={trechos} situacao="previsto" rotulos={ROTULOS_DAS_RAIAS} />
+            ) : (
+              <LinhaDoTreino trechos={trechos} situacao="previsto" />
+            )}
+          </View>
+        ))}
+      </Topo>
+    </Tela>
+  );
+}
+
+const SITUACOES = ['previsto', 'feito', 'naoFeito', 'semResposta'] as const;
+
+function Situacoes() {
+  return (
+    <Tela testID="peca" comTopo>
+      {SITUACOES.map((situacao) => (
+        <View key={situacao} style={{ marginBottom: 14 }}>
+          <TreinoNoTopo
+            trechos={ex.intervalado.trechos}
+            situacao={situacao}
+            raias={ROTULOS_DAS_RAIAS}
+            cabeca={null}
+          />
         </View>
       ))}
+      {SITUACOES.map((situacao) => (
+        <View key={situacao} style={{ marginBottom: 14 }}>
+          <TreinoNoTopo trechos={ex.limiar.trechos} situacao={situacao} cabeca={null} />
+        </View>
+      ))}
+    </Tela>
+  );
+}
+
+function Faixas() {
+  return (
+    <Tela testID="peca">
+      {ex.FAIXAS.map(([nome, dias]) => (
+        <View key={nome} style={{ marginBottom: 14 }}>
+          <Margem style={{ marginBottom: 4 }}>
+            <Texto estilo="apoio" cor="textoSecundario">
+              {nome}
+            </Texto>
+          </Margem>
+          <FaixaDeSeteDias dias={dias} />
+        </View>
+      ))}
+    </Tela>
+  );
+}
+
+/** O que muda de cor conforme o fundo, em cada um deles. */
+function Superficies() {
+  const amostra = (
+    <Margem style={{ paddingVertical: 14, gap: espaco[2] }}>
+      <Texto>Texto e apoio</Texto>
+      <Texto cor="textoSecundario">Texto e apoio</Texto>
+      <Link rotulo="Um link" aoTocar={nada} />
+      <ParDeAcoes
+        principal={<Botao rotulo="Principal" aoTocar={nada} />}
+        secundaria={<Botao rotulo="Secundário" variante="secundario" aoTocar={nada} />}
+      />
+      <Botao
+        rotulo="Natação"
+        icone="mais"
+        variante="secundario"
+        tamanho="compacto"
+        aoTocar={nada}
+      />
+      <Progresso passo={2} total={5} />
+      <BlocoDeAviso
+        texto="Pronto. Intervalado 7 km e leve 7 km trocaram de dia."
+        acoes={[{ rotulo: 'Desfazer', aoTocar: nada }]}
+      />
+      <BlocoDeAviso
+        risco
+        titulo="Semana puxada"
+        texto="Sexta e sábado ficam com treinos puxados seguidos."
+        acoes={[{ rotulo: 'Fazer no domingo', aoTocar: nada }]}
+      />
+    </Margem>
+  );
+  return (
+    <Tela testID="peca" comTopo>
+      <Topo>{amostra}</Topo>
+      {amostra}
     </Tela>
   );
 }
@@ -1142,7 +1352,6 @@ function Volumes() {
   const { cores } = useTheme();
   return (
     <Tela testID="peca">
-      <FaixaDeSeteDias dias={ex.semanaComTudo} />
       {[4, 26, 52].map((semanas) => {
         const previsto = ex.volumeDe(semanas);
         const atual = Math.floor(semanas / 2);
@@ -1162,45 +1371,14 @@ function Volumes() {
   );
 }
 
-function HojeComLongao() {
+function HojeMudou() {
   return (
     <Hoje
-      tipo="Longão"
-      numero="32,5"
-      apoio="cerca de 3 h 40 min"
-      corrida={ex.leve(32.5)}
-      blocos={[['Ritmo', PACE_LEVE]]}
-      dias={ex.semanaComTudo}
-      dia={9}
-    />
-  );
-}
-
-export const pecas = {
-  s1: S1,
-  s2: S2,
-  s3: S3,
-  s4: S4,
-  s5: S5,
-  resumo: Resumo,
-  hoje: () => <Hoje />,
-  feito: () => (
-    <Hoje
-      situacao="feito"
-      depoisDosBotoes={<Pendente />}
-      antesDaFaixa={10}
-      dias={ex.semana('semResposta', 'feito')}
-    />
-  ),
-  nao: () => <Hoje situacao="naoFeito" antesDaFaixa={28} />,
-  mudou: () => (
-    <Hoje
       tipo="Leve"
-      apoio="cerca de 50 min"
-      corrida={ex.leve(7)}
-      blocos={[['Ritmo', PACE_LEVE]]}
-      dias={ex.semanaTrocada}
-      antesDaFaixa={6}
+      numero="5"
+      apoio="cerca de 36 min"
+      corrida={ex.leve(5)}
+      blocos={BLOCOS.leve}
       aviso={
         <BlocoDeAviso
           texto="Pronto. Intervalado 7 km e leve 7 km trocaram de dia."
@@ -1219,49 +1397,77 @@ export const pecas = {
         </View>
       }
     />
-  ),
-  seis: () => (
+  );
+}
+
+export const pecas = {
+  s1: S1,
+  s2: S2,
+  s3: S3,
+  s4: S4,
+  s5: S5,
+  resumo: Resumo,
+  hoje: () => <Hoje />,
+  hojeSemPace: () => <Hoje numero="6,5" blocos={BLOCOS.progressivoSemPace} />,
+  hojeLimiar: () => (
     <Hoje
-      data="Quarta, 17 fev"
-      semana="Semana 7 de 12, fase específica"
-      numero="6,5"
-      apoio="cerca de 40 min"
-      corrida={ex.seisDe400}
-      blocos={[
-        ['Aquecimento 2,1 km', 'Leve'],
-        ['6 × 400 m', 'Forte'],
-        ['Trote de 200 m entre as repetições', 'Leve'],
-        ['Desaquecimento 1 km', 'Leve'],
-      ]}
-      dias={ex.semanaDas400}
-      dia={17}
-      antesDaFaixa={22}
+      tipo="Limiar"
+      numero="7,5"
+      apoio="cerca de 52 min"
+      corrida={ex.limiar}
+      blocos={BLOCOS.limiarSemPace}
     />
   ),
+  hojeIntervalado: () => (
+    <Hoje
+      tipo="Intervalado"
+      numero="7"
+      apoio="cerca de 48 min"
+      corrida={ex.intervalado}
+      blocos={BLOCOS.intervalado}
+    />
+  ),
+  hojeLeve: () => (
+    <Hoje
+      tipo="Leve"
+      numero="5"
+      apoio="cerca de 36 min"
+      corrida={ex.leve(5)}
+      blocos={BLOCOS.leve}
+    />
+  ),
+  feito: () => (
+    <Hoje
+      tipo="Intervalado"
+      numero="7"
+      apoio="cerca de 48 min"
+      corrida={ex.intervalado}
+      situacao="feito"
+      depoisDosBotoes={<Pendente />}
+    />
+  ),
+  nao: () => <Hoje situacao="naoFeito" />,
+  mudou: HojeMudou,
   caminhada: () => (
     <Hoje
-      data="Quinta, 7 jan"
-      semana="Semana 1 de 13, fase de base"
       tipo="Corrida e caminhada"
       numero="34"
       unidade="min"
       apoio="cerca de 4 km"
       corrida={ex.caminhada}
-      blocos={[
-        ['Caminhada 5 min'],
-        ['Corra 1 min, caminhe 2 min, 8 vezes', 'Leve'],
-        ['Caminhada 5 min '],
-      ]}
-      dias={ex.semanaDaCaminhada}
-      dia={7}
-      antesDaFaixa={22}
+      blocos={BLOCOS.caminhada}
     />
   ),
   descanso: Descanso,
+  outra: () => <OutraAtividade />,
+  outraFeita: () => <OutraAtividade situacao="feito" />,
   mudar: Mudar,
   dias: Dias,
   antes: () => <Antes />,
-  detalhe: Detalhe,
+  detalhe: () => <Detalhe />,
+  detalheFeito: () => <Detalhe situacao="feito" />,
+  detalheNaoFeito: () => <Detalhe situacao="naoFeito" falhou />,
+  detalheAntigo: () => <Detalhe corrida={ex.antigo} />,
   concluido: Concluido,
   plano: Plano,
   plano2: Plano2,
@@ -1271,8 +1477,11 @@ export const pecas = {
   desfazer: () => <DialogoDeDesfazer />,
   apagar: () => <DialogoDeDesfazer apagar />,
   data: Data,
-  longao: HojeComLongao,
-  linhas: Linhas,
+  raias: () => <Desenhos nasRaias />,
+  linhas: () => <Desenhos nasRaias={false} />,
+  situacoes: Situacoes,
+  faixas: Faixas,
+  superficies: Superficies,
   volumes: Volumes,
 } as const satisfies Record<string, () => ReactNode>;
 
@@ -1287,7 +1496,8 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
   },
   quebra: { flexDirection: 'row', flexWrap: 'wrap', gap: espaco[2], marginTop: 14 },
-  proximo: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 14 },
+  faixaEmbaixo: { marginTop: 'auto', paddingTop: 14 },
+  proximo: { flexDirection: 'row', alignItems: 'center', gap: 6, paddingVertical: 14 },
   titulos: {
     flexDirection: 'row',
     flexWrap: 'wrap',

@@ -6,19 +6,19 @@
 // cima que a web e o Android. O respiro com margem negativa dá espaço para o til, a vírgula e a
 // perna do g sem mudar o layout, e põe a letra na mesma altura nas três plataformas.
 import { Children, useMemo, type ReactNode } from 'react';
-import { Platform, Text, type TextProps, type TextStyle } from 'react-native';
+import { Platform, Text, type StyleProp, type TextProps, type TextStyle } from 'react-native';
 
 import {
   ALTURA_NATURAL,
   tipografia,
   useEscalaDaLetra,
-  useTheme,
   type EstiloDeTexto,
   type NomeDaCor,
   type NomeDoEstilo,
 } from '../tema';
 import { escalaSimulada } from '../tema/escalaDaLetra';
 import { juntarUnidades } from './espacoInseparavel';
+import { useCor } from './superficie';
 
 /** O que a tela pode ajustar. Letra e cor vêm do tema, e espaço em volta é de quem agrupa. */
 type EstiloPermitido = Pick<
@@ -38,10 +38,11 @@ export type PropsDoTexto = Omit<
   'style' | 'maxFontSizeMultiplier' | 'allowFontScaling'
 > & {
   estilo?: NomeDoEstilo;
+  /** No topo, a cor de texto vira a que vale sobre ele. */
   cor?: NomeDaCor;
   /** Título de tela ou de seção: vira cabeçalho no leitor de tela. */
   cabecalho?: boolean;
-  style?: EstiloPermitido;
+  style?: StyleProp<EstiloPermitido>;
 };
 
 /** Estilo de letra pronto para o Text ou o TextInput, com a letra simulada da web, se houver. */
@@ -93,7 +94,7 @@ export function Texto({
   children,
   ...props
 }: PropsDoTexto) {
-  const { cores } = useTheme();
+  const valorDaCor = useCor(cor);
   const { escala } = useEscalaDaLetra();
   const letra = useMemo(() => [letraDo(estilo), respiroDaLetra(estilo, escala)], [estilo, escala]);
 
@@ -102,7 +103,7 @@ export function Texto({
       accessibilityRole={cabecalho ? 'header' : undefined}
       {...props}
       maxFontSizeMultiplier={aumentoMaximoDo(estilo)}
-      style={[letra, { color: cores[cor] }, style]}
+      style={[letra, { color: valorDaCor }, style]}
     >
       {comUnidadesJuntas(children)}
     </Text>

@@ -6,7 +6,6 @@ import { StyleSheet, View, type ScrollView } from 'react-native';
 import {
   Botao,
   GrupoDeLinks,
-  LinhaComFeito,
   LinhaDeBloco,
   Link,
   MarcaDaSituacao,
@@ -17,6 +16,7 @@ import {
   Rodape,
   Tela,
   Texto,
+  TreinoNoTopo,
   vibrar,
   type Trecho,
 } from '../../componentes';
@@ -32,6 +32,7 @@ import {
 } from '../../estado';
 import { espaco, medidas } from '../../tema';
 import { DETALHE, lerOrigem, nomeDaOrigem, type Origem } from '../../textos';
+import { ROTULOS_DAS_RAIAS } from '../../textos/nomesCurtos';
 import { AvisoDaSemana } from '../comum/AvisoDaSemana';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
 import { AvisoNoTopo, useConfirmacao } from '../comum/AvisoNoTopo';
@@ -109,6 +110,7 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
     <>
       <Tela
         testID="tela-detalhe"
+        comTopo
         refDaRolagem={rolagem}
         topo={
           <>
@@ -124,57 +126,67 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
           )
         }
       >
-        {temAviso && (
-          <Margem style={estilos.aviso}>
-            {confirmacao || recado ? (
-              <AvisoNoTopo
-                confirmacao={confirmacao}
-                recado={recado}
-                aoDesfazer={pedirParaDesfazer}
-              />
-            ) : (
-              avisoNovo && <AvisoDaSemana aviso={avisoNovo} acoes={doAviso(avisoNovo)} />
-            )}
-          </Margem>
-        )}
-        <Margem style={estilos.cabeca}>
-          <Texto estilo="titulo" cabecalho>
-            {treino.titulo}
-          </Texto>
-          <Texto estilo="apoio" cor="textoSecundario">
-            {treino.subtitulo}
-          </Texto>
-          {/* Feito, quem diz a situação é o campo de cor embaixo da linha. */}
-          {situacao !== 'feito' && (
-            <View style={estilos.situacao} testID={`situacao-${situacao}`}>
-              {treino.marca && (
-                <MarcaDaSituacao situacao={treino.marca} tamanho={medidas.faixa.marca} />
-              )}
-              <Texto estilo="apoioForte">{treino.nomeDaSituacao}</Texto>
-            </View>
-          )}
-          {situacao !== 'feito' && treino.apoioDaSituacao && (
-            <Texto estilo="apoio" cor="textoSecundario">
-              {treino.apoioDaSituacao}
-            </Texto>
-          )}
-          {treino.medida && (
-            <View style={estilos.medida}>
-              <Medida {...treino.medida} apoio={treino.apoio ?? undefined} />
-            </View>
-          )}
-        </Margem>
-        {/* Outra atividade não tem número: o chão fica longe do texto, como no Hoje (P-111). */}
-        <View
-          testID="acima-da-linha"
-          style={{ height: treino.medida ? espaco[1] : medidas.linhaDoTreino.acimaDoChao }}
-        />
-        <LinhaComFeito
+        <TreinoNoTopo
           key={id}
           trechos={corrida?.trechos ?? SEM_TRECHOS}
           situacao={situacao}
-          altura={medidas.linhaDoTreino.alturaNoDetalhe}
-          feito={{ texto: treino.apoioDaSituacao ?? undefined }}
+          raias={ROTULOS_DAS_RAIAS}
+          feito={
+            treino.apoioDaSituacao && (
+              <Margem style={estilos.apoioDoFeito}>
+                <Texto>{treino.apoioDaSituacao}</Texto>
+              </Margem>
+            )
+          }
+          cabeca={
+            <>
+              {temAviso && (
+                <Margem style={estilos.aviso}>
+                  {confirmacao || recado ? (
+                    <AvisoNoTopo
+                      confirmacao={confirmacao}
+                      recado={recado}
+                      aoDesfazer={pedirParaDesfazer}
+                    />
+                  ) : (
+                    avisoNovo && <AvisoDaSemana aviso={avisoNovo} acoes={doAviso(avisoNovo)} />
+                  )}
+                </Margem>
+              )}
+              <Margem style={estilos.cabeca}>
+                <Texto estilo="titulo" cabecalho>
+                  {treino.titulo}
+                </Texto>
+                <Texto estilo="apoio" cor="textoSecundario">
+                  {treino.subtitulo}
+                </Texto>
+                {/* Feito, quem diz a situação é o campo de cor embaixo da linha. */}
+                {situacao !== 'feito' && (
+                  <View style={estilos.situacao} testID={`situacao-${situacao}`}>
+                    {treino.marca && (
+                      <MarcaDaSituacao situacao={treino.marca} tamanho={medidas.faixa.marca} />
+                    )}
+                    <Texto estilo="apoioForte">{treino.nomeDaSituacao}</Texto>
+                  </View>
+                )}
+                {situacao !== 'feito' && treino.apoioDaSituacao && (
+                  <Texto estilo="apoio" cor="textoSecundario">
+                    {treino.apoioDaSituacao}
+                  </Texto>
+                )}
+                {treino.medida && (
+                  <View style={estilos.medida}>
+                    <Medida {...treino.medida} apoio={treino.apoio ?? undefined} />
+                  </View>
+                )}
+              </Margem>
+              {/* Outra atividade não tem número: o chão fica longe do texto, como no Hoje (P-111). */}
+              <View
+                testID="acima-da-linha"
+                style={{ height: treino.medida ? 0 : medidas.linhaDoTreino.acimaDoChao }}
+              />
+            </>
+          }
         />
         <Margem>
           {blocos.length > 0 && (
@@ -262,5 +274,6 @@ const estilos = StyleSheet.create({
   cabeca: { marginTop: 6, gap: 2 },
   situacao: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   medida: { marginTop: espaco[3] },
+  apoioDoFeito: { marginTop: 14 },
   secao: { marginTop: espaco[5], gap: espaco[1] },
 });

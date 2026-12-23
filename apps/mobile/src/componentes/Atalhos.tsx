@@ -64,19 +64,18 @@ export function Atalhos<V extends string | number>({
           estilos.botao,
           estilos[formato],
           formato === 'datas' && grande && estilos.dataGrande,
-          { backgroundColor: marcado ? cores.cor : corLivre },
-          pressed && !marcado && { opacity: 0.7 },
-          pressed && marcado && { backgroundColor: cores.corPressionada },
+          { backgroundColor: marcado ? cores.atual : corLivre },
+          pressed && { opacity: 0.7 },
         ]}
       >
         <Texto
           estilo={formato === 'numeros' ? 'secao' : 'atalho'}
-          cor={marcado ? 'sobreCor' : 'texto'}
+          cor={marcado ? 'sobreAtual' : 'texto'}
         >
           {opcao.rotulo}
         </Texto>
         {opcao.apoio && (
-          <Texto estilo="legenda" cor={marcado ? 'sobreCorSecundario' : 'textoSecundario'}>
+          <Texto estilo="legenda" cor={marcado ? 'sobreAtual' : 'textoSecundario'}>
             {opcao.apoio}
           </Texto>
         )}

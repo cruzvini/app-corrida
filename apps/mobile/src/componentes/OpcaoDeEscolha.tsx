@@ -53,7 +53,7 @@ export function OpcaoDeEscolha({
   // O círculo fica no meio da primeira linha do título.
   const respiro = (tipografia.textoForte.lineHeight * escala - medidas.opcao.circulo) / 2;
   return (
-    <View style={marcada && { backgroundColor: cores.marcada }}>
+    <View style={marcada && { backgroundColor: cores.superficie }}>
       <Pressable
         testID={testID}
         accessibilityRole="radio"
@@ -74,11 +74,11 @@ export function OpcaoDeEscolha({
             estilos.circulo,
             { marginTop: Math.max(1, respiro) },
             marcada
-              ? { backgroundColor: cores.cor, borderColor: cores.cor }
+              ? { backgroundColor: cores.atual, borderColor: cores.atual }
               : { borderColor: cores.contorno },
           ]}
         >
-          {marcada && <Icone nome="marcado" tamanho={medidas.opcao.icone} cor="sobreCor" fixo />}
+          {marcada && <Icone nome="marcado" tamanho={medidas.opcao.icone} cor="sobreAtual" fixo />}
         </View>
         <View style={estilos.textos}>
           <Texto estilo="textoForte">{titulo}</Texto>

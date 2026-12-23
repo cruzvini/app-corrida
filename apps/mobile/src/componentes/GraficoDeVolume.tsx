@@ -1,4 +1,4 @@
-// O plano inteiro na mesma linguagem da linha do treino: um degrau por semana (ADRs 0171 e 0242).
+// O plano inteiro na mesma linguagem da linha do treino: um degrau por semana (ADRs 0171 e 0251).
 // Fica fora do leitor de tela, porque a lista de semanas diz os mesmos números.
 import { StyleSheet, useWindowDimensions, View } from 'react-native';
 import Svg, { Path, Rect } from 'react-native-svg';
@@ -52,7 +52,7 @@ export function GraficoDeVolume({ previsto, feito, atual }: Props) {
         <Path
           d={doPrevisto}
           fill="none"
-          stroke={cores.traco}
+          stroke={cores.cor}
           strokeWidth={total > 26 ? 2 : 3}
           strokeLinejoin="round"
         />
@@ -75,12 +75,12 @@ export function GraficoDeVolume({ previsto, feito, atual }: Props) {
                 style={[
                   estilos.caixa,
                   { minWidth: Math.max(semana, NUMERO) },
-                  i === atual && { backgroundColor: cores.superficie },
+                  i === atual && { backgroundColor: cores.atual },
                 ]}
               >
                 <Texto
                   estilo={i === atual ? 'legendaForte' : 'legenda'}
-                  cor={i === atual ? 'texto' : 'textoSecundario'}
+                  cor={i === atual ? 'sobreAtual' : 'textoSecundario'}
                 >
                   {i + 1}
                 </Texto>
@@ -111,7 +111,7 @@ export function LegendaDoVolume({ titulo = 'Volume por semana' }: { titulo?: str
           <Path
             d="M1.5 11V4Q1.5 2 3.5 2H14.5Q16.5 2 16.5 4V11"
             fill="none"
-            stroke={cores.traco}
+            stroke={cores.cor}
             strokeWidth={3}
           />
         </Svg>
@@ -133,7 +133,7 @@ export function LegendaDoVolume({ titulo = 'Volume por semana' }: { titulo?: str
 
 const ALTURA_DO_CONCLUIDO = 130;
 
-/** O plano concluído, de borda a borda. O campo de cor com o resumo encosta embaixo. */
+/** O plano concluído, de borda a borda, no topo. O campo de cor com o resumo encosta embaixo. */
 export function SilhuetaDoPlano({
   previsto,
   feito,
@@ -161,7 +161,7 @@ export function SilhuetaDoPlano({
         {feito.length > 0 && (
           <Path d={`${linha(feito)}L${largura} ${altura}L0 ${altura}Z`} fill={cores.cor} />
         )}
-        <Path d={linha(previsto)} fill="none" stroke={cores.traco} strokeWidth={4} />
+        <Path d={linha(previsto)} fill="none" stroke={cores.sobreTopo} strokeWidth={4} />
       </Svg>
     </View>
   );

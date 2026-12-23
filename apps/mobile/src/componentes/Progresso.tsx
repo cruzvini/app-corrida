@@ -1,12 +1,12 @@
 // Onde a pessoa está no setup: uma barra de borda a borda, sob a navegação.
 import { StyleSheet, View } from 'react-native';
 
-import { medidas, useTheme } from '../tema';
-import { useSuperficie } from './superficie';
+import { medidas } from '../tema';
+import { useCor } from './superficie';
 
 export function Progresso({ passo, total }: { passo: number; total: number }) {
-  const { cores } = useTheme();
-  const sobreCor = useSuperficie() === 'cor';
+  const corDoTrilho = useCor('linha');
+  const corDoFeito = useCor('texto');
   return (
     <View
       testID="progresso"
@@ -16,16 +16,10 @@ export function Progresso({ passo, total }: { passo: number; total: number }) {
       aria-valuemin={0}
       aria-valuemax={total}
       aria-valuenow={passo}
-      style={[estilos.trilho, { backgroundColor: sobreCor ? cores.sobreCorTrilho : cores.linha }]}
+      style={[estilos.trilho, { backgroundColor: corDoTrilho }]}
     >
       <View
-        style={[
-          estilos.feito,
-          {
-            width: `${(passo / total) * 100}%`,
-            backgroundColor: sobreCor ? cores.sobreCor : cores.traco,
-          },
-        ]}
+        style={[estilos.feito, { width: `${(passo / total) * 100}%`, backgroundColor: corDoFeito }]}
       />
     </View>
   );
