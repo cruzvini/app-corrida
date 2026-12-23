@@ -3,13 +3,13 @@
 import { ehDePerna } from './alocacao';
 import { somaDosBlocos } from './blocos';
 import { diasDe, domingoDe, segundaDe, somarDias } from './datas';
-import { pertoDoObjetivo } from './dias';
+import { ehDeEntrada, pertoDoObjetivo } from './dias';
 import { passoMaximo } from './estrutura';
 import { metros } from './numeros';
 import { paceAceito } from './pace';
 import { ATIVIDADES, SEMANA } from './parametros';
-import { pontoDePartida } from './partida';
-import { ehPuxado } from './semana';
+import { pontoDePartida, tetoDaPartida } from './partida';
+import { ehPuxado, ehQualidade } from './semana';
 import { agrupar, ativo, ehDeCorrida, iguais } from './treinos';
 import type {
   Bloco,
@@ -33,7 +33,7 @@ const naSemana = (item: Incoerencia['item'], data: DataISO | null = null): Falha
 function contagemVale(semana: Semana, { dataDoObjetivo }: Respostas): boolean {
   return (
     !semana.replanejada &&
-    semana.tipo !== 'entrada' &&
+    !ehDeEntrada(semana.inicio) &&
     semana.tipo !== 'objetivo' &&
     !diasDe(semana.inicio, semana.fim).some((dia) => pertoDoObjetivo(dia, dataDoObjetivo))
   );
@@ -184,14 +184,29 @@ function progressao({ semanas, respostas }: Plano): Incoerencia[] {
   });
 }
 
+/** Item 8: o primeiro longão respeita o teto da RN-15, e a recuperação só tem leves (RN-41). */
+function partidaErrada({ semanas, respostas }: Plano): Incoerencia[] {
+  const primeira = semanas.find(({ longaoKm }) => longaoKm !== null);
+  const falhas: Incoerencia[] =
+    primeira && primeira.longaoKm! > tetoDaPartida(respostas)
+      ? [{ item: 8, semana: primeira.numero, data: primeira.inicio }]
+      : [];
+  for (const { tipo, longaoKm, numero, inicio, treinos } of semanas) {
+    if (tipo !== 'recuperacao') continue;
+    const puxado = treinos?.some((treino) => treino.tipo === 'longao' || ehQualidade(treino.tipo));
+    if (longaoKm !== null || puxado) falhas.push({ item: 8, semana: numero, data: inicio });
+  }
+  return falhas;
+}
+
 /**
- * Itens 1 a 6 da RN-31. Com `desde`, só confere as semanas que não acabaram, e nelas a distância
+ * Itens 1 a 6 e 8 da RN-31. Com `desde`, só confere as semanas que não acabaram, e nelas a distância
  * só dos treinos que faltam: a semana pode ter mudado depois dos outros.
  */
 export function incoerencias(plano: Plano, desde?: DataISO): Incoerencia[] {
   const todos = plano.semanas.flatMap(({ treinos }) => treinos ?? []);
   const ativos = todos.filter(ativo);
-  const falhas = [...calendario(plano), ...progressao(plano)];
+  const falhas = [...calendario(plano), ...progressao(plano), ...partidaErrada(plano)];
   for (const semana of plano.semanas) {
     // Semana que já acabou não muda: é o item 7 que garante.
     if (semana.treinos === null || (desde !== undefined && semana.fim < desde)) continue;
@@ -213,6 +228,17 @@ export function incoerencias(plano: Plano, desde?: DataISO): Incoerencia[] {
     falhas.push(...daSemana.map((falha) => ({ ...falha, semana: semana.numero })));
   }
   return falhas;
+}
+
+/**
+ * O que a mudança estragou. Uma falha que o plano já tinha não é dela: plano guardado por uma
+ * versão com outras regras continua abrindo e mudando.
+ */
+export function novasIncoerencias(antes: Plano, depois: Plano, desde: DataISO): Incoerencia[] {
+  const falhas = incoerencias(depois, desde);
+  if (falhas.length === 0) return falhas;
+  const jaHavia = incoerencias(antes, desde);
+  return falhas.filter((falha) => !jaHavia.some((outra) => iguais(outra, falha)));
 }
 
 /**

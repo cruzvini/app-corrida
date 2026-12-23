@@ -2,7 +2,7 @@
 // `aplicar` refaz a mesma conta e guarda. Nada muda no meio.
 import { ehDePerna } from './alocacao';
 import { montarCaminhada, montarCorrida } from './blocos';
-import { incoerencias, mexeNoPassado } from './coerencia';
+import { incoerencias, mexeNoPassado, novasIncoerencias } from './coerencia';
 import { reorganizar, riscosDeReplanejar } from './conflitos';
 import {
   dataValida,
@@ -15,11 +15,13 @@ import {
   somarDias,
 } from './datas';
 import { ehVespera, pertoDoObjetivo, quadrosAte } from './dias';
-import { estruturarAte, estruturarPlano, pontoDepoisDe } from './estrutura';
+import { estruturarAte, estruturarPlano, pontoDepoisDe, type Ponto } from './estrutura';
 import { abrirODia, comMedidaDeHoje, comMudanca, idDoProximoPlano, planoConcluido } from './estado';
 import { kmParaBaixo, paraBaixo, somarKm } from './numeros';
 import { CORRIDA_MINIMA_KM, DIA_A_DIA, ETAPAS, REPLANEJAR, SEMANA } from './parametros';
 import { arquivar, comId, medidaDoPlano } from './plano';
+import { etapasAPartirDe, leveDoLongao, pontoDePartida } from './partida';
+import { diasDeRecuperacao, emRecuperacao } from './recuperacao';
 import { pontoDeRetorno } from './retorno';
 import { riscoDePrazo, riscosDoPlano } from './riscos';
 import { detalharSemana, ehPuxado, ehQualidade } from './semana';
@@ -39,13 +41,28 @@ import {
   todosOsTreinos,
   treinosDoPlano,
 } from './treinos';
-import { continuarDe, diasSemCorrer, etapaAtual, garantirDetalhe, maiorCorrida } from './virada';
+import {
+  continuarDe,
+  deRetomada,
+  diasSemCorrer,
+  etapaAtual,
+  faixaDaPausa,
+  garantirDetalhe,
+  jaCorreSeguido,
+  limiteDaVolta,
+  maiorCorrida,
+  medirHoje,
+  naEtapa,
+  semanasDentroDosLimites,
+  type Faixa,
+} from './virada';
 import type {
   Ajuste,
   Contexto,
   DataISO,
   Descricao,
   Estado,
+  Historico,
   MotivoDeRecusa,
   Mudanca,
   OpcaoDeDia,
@@ -93,6 +110,33 @@ function objetivoImpede(treino: Treino, dia: DataISO, objetivo: DataISO | null):
   if (objetivo === null) return false;
   if (dia >= objetivo || ehVespera(dia, objetivo)) return true;
   return (ehPuxado(treino.tipo) || ehDePerna(treino.tipo)) && pertoDoObjetivo(dia, objetivo);
+}
+
+/**
+ * Nenhuma mudança devolve o que a pausa ou a recuperação tiraram (RN-40 e RN-41): a semana de volta
+ * não recebe treino mais puxado que o dela. Mudar de dia o que já está previsto nela, pode.
+ */
+function semanaNaoRecebe(
+  estado: Estado,
+  plano: Plano,
+  treino: Treino,
+  para: DataISO,
+  hoje: DataISO,
+): boolean {
+  const mesmaSemana = segundaDe(treino.data) === segundaDe(para);
+  if (!ehDeCorrida(treino) || (mesmaSemana && !ehPendente(treino, hoje))) return false;
+  const destino = plano.semanas[indiceDaSemana(plano, para)]!;
+  const forte = ehQualidade(treino.tipo);
+  if (emRecuperacao(destino.inicio, plano.respostas)) return forte || treino.tipo === 'longao';
+  const maisDificil = treino.etapa !== null && treino.etapa > (destino.etapa ?? ETAPAS.length);
+  const maisLonga = treino.etapa === null && treino.distanciaKm! > DIA_A_DIA.leveDaRetomadaKm;
+  if (destino.retomada) return forte || maisDificil || maisLonga;
+  if (segundaDe(para) !== segundaDe(hoje)) return false;
+
+  const { pausa, medida } = medirHoje(plano, todosOsTreinos(estado), estado.emCurso, hoje);
+  if (pausa.faixa === 0) return false;
+  const longaoDemais = treino.tipo === 'longao' && treino.distanciaKm! > limiteDaVolta(medida);
+  return forte || longaoDemais || (pausa.faixa > 1 && maisDificil);
 }
 
 /** Uma cópia do pendente em outro dia. O original fica não feito no dia dele. */
@@ -180,6 +224,7 @@ function mover(
     return nao('foraDoPrazo');
   }
   if (objetivoImpede(treino, para, dataDoObjetivo)) return nao('pertoDoObjetivo');
+  if (semanaNaoRecebe(estado, plano, treino, para, hoje)) return nao('semanaDeVolta');
 
   const treinos = treinosDoPlano(plano);
   const noDia = treinos.filter((outro) => outro.data === para && ativo(outro));
@@ -252,6 +297,7 @@ function encaixar(
       segundaDe(leve.data) === segundaDe(treino.data) &&
       !objetivoImpede(treino, leve.data, dataDoObjetivo),
   );
+  if (semanaNaoRecebe(estado, plano, treino, treino.data, hoje)) return nao('semanaDeVolta');
   const { anteriores } = estado;
   const conflitos = riscosDeReplanejar(plano, hoje, anteriores).length;
   for (const leve of leves) {
@@ -301,12 +347,26 @@ function tirar(
 
 // --- Semana mais leve (RN-45) --------------------------------------------------------------------
 
+/**
+ * A etapa mais alta com menos minutos correndo e que não dura mais no total. Nem sempre é a
+ * anterior: a 6 corre tanto quanto a 7 e dura mais. Nula na primeira.
+ */
+function etapaMaisLeve(etapa: number): number | null {
+  const correndoMin = (e: number) => ETAPAS[e - 1]!.vezes * ETAPAS[e - 1]!.correMin;
+  const totalMin = (e: number) => montarCaminhada(e).duracaoMin!;
+  for (let menor = etapa - 1; menor >= 1; menor--) {
+    if (correndoMin(menor) < correndoMin(etapa) && totalMin(menor) <= totalMin(etapa)) return menor;
+  }
+  return null;
+}
+
 function maisLeve(treino: Treino, respostas: Respostas): Treino {
   const fracao = REPLANEJAR.semanaMaisLeve;
   if (treino.etapa !== null) {
-    // Na etapa 1 não há anterior: menos repetições (P-14).
+    const menor = etapaMaisLeve(treino.etapa);
+    if (menor !== null) return mudarTreino(treino, montarCaminhada(menor));
+    // Na etapa 1 não há mais leve: menos repetições (P-14).
     const [principal] = treino.blocos.filter(({ papel }) => papel !== 'caminhada');
-    if (treino.etapa > 1) return mudarTreino(treino, montarCaminhada(treino.etapa - 1));
     if (principal!.vezes < ETAPAS[0]!.vezes) return treino;
     return mudarTreino(treino, montarCaminhada(1, paraBaixo(principal!.vezes * fracao)));
   }
@@ -386,14 +446,14 @@ function semOObjetivo(semana: Semana, respostas: Respostas): Semana {
 
 /**
  * O objetivo passa para a semana de hoje ou para os 3 dias depois dela: os dias que faltam viram
- * polimento, com a véspera livre (P-15).
+ * polimento, com a véspera livre (P-15). O que a pausa tirou continua fora (RN-40).
  */
 function comOObjetivoPerto(
+  estado: Estado,
   plano: Plano,
   indice: number,
   respostas: Respostas,
   hoje: DataISO,
-  sufixo: string,
 ): Semana[] {
   const antes = plano.semanas.slice(0, indice);
   const semana = plano.semanas[indice]!;
@@ -402,27 +462,85 @@ function comOObjetivoPerto(
     pontoDepoisDe(antes, respostas),
     antes,
     respostas,
-  );
-  const fixos = (semana.treinos ?? []).filter((treino) => !podeFicarDeFora(treino, hoje));
+  ).map((refeita) => {
+    const naDela = naEtapa(refeita, semana.etapa, respostas);
+    return semana.retomada ? deRetomada(naDela, respostas) : naDela;
+  });
+  const daSemana = semana.treinos ?? [];
+  const fixos = daSemana.filter((treino) => !podeFicarDeFora(treino, hoje));
   const desde = fixos.some(({ data }) => data === hoje) ? somarDias(hoje, 1) : hoje;
   const detalhada = detalharSemana(nova!, [...antes, nova!], respostas, plano.id, desde);
-  const novos = detalhada.treinos!.map((treino) => ({ ...treino, id: `${treino.id}${sufixo}` }));
-  return [
-    ...antes,
-    { ...detalhada, treinos: emOrdem([...fixos, ...novos]), replanejada: true },
-    ...seguintes,
-  ];
+  const novos = detalhada.treinos!.map((treino) => ({
+    ...treino,
+    id: `${treino.id}d${estado.revisao + 1}`,
+  }));
+  const refeito = {
+    ...plano,
+    respostas,
+    semanas: [
+      ...antes,
+      { ...detalhada, treinos: emOrdem([...fixos, ...novos]), replanejada: true },
+      ...seguintes,
+    ],
+  };
+  const medicao = medirHoje(refeito, todosOsTreinos(estado), estado.emCurso, hoje);
+  const semanas = [...semanasDentroDosLimites(medicao)];
+  /** Quem não muda continua sendo o mesmo treino, e o que mudou é novo: não tem um "antes". */
+  const identificar = (treino: Treino): Treino => {
+    if (!novos.some(({ id }) => id === treino.id)) return treino;
+    const essencia = (outro: Treino) => ({ ...outro, id: '', antes: null });
+    const mesmo = daSemana.find(
+      (atual) => podeFicarDeFora(atual, hoje) && iguais(essencia(atual), essencia(treino)),
+    );
+    return mesmo ?? { ...treino, antes: null };
+  };
+  semanas[indice] = {
+    ...semanas[indice]!,
+    treinos: semanas[indice]!.treinos!.map(identificar),
+  };
+  return semanas;
 }
 
 function podeFicarDeFora(treino: Treino, hoje: DataISO): boolean {
   return treino.data >= hoje && treino.situacao !== 'feito';
 }
 
+/**
+ * De onde o plano continua com a data nova. A carga não recomeça acima da que a virada ou a pausa
+ * deixou para as semanas que vêm (RN-39 e RN-40).
+ */
+function pontoDeContinuar(
+  estado: Estado,
+  plano: Plano,
+  mantidas: readonly Semana[],
+  respostas: Respostas,
+  hoje: DataISO,
+): Ponto {
+  const ponto = pontoDepoisDe(mantidas, respostas);
+  const { nivel, corridasPorSemana } = respostas;
+  const proxima = plano.semanas.slice(mantidas.length).find(({ tipo }) => tipo === 'carga');
+  if (ponto.etapas.length > 0) {
+    const voltou =
+      mantidas.at(-1)!.tipo === 'recuperacao' && (proxima?.etapa ?? Infinity) < ponto.etapas[0]!;
+    return voltou
+      ? { ...ponto, etapas: etapasAPartirDe(proxima!.etapa!, corridasPorSemana) }
+      : ponto;
+  }
+  if (proxima?.longaoKm != null && proxima.longaoKm < ponto.longaoKm) {
+    return { ...ponto, longaoKm: proxima.longaoKm, leveKm: proxima.leveKm, comecaNele: true };
+  }
+  const { medida } = medirHoje(plano, todosOsTreinos(estado), estado.emCurso, hoje);
+  const limite = limiteDaVolta(medida);
+  return limite < ponto.longaoKm
+    ? { ...ponto, longaoKm: limite, leveKm: leveDoLongao(limite, nivel, null) }
+    : ponto;
+}
+
 function mudarData(
+  estado: Estado,
   plano: Plano,
   data: DataISO,
   hoje: DataISO,
-  sufixo: string,
 ): Resposta<Simulacao> {
   const atual = plano.respostas.dataDoObjetivo;
   if (atual === null || !dataValida(data)) return nao('dataInvalida');
@@ -442,7 +560,7 @@ function mudarData(
   let semanas: Semana[];
   if (!comecou) semanas = estruturarPlano(respostas);
   else if (pertoDoObjetivo(domingoDe(hoje), data) || data <= domingoDe(hoje)) {
-    semanas = comOObjetivoPerto(plano, indice, respostas, hoje, sufixo);
+    semanas = comOObjetivoPerto(estado, plano, indice, respostas, hoje);
   } else {
     const deHoje = plano.semanas[indice]!;
     // A semana já estava arrumada para o objetivo antigo, e os dias dela ficam.
@@ -450,7 +568,7 @@ function mudarData(
     const semana = deHoje.tipo === 'objetivo' ? semOObjetivo(deHoje, respostas) : deHoje;
     const mantida = eraPerto ? { ...semana, replanejada: true } : semana;
     const mantidas = [...plano.semanas.slice(0, indice), mantida];
-    const ponto = pontoDepoisDe(mantidas, respostas);
+    const ponto = pontoDeContinuar(estado, plano, mantidas, respostas, hoje);
     semanas = [...mantidas, ...continuarDe(mantidas, ponto, respostas, hoje)];
   }
 
@@ -515,10 +633,90 @@ function planoNovo(estado: Estado, novo: Plano, hoje: DataISO): Resposta<Simulac
   });
 }
 
+/** RN-40 num plano novo: 70% de 14 a 27 dias sem correr, e nada a partir de 28. */
+function depoisDaPausa(maiorKm: number, faixa: Faixa): number {
+  if (faixa === 3) return 0;
+  return faixa === 2 ? kmParaBaixo(maiorKm * DIA_A_DIA.longaoDaVolta) : maiorKm;
+}
+
+/** O objetivo de que a pessoa ainda pode estar se recuperando (RN-41). */
+function objetivoRecente(treinos: readonly Treino[], hoje: DataISO): Historico['objetivo'] {
+  return treinos
+    .filter(
+      ({ tipo, data, situacao }) =>
+        tipo === 'objetivo' &&
+        situacao !== 'naoFeito' &&
+        // Sem resposta, só depois que o dia passa.
+        (data < hoje || (data === hoje && situacao === 'feito')),
+    )
+    .map(({ data, distanciaKm }) => ({ data, distanciaKm: distanciaKm! }))
+    .filter(({ data, distanciaKm }) => diasEntre(data, hoje) <= diasDeRecuperacao(distanciaKm))
+    .sort((a, b) => fimDaRecuperacao(a).localeCompare(fimDaRecuperacao(b)))
+    .at(-1);
+}
+
+function fimDaRecuperacao({ data, distanciaKm }: NonNullable<Historico['objetivo']>): DataISO {
+  return somarDias(data, diasDeRecuperacao(distanciaKm));
+}
+
+/** Dias desde a última corrida marcada em qualquer plano. */
+function diasSemMarcar(treinos: readonly Treino[], hoje: DataISO): number {
+  const ultima = treinos.findLast(
+    (treino) => treino.situacao === 'feito' && ehDeCorrida(treino) && treino.data <= hoje,
+  );
+  return ultima ? diasEntre(ultima.data, hoje) : Infinity;
+}
+
+interface Conhecido {
+  readonly historico: Historico;
+  /** A corrida mais longa que vem preenchida. */
+  readonly corridaKm: number;
+}
+
+/** O que o app sabe da pessoa para o plano que vem (RN-15, RN-40, RN-41 e RN-46). */
+function oQueOPlanoSabe(estado: Estado, { respostas, ...plano }: Plano, hoje: DataISO): Conhecido {
+  const amanha = somarDias(hoje, 1);
+  const treinos = todosOsTreinos(estado);
+  const faixa = faixaDaPausa(diasSemCorrer(treinos, respostas.inicio, hoje, true));
+  // O plano novo zera a pausa, mas a corrida marcada continua antiga: conta desde ela.
+  const dias = diasSemMarcar(treinos, hoje);
+  const maiorCorridaKm = maiorCorrida(treinos, null, amanha, { comPendentes: false });
+  const daMarcada = depoisDaPausa(maiorCorridaKm, faixaDaPausa(dias));
+
+  const informada = respostas.corridaMaisLongaKm ?? 0;
+  const { etapa: partiuDaEtapa, longaoKm } = pontoDePartida(respostas);
+  const aindaVale = diasEntre(respostas.inicio, hoje) < DIA_A_DIA.janelaDaMaiorCorrida;
+  // Depois de uma pausa, a base é o que o plano usou, e não o que passava do teto.
+  const base = faixa > 1 ? Math.min(informada, longaoKm) : informada;
+  const doSetup = aindaVale ? depoisDaPausa(base, faixa) : 0;
+
+  const etapa =
+    etapaAtual({ respostas, ...plano }, amanha, { comPendentes: faixa < 2 }) ??
+    // Quem já passou por todas não volta à primeira.
+    respostas.historico?.etapa ??
+    null;
+  const emEtapas = partiuDaEtapa !== null && !jaCorreSeguido({ respostas, ...plano }, amanha);
+  const nova = faixa === 2 && emEtapas ? Math.max(1, etapa! - 1) : etapa;
+
+  const pausou = faixaDaPausa(dias) === 2 && (emEtapas || daMarcada >= doSetup);
+  const objetivo = objetivoRecente(treinos, hoje);
+  return {
+    corridaKm: Math.max(daMarcada, doSetup),
+    historico: {
+      maiorCorridaKm,
+      ...(pausou
+        ? { pausa: { dias, km: emEtapas ? null : daMarcada, voltouEtapa: nova !== etapa } }
+        : {}),
+      ...(objetivo ? { objetivo } : {}),
+      etapa: faixa === 3 ? null : nova,
+    },
+  };
+}
+
 /**
  * As respostas do plano, prontas para editar em "Mudar o plano" ou num plano depois do concluído.
  * A corrida mais longa vem da maior marcada como feita nos últimos 28 dias; nos primeiros 28 dias
- * do plano, a informada no setup ainda vale.
+ * do plano, a informada no setup ainda vale. Depois de 14 dias sem correr, 70% dela (RN-40).
  */
 export function respostasParaMudar(estado: Estado, hoje: DataISO): RespostasParciais | null {
   const { plano } = estado;
@@ -527,23 +725,12 @@ export function respostasParaMudar(estado: Estado, hoje: DataISO): RespostasParc
   const editaveis = paraEditar(respostas);
   if (hoje < respostas.inicio) return editaveis;
 
-  const amanha = somarDias(hoje, 1);
-  const treinos = todosOsTreinos(estado);
-  const marcada = maiorCorrida(treinos, null, amanha, { comPendentes: false });
-  const doSetup =
-    diasEntre(respostas.inicio, hoje) < DIA_A_DIA.janelaDaMaiorCorrida
-      ? Math.max(respostas.corridaMaisLongaKm ?? 0, respostas.historico?.maiorCorridaKm ?? 0)
-      : 0;
-  const maiorCorridaKm = Math.max(marcada, doSetup);
-  const parou = diasSemCorrer(treinos, respostas.inicio, hoje, true) >= DIA_A_DIA.volta.recomecar;
+  const { historico, corridaKm } = oQueOPlanoSabe(estado, plano, hoje);
   const novas: RespostasParciais = {
     ...editaveis,
-    ...(respostas.nivel === 'naoPraticante' ? {} : { corridaMaisLongaKm: maiorCorridaKm }),
+    ...(respostas.nivel === 'naoPraticante' ? {} : { corridaMaisLongaKm: corridaKm }),
     inicio: inicioDoPlanoNovo(estado, hoje),
-    historico: {
-      maiorCorridaKm,
-      etapa: parou ? null : etapaAtual(plano, amanha, { comPendentes: true }),
-    },
+    historico,
   };
   if (!planoConcluido(plano, hoje)) return novas;
   // Depois do objetivo, início, data e meta são escolhas novas (RN-41).
@@ -592,9 +779,7 @@ function simular(estado: Estado, pedido: Pedido, hoje: DataISO): Resposta<Simula
   if (!vigente.ok) return vigente;
   const plano = vigente.valor;
   if (pedido.tipo === 'semanaMaisLeve') return semanaMaisLeve(plano, hoje);
-  if (pedido.tipo === 'mudarData') {
-    return mudarData(plano, pedido.data, hoje, `d${estado.revisao + 1}`);
-  }
+  if (pedido.tipo === 'mudarData') return mudarData(estado, plano, pedido.data, hoje);
   if (pedido.tipo === 'planoNovo') return planoNovo(estado, pedido.plano, hoje);
 
   const treino = treinosDoPlano(plano).find(({ id }) => id === pedido.treinoId);
@@ -608,18 +793,23 @@ function simular(estado: Estado, pedido: Pedido, hoje: DataISO): Resposta<Simula
 
 /** A última barreira: nada incoerente é mostrado nem guardado (RN-31). */
 function conferir(estado: Estado, simulacao: Simulacao, hoje: DataISO): Resposta<Simulacao> {
-  const { plano, arquivado, naoFeito } = simulacao;
+  const { plano, arquivado, naoFeito, descricao } = simulacao;
   const antes = todosOsTreinos(estado);
   const depois = [...(arquivado ? treinosDoPlano(arquivado) : []), ...treinosDoPlano(plano)];
   const doPassado = [...estado.anteriores.flatMap(treinosDoPlano), ...depois];
-  return incoerencias(plano, hoje).length > 0 || mexeNoPassado(antes, doPassado, naoFeito, hoje)
+  const falhas =
+    descricao.tipo === 'planoNovo'
+      ? incoerencias(plano, hoje)
+      : novasIncoerencias(estado.plano!, plano, hoje);
+  return falhas.length > 0 || mexeNoPassado(antes, doPassado, naoFeito, hoje)
     ? nao('incoerente')
     : sim(simulacao);
 }
 
-function diferencaDe(estado: Estado, { plano, arquivado }: Simulacao) {
+function diferencaDe(estado: Estado, { plano, arquivado, descricao }: Simulacao) {
   const depois = [...(arquivado ? treinosDoPlano(arquivado) : []), ...treinosDoPlano(plano)];
-  return comparar(treinosDoPlano(estado.plano!), depois);
+  const refeito = descricao.tipo === 'planoNovo' || descricao.tipo === 'mudarData';
+  return comparar(treinosDoPlano(estado.plano!), depois, { refeito });
 }
 
 function riscosNovos(estado: Estado, simulacao: Simulacao, hoje: DataISO): Risco[] {
@@ -691,9 +881,16 @@ function idsDoMovido({ plano }: Simulacao, treinoId: string): string[] {
     .filter((id) => id.startsWith(treinoId) && /^r+$/.test(id.slice(treinoId.length)));
 }
 
+/** Num plano novo, os dois lados contam do começo dele: a mesma data dá o mesmo número (P-99). */
 function medidas(antes: Plano, { plano, descricao }: Simulacao): Mudanca['plano'] {
-  return descricao.tipo === 'mudarData' || descricao.tipo === 'planoNovo'
-    ? { antes: medidaDoPlano(antes), depois: medidaDoPlano(plano) }
+  if (descricao.tipo === 'mudarData') {
+    return { antes: medidaDoPlano(antes), depois: medidaDoPlano(plano) };
+  }
+  return descricao.tipo === 'planoNovo'
+    ? {
+        antes: medidaDoPlano(antes, plano.respostas.inicio),
+        depois: medidaDoPlano(plano),
+      }
     : null;
 }
 
@@ -724,7 +921,7 @@ export function aplicar(estado: Estado, previa: Previa, contexto: Contexto): Res
     plano: medidas(estado.plano!, conferida.valor),
     primeiroDia: ehPlanoNovo
       ? plano.respostas.inicio
-      : (primeiroMexido ?? primeiraSemanaDiferente(estado.plano!, plano)),
+      : (primeiroMexido ?? maiorData(hoje, primeiraSemanaDiferente(estado.plano!, plano))),
     treinos: treinos.filter((treinoId) => treinoId !== naoFeito),
     naoFeito,
     desfeitaEm: null,

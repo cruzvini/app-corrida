@@ -521,7 +521,11 @@ describe('fim do plano (RN-41)', () => {
     expect(novo.plano!.id).toBe('p2');
     expect(novo.anteriores.map(({ id }) => id)).toEqual(['p1']);
     expect(treinoEm(novo, '2027-03-14')).toMatchObject({ tipo: 'objetivo', situacao: 'feito' });
-    expect(novo.plano!.semanas[0]!.longaoKm).toBe(12);
+    // A primeira semana é de recuperação; o longão volta na segunda, no teto do nível.
+    expect(novo.plano!.semanas.slice(0, 2)).toMatchObject([
+      { tipo: 'recuperacao', longaoKm: null, leveKm: 5 },
+      { tipo: 'carga', longaoKm: 12 },
+    ]);
   });
 });
 

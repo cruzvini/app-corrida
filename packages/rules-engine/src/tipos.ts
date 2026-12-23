@@ -52,10 +52,7 @@ export interface Historico {
   /** De 14 a 27 dias sem correr (RN-40). Ausente fora disso. */
   readonly pausa?: {
     readonly dias: number;
-    /**
-     * De onde o plano parte: 70% da maior marcada, já em `corridaMaisLongaKm`. Nulo em corrida e
-     * caminhada, ou quando nada foi marcado.
-     */
+    /** De onde o plano parte: 70% da maior marcada. Nulo em corrida e caminhada. */
     readonly km: number | null;
     /** Corrida e caminhada: `etapa` já é uma antes da que a pessoa estava. */
     readonly voltouEtapa: boolean;

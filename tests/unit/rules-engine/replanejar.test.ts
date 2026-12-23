@@ -493,10 +493,11 @@ describe('semana mais leve (RN-45)', () => {
     expect(recusaDaSemanaMaisLeve(valor(desfazer(depois, em(QUA))), QUA)).toBeNull();
   });
 
-  it('RN-45: corrida e caminhada volta uma etapa; na etapa 1, menos repetições (P-14)', () => {
+  it('RN-45: corrida e caminhada vai para a etapa mais leve; na etapa 1, menos repetições (P-14)', () => {
     const terceira = viver(comecar(PLANO_A), '2027-01-04', SEG);
     const leve = mudar(terceira, { tipo: 'semanaMaisLeve' }, SEG);
-    expect(treinoEm(leve, TER).etapa).toBe(2);
+    // A 2 corre menos que a 3 e dura meio minuto a mais.
+    expect(treinoEm(leve, TER).etapa).toBe(1);
     const primeira = mudar(comecar(PLANO_A), { tipo: 'semanaMaisLeve' }, '2027-01-04');
     expect(treinoEm(primeira, '2027-01-04').blocos[1]).toMatchObject({ vezes: 5, duracaoMin: 1 });
   });
@@ -620,7 +621,8 @@ describe('mudar o plano (RN-46)', () => {
     expect(depois.mudancas[0]).toMatchObject({
       descricao: { tipo: 'planoNovo', objetivo: 'completar', distanciaKm: 21.1 },
       primeiroDia: QUA,
-      plano: { antes: { semanas: 17 } },
+      // Dos 17 do plano antigo, faltam 15, os mesmos do novo (P-99).
+      plano: { antes: { semanas: 15 }, depois: { semanas: 15 } },
     });
   });
 

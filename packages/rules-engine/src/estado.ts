@@ -1,7 +1,7 @@
 // O estado do app e o que acontece no dia a dia: começar, abrir o app, marcar e desfazer
 // (RN-13, RN-35 a RN-41 e RN-47). Toda função devolve um estado novo; quando nada muda, devolve o
 // mesmo objeto, para quem guarda saber que não precisa.
-import { diaCheioDemais, incoerencias } from './coerencia';
+import { diaCheioDemais, novasIncoerencias } from './coerencia';
 import { conflitosDosDias } from './conflitos';
 import { segundaDe } from './datas';
 import { estenderSemData, horizonteSemData } from './estrutura';
@@ -369,6 +369,16 @@ export function recusaDeDesfazer(estado: Estado, hoje: DataISO): MotivoDeRecusa 
     : null;
 }
 
+/** Até onde o ajuste da semana baixou o longão, ou nulo. */
+function limiteDoAjuste({ descricao }: Mudanca): number | null {
+  if (descricao.tipo !== 'ajusteDaSemana') return null;
+  const limites = descricao.motivos.flatMap((motivo) => {
+    if (motivo.tipo === 'longaoMenor') return [motivo.paraKm];
+    return motivo.tipo === 'voltaAosPoucos' && motivo.longaoKm !== null ? [motivo.longaoKm] : [];
+  });
+  return limites.length > 0 ? Math.min(...limites) : null;
+}
+
 /** O plano volta ao que era, com as marcações feitas depois em outros treinos. Sem refazer. */
 export function desfazer(estado: Estado, contexto: Contexto): Resultado<Estado, MotivoDeRecusa> {
   const { hoje, agora } = contexto;
@@ -384,17 +394,12 @@ export function desfazer(estado: Estado, contexto: Contexto): Resultado<Estado, 
   if (mudanca.automatica && emCurso) {
     const ajustada = estado.plano!.semanas[indice]!;
     const pausa = medirPausa(todosOsTreinos(estado), voltou.respostas.inicio, hoje, emCurso.volta);
-    const baixou = !iguais(ajustada.longaoKm, semanas[indice]!.longaoKm);
+    const limiteRecusadoKm = limiteDoAjuste(mudanca);
     emCurso = {
       ...emCurso,
-      recusado: {
-        faixa: pausa.faixa,
-        longaoKm: baixou ? ajustada.longaoKm : null,
-        etapa: ajustada.etapa,
-      },
+      recusado: { faixa: pausa.faixa, longaoKm: limiteRecusadoKm, etapa: ajustada.etapa },
     };
-    if (baixou && ajustada.longaoKm !== null) {
-      const limiteRecusadoKm = ajustada.longaoKm;
+    if (limiteRecusadoKm !== null) {
       semanas = semanas.map((semana, i) =>
         i === indice ? { ...semana, limiteRecusadoKm } : semana,
       );
@@ -403,12 +408,20 @@ export function desfazer(estado: Estado, contexto: Contexto): Resultado<Estado, 
   // Plano novo desfeito: o trecho arquivado volta a fazer parte do plano.
   const eraPlanoNovo = estado.plano?.id !== voltou.id;
   const plano = prepararSemanas({ ...voltou, semanas }, hoje);
-  if (diaCheioDemais(treinosDoPlano(plano)) || incoerencias(plano, hoje).length > 0) {
+  const original = restaurar(estado, retorno, (guardado) => guardado);
+  if (
+    diaCheioDemais(treinosDoPlano(plano)) ||
+    novasIncoerencias(original, plano, hoje).length > 0
+  ) {
     return nao('lugarOcupado');
   }
-  // A semana virou depois da mudança: o plano que voltou ainda não passou pela conta dela.
-  if (emCurso && emCurso.segunda !== retorno.emCurso?.segunda)
+  // A semana virou ou a pausa cresceu depois da mudança: o plano que voltou ainda não passou pela
+  // conta dela, e desfazer não devolve o que a pausa tirou (RN-40).
+  const outraSemana = emCurso?.segunda !== retorno.emCurso?.segunda;
+  const outraPausa = (emCurso?.medida?.faixa ?? 0) > (retorno.emCurso?.medida?.faixa ?? 0);
+  if (emCurso && (outraSemana || (!mudanca.automatica && outraPausa))) {
     emCurso = { ...emCurso, medida: null };
+  }
   const desfeito = comMudanca(estado, {
     plano,
     anteriores: eraPlanoNovo

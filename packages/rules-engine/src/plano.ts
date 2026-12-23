@@ -3,6 +3,7 @@ import { alcancadoNoInicio } from './estrutura';
 import { incoerencias } from './coerencia';
 import { lerProposta } from './leitura';
 import { somarDias } from './datas';
+import { quadrosAte } from './dias';
 import { somarKm } from './numeros';
 import { riscoDePrazo, riscosDoPlano } from './riscos';
 import { ehDeCorrida } from './treinos';
@@ -100,15 +101,21 @@ export function arquivar(plano: Plano, corte: DataISO): Plano | null {
   return semanas.length > 0 ? { ...plano, semanas, riscos: [] } : null;
 }
 
-export function medidaDoPlano({ respostas, semanas }: Plano): MedidaDoPlano {
+/** Com `desde`, só o que falta a partir desse dia. */
+export function medidaDoPlano(
+  { respostas, semanas }: Plano,
+  desde: DataISO = respostas.inicio,
+): MedidaDoPlano {
   const { objetivo, distanciaKm, dataDoObjetivo, metaSegundos } = respostas;
-  const longoes = semanas.flatMap(({ longaoKm }) => (longaoKm === null ? [] : [longaoKm]));
+  const longoes = semanas.flatMap(({ longaoKm, fim }) =>
+    longaoKm === null || fim < desde ? [] : [longaoKm],
+  );
   return {
     objetivo,
     distanciaKm,
     data: dataDoObjetivo,
     metaSegundos,
-    semanas: dataDoObjetivo === null ? null : semanas.length,
+    semanas: dataDoObjetivo === null ? null : quadrosAte(1, desde, dataDoObjetivo).length,
     maiorLongaoKm: longoes.length > 0 ? Math.max(...longoes) : null,
   };
 }

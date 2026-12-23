@@ -6,6 +6,7 @@ import { diaDaSemana, diasDe, diasEntre, domingoDe, segundaDe, somarDias } from 
 import { diasDeCorrida, ehVespera, pertoDoObjetivo, proporcao, quadro, type Quadro } from './dias';
 import { ATIVIDADES, CORRIDA_MINIMA_KM, DIAS_DE_QUALIDADE, QUALIDADE, SEMANA } from './parametros';
 import { acabaNaCaminhada, qualidadesPorSemana } from './partida';
+import { emRecuperacao } from './recuperacao';
 import type {
   AtividadesPorSemana,
   DataISO,
@@ -70,7 +71,9 @@ export function qualidadesDaSemana(
   const comecando = nivel === 'naoPraticante' || nivel === 'iniciante';
   const melhorar = objetivo === 'melhorarTempo';
 
-  if (semana.tipo === 'objetivo') return melhorar ? ['ritmoDoObjetivo'] : [];
+  if (semana.tipo === 'objetivo') {
+    return melhorar && !emRecuperacao(semana.inicio, respostas) ? ['ritmoDoObjetivo'] : [];
+  }
   if (semana.tipo === 'polimento') return comecando ? [] : ['limiar'];
   if (semana.tipo !== 'carga') return [];
 

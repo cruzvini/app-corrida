@@ -99,7 +99,7 @@ function contaComoFeita({ data, situacao }: Treino, virada: DataISO): boolean {
   return situacao === 'previsto' && diasEntre(data, virada) <= DIA_A_DIA.pendenteRecente;
 }
 
-/** RN-39: a maior corrida das 4 semanas antes de `dia`. */
+/** RN-39: a maior corrida das 4 semanas antes de `dia`. A do objetivo é exceção, e não base (RN-15). */
 export function maiorCorrida(
   treinos: readonly Treino[],
   respostas: Respostas | null,
@@ -111,6 +111,7 @@ export function maiorCorrida(
   for (const treino of treinos) {
     const dias = diasEntre(treino.data, dia);
     if (dias <= 0 || dias > janela || !ehDeCorrida(treino)) continue;
+    if (treino.tipo === 'objetivo') continue;
     if (comPendentes ? !contaComoFeita(treino, dia) : treino.situacao !== 'feito') continue;
     const km = treino.etapa === null ? treino.distanciaKm! : corridaSeguidaDaEtapaKm(treino.etapa);
     maior = Math.max(maior, km);
@@ -239,6 +240,10 @@ function aliviarSemana(
   };
 }
 
+function veioDeOutraSemana({ antes, data }: Treino): boolean {
+  return antes !== null && segundaDe(antes.data) !== segundaDe(data);
+}
+
 /** A estrutura mudou numa semana que a pessoa já tinha arrumado: ficam os dias, mudam as medidas. */
 function vestirSemana(
   semana: Semana,
@@ -258,8 +263,19 @@ function vestirSemana(
       semana.longaoKm !== null &&
       respostas.corridasPorSemana > 1;
     const ehLongao = treino.tipo === 'longao' || viraLongao;
-    // Longão que veio de outra semana mantém a distância dele.
+    // Longão que veio de outra semana mantém a distância dele, até a do longão desta.
     if (ehLongao && semana.longaoKm === null) return treino;
+    if (ehLongao && veioDeOutraSemana(treino)) {
+      return treino.distanciaKm! <= semana.longaoKm!
+        ? treino
+        : mudarTreino(
+            treino,
+            montarCorrida(
+              { tipo: 'longao', distanciaKm: semana.longaoKm!, volumeKm: semana.volumeKm },
+              respostas,
+            ),
+          );
+    }
     const tipo = semana.retomada
       ? 'leve'
       : ehLongao
@@ -371,18 +387,19 @@ function comMedidas(
   };
 }
 
-/** O longão desta semana ainda não aconteceu? */
-function longaoPorVir({ treinos }: Semana, respostas: Respostas, hoje: DataISO): Treino | null {
+/**
+ * Os longões desta semana que ainda não aconteceram, inclusive o que veio de outra (RN-39). Com 1
+ * corrida por semana, ela faz o papel do longão.
+ */
+function longoesPorVir({ treinos }: Semana, respostas: Respostas, hoje: DataISO): Treino[] {
   const unica = respostas.corridasPorSemana === 1;
-  return (
-    treinos?.find(
-      (treino) =>
-        podeMudar(treino, hoje) && (treino.tipo === 'longao' || (unica && treino.tipo === 'leve')),
-    ) ?? null
+  return (treinos ?? []).filter(
+    (treino) =>
+      podeMudar(treino, hoje) && (treino.tipo === 'longao' || (unica && treino.tipo === 'leve')),
   );
 }
 
-interface Medicao {
+export interface Medicao {
   readonly plano: Plano;
   readonly medida: MedidaDaSemana;
   readonly emCurso: SemanaEmCurso;
@@ -416,7 +433,7 @@ const SEM_LIMITES: Limites = {
 };
 
 /** Já passou das etapas de verdade, e não só no papel. */
-function jaCorreSeguido(plano: Plano, virada: DataISO): boolean {
+export function jaCorreSeguido(plano: Plano, virada: DataISO): boolean {
   return treinosDoPlano(plano).some(
     (treino) =>
       treino.data < virada &&
@@ -426,8 +443,21 @@ function jaCorreSeguido(plano: Plano, virada: DataISO): boolean {
   );
 }
 
+/** O que a conta da semana muda, antes de vestir os treinos. */
+interface Efeito {
+  readonly nova: Semana;
+  readonly limites: Limites;
+  /** De onde as semanas seguintes continuam. Nulo quando elas não mudam. */
+  readonly ponto: Ponto | null;
+  readonly motivos: readonly MotivoDoAjuste[];
+  readonly longaoKm: number | null;
+  readonly etapa: number | null;
+  /** O maior longão que a pessoa já faz, para o RK-1. */
+  readonly alcancadoKm: number;
+}
+
 /** Corrida e caminhada: repete, volta uma etapa ou recomeça. */
-function ajustarEtapa({ plano, medida, emCurso, pausa }: Medicao, indice: number) {
+function ajustarEtapa({ plano, medida, emCurso, pausa }: Medicao, indice: number): Efeito | null {
   const { respostas, semanas } = plano;
   const semana = semanas[indice]!;
   const prevista = semana.etapa ?? ETAPAS.length + 1;
@@ -462,7 +492,9 @@ function ajustarEtapa({ plano, medida, emCurso, pausa }: Medicao, indice: number
   const nestaEtapa = semanas.filter(
     (s, i) => i < indice && s.tipo === 'carga' && s.etapa === etapa,
   ).length;
-  const seguintes = etapasDepoisDe(etapa, nestaEtapa + 1, respostas.corridasPorSemana);
+  // A de recuperação não conta como carga: a etapa dela ainda está por cumprir (RN-41).
+  const esta = semana.tipo === 'recuperacao' ? 0 : 1;
+  const seguintes = etapasDepoisDe(etapa, nestaEtapa + esta, respostas.corridasPorSemana);
   const ponto: Ponto = {
     etapas: retomada ? [etapa, ...seguintes] : seguintes,
     longaoKm: CAMINHADA.longaoDepoisKm,
@@ -492,27 +524,31 @@ function ajustarEtapa({ plano, medida, emCurso, pausa }: Medicao, indice: number
   };
 }
 
-/** Corrida contínua: longão no limite do que foi feito, sem qualidade depois de uma pausa. */
-function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number) {
+/** Até onde um longão pode ir na semana em que a pessoa volta de 14 a 27 dias parada (RN-40). */
+export function limiteDaVolta({ maiorAntesDaPausaKm }: MedidaDaSemana): number {
+  return maiorAntesDaPausaKm === null
+    ? Infinity
+    : Math.max(CORRIDA_MINIMA_KM, kmParaBaixo(maiorAntesDaPausaKm * DIA_A_DIA.longaoDaVolta));
+}
+
+/** Corrida contínua: longões no limite do que foi feito, sem qualidade depois de uma pausa. */
+function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number): Efeito | null {
   const { respostas, semanas } = plano;
   const semana = semanas[indice]!;
-  const longao = longaoPorVir(semana, respostas, hoje);
   const maior = medida.maiorCorridaKm;
-  const previsto = longao?.distanciaKm ?? null;
   const retomada = pausa.faixa === 3;
 
-  const limiteDaVirada = indice > 0 ? Math.max(CORRIDA_MINIMA_KM, passoMaximo(maior)) : Infinity;
-  const limiteDaVolta =
-    medida.maiorAntesDaPausaKm === null
-      ? Infinity
-      : Math.max(
-          CORRIDA_MINIMA_KM,
-          kmParaBaixo(medida.maiorAntesDaPausaKm * DIA_A_DIA.longaoDaVolta),
-        );
-  const limite = retomada ? DIA_A_DIA.leveDaRetomadaKm : Math.min(limiteDaVirada, limiteDaVolta);
-  const baixa = previsto !== null && previsto > limite;
+  const daVirada = indice > 0 ? Math.max(CORRIDA_MINIMA_KM, passoMaximo(maior)) : Infinity;
+  const daVolta = limiteDaVolta(medida);
+  const limite = retomada ? DIA_A_DIA.leveDaRetomadaKm : Math.min(daVirada, daVolta);
+  const acima = longoesPorVir(semana, respostas, hoje).filter(
+    ({ distanciaKm }) => distanciaKm! > limite,
+  );
+  const baixa = acima.length > 0;
   if (!baixa && pausa.faixa === 0) return null;
-  const longaoKm = baixa ? limite : semana.longaoKm;
+  // Pode ter passado do limite só um longão que veio de outra semana.
+  const longaoKm =
+    baixa && semana.longaoKm !== null ? Math.min(semana.longaoKm, limite) : semana.longaoKm;
   const leveKm = retomada
     ? DIA_A_DIA.leveDaRetomadaKm
     : baixa
@@ -523,7 +559,7 @@ function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number) 
   const motivos: MotivoDoAjuste[] = [];
   if (retomada) motivos.push({ tipo: 'paradaLonga', dias: pausa.dias });
   else if (pausa.faixa > 0) {
-    const pelaVolta = baixa && limiteDaVolta <= limiteDaVirada;
+    const pelaVolta = baixa && daVolta <= daVirada;
     motivos.push({
       tipo: 'voltaAosPoucos',
       dias: pausa.dias,
@@ -531,19 +567,21 @@ function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number) 
       etapa: null,
     });
   }
-  if (!retomada && baixa && limiteDaVirada < limiteDaVolta) {
-    motivos.push({
-      tipo: 'longaoMenor',
-      data: longao!.data,
-      deKm: longao!.distanciaKm!,
-      paraKm: limite,
-      maiorCorridaKm: maior,
-    });
+  if (!retomada && daVirada < daVolta) {
+    motivos.push(
+      ...acima.map(({ data, distanciaKm }) => ({
+        tipo: 'longaoMenor' as const,
+        data,
+        deKm: distanciaKm!,
+        paraKm: limite,
+        maiorCorridaKm: maior,
+      })),
+    );
   }
   const daqui = pontoDepoisDe(semanas.slice(0, indice + 1), respostas);
   const ponto: Ponto = {
     etapas: [],
-    longaoKm: longaoKm ?? daqui.longaoKm,
+    longaoKm: baixa ? limite : (longaoKm ?? daqui.longaoKm),
     leveKm,
     cargasSeguidas: retomada ? 0 : daqui.cargasSeguidas,
     // Sem data, o longão novo se repete antes de subir (RN-29).
@@ -561,8 +599,16 @@ function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number) 
     motivos,
     longaoKm: baixa ? limite : null,
     etapa: null,
-    alcancadoKm: longaoKm ?? maior,
+    alcancadoKm: baixa ? limite : (longaoKm ?? maior),
   };
+}
+
+/** Depois de 28 dias sem correr, a semana só tem leves de 3 km ou a etapa dela (RN-40). */
+export function deRetomada(semana: Semana, respostas: Respostas): Semana {
+  if (semana.etapa !== null) return { ...semana, retomada: true };
+  const leveKm = DIA_A_DIA.leveDaRetomadaKm;
+  const longaoKm = semana.longaoKm === null ? null : leveKm;
+  return { ...comMedidas(semana, { longaoKm, leveKm }, respostas), retomada: true };
 }
 
 /**
@@ -578,14 +624,12 @@ export function continuarDe(
   const ultima = mantidas.at(-1)!;
   const seguintes = reestruturar(mantidas, respostas, hoje, ponto).slice(mantidas.length);
   const proxima = seguintes[0];
-  if (!ultima.retomada || !proxima || proxima.tipo === 'objetivo') return seguintes;
-
-  if (proxima.etapa !== null) return [{ ...proxima, retomada: true }, ...seguintes.slice(1)];
+  if (!ultima.retomada || !proxima) return seguintes;
+  if (proxima.etapa !== null || proxima.tipo === 'objetivo') {
+    return [deRetomada(proxima, respostas), ...seguintes.slice(1)];
+  }
   const leve = DIA_A_DIA.leveDaRetomadaKm;
-  const retomada = {
-    ...comMedidas(proxima, { longaoKm: leve, leveKm: leve, tipo: 'carga' }, respostas),
-    retomada: true,
-  };
+  const retomada = deRetomada({ ...proxima, tipo: 'carga' }, respostas);
   const daRetomada = { ...ponto, longaoKm: leve, leveKm: leve, cargasSeguidas: 1 };
   return [
     retomada,
@@ -620,6 +664,16 @@ function semanasSeguintes(
   return continuarDe(mantidas, ponto, respostas, hoje);
 }
 
+/** A semana com o efeito, e as seguintes refeitas quando ele muda de onde o plano continua. */
+function comEfeito({ plano, hoje }: Medicao, indice: number, efeito: Efeito): Semana[] {
+  const { respostas, semanas } = plano;
+  const vestida = aliviarSemana(efeito.nova, respostas, hoje, efeito.limites);
+  const base = [...semanas.slice(0, indice), vestida];
+  return efeito.ponto
+    ? [...base, ...semanasSeguintes(base, semanas, efeito.ponto, respostas, hoje)]
+    : [...base, ...semanas.slice(indice + 1)];
+}
+
 /** RN-39 e RN-40 sobre a semana de hoje. Nulo quando nada muda. */
 export function calcularAjuste(medicao: Medicao): AjusteDaSemana | null {
   const { plano, pausa, hoje } = medicao;
@@ -631,17 +685,13 @@ export function calcularAjuste(medicao: Medicao): AjusteDaSemana | null {
     (semanas[indice]!.etapa === null ? ajustarLongao(medicao, indice) : null);
   if (!efeito) return null;
 
-  const { nova, ponto, limites } = efeito;
-  const vestida = aliviarSemana(nova, respostas, hoje, limites);
-  const treinosMudaram = vestida.treinos!.some(
+  const { nova, ponto } = efeito;
+  const novas = comEfeito(medicao, indice, efeito);
+  const treinosMudaram = novas[indice]!.treinos!.some(
     (treino, i) => ativo(treino) && treino !== nova.treinos![i],
   );
   if (!treinosMudaram && ponto === null) return null;
 
-  const base = [...semanas.slice(0, indice), vestida];
-  const novas = ponto
-    ? [...base, ...semanasSeguintes(base, semanas, ponto, respostas, hoje)]
-    : [...base, ...semanas.slice(indice + 1)];
   const prazo = ponto
     ? riscoDePrazo(novas.slice(indice), respostas, efeito.alcancadoKm, novas.length)
     : null;
@@ -659,6 +709,46 @@ export function calcularAjuste(medicao: Medicao): AjusteDaSemana | null {
   };
 }
 
+/**
+ * As semanas de um plano que uma mudança refez a partir de hoje, sem passar do que a pausa e as
+ * corridas feitas permitem: nenhuma mudança devolve o que elas tiraram (RN-39 e RN-40).
+ */
+export function semanasDentroDosLimites(medicao: Medicao): readonly Semana[] {
+  const { plano, hoje } = medicao;
+  const indice = indiceDaSemana(plano, hoje);
+  if (plano.semanas[indice]!.etapa !== null) return plano.semanas;
+  const efeito = ajustarLongao(medicao, indice);
+  return efeito ? comEfeito(medicao, indice, efeito) : plano.semanas;
+}
+
+/** Corrida e caminhada: a semana refeita não passa da etapa em que ela estava. */
+export function naEtapa(semana: Semana, etapa: number | null, respostas: Respostas): Semana {
+  if (etapa === null || (semana.etapa !== null && semana.etapa <= etapa)) return semana;
+  return comMedidas(
+    semana,
+    { etapa, longaoKm: null, leveKm: distanciaDaEtapaKm(etapa) },
+    respostas,
+  );
+}
+
 export function novaSemanaEmCurso(hoje: DataISO): SemanaEmCurso {
   return { segunda: segundaDe(hoje), virada: hoje, volta: null, medida: null, recusado: null };
+}
+
+/** A medida da semana com o estado de agora, para uma mudança respeitar a pausa (RN-40). */
+export function medirHoje(
+  plano: Plano,
+  treinos: readonly Treino[],
+  guardada: SemanaEmCurso | null,
+  hoje: DataISO,
+): Medicao {
+  const deHoje = guardada?.segunda === segundaDe(hoje) ? guardada : novaSemanaEmCurso(hoje);
+  const pausa = medirPausa(treinos, plano.respostas.inicio, hoje, deHoje.volta);
+  return {
+    plano,
+    medida: medirSemana(plano, treinos, deHoje, pausa),
+    emCurso: deHoje,
+    pausa,
+    hoje,
+  };
 }

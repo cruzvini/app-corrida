@@ -1,14 +1,17 @@
 // O que as telas perguntam ao estado (RN-34, RN-37, RN-38, RN-41 e RN-53). Nenhuma muda nada.
 import { diasDe, diasEntre, domingoDe, segundaDe } from './datas';
-import { planoConcluido } from './estado';
+import { pausaDeHoje, planoConcluido } from './estado';
 import { somarKm } from './numeros';
 import { DIA_A_DIA } from './parametros';
 import { riscosDeReplanejar } from './conflitos';
-import { ehDeCorrida, indiceDaSemana, todosOsTreinos } from './treinos';
+import { ehCorrida, ehQualidade } from './semana';
+import { ativo, ehDeCorrida, indiceDaSemana, podeMudar, todosOsTreinos } from './treinos';
 import type {
   DataISO,
+  Descricao,
   Estado,
   Fase,
+  MotivoDoAjuste,
   Mudanca,
   Plano,
   Risco,
@@ -240,12 +243,71 @@ export function riscosEmVigor(
   return [...plano.riscos, ...riscosDeReplanejar(plano, hoje, anteriores)];
 }
 
-/** O ajuste automático desta semana, para o aviso do Hoje. Nulo se não houve ou foi desfeito. */
-export function ajusteDaSemana({ mudancas }: Estado, hoje: DataISO): Mudanca | null {
-  return (
-    mudancas.find(
-      ({ automatica, data, desfeitaEm }) =>
-        automatica && desfeitaEm === null && segundaDe(data) === segundaDe(hoje),
-    ) ?? null
+/** O longão que o aviso cita ainda está naquele dia e com aquela distância? */
+function longaoEstaLa(plano: Plano, data: DataISO, distanciaKm: number): boolean {
+  const unica = plano.respostas.corridasPorSemana === 1;
+  return (semanaDoDia(plano, data)?.treinos ?? []).some(
+    (treino) =>
+      treino.data === data &&
+      ativo(treino) &&
+      (treino.tipo === 'longao' || (unica && treino.tipo === 'leve')) &&
+      treino.distanciaKm === distanciaKm,
   );
+}
+
+/** A semana continua como o motivo diz (RN-39)? */
+function motivoVale(motivo: MotivoDoAjuste, mudanca: Mudanca, estado: Estado, hoje: DataISO) {
+  const plano = estado.plano!;
+  const semana = semanaDoDia(plano, hoje)!;
+  switch (motivo.tipo) {
+    case 'longaoMenor':
+      return longaoEstaLa(plano, motivo.data, motivo.paraKm);
+    case 'etapaRepetida':
+      return !semana.maisLeve;
+    case 'voltaAosPoucos': {
+      const voltouAForte = semana.treinos!.some(
+        (treino) => podeMudar(treino, hoje) && ehQualidade(treino.tipo),
+      );
+      const longoes = mudanca.dias.filter(({ depois }) =>
+        depois.some(({ distanciaKm, tipo }) => distanciaKm === motivo.longaoKm && ehCorrida(tipo)),
+      );
+      const longaoMudou =
+        motivo.longaoKm !== null &&
+        !longoes.some(({ data }) => longaoEstaLa(plano, data, motivo.longaoKm!));
+      return !voltouAForte && !longaoMudou && pausaDeHoje(estado, hoje).dias >= motivo.dias;
+    }
+    case 'paradaLonga':
+      return pausaDeHoje(estado, hoje).dias >= motivo.dias;
+    case 'prazoCurto':
+      return true;
+  }
+}
+
+/**
+ * O ajuste automático desta semana, para o aviso do Hoje. Nulo se não houve, foi desfeito ou o
+ * plano não está mais como ele diz: o aviso some inteiro, e o registro fica (RN-39). Data nova e
+ * plano novo o tiram. A parada longa fica depois da data nova, sem a frase do prazo, porque os
+ * treinos continuam em 3 km.
+ */
+export function ajusteDaSemana(estado: Estado, hoje: DataISO): Mudanca | null {
+  const { mudancas, plano } = estado;
+  const indice = mudancas.findIndex(
+    ({ automatica, data, desfeitaEm }) =>
+      automatica && desfeitaEm === null && segundaDe(data) === segundaDe(hoje),
+  );
+  const mudanca = mudancas[indice];
+  if (!plano || !mudanca || mudanca.descricao.tipo !== 'ajusteDaSemana') return null;
+  // Um plano que veio depois do concluído não fica entre as mudanças.
+  if (mudanca.data < plano.respostas.inicio || semanaDoDia(plano, hoje) === null) return null;
+
+  const depois = mudancas.slice(0, indice).filter(({ desfeitaEm }) => desfeitaEm === null);
+  const veio = (tipo: Descricao['tipo']) => depois.some(({ descricao }) => descricao.tipo === tipo);
+  const { motivos } = mudanca.descricao;
+  const dataNova = veio('mudarData');
+  const parada = motivos.some(({ tipo }) => tipo === 'paradaLonga');
+  if (veio('planoNovo') || (dataNova && !parada)) return null;
+  if (!motivos.every((motivo) => motivoVale(motivo, mudanca, estado, hoje))) return null;
+  if (!dataNova) return mudanca;
+  const semPrazo = motivos.filter(({ tipo }) => tipo !== 'prazoCurto');
+  return { ...mudanca, descricao: { tipo: 'ajusteDaSemana', motivos: semPrazo } };
 }

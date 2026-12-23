@@ -128,8 +128,15 @@ export interface Diferenca {
   readonly treinos: string[];
 }
 
-/** Os dias que mudam entre duas versões, e os treinos que mudaram neles. */
-export function comparar(antes: readonly Treino[], depois: readonly Treino[]): Diferenca {
+/**
+ * Os dias que mudam entre duas versões, e os treinos que mudaram neles. Com `refeito`, o treino tem
+ * outra identidade, e o dia que ficou igual para quem lê não entra na lista.
+ */
+export function comparar(
+  antes: readonly Treino[],
+  depois: readonly Treino[],
+  { refeito = false }: { refeito?: boolean } = {},
+): Diferenca {
   const porDiaAntes = agrupar(antes, ({ data }) => data);
   const porDiaDepois = agrupar(depois, ({ data }) => data);
   const datas = [...new Set([...porDiaAntes.keys(), ...porDiaDepois.keys()])].sort();
@@ -152,7 +159,10 @@ export function comparar(antes: readonly Treino[], depois: readonly Treino[]): D
       ...(situacao === 'naoFeito' ? {} : { ...treino, antes: null }),
     });
     if (iguais(deAntes.map(essencia), deDepois.map(essencia))) continue;
-    dias.push({ data, antes: deAntes.map(noDia), depois: deDepois.map(noDia) });
+    const semId = (treino: Treino) => ({ ...essencia(treino), id: '' });
+    if (!refeito || !iguais(deAntes.map(semId), deDepois.map(semId))) {
+      dias.push({ data, antes: deAntes.map(noDia), depois: deDepois.map(noDia) });
+    }
     for (const treino of [...deAntes, ...deDepois]) {
       const de = deAntes.find(({ id }) => id === treino.id);
       const para = deDepois.find(({ id }) => id === treino.id);
