@@ -4,4 +4,4 @@ Cada pasta guarda uma entrega feita pela [esteira de agentes](../../.claude/skil
 
 | # | Entrega | Situação |
 |---|---------|----------|
-| 001 | [Meu plano no celular](001-meu-plano-no-celular/) | Em andamento |
+| 001 | [Meu plano no celular](001-meu-plano-no-celular/) | Liberada em 2026-12-23, na terceira rodada. Faltam o push, o PR e a validação no iPhone |
