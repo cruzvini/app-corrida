@@ -1,8 +1,48 @@
 # 5. QA: Meu plano no celular
 
-- **Rodada:** 2
+- **Rodada:** 3
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** testes
+
+## Rodada 3
+
+**A P-130 está corrigida, e nada de médio para cima apareceu.** P-120, P-130, P-131 e P-133 conferidas e fechadas. Três achados baixos ficam para depois da entrega.
+
+| ID | Severidade | O que é |
+|---|---|---|
+| [P-140](pendencias.md) | baixa | Avançado depois da maratona: de 25 para 62 km, com dois treinos fortes, na primeira semana de volta. É o que a regra diz |
+| P-141 | baixa | Plano: "longão de 8 km" numa semana em que ele já baixou ou saiu. Vem da rodada 1 |
+| P-142 | baixa | Plano: mudança desfeita aparece como se valesse |
+
+| O que rodei | Quanto | Resultado |
+|---|---|---|
+| Oráculo, depois de outro plano | 55 mil planos | nenhuma diferença |
+| Oráculo, primeiros planos | 10 mil | nenhuma |
+| Oráculo, da marcação ao plano (novo na CI): a pessoa faz o objetivo, e ele recalcula, dos treinos marcados, a corrida que levanta o teto | 1.000 pessoas, até 4 planos cada, no dia seguinte e no meio da recuperação | nenhuma |
+| O oráculo pega defeito? | 7 erros plantados na regra nova | os 7 |
+| Plano C, lido da tabela de Produto por um roteiro meu, e os itens embaixo dela (CA-42) | 12 linhas | 12 batem. Com o motor da rodada 2, saem os valores entre parênteses |
+| Vidas ao acaso | 300 do meu roteiro e 300 da suíte | nenhum defeito; um alarme do meu roteiro era falso |
+| Estado gravado pelas rodadas 1 e 2 | 250 vidas de cada, e uma de cada no navegador | abre, muda e desfaz, com o passado igual |
+| Suíte, lint, formatação e tipos | 1.050 testes | sem erro |
+
+**P-130 pela tela**, Intermediário: 21 semanas até 7 nov, primeiro longão de 12 km, e S2, S4 e resumo com as frases de 2-ux.md. Com 1º ago, avisa e oferece 7 nov ou 16 km. Na segunda da volta, Hoje e Plano dizem 12 km, sem ajuste nem aviso; mover ou aliviar um treino ali também não cria aviso falso. **P-131:** "Recomeçar do meu ponto de hoje" em 303 × 96, e o botão de risco em 303 × 100, dentro do bloco; vale até em 320 × 568. **P-133:** "O longão de domingo, 28 fev, fica 5 km maior…". **P-120:** campo e ajuda juntos na tela em todos os tamanhos. **Percurso completo** nos dois temas, sem erro no console nem pedido à rede.
+
+**Maratona depois de maratona, com olho de corredor:** o do Intermediário está **bom**: 20 km por três semanas, 36 na volta, longão de 12 a 30 em 15 semanas, com três descargas. O do Avançado está **aceitável**: 16 semanas e rampa certa até 32, mas a volta é brusca (P-140). Nos dois, há corrida de 5 km no dia seguinte à maratona se a pessoa aceitar "Hoje"; dias sem correr já estão em "Depois desta entrega".
+
+### O que conferir no iPhone (lista final)
+
+1. Calendário do sistema no início, no objetivo e em "Mudar a data".
+2. Teclado: "Continuar" visível, vírgula no decimal, foco no campo com erro. Em "Corri e não marquei", a ajuda à vista com o teclado aberto.
+3. Letra do sistema no máximo: número grande, vírgula, links e botões de risco em duas linhas.
+4. Folhas: arrastar, tocar rápido duas vezes, e o gesto de voltar em "Mudar o plano" com algo mudado.
+5. Fechar o app de verdade no meio do setup e logo depois de marcar.
+6. Aberto de um dia para o outro, com a tela bloqueada à meia-noite.
+7. Modo avião em todo o fluxo (CA-33). No Expo Go, abrir com rede e só então desligar.
+8. VoiceOver no setup, na marcação e em "Fazer em outro dia".
+9. Vibração, e o azul no sol.
+10. Plano gravado numa versão anterior mantém os longões que tinha. Para receber a regra nova, mudar uma resposta em "Mudar o plano".
+
+Android só com um app instalado (P-42). VEREDITO da rodada 2: devolvido (P-130). O desta está na última linha.
 
 ## Rodada 2
 
@@ -184,6 +224,8 @@ Nenhum alvo de toque abaixo de 44 nas telas conferidas. Tempo: passaram a meia-n
 
 ## Só dá para conferir no iPhone
 
+A lista atual está na Rodada 3.
+
 1. Modo avião em todo o fluxo (CA-33).
 2. Teclado: "Continuar" visível, vírgula no teclado decimal, foco no campo com erro.
 3. Calendário do sistema no início, no objetivo e em "Mudar a data".
@@ -194,4 +236,4 @@ Nenhum alvo de toque abaixo de 44 nas telas conferidas. Tempo: passaram a meia-n
 8. VoiceOver no setup, na marcação e em "Fazer em outro dia".
 9. Vibração, e o azul no sol.
 
-VEREDITO: devolvido (P-130)
+VEREDITO: aprovado
