@@ -17,6 +17,11 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-222 | 1 | design | desenvolvedor | média | As folgas em 375 × 667 e as larguras da faixa foram medidas no protótipo, não no app | medida nas telas do app (rodada 1, `4-desenvolvimento.md`); falta o aparelho |
 | P-230 | 1 | desenvolvedor | produto | baixa | A RN-68 diz que a meta sugerida conta as semanas que faltam, e trocar só a data mantém a meta de antes (P-40 da 001) | aberta |
 | P-231 | 1 | desenvolvedor | ux | baixa | Casos que o `2-ux.md` não previa no tempo recente: prévia só com a meta, aviso de meta puxada, saída em "Mudar o plano" | aberta: leituras adotadas em `4-desenvolvimento.md` |
+| P-240 | 1 | qa | desenvolvedor | média | "Voltar à sugestão", ou redigitar o mesmo tempo, muda a meta e confirma com "Pronto." e mais nada; no registro, a mudança fica sem frase (RN-68 e RN-48) | aberta |
+| P-241 | 1 | qa | desenvolvedor | baixa | Pace cortado em 15:00 ou 2:30 vira um número só, e o app o trata como meta: "Ritmo da meta" em "Completar", e alerta fora da faixa no arquivo (UX-31, RN-66 e RN-72) | aberta |
+| P-242 | 1 | qa | desenvolvedor | baixa | Data e tempo mudados juntos: a nota diz que o longão cresceu por causa do ritmo, e foi por causa da data | aberta |
+| P-243 | 1 | qa | ux e desenvolvedor | baixa | Treino feito antes da atualização: o "Como fazer" novo fala de zona 5 e de desaquecimento que os blocos dele não têm (UX-24 e RN-69) | aberta |
+| P-244 | 1 | qa | desenvolvedor | média | A cópia do treino é apagada no instante em que a folha fecha, e o app Exercício pode ainda não ter lido (RN-76). Risco, sem prova no aparelho | aberta |
 
 ## Detalhes
 
@@ -99,6 +104,45 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 
 - As leituras estão na tabela "Leituras que adotei" do `4-desenvolvimento.md`.
 - Esperado: UX confirma ou troca. O caso mais visível é a prévia em que só a meta muda.
+
+### P-240: mudança de meta sem frase
+
+- Passos, A: plano com meta de 55:00 posta à mão, na semana 7. Perfil, "Editar" no tempo recente, "Voltar à sugestão", "Ver o que muda", "Usar esta meta".
+- Passos, B: plano com meta sugerida de 56:50, na semana 7. Perfil, "Editar", apagar um algarismo do tempo e escrever 28:00 de novo, "Ver o que muda", "Usar esta meta".
+- Obtido: a meta vai de 55:00 (A) ou de 56:50 (B) para 57:40. A confirmação diz "Pronto. " e "Desfazer". Em "Mudanças no plano", a linha não tem título. No B, a pessoa não mudou nada, e a meta piorou.
+- Esperado: A: "A meta agora é 57:40.", na confirmação e no registro (`2-ux.md`, Frases). B: "Você ainda não mudou nada.", como já acontece quando ninguém toca no campo (RN-68: sem outro tempo, a sugerida não muda).
+- Causa: em `replanejar.ts`, `mudarRitmo` só preenche `descricao.meta` se o pedido traz um número, e não com `'sugerida'`. No B, `mudarRespostas` larga a meta quando o tempo fica pela metade, e `metaNova` a refaz mesmo com o tempo igual.
+- Evidência: `{"tipo":"mudarRitmo","tempo":null,"meta":null,"data":null}` gravado no estado, nos dois casos. Vale também por "Mudar o plano", que usa o mesmo pedido.
+
+### P-241: pace no limite
+
+- Passos: "Completar 10 km", Iniciante, 5 km em 1:11:30 (14:18/km, que o app aceita). Abrir o dia do objetivo.
+- Obtido: "Ritmo da meta 15:00/km" no detalhe, e "Ritmo de 15:00/km" no Hoje. O plano não tem meta.
+- O mesmo engano no arquivo: intervalado com a faixa cortada em 2:30 ou em 15:00 leva alerta de 2:20 a 2:40 ou de 14:50 a 15:10, que a tela não mostra e que passa do limite do app.
+- Junto: com tempo aceito e mais lento que cerca de 13:15/km em 5 km, nem o leve tem pace. A prévia diz só "O plano continua de onde está.", e a pessoa não sabe por que o pace não veio.
+- Esperado: olhar se há meta, como já pedia a P-201, e não se o pace é um só. No arquivo, a folga de 10 s só no pace da meta.
+- Evidência: `workout.ts` (`alertaDe`) e `textos/treinos.ts` (`daMeta`). Em 6.400 planos sorteados, foi a única diferença entre tela, desenho e arquivo. O teste `mesmoTreino.test.ts` pula esses casos em `cortadoNoLimite`: tirar ao corrigir.
+
+### P-242: causa errada na nota do longão
+
+- Passos: Plano B na semana 4. "Mudar o plano": data de 14 para 28 mar e tempo de 28:00 para 27:59. "Ver o que muda".
+- Obtido: "Maior longão: 12 km, 13 km. O longão tem um limite de horas, e agora ele usa o seu ritmo."
+- Esperado: sem a nota. Só a data, sem o tempo, já leva a 13 km, e o ritmo já era usado antes.
+- Caminho: `estado/telas/mudancas.ts`, `montarPrevia`: a nota sai sempre que há tempo novo.
+
+### P-243: "Como fazer" novo em treino antigo
+
+- Passos: abrir o estado `estado-v1-plano-b.txt` em 24/02/2027 e tocar no intervalado feito.
+- Obtido: blocos salvos dizem "Forte, só palavras soltas" e nenhuma zona. O "Como fazer" diz "Corra muito forte… A zona 5 demora a aparecer". No progressivo antigo, fala de um desaquecimento que não existia; no limiar antigo, manda "forte" onde o bloco diz "Moderado".
+- Esperado (UX-24): nenhuma palavra que os blocos daquele treino desmintam. Só afeta treino já feito ou passado.
+
+### P-244: a cópia pode sumir antes de ser lida
+
+- Caminho: `compartilhamento.ios.ts` espera `shareAsync` e apaga a pasta no `finally`.
+- O que o código nativo mostra (`expo-sharing/ios/SharingModule.swift`): a folha recebe o **endereço** do arquivo, sem cópia, e a promessa termina em `completionWithItemsHandler`, que só diz que a folha fechou. Nada ali espera o outro app ler. A própria biblioteca, com as cópias que ela cria, **não apaga no fechamento**: guarda a pasta e só a remove no compartilhamento seguinte ou na próxima abertura.
+- Avaliação: provável o bastante para corrigir antes, e não provado. Um app que recebe o conteúdo durante a folha já leu; um app que abre o arquivo depois dela, que é o caso provável do Exercício, pode achar o endereço vazio.
+- Por que importa: a falha seria muda. O app não sabe o que houve e volta ao detalhe sem mensagem. E no teste da P-200 não daria para saber se o relógio recusou o formato ou se o arquivo já não existia.
+- Esperado: não apagar no fechamento. Sugestão: apagar cerca de 1 min depois de fechar (o contador para com o app em segundo plano e termina na volta), antes de cada novo compartilhamento, ao abrir o app e em "Apagar tudo". A cópia continua fora do backup, e o pior caso é um arquivo no cache até a próxima abertura. Produto confirma se cabe no "não fica guardado" da RN-76. Quando a folha falha antes de abrir, apagar na hora, como hoje.
 
 <!--
 ### P-01: título
