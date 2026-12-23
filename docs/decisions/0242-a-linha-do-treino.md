@@ -1,6 +1,6 @@
 # ADR 0242: A linha do treino como identidade, com contorno para o previsto e cor cheia para o feito
 
-- **Status:** Aceita (revisada pelos ADRs 0251, 0252 e 0253)
+- **Status:** Aceita (revisada pelos ADRs 0251, 0252, 0253 e 0265)
 - **Data:** 2026-12-22
 - **Substitui:** [ADR 0142](0142-tons-de-status-e-selos.md) e [ADR 0144](0144-dia-atual-com-barra-embaixo.md)
 - **Revisa:** [ADR 0140](0140-direcao-visual-esportiva.md), [ADR 0146](0146-icones-de-atividade-em-figuras.md), [ADR 0153](0153-numero-em-destaque-no-card-do-treino.md), [ADR 0169](0169-dias-da-semana-em-grupo.md) e [ADR 0171](0171-grafico-de-volume-semanal.md)

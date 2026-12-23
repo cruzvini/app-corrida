@@ -1,6 +1,6 @@
 # ADR 0252: Faixa de 7 dias e listas só com texto, sem silhueta
 
-- **Status:** Aceita (revisada pelos ADRs 0260 e 0263)
+- **Status:** Aceita (revisada pelos ADRs 0260, 0263 e 0265)
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** design (interface)
 - **Revisa:** [ADR 0240](0240-marcar-e-mudar-o-treino-onde-ele-aparece.md) (texto da faixa) e [ADR 0242](0242-a-linha-do-treino.md) (silhuetas da semana)

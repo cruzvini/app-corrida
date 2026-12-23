@@ -13,6 +13,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-311 | 1 | ux | desenvolvedor | média | A folha não trata teclado, diálogo por cima nem perda de texto ao fechar (UX-52 e 53) | aberta |
 | P-312 | 1 | ux | desenvolvedor e qa | média | O gesto da faixa só se confere em aparelho: borda do Android, rolagem vertical e impulso (UX-58 a 60) | aberta |
 | P-313 | 1 | ux | design | média | Medir em 375 × 667: a tela "Mudar o plano", a do objetivo com o rodapé e a faixa com o cabeçalho novo (UX-20, 42 e 55) | aberta |
+| P-320 | 1 | design | ux | baixa | Superiores e inferiores são "Força" na faixa, com o mesmo ícone. "Superior" e "Inferior" cabem na coluna | aberta |
 
 As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) continuam lá, porque só fecham no aparelho.
 
@@ -73,6 +74,17 @@ As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) co
 ### P-313: medidas
 
 - As alturas de `2-ux.md` são conta sobre as capturas. Se a tela "Mudar o plano" não couber em 375 × 667 sem mudança feita, a semana mais leve é a que pode rolar. "Marcar como feito" não pode sair da primeira tela.
+
+### Resposta de Design à P-301 e à P-313
+
+- P-301: seções 2 e 3 de [`3-design.md`](3-design.md) e ADR 0265.
+- P-313: seções 3 e 4. Medido no protótipo: tudo cabe em 375 × 667. "Deixar a semana mais leve" termina em 658, e a tela do objetivo mostra a data e o título do tempo acima do rodapé. Falta repetir no app.
+
+### P-320: superiores e inferiores na faixa
+
+- Obtido: as duas aparecem como "Força", com o mesmo haltere. Foi a única vantagem do emoji na comparação.
+- Medida: em `legenda` (13), "Superior" tem 49 e "Inferior", 42; a coluna em 375 tem 50.
+- Esperado: UX decide se o nome curto muda. O nome completo continua no Hoje, no Plano e no leitor de tela. Não impede o desenvolvimento.
 
 <!--
 ### P-01: título
