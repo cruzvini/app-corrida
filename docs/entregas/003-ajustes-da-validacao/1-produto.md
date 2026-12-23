@@ -1,8 +1,23 @@
 # 1. Produto: Ajustes da validação
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-23
 - **Base:** `1-produto.md` da [001](../001-meu-plano-no-celular/1-produto.md) e da [002](../002-blocos-workout-e-cores/1-produto.md). O que não aparece aqui continua valendo. **(e)** = número escolhido por mim.
+
+## Rodada 2
+Sem escopo novo. As regras foram corrigidas no lugar, e os critérios novos são os CA-103 a CA-109.
+
+| Pendência | Decisão | Onde |
+|---|---|---|
+| P-340 | A meta é da distância. Trocou a distância, a digitada sai e vem a sugestão. Voltou à distância do plano, volta a meta do plano | RN-78, CA-103 |
+| P-341 | Falha ao salvar é dita na tela em que a pessoa está, em toda mudança do plano | RN-81, CA-104 |
+| P-342 | Plano concluído não se muda: em todo lugar, a ação é "Montar um plano novo", a mesma da aba Plano | RN-80, CA-105 |
+| P-343 | O motivo acompanha a data trocada onde ela aparecer, inclusive na prévia | RN-78, CA-106 |
+| P-344 | O dia que passou com o app fechado diz isso também na semana de hoje | RN-89, CA-107 |
+| P-345 | Apagar a meta e sair não a muda: volta a última válida. Não é a sugestão, como o QA propôs, porque meta não muda sem a pessoa pedir (RN-68) | RN-78, CA-108 |
+| P-346 | Corrigir agora: a regra já está na seção 4 de `2-ux.md` | sem regra nova |
+| P-350 | "Apagar tudo?" cita os comentários. Vale o texto proposto por Segurança; os grupos entram em "marcações" | RN-85, CA-109 |
+| P-351 | Desligar o envio nos testes de integração agora, e no CI quando ele existir. A linha no `CLAUDE.md` depende do ok do usuário. O Expo fica para depois, porque o envio não foi confirmado | fora das regras do app |
 
 ## Escopo
 Mudar o plano sem responder de novo o que o app já sabe; registrar o que foi feito (grupos na musculação, comentário em qualquer treino) e poder voltar atrás; ver a situação de cada dia e outras semanas sem sair do Hoje. Mais o botão do `.workout` na prévia web e as duas exceções de cor. Tudo continua no aparelho.
@@ -17,9 +32,9 @@ Mudar o plano sem responder de novo o que o app já sabe; registrar o que foi fe
   | Nível, idade, corridas por semana, outras atividades | ficam. Trocar de objetivo não passa por eles |
   | Corrida mais longa | vem das marcações, como na RN-46 |
   | Distância | fica entre "Completar" e "Melhorar o tempo". Vindo de "Sem objetivo", vem a do plano mais recente que teve uma |
-  | Data do objetivo | **fica, tenha sido sugerida ou escolhida**, mesmo se distância, nível ou corridas mudarem. Se o prazo ficou curto, o RK-1 avisa e oferece a data sugerida. Só é trocada por uma sugestão nova se não couber mais na RN-08, e o app diz por quê |
+  | Data do objetivo | **fica, tenha sido sugerida ou escolhida**, mesmo se distância, nível ou corridas mudarem. Se o prazo ficou curto, o RK-1 avisa e oferece a data sugerida. Só é trocada por uma sugestão nova se não couber mais na RN-08, e o app diz por quê **onde a data nova aparecer, inclusive na prévia**, qualquer que seja a resposta que a trocou |
   | Tempo recente | fica nos três objetivos |
-  | Meta de tempo | fica enquanto a distância for a mesma, em "Melhorar o tempo". Com outra distância, vem a sugestão nova. Em "Completar" e "Sem objetivo", sai do plano |
+  | Meta de tempo | fica enquanto a distância for a mesma, em "Melhorar o tempo". Com outra distância, vem a sugestão nova, **mesmo que a pessoa tenha acabado de digitar uma meta**; de volta à distância do plano, vem a meta do plano. Apagada ou incompleta ao sair da tela, volta a última válida. Em "Completar" e "Sem objetivo", sai do plano |
 
   O que saiu por causa do objetivo volta como estava se a pessoa voltar atrás **antes de confirmar**.
 - **RN-79. O que é obrigatório.** Só se pergunta o que falta. Se faltar algo, a pessoa sabe **antes** o que é, por que e quanto falta. (muda a RN-08 em "Mudar o plano"; o setup do primeiro plano não muda)
@@ -40,7 +55,9 @@ Mudar o plano sem responder de novo o que o app já sabe; registrar o que foi fe
   | Nada, ou mudou e voltou ao que era | não muda, e o app diz isso |
 
   Recomeçar é a contagem, não a pessoa: parte do que ela já corre (RN-15), mantém a data e deixa o passado e as marcações à vista. O app diz as três coisas.
-- **RN-81. Um pedido, uma prévia, uma confirmação.** Trocar objetivo, data e tempo de uma vez é uma mudança só no registro e no desfazer. Até confirmar, nada muda no plano, e nenhum botão pode dar a entender que mudou. Sair no meio, com algo mudado, pede confirmação para descartar. O que aparece antes de confirmar é o que será gravado, inclusive a meta (P-270 da 002). (RN-42.2)
+
+  **Plano concluído não se muda.** Do dia seguinte ao objetivo em diante, "Mudar o plano" dá lugar a "Montar um plano novo" em todo lugar, inclusive no Perfil, e leva ao mesmo caminho da aba Plano: respostas preenchidas, com início e data a escolher. Data, tempo recente e semana mais leve do plano concluído também não se mudam. Ele fica inteiro no histórico, com marcações, comentários e grupos, e segue como o plano atual até a pessoa confirmar o novo. (rodada 2; RN-46 e 53)
+- **RN-81. Um pedido, uma prévia, uma confirmação.** Trocar objetivo, data e tempo de uma vez é uma mudança só no registro e no desfazer. Até confirmar, nada muda no plano, e nenhum botão pode dar a entender que mudou. Sair no meio, com algo mudado, pede confirmação para descartar. O que aparece antes de confirmar é o que será gravado, inclusive a meta (P-270 da 002). **Se não conseguir salvar**, inclusive ao mudar só a data ou deixar a semana mais leve, o app diz isso à vista, o plano fica como era e a pessoa pode tentar de novo. (RN-42.2)
 
 ### Marcar e registrar
 - **RN-82. Desmarcar onde se marca.** Todo lugar que deixa marcar como feito deixa desmarcar **ali mesmo**, no mesmo treino: corrida, musculação e outra atividade, sozinhas ou no mesmo dia, no Hoje, nos pendentes, no detalhe e nos planos anteriores. Volta a previsto (hoje) ou a sem resposta (dia passado). (RN-36; pedido)
@@ -67,7 +84,7 @@ Mudar o plano sem responder de novo o que o app já sabe; registrar o que foi fe
   | Tirar ("Não vou fazer") e voltar ao plano | fica | igual |
   | Mudar ou recomeçar o plano | fica, com o treino, no histórico | ficam |
   | Desfazer uma mudança | fica o de agora: o que foi editado ou apagado depois não volta | igual |
-  | "Apagar tudo" | apagado | apagados |
+  | "Apagar tudo" | apagado, e a confirmação diz isso antes | apagados |
 
   **Nenhuma mudança apaga um comentário em silêncio.** Treino desmarcado que tem comentário conta como marcado sempre que uma mudança, ou o desfazer, o faria sumir. Exemplo: desmarquei a corrida de hoje, que tem comentário, e mudei de objetivo: o plano novo começa amanhã.
 - **RN-86. Só no aparelho.** Comentário e grupos seguem a RN-52, não vão a nenhum serviço, não entram no `.workout`, no registro de mudanças nem em mensagem de erro. (pedido)
@@ -79,7 +96,7 @@ Mudar o plano sem responder de novo o que o app já sabe; registrar o que foi fe
   - Se o dia está à vista, a marca dele também está: nunca cortada nem atrás da barra de abas.
 - **RN-88. Dia sem medida.** Dia só com musculação ou outra atividade não tem espaço vazio no lugar da distância: algo diz o que é, num relance, na faixa e no alto do Hoje. Nunca com número ou duração que o app não sabe. Em dia com corrida, a distância é a da corrida, e percebe-se que há outra atividade. A forma é de UX e Design; emoji foi sugestão do usuário. (pedido; muda a RN-77)
 - **RN-89. Outras semanas.** O Hoje abre como hoje: o dia atual, 3 antes e 3 depois. Dali a pessoa anda para os lados. (pedido; ADR 0258)
-  - **Para trás:** até o primeiro dia do primeiro plano guardado, com os planos anteriores. Período sem plano, ou semana que passou com o app fechado, diz isso, e não "descanso".
+  - **Para trás:** até o primeiro dia do primeiro plano guardado, com os planos anteriores. Período sem plano, ou semana que passou com o app fechado, diz isso, e não "descanso". Vale também para os dias já passados da semana de hoje.
   - **Para a frente:** até a última semana do plano. Sem objetivo definido, as próximas 4 semanas (RN-29). Esta semana e a próxima têm dias. Nas outras, o app mostra o que já sabe **da semana** (período, volume e longão previstos ou, na corrida e caminhada, treinos e minutos, e o dia do objetivo) e diz que os treinos de cada dia aparecem uma semana antes. Dia sem detalhe nunca aparece como descanso.
   - **Só a faixa anda.** O treino de hoje, os pendentes e os avisos não mudam. Voltar a hoje é uma ação só; reabrir o app ou virar o dia também volta. Quem abre um treino e volta encontra a semana em que estava.
 - **RN-90. Tocar num dia.** Com treino, abre o detalhe, com as ações que ele já tem naquela data (marcar, desmarcar, mudar, comentar). Com dois, a pessoa escolhe qual. Descanso, sem plano ou sem detalhe não abre nada. (ADR 0065)
@@ -128,6 +145,15 @@ Mudar o plano sem responder de novo o que o app já sabe; registrar o que foi fe
 - **CA-101.** Dado o app inteiro, quando procuro verde, então só o sinal de feito é verde; amarelo só aparece em alerta; e, sem cores, ainda sei a situação e o alerta.
 - **CA-102.** Dado um estado salvo pela 001 e outro pela 002, com marcações, plano anterior e mudança desfazível, quando abro a versão nova, então tudo está igual, e desfazer funciona.
 
+**Rodada 2**
+- **CA-103.** Dado "10 km em menos tempo" com 5 km em 28:00, quando digito a meta 55:00 e troco para 21,1 km, então a meta à vista passa a ser a sugerida para 21,1 km, e é essa que a prévia mostra e o plano grava. Se volto a 10 km, a meta é a do plano.
+- **CA-104.** Dado que o aparelho não consegue salvar, quando mudo só a data ou deixo a semana mais leve, então vejo que não salvou, o plano continua como era e posso tentar de novo.
+- **CA-105.** Dado um plano concluído, quando vou ao Perfil, então a ação é montar um plano novo, e consigo ir até o fim com qualquer objetivo. O plano concluído continua igual se eu sair no meio e, depois de confirmar, está no histórico com marcações e comentários.
+- **CA-106.** Dado que a data do objetivo não cabe mais, quando troco só as corridas por semana, então sei por que a data mudou antes de confirmar, sem abrir a tela do objetivo.
+- **CA-107.** Dado que o app ficou fechado de 12/01 a 12/02, uma sexta, quando o abro, então segunda a quinta desta semana não aparecem como descanso, e sei que o app ficou fechado.
+- **CA-108.** Dada a meta de 55:00, quando a apago e volto sem digitar outra, então a meta continua 55:00, e o app não mostra "0:00".
+- **CA-109.** Dado que vou apagar tudo, quando o app pede a confirmação, então sei que os comentários também somem e que não dá para desfazer.
+
 ## O que muda, e as contradições
 | Onde | Conflito | O que vale e por quê |
 |---|---|---|
@@ -150,13 +176,13 @@ Mudar o plano sem responder de novo o que o app já sabe; registrar o que foi fe
 | Exportar pela web ou Android | demonstração na web; nada no Android |
 
 ## Depois desta entrega
-Trocar entre "Completar" e "Melhorar o tempo", na mesma distância, sem recomeçar; não recomeçar quando a idade não muda de faixa; avisar que perna feita ontem pesa no treino forte de hoje; buscar nos comentários; ver com que frequência cada grupo foi treinado.
+Trocar entre "Completar" e "Melhorar o tempo", na mesma distância, sem recomeçar; não recomeçar quando a idade não muda de faixa; avisar que perna feita ontem pesa no treino forte de hoje; buscar nos comentários; ver com que frequência cada grupo foi treinado; confirmar e desligar os dados de uso do CLI do Expo (P-351).
 
 ## Para as próximas etapas
 - **UX:** o fluxo inteiro de "Mudar o plano" (P-300), com uma entrada em vez de duas listas; a forma das marcas e do dia sem medida (P-301); o gesto da faixa, com alternativa para quem usa leitor de tela.
 - **Design:** ícone ou emoji do dia sem medida; tons de verde e amarelo nos dois temas.
 - **Desenvolvedor:** P-302 e P-303. **Segurança:** P-304.
 
-Sem decisão para o usuário: nenhum dado sai do aparelho e nada é gasto. Pendências em [`pendencias.md`](pendencias.md).
+Para o usuário, só o ok para a linha do `CLAUDE.md` da P-351, que não trava a entrega. Nenhum dado do app sai do aparelho e nada é gasto. Pendências em [`pendencias.md`](pendencias.md).
 
 VEREDITO: aprovado
