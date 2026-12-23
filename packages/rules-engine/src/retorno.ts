@@ -11,15 +11,17 @@ function semanasIguais(antes: Plano, depois: Plano): number {
 
 /**
  * Guarda o plano de antes, menos as semanas que não mudaram: elas continuam no plano ou, num plano
- * novo, no trecho anterior.
+ * novo, no trecho anterior. `noMaximo` guarda também as iguais a partir dali.
  */
 export function pontoDeRetorno(
   mudancaId: string,
   { plano, emCurso }: Pick<Estado, 'plano' | 'emCurso'>,
   onde: Plano | null,
+  noMaximo = Infinity,
 ): PontoDeRetorno {
   const antes = plano!;
-  const semanasIntactas = onde?.id === antes.id ? semanasIguais(antes, onde) : 0;
+  const iguaisNoComeco = onde?.id === antes.id ? semanasIguais(antes, onde) : 0;
+  const semanasIntactas = Math.max(0, Math.min(iguaisNoComeco, noMaximo));
   return {
     mudancaId,
     semanasIntactas,

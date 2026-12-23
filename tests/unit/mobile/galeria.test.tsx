@@ -7,6 +7,9 @@ import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { pecas } from '../../../apps/mobile/src/galeria/pecas';
 import { usarAparelho } from './aparelho';
 
+// O topo pergunta se a tela está em foco, e aqui as peças ficam fora da navegação.
+jest.mock('expo-router', () => ({ useIsFocused: () => true }));
+
 afterEach(() => {
   jest.restoreAllMocks();
 });

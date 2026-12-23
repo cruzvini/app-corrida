@@ -367,7 +367,8 @@ describe('corrida e caminhada (RN-22)', () => {
         vezes: 8,
         duracaoMin: 2,
       });
-      expect(treino.blocos.every(({ intensidade }) => intensidade === 'leve')).toBe(true);
+      const esforcos = treino.blocos.map(({ intensidade }) => intensidade);
+      expect(esforcos).toEqual(['bemLeve', 'leve', 'bemLeve']);
     }
   });
 
@@ -517,7 +518,8 @@ describe('qualidade por nível (RN-25)', () => {
   it('RN-25: no polimento, um limiar de 2 repetições', () => {
     const polimento = semanasDe(LONGO).find(({ tipo }) => tipo === 'polimento')!;
     const limiar = polimento.treinos.find(({ tipo }) => tipo === 'limiar')!;
-    expect(limiar.blocos[1]).toMatchObject({ vezes: 2, distanciaKm: 1 });
+    const repeticoes = limiar.blocos.find(({ papel }) => papel === 'repeticoes');
+    expect(repeticoes).toMatchObject({ vezes: 2, distanciaKm: 1 });
   });
 
   it('RN-25: o ritmo do objetivo fica a 4 dias ou mais dele, e nunca logo depois do longão', () => {

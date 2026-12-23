@@ -10,7 +10,8 @@ import {
   Tela,
   Texto,
 } from '../../componentes';
-import { montarPerfil, useAcoes, useRetrato } from '../../estado';
+import { montarPerfil, useAcoes, useTela } from '../../estado';
+import { ehIPhone } from '../../plataforma';
 import { espaco } from '../../tema';
 import { BOTOES, PERFIL } from '../../textos';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
@@ -18,11 +19,12 @@ import { useApagarTudo } from '../comum/useApagarTudo';
 import { useNavegar } from '../navegacao';
 
 export function TelaPerfil() {
-  const dados = montarPerfil(useRetrato().estado);
+  const tela = useTela(montarPerfil);
   const { comecarEdicao } = useAcoes();
-  const { abrirMudarOPlano } = useNavegar();
+  const { abrirMudarOPlano, abrirTempoRecente } = useNavegar();
   const { pedir, dialogo } = useApagarTudo();
-  if (!dados) return null;
+  if (!tela) return null;
+  const { acao, ...tempoRecente } = tela.tempoRecente;
   return (
     <>
       <Tela testID="tela-perfil" topo={<AvisoDeErro />}>
@@ -35,9 +37,24 @@ export function TelaPerfil() {
           </Texto>
         </Margem>
         <ListaComDivisorias>
-          {dados.map((dado) => (
+          {tela.dados.map((dado) => (
             <LinhaDeDado key={dado.rotulo} {...dado} />
           ))}
+          <LinhaDeDado
+            testID="perfil-tempo-recente"
+            {...tempoRecente}
+            acao={
+              acao
+                ? {
+                    ...acao,
+                    aoTocar: () => {
+                      comecarEdicao();
+                      abrirTempoRecente('perfil');
+                    },
+                  }
+                : undefined
+            }
+          />
         </ListaComDivisorias>
         <Margem style={estilos.mudar}>
           <Botao
@@ -55,7 +72,7 @@ export function TelaPerfil() {
           <Texto estilo="secao" cabecalho>
             {PERFIL.nesteCelular}
           </Texto>
-          <Texto>{PERFIL.ondeFicam}</Texto>
+          <Texto>{ehIPhone() ? PERFIL.ondeFicamNoIPhone : PERFIL.ondeFicam}</Texto>
           <Link rotulo={BOTOES.apagarTudo} cor="risco" aoTocar={pedir} testID="apagar-tudo" />
         </Margem>
         <View style={estilos.sobra} />

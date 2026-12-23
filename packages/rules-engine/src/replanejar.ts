@@ -1,6 +1,7 @@
 // Replanejar em dois tempos (RN-42 a RN-46, ADR 0245): `prever` mostra o antes e o depois, e
 // `aplicar` refaz a mesma conta e guarda. Nada muda no meio.
 import { ehDePerna } from './alocacao';
+import { comBlocosDeAgora, semZona } from './atualizacao';
 import { montarCaminhada, montarCorrida } from './blocos';
 import { incoerencias, mexeNoPassado, novasIncoerencias } from './coerencia';
 import { reorganizar, riscosDeReplanejar } from './conflitos';
@@ -24,6 +25,7 @@ import { etapasAPartirDe, leveDoLongao, pontoDePartida } from './partida';
 import { diasDeRecuperacao, emRecuperacao } from './recuperacao';
 import { pontoDeRetorno } from './retorno';
 import { riscoDePrazo, riscosDoPlano } from './riscos';
+import { comPacesNovos, metaEscolhida, mudaOPico, respostasComRitmo } from './ritmo';
 import { detalharSemana, ehPuxado, ehQualidade } from './semana';
 import { completarRespostas, limitesDaData, paraEditar } from './setup';
 import {
@@ -67,6 +69,7 @@ import type {
   Mudanca,
   OpcaoDeDia,
   Pedido,
+  PedidoDeRitmo,
   Plano,
   Previa,
   Respostas,
@@ -139,13 +142,21 @@ function semanaNaoRecebe(
   return forte || longaoDemais || (pausa.faixa > 1 && maisDificil);
 }
 
-/** Uma cópia do pendente em outro dia. O original fica não feito no dia dele. */
-function refazer(treino: Treino, para: DataISO, usados: readonly Treino[]): Treino {
+/**
+ * Uma cópia do pendente em outro dia, com os blocos e o pace de hoje. O original fica não feito no
+ * dia dele.
+ */
+function refazer(
+  treino: Treino,
+  para: DataISO,
+  usados: readonly Treino[],
+  respostas: Respostas,
+): Treino {
   const ids = new Set(usados.map(({ id }) => id));
   let id = `${treino.id}r`;
   while (ids.has(id)) id += 'r';
   return {
-    ...treino,
+    ...comBlocosDeAgora(treino, respostas),
     id,
     data: para,
     antes: treino.antes ?? { ...resumoDe(treino), data: treino.data },
@@ -163,12 +174,15 @@ interface Movimento {
 function levar(
   treino: Treino,
   para: DataISO,
-  treinos: readonly Treino[],
+  { respostas, semanas }: Plano,
   hoje: DataISO,
   { sai, troca }: { sai?: Treino; troca?: Treino } = {},
 ): Movimento {
+  const treinos = treinosDoPlano({ semanas });
   const pendente = ehPendente(treino, hoje);
-  const movido = pendente ? refazer(treino, para, treinos) : mudarTreino(treino, { data: para });
+  const movido = pendente
+    ? refazer(treino, para, treinos, respostas)
+    : mudarTreino(semZona(treino) ? comBlocosDeAgora(treino, respostas) : treino, { data: para });
   const novos = treinos
     .filter(({ id }) => id !== sai?.id)
     .map((atual) => {
@@ -236,7 +250,7 @@ function mover(
       acomodar(
         estado,
         plano,
-        levar(treino, para, treinos, hoje),
+        levar(treino, para, plano, hoje),
         [de, para],
         { tipo: 'mover', treino: resumo, de, para },
         hoje,
@@ -260,7 +274,7 @@ function mover(
       acomodar(
         estado,
         plano,
-        levar(treino, para, treinos, hoje, { sai: corrida }),
+        levar(treino, para, plano, hoje, { sai: corrida }),
         [de, para],
         { tipo: 'encaixar', treino: resumo, de, para, noLugarDe: resumoDe(corrida) },
         hoje,
@@ -272,7 +286,7 @@ function mover(
     acomodar(
       estado,
       plano,
-      levar(treino, para, treinos, hoje, { troca: corrida }),
+      levar(treino, para, plano, hoje, { troca: corrida }),
       [de, para],
       { tipo: 'trocar', treino: resumo, com: resumoDe(corrida), de, para },
       hoje,
@@ -306,7 +320,7 @@ function encaixar(
     const simulacao = acomodar(
       estado,
       plano,
-      levar(treino, para, treinos, hoje, { sai: leve }),
+      levar(treino, para, plano, hoje, { sai: leve }),
       [de, para],
       { tipo: 'encaixar', treino: resumoDe(treino), de, para, noLugarDe: resumoDe(leve) },
       hoje,
@@ -558,6 +572,21 @@ function mudarData(
     dataDoObjetivo: data,
     dataSugerida: false,
   };
+  return sim({
+    plano: refazerSemanas(estado, plano, respostas, hoje),
+    descricao: { tipo: 'mudarData', de: atual, para: data },
+    ajustes: [],
+    naoFeito: null,
+  });
+}
+
+/**
+ * O plano com outra data, ou com outro pico na mesma data: a semana de hoje fica, e as seguintes
+ * continuam dela até o objetivo (RN-46 e RN-68).
+ */
+function refazerSemanas(estado: Estado, plano: Plano, respostas: Respostas, hoje: DataISO): Plano {
+  const atual = plano.respostas.dataDoObjetivo!;
+  const data = respostas.dataDoObjetivo!;
   const comecou = hoje >= respostas.inicio;
   const indice = comecou ? indiceDaSemana(plano, hoje) : 0;
   let semanas: Semana[];
@@ -588,16 +617,79 @@ function mudarData(
     etapas.length > 0 ? 0 : longaoKm,
     semanas.length,
   );
+  return garantirDetalhe(
+    { ...plano, respostas, semanas, riscos: riscosDoPlano(respostas, prazo) },
+    hoje,
+    plano.semanas.map((semana) => ({ ...semana, treinos: aproveitavel(semana) })),
+  );
+}
+
+// --- Tempo recente e meta (RN-68) ----------------------------------------------------------------
+
+function mudarRitmo(
+  estado: Estado,
+  plano: Plano,
+  pedido: PedidoDeRitmo,
+  hoje: DataISO,
+): Resposta<Simulacao> {
+  const { respostas: antes } = plano;
+  if (pedido.data !== undefined && !dataValida(pedido.data)) return nao('dataInvalida');
+  const respostas = respostasComRitmo(antes, pedido, inicioDoPlanoNovo(estado, hoje));
+  if (!respostas) return nao('tempoInvalido');
+
+  const { tempoRecente, metaSegundos } = respostas;
+  const mudouOTempo = !iguais(antes.tempoRecente, tempoRecente);
+  // A pessoa trocou a meta, digitando ou voltando à sugestão. A sugerida que mudou só porque o tempo é
+  // outro não entra: a frase do tempo já diz o que houve.
+  const pediuOutra =
+    typeof pedido.meta === 'number' || (pedido.meta === 'sugerida' && metaEscolhida(antes));
+  // Sem tempo recente não há meta, nem a escolhida à mão.
+  const trocouAMeta = pediuOutra && metaSegundos !== null && metaSegundos !== antes.metaSegundos;
+  const dataNova = pedido.data === antes.dataDoObjetivo ? undefined : pedido.data;
+  if (!dataNova && iguais(antes, respostas)) return nao('nadaMudou');
+
+  const descricao: Descricao = {
+    tipo: 'mudarRitmo',
+    tempo: mudouOTempo ? { de: antes.tempoRecente, para: tempoRecente } : null,
+    meta: trocouAMeta ? { de: antes.metaSegundos, para: metaSegundos } : null,
+    data: dataNova ? { de: antes.dataDoObjetivo!, para: dataNova } : null,
+  };
+  const comPaces = comPacesNovos(plano, respostas, hoje);
+  const agora = { ...estado, plano: comPaces };
+  if (dataNova) {
+    const outra = mudarData(agora, comPaces, dataNova, hoje);
+    return outra.ok ? sim({ ...outra.valor, descricao }) : outra;
+  }
+  // Sem longão por vir, não há pico para mudar.
+  const temLongoes = plano.semanas.some(
+    ({ tipo, etapa, inicio }) => tipo === 'carga' && etapa === null && inicio > hoje,
+  );
+  const prazo = plano.riscos.find(({ codigo }) => codigo === 'RK-1') ?? null;
   return sim({
-    plano: garantirDetalhe(
-      { ...plano, respostas, semanas, riscos: riscosDoPlano(respostas, prazo) },
-      hoje,
-      plano.semanas.map((semana) => ({ ...semana, treinos: aproveitavel(semana) })),
-    ),
-    descricao: { tipo: 'mudarData', de: atual, para: data },
+    plano:
+      temLongoes && mudaOPico(antes, respostas)
+        ? refazerSemanas(agora, comPaces, respostas, hoje)
+        : { ...comPaces, riscos: riscosDoPlano(respostas, prazo) },
+    descricao,
     ajustes: [],
     naoFeito: null,
   });
+}
+
+/**
+ * O maior longão da prévia é outro por causa do ritmo? Com a data nova junto, só se ele seria diferente
+ * do que a data, com o tempo antigo, já daria (P-242).
+ */
+export function ritmoMudaOLongao(
+  estado: Estado,
+  { descricao, plano, hoje }: Pick<Previa, 'descricao' | 'plano' | 'hoje'>,
+): boolean {
+  if (descricao.tipo !== 'mudarRitmo' || !descricao.tempo || !plano) return false;
+  const { antes, depois } = plano;
+  if (antes.maiorLongaoKm === depois.maiorLongaoKm) return false;
+  if (!descricao.data) return true;
+  const soAData = simular(estado, { tipo: 'mudarData', data: descricao.data.para }, hoje);
+  return !soAData.ok || medidaDoPlano(soAData.valor.plano).maiorLongaoKm !== depois.maiorLongaoKm;
 }
 
 // --- Plano novo (RN-46) --------------------------------------------------------------------------
@@ -759,29 +851,45 @@ export function respostasParaMudar(estado: Estado, hoje: DataISO): RespostasParc
 }
 
 /**
- * O que a pessoa mudou em "Mudar o plano": nada, só a data do objetivo (o plano continua) ou outra
- * coisa (plano novo).
+ * O que a pessoa mudou em "Mudar o plano": nada; só a data do objetivo; o tempo recente ou a meta, com
+ * ou sem a data; ou outra coisa. Só a última faz um plano novo (RN-46 e RN-68).
  */
 export function classificarMudanca(
   estado: Estado,
   respostas: RespostasParciais,
   hoje: DataISO,
-): 'nada' | 'data' | 'plano' {
+): 'nada' | 'data' | 'ritmo' | 'plano' {
   const antes = respostasParaMudar(estado, hoje) ?? {};
-  const semData = (r: RespostasParciais) => ({
+  const asOutras = (r: RespostasParciais) => ({
     ...r,
     dataDoObjetivo: null,
     dataSugerida: null,
+    tempoRecente: null,
     metaSegundos: null,
     metaSugerida: null,
   });
+  if (!iguais(asOutras(antes), asOutras(respostas))) return 'plano';
   // A meta sugerida acompanha a data: sumir junto com ela não é resposta mudada (P-40).
   const metaCaiu = antes.metaSugerida === true && respostas.metaSegundos === undefined;
-  if (!metaCaiu && antes.metaSegundos !== respostas.metaSegundos) return 'plano';
-  if (!iguais(semData(antes), semData(respostas))) return 'plano';
+  const mudouAMeta = !metaCaiu && antes.metaSegundos !== respostas.metaSegundos;
+  if (mudouAMeta || !iguais(antes.tempoRecente, respostas.tempoRecente)) return 'ritmo';
   const completas = completarRespostas(respostas, hoje);
   const data = completas.ok ? completas.valor.dataDoObjetivo : (respostas.dataDoObjetivo ?? null);
   return data === (antes.dataDoObjetivo ?? null) ? 'nada' : 'data';
+}
+
+/** O pedido para as respostas editadas, quando `classificarMudanca` diz `ritmo`. */
+export function pedidoDeRitmo(respostas: RespostasParciais): PedidoDeRitmo {
+  const { tempoRecente, metaSegundos, metaSugerida, dataDoObjetivo } = respostas;
+  // A sugerida que ficou nas respostas é a do plano: pedir outra a trocaria só porque o tempo passou.
+  const meta =
+    metaSegundos === undefined ? 'sugerida' : metaSugerida === true ? undefined : metaSegundos;
+  return {
+    tipo: 'mudarRitmo',
+    tempoRecente: tempoRecente ?? null,
+    ...(meta === undefined ? {} : { meta }),
+    ...(dataDoObjetivo === undefined ? {} : { data: dataDoObjetivo }),
+  };
 }
 
 // --- Prever e aplicar ----------------------------------------------------------------------------
@@ -792,6 +900,7 @@ function simular(estado: Estado, pedido: Pedido, hoje: DataISO): Resposta<Simula
   const plano = vigente.valor;
   if (pedido.tipo === 'semanaMaisLeve') return semanaMaisLeve(plano, hoje);
   if (pedido.tipo === 'mudarData') return mudarData(estado, plano, pedido.data, hoje);
+  if (pedido.tipo === 'mudarRitmo') return mudarRitmo(estado, plano, pedido, hoje);
   if (pedido.tipo === 'planoNovo') return planoNovo(estado, pedido.plano, hoje);
 
   const treino = treinosDoPlano(plano).find(({ id }) => id === pedido.treinoId);
@@ -820,8 +929,12 @@ function conferir(estado: Estado, simulacao: Simulacao, hoje: DataISO): Resposta
 
 function diferencaDe(estado: Estado, { plano, arquivado, descricao }: Simulacao) {
   const depois = [...(arquivado ? treinosDoPlano(arquivado) : []), ...treinosDoPlano(plano)];
-  const refeito = descricao.tipo === 'planoNovo' || descricao.tipo === 'mudarData';
-  return comparar(treinosDoPlano(estado.plano!), depois, { refeito });
+  const continua = descricao.tipo === 'mudarData' || descricao.tipo === 'mudarRitmo';
+  return comparar(treinosDoPlano(estado.plano!), depois, {
+    refeito: continua || descricao.tipo === 'planoNovo',
+    // Dia que só mudou de pace não é dia que muda (RN-68).
+    semEstimativa: continua,
+  });
 }
 
 function riscosNovos(estado: Estado, simulacao: Simulacao, hoje: DataISO): Risco[] {
@@ -832,7 +945,9 @@ function riscosNovos(estado: Estado, simulacao: Simulacao, hoje: DataISO): Risco
   const jaHavia = [...antes.riscos, ...riscosDeReplanejar(antes, hoje, anteriores)];
   const agora = [...plano.riscos, ...riscosDeReplanejar(plano, hoje, anteriores)];
   return agora.filter(
-    (risco) => risco.codigo === 'RK-1' || !jaHavia.some((outro) => iguais(outro, risco)),
+    (risco) =>
+      (risco.codigo === 'RK-1' && descricao.tipo !== 'mudarRitmo') ||
+      !jaHavia.some((outro) => iguais(outro, risco)),
   );
 }
 
@@ -895,7 +1010,7 @@ function idsDoMovido({ plano }: Simulacao, treinoId: string): string[] {
 
 /** Num plano novo, os dois lados contam do começo dele: a mesma data dá o mesmo número (P-99). */
 function medidas(antes: Plano, { plano, descricao }: Simulacao): Mudanca['plano'] {
-  if (descricao.tipo === 'mudarData') {
+  if (descricao.tipo === 'mudarData' || descricao.tipo === 'mudarRitmo') {
     return { antes: medidaDoPlano(antes), depois: medidaDoPlano(plano) };
   }
   return descricao.tipo === 'planoNovo'
@@ -933,7 +1048,7 @@ export function aplicar(estado: Estado, previa: Previa, contexto: Contexto): Res
     plano: medidas(estado.plano!, conferida.valor),
     primeiroDia: ehPlanoNovo
       ? plano.respostas.inicio
-      : (primeiroMexido ?? maiorData(hoje, primeiraSemanaDiferente(estado.plano!, plano))),
+      : (primeiroMexido ?? maiorData(hoje, primeiraSemanaMexida(estado.plano!, plano))),
     treinos: treinos.filter((treinoId) => treinoId !== naoFeito),
     naoFeito,
     desfeitaEm: null,
@@ -942,15 +1057,28 @@ export function aplicar(estado: Estado, previa: Previa, contexto: Contexto): Res
     plano,
     anteriores: arquivado ? [...estado.anteriores, arquivado] : estado.anteriores,
     mudancas: [mudanca, ...estado.mudancas],
-    retorno: pontoDeRetorno(id, estado, ehPlanoNovo ? (arquivado ?? null) : plano),
+    retorno: pontoDeRetorno(
+      id,
+      estado,
+      ehPlanoNovo ? (arquivado ?? null) : plano,
+      // Os treinos que uma semana ganhar depois já saem com o pace novo: desfazer precisa dela como era.
+      descricao.tipo === 'mudarRitmo' ? indiceDaSemana(plano, hoje) : undefined,
+    ),
     emCurso: ehPlanoNovo ? null : estado.emCurso,
   });
   return sim(ehPlanoNovo ? abrirODia(novo, contexto) : comMedidaDeHoje(novo, hoje));
 }
 
-/** Data nova que só muda semanas sem detalhe: vale desfazer até a primeira delas começar. */
-function primeiraSemanaDiferente(antes: Plano, depois: Plano): DataISO {
+/**
+ * Mudança que só alcança semanas sem detalhe: vale desfazer até a primeira delas começar. Com só o
+ * tempo recente mudado (corrida e caminhada), até a véspera da primeira que ainda vai ter treinos.
+ */
+function primeiraSemanaMexida(antes: Plano, depois: Plano): DataISO {
   const i = antes.semanas.findIndex((semana, n) => !iguais(semana, depois.semanas[n]));
+  if (i < 0 && antes.semanas.length === depois.semanas.length) {
+    const semDetalhe = depois.semanas.find(({ treinos }) => treinos === null);
+    return somarDias(semDetalhe?.inicio ?? depois.semanas.at(-1)!.fim, -1);
+  }
   const semana =
     i < 0 ? depois.semanas[antes.semanas.length] : (depois.semanas[i] ?? antes.semanas[i]);
   return semana!.inicio;

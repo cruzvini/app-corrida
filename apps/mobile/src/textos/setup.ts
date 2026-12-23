@@ -328,8 +328,11 @@ export function tempoEmTexto({ distanciaKm, segundos }: TempoRecente): string {
   return `${distancia(distanciaKm)} em ${tempo(segundos)}`;
 }
 
-export function tempoDeHoje(tempoRecente: TempoRecente | null): string {
-  return tempoRecente ? tempoEmTexto(tempoRecente) : 'Sem tempo recente, treinos por esforço';
+/** No resumo do setup e em "Mudar o plano". */
+export function tempoNoResumo(tempoRecente: TempoRecente | null): string {
+  return tempoRecente
+    ? tempoEmTexto(tempoRecente)
+    : 'Sem tempo recente, treinos por esforço e zona';
 }
 
 export const FALHA_AO_MONTAR = {

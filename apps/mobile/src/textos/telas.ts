@@ -94,11 +94,30 @@ export const PASSO_DATAS = {
 export const PASSO_TEMPO = {
   titulo: 'Qual é o seu tempo hoje?',
   apoio:
-    'Com um tempo dos últimos 3 meses, cada treino vem com o pace. Sem ele, o treino diz o esforço em palavras.',
+    'Com um tempo dos últimos 3 meses, cada treino vem com o pace. Sem ele, o treino diz o esforço em palavras e a zona.',
+  /** Em "Completar" e "Sem objetivo", onde o pace é só referência de treino (RN-66). */
+  apoioSemMeta:
+    'Com um tempo dos últimos 3 meses, as corridas vêm também com o pace, como referência para treinar.',
   distancia: 'Distância',
   tempo: 'Tempo',
+  ajuda:
+    'Dos últimos 3 meses, de prova ou de treino em que você correu o mais rápido que conseguia.',
   voltarASugestao: 'Voltar à sugestão',
   semTempo: 'Não tenho um tempo recente',
+  tirar: 'Tirar o tempo',
+  /** Plano ainda na corrida e caminhada, que não tem pace. */
+  notaDaCaminhada: 'O pace aparece quando os treinos passarem a ser só de corrida.',
+  /** Tempo aceito, mas tão lento que nem o leve tem pace: no campo e na prévia, igual (P-241). */
+  leveSemPace:
+    'Com esse tempo, o pace do seu leve passa de 15:00/km, e o app mostra pace só até aí. Nos trechos leves, valem o esforço e a zona.',
+} as const;
+
+/** A oferta dentro do nível, em "Completar" e "Sem objetivo" (RN-67). */
+export const OFERTA_DO_TEMPO = {
+  abrir: 'Tenho um tempo recente',
+  apoio: 'Opcional. Com ele, as corridas vêm também com o pace.',
+  titulo: 'Seu tempo recente',
+  seguirSem: 'Seguir sem o tempo',
 } as const;
 
 export const RESUMO = {
@@ -136,6 +155,7 @@ export const DETALHE = {
   blocos: 'Blocos',
   comoFazer: 'Como fazer',
   verMudanca: 'Ver mudança',
+  adicionarPace: 'Adicionar pace aos treinos',
 } as const;
 
 /** Lidos em voz alta quando a tela muda no lugar. */
@@ -177,7 +197,14 @@ export const PERFIL = {
   /** RN-52: só o que é verdade no Expo Go e no app instalado, sem promessa absoluta. */
   ondeFicam:
     'O app não envia os seus dados. Eles ficam neste celular e podem entrar na cópia de segurança dele. Se você desinstalar o app ou trocar de celular, pode perder o plano.',
+  /** No iPhone, onde dá para compartilhar um treino com o Apple Watch (P-203). */
+  ondeFicamNoIPhone:
+    'O app não envia os seus dados. Eles ficam neste celular e podem entrar na cópia de segurança dele. Um treino só sai do app quando você compartilha. Se você desinstalar o app ou trocar de celular, pode perder o plano.',
   aviso: 'O Live Run não substitui orientação médica ou profissional.',
+  tempoRecente: 'Tempo recente',
+  semTempo: 'Não informado',
+  informar: 'Informar',
+  editar: 'Editar',
 } as const;
 
 export const FALHA_AO_ABRIR = {
@@ -187,7 +214,7 @@ export const FALHA_AO_ABRIR = {
 
 // --- Diálogos ------------------------------------------------------------------------------------
 
-/** Os três diálogos do app. Não existe outro. */
+/** Os três diálogos do app. Não existe outro. O de apagar tem um texto a mais no iPhone. */
 export const DIALOGOS = {
   desfazer: {
     titulo: 'Desfazer esta mudança?',
@@ -199,6 +226,14 @@ export const DIALOGOS = {
     titulo: 'Apagar tudo?',
     texto:
       'O plano, as marcações e as suas respostas somem do app, e não dá para desfazer. Uma cópia de segurança já feita pelo celular não é apagada.',
+    cancelar: 'Cancelar',
+    confirmar: 'Apagar tudo',
+  },
+  /** O mesmo, no iPhone (P-203). */
+  apagarNoIPhone: {
+    titulo: 'Apagar tudo?',
+    texto:
+      'O plano, as marcações e as suas respostas somem do app, e não dá para desfazer. Uma cópia de segurança já feita pelo celular e os treinos que você compartilhou não são apagados.',
     cancelar: 'Cancelar',
     confirmar: 'Apagar tudo',
   },

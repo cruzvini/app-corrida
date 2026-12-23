@@ -131,6 +131,15 @@ describe('erros de coerência (RN-31)', () => {
         lista[indice] = { ...lista[indice]!, blocos: [{ ...blocos[0]!, pace }] };
       },
     ],
+    [
+      '6: leve com um bloco só (RN-62)',
+      6,
+      (s) => {
+        const { lista, indice } = treino(s, doTipo('leve'));
+        const { blocos, distanciaKm } = lista[indice]!;
+        lista[indice] = { ...lista[indice]!, blocos: [{ ...blocos[1]!, distanciaKm }] };
+      },
+    ],
     ['6: atividade com distância', 6, (s) => trocar(s, doTipo('natacao'), { distanciaKm: 2 })],
   ])('RN-31.%s', (_, item, mexer) => {
     const { itens, erro } = quebrar(mexer);
@@ -141,9 +150,25 @@ describe('erros de coerência (RN-31)', () => {
   it('RN-31.2: a semana do objetivo precisa do treino dele no dia', () => {
     const curto = { ...BASE, dataDoObjetivo: '2027-01-17' };
     const semObjetivo: Mexer = (s) => trocar(s, doTipo('objetivo'), { tipo: 'leve' });
-    expect(quebrar(semObjetivo, curto)).toEqual({ itens: [2], erro: 'incoerente' });
+    // Fora do objetivo, um bloco só também é erro.
+    expect(quebrar(semObjetivo, curto)).toEqual({ itens: [2, 6], erro: 'incoerente' });
     const outroDia: Mexer = (s) => trocar(s, doTipo('objetivo'), { data: '2027-01-14' });
     expect(quebrar(outroDia, curto).itens).toContain(2);
+  });
+
+  it('RN-31.6: treino de antes da entrega 002 não é erro, e proposta nova sem zona é', () => {
+    const respostas = completas(RESPOSTAS);
+    const plano = planoDe(respostas);
+    const semanas = structuredClone(plano.semanas) as Semana[];
+    const { lista, indice } = treino(semanas, doTipo('leve'));
+    const { blocos, distanciaKm } = lista[indice]!;
+    const antigo = { ...blocos[1]!, distanciaKm, zona: null };
+    lista[indice] = { ...lista[indice]!, blocos: [antigo] };
+    expect(incoerencias({ ...plano, semanas })).toEqual([]);
+    expect(montarPlano(respostas, { versao: 1, semanas }, em(HOJE))).toEqual({
+      ok: false,
+      erro: 'incoerente',
+    });
   });
 
   it('RN-31.6: na corrida e caminhada, a soma é dos minutos', () => {

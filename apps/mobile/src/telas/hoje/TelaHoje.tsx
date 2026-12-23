@@ -5,12 +5,14 @@ import { StyleSheet, View, type ScrollView } from 'react-native';
 
 import {
   BlocoDeAviso,
+  DataESemana,
   FaixaDeSeteDias,
   LinhaComAcoes,
   Link,
   Margem,
   Tela,
   Texto,
+  Topo,
   vibrar,
 } from '../../componentes';
 import {
@@ -20,7 +22,7 @@ import {
   useRetrato,
   type TelaHoje as Conteudo,
 } from '../../estado';
-import { espaco } from '../../tema';
+import { espaco, medidas } from '../../tema';
 import { HOJE, NOME_DA_SITUACAO, PLANO_PRONTO } from '../../textos';
 import { AvisoDaSemana } from '../comum/AvisoDaSemana';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
@@ -95,35 +97,37 @@ function Hoje({ tela }: { tela: Conteudo }) {
 
   return (
     <>
-      <Tela testID="tela-hoje" refDaRolagem={rolagem} topo={<AvisoDeErro />}>
-        {!semRotulo && (
-          <Margem style={estilos.cabecalho}>
-            <Texto estilo="textoForte" cabecalho>
-              {tela.data}
-            </Texto>
-            {tela.rotulo && (
-              <Texto estilo="apoio" cor="textoSecundario">
-                {tela.rotulo}
-              </Texto>
-            )}
-          </Margem>
-        )}
-        {temAvisoNoTopo && (
-          <Margem style={estilos.avisoNoTopo}>
-            {confirmacao || recado ? (
-              <AvisoNoTopo
-                confirmacao={confirmacao}
-                recado={recado}
-                aoDesfazer={pedirParaDesfazer}
-              />
-            ) : (
-              volta && <AvisoDaSemana aviso={volta} acoes={doAviso(volta)} />
-            )}
-          </Margem>
-        )}
-        {/* No plano concluído, o objetivo sem resposta vem antes do resumo. */}
-        {semRotulo && semResposta}
-        <View style={temAvisoNoTopo ? estilos.principalComAviso : estilos.principal}>
+      <Tela
+        testID="tela-hoje"
+        comTopo
+        refDaRolagem={rolagem}
+        topo={<AvisoDeErro />}
+        {...(faixa ? { respiroNoFim: medidas.faixa.acimaDaBarra } : null)}
+      >
+        <Topo>
+          {!semRotulo && (
+            <Margem style={estilos.cabecalho}>
+              <DataESemana data={tela.data} semana={tela.rotulo ?? undefined} />
+            </Margem>
+          )}
+          {temAvisoNoTopo && (
+            <Margem style={estilos.avisoNoTopo}>
+              {confirmacao || recado ? (
+                <AvisoNoTopo
+                  confirmacao={confirmacao}
+                  recado={recado}
+                  aoDesfazer={pedirParaDesfazer}
+                />
+              ) : (
+                volta && <AvisoDaSemana aviso={volta} acoes={doAviso(volta)} />
+              )}
+            </Margem>
+          )}
+          {/* No plano concluído, o objetivo sem resposta vem antes do resumo. */}
+          {semRotulo && semResposta}
+          <View style={temAvisoNoTopo ? estilos.principalComAviso : estilos.principal} />
+        </Topo>
+        <View>
           {principal.tipo === 'treino' && (
             <TreinoDeHoje
               card={principal}
@@ -156,12 +160,12 @@ function Hoje({ tela }: { tela: Conteudo }) {
             />
           )}
         </View>
-        {outras.map(({ id, nome, figura, situacao, rotuloDeMarcar }) => (
+        {outras.map(({ id, nome, atividade, situacao, rotuloDeMarcar }) => (
           <View key={id} style={estilos.outra}>
             <LinhaComAcoes
               nome={nome}
               testID={`outra-${id}`}
-              {...(figura.tipo === 'atividade' ? { atividade: figura.atividade } : null)}
+              {...(atividade ? { atividade } : null)}
               aoTocar={() => abrirTreino(id)}
             >
               {situacao === 'previsto' ? (
@@ -183,6 +187,8 @@ function Hoje({ tela }: { tela: Conteudo }) {
           </Margem>
         )}
         {!semRotulo && semResposta}
+        {/* Se sobra tela, a faixa encosta na barra de abas. */}
+        <View style={estilos.sobra} />
         {faixa && (
           <View style={estilos.faixa}>
             <FaixaDeSeteDias
@@ -223,9 +229,10 @@ function Hoje({ tela }: { tela: Conteudo }) {
 const estilos = StyleSheet.create({
   cabecalho: { paddingTop: 6 },
   avisoNoTopo: { marginTop: espaco[3] },
-  principal: { marginTop: 14 },
-  principalComAviso: { marginTop: 18 },
+  principal: { height: espaco[2] },
+  principalComAviso: { height: espaco[3] },
   outra: { marginTop: 10 },
   bloco: { marginTop: espaco[4] },
+  sobra: { flex: 1 },
   faixa: { marginTop: 14 },
 });

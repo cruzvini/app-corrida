@@ -7,7 +7,7 @@ import { act, fireEvent, screen, within } from '@testing-library/react-native';
 import * as motorDoApp from '../../../../apps/mobile/src/estado/motor';
 import type { Dependencias } from '../../../../apps/mobile/src/estado/loja';
 import { usarAparelho } from '../aparelho';
-import { comum, relogioParado, repositorioNaMemoria } from '../estado/apoio';
+import { comum, folhaDeCompartilhar, relogioParado, repositorioNaMemoria } from '../estado/apoio';
 
 jest.mock('expo-font', () => ({ useFonts: () => [true, null], isLoaded: () => true }));
 jest.mock('expo-splash-screen', () => ({
@@ -34,9 +34,13 @@ export async function abrirApp(agora: string, { inicial = null, ...outras }: Opc
   const relogio = relogioParado(agora);
   const repositorio = outras.repositorio ?? repositorioNaMemoria(inicial);
   const originais = motorDoApp.dependenciasDoApp();
-  jest
-    .spyOn(motorDoApp, 'dependenciasDoApp')
-    .mockReturnValue({ ...originais, ...outras, relogio, repositorio });
+  jest.spyOn(motorDoApp, 'dependenciasDoApp').mockReturnValue({
+    ...originais,
+    compartilhamento: folhaDeCompartilhar(),
+    ...outras,
+    relogio,
+    repositorio,
+  });
   const { getPathname } = await renderRouter(ROTAS);
   await passar(50);
   return { relogio, repositorio, endereco: getPathname };

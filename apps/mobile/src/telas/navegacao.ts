@@ -18,6 +18,9 @@ export function useNavegar() {
         }),
       abrirMudarOPlano: (origem?: Origem) =>
         router.navigate({ pathname: '/mudar-plano', params: de(origem) }),
+      /** Sem origem, veio de um treino, e volta a ele depois de confirmar. */
+      abrirTempoRecente: (origem?: Origem) =>
+        router.navigate({ pathname: '/tempo-recente', params: de(origem) }),
       /** `anteriores` abre a lista das semanas que passaram, em "Corri e não marquei". */
       abrirPlano: ({ anteriores = false }: { anteriores?: boolean } = {}) =>
         router.navigate({

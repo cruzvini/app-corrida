@@ -6,6 +6,8 @@ import type { ComponentProps } from 'react';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 
 import { BarraDeAbas } from '../../../../apps/mobile/src/componentes';
+import { cores } from '../../../../apps/mobile/src/tema';
+import { usarAparelho } from '../aparelho';
 
 type Props = ComponentProps<typeof BarraDeAbas>;
 
@@ -42,6 +44,7 @@ async function renderizarBarra(indiceSelecionado = INDICE_DO_HOJE) {
 }
 
 beforeEach(() => {
+  usarAparelho();
   emit.mockReset();
   emit.mockImplementation(() => ({ defaultPrevented: false }));
   navigateToTab.mockReset();
@@ -63,6 +66,13 @@ describe('BarraDeAbas', () => {
     expect(screen.getByRole('tab', { name: 'Hoje, dia 22' })).not.toBeSelected();
     expect(screen.getByTestId('icone-planoAtual', OCULTOS)).toBeOnTheScreen();
     expect(screen.getByTestId('icone-perfil', OCULTOS)).toBeOnTheScreen();
+  });
+
+  it('a aba atual é neutra, e não vermelha (DS-02)', async () => {
+    await renderizarBarra();
+    expect(screen.getByText('22')).toHaveStyle({ color: cores.claro.sobreAtual });
+    expect(screen.getByText('Hoje')).toHaveStyle({ color: cores.claro.atual });
+    expect(screen.getByText('Plano')).toHaveStyle({ color: cores.claro.textoSecundario });
   });
 
   it('avisa o tabPress e navega ao tocar numa aba fechada', async () => {

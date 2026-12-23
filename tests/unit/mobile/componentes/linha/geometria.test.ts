@@ -1,5 +1,5 @@
 // Geometria da linha do treino (ADR 0242): extremos que o Design conferiu só em desenho, e a
-// igualdade com o script do protótipo.
+// igualdade com o protótipo da entrega 002.
 import { describe, expect, it } from '@jest/globals';
 
 import {
@@ -7,17 +7,15 @@ import {
   caminhoArredondado,
   caminhoDaMarca,
   desenharLinha,
-  desenharSilhueta,
-  escalaDaSemana,
   passoDosNumeros,
   pontosDoTreino,
   pontosDoVolume,
   semanaTemNumero,
-  simplificar,
   tamanhoTotal,
   type Ponto,
 } from '../../../../../apps/mobile/src/componentes/linha/geometria';
 import type { Esforco, Trecho } from '../../../../../apps/mobile/src/componentes/tipos';
+import * as exemplos from '../../../../../apps/mobile/src/galeria/exemplos';
 
 const trecho = (esforco: Esforco, tamanho: number): Trecho => ({ esforco, tamanho });
 const repetir = (vezes: number, forte: Trecho, descanso: Trecho): Trecho[] =>
@@ -52,8 +50,8 @@ describe('pontosDoTreino', () => {
     expect(pontosDoTreino(LEVE_1, 390, 100, GRANDE)).toEqual([
       [0, 0],
       [20, 0],
-      [34, 36],
-      [356, 36],
+      [34, 40],
+      [356, 40],
       [370, 0],
       [390, 0],
     ]);
@@ -77,7 +75,7 @@ describe('pontosDoTreino', () => {
 
   it('mostra as 8 repetições de 400 m, com o trote embaixo entre elas', () => {
     const pontos = pontosDoTreino(OITO_DE_400, 390, 98, GRANDE);
-    expect(picos(pontos, 98)).toBe(8);
+    expect(picos(pontos, ALTURA_DO_ESFORCO.forte * 98)).toBe(8);
   });
 
   it('mostra as 8 corridas da corrida e caminhada', () => {
@@ -87,7 +85,7 @@ describe('pontosDoTreino', () => {
 
   it('não faz degrau entre trechos vizinhos do mesmo esforço', () => {
     const junto = pontosDoTreino([trecho('leve', 2), trecho('leve', 3)], 390, 100, GRANDE);
-    expect(ys(junto)).toEqual([0, 0, 36, 36, 0, 0]);
+    expect(ys(junto)).toEqual([0, 0, 40, 40, 0, 0]);
   });
 
   it('ignora trecho sem tamanho', () => {
@@ -128,9 +126,10 @@ describe('caminhoArredondado', () => {
 
 describe('desenharLinha', () => {
   it('ocupa só a altura do maior esforço: um leve é baixo, e um intervalado, alto', () => {
-    expect(desenharLinha(LEVE_1, 390, 98).altura).toBeCloseTo(10 + 0.36 * 98);
-    expect(desenharLinha(OITO_DE_400, 390, 98).altura).toBe(108);
-    expect(desenharLinha(OITO_DE_400, 390, 132).altura).toBe(142);
+    // 5 em cima e 10 embaixo, com o respiro de 6 que a área do feito cobre.
+    expect(desenharLinha(LEVE_1, 390, 100).altura).toBeCloseTo(15 + 40);
+    expect(desenharLinha(OITO_DE_400, 390, 100).altura).toBeCloseTo(15 + 80);
+    expect(desenharLinha(exemplos.intervalado.trechos, 390, 76).altura).toBe(91);
   });
 
   it('desenha 1 km e 32 km do mesmo jeito: a largura é a da tela', () => {
@@ -168,110 +167,21 @@ describe('desenharLinha', () => {
   });
 });
 
-describe('simplificar', () => {
-  it('mostra no máximo 3 repetições em tamanho pequeno', () => {
-    const simples = simplificar(OITO_DE_400);
-    expect(simples.filter(({ esforco }) => esforco === 'forte')).toHaveLength(3);
-    expect(simples.at(0)?.esforco).toBe('leve');
-    expect(simples.at(-1)?.esforco).toBe('leve');
+describe('como no protótipo, em 375', () => {
+  it('progressivo: cinco alturas, e o desaquecimento curto não afina o traço', () => {
+    const { contorno, traco } = desenharLinha(exemplos.progressivo.trechos, 375, 76);
+    expect(contorno).toBe(
+      'M0 65.8L13 65.8Q20 65.8 24.7 60.7L29.3 55.7Q34 50.6 41 50.6L61.8 50.6Q68.8 50.6 73.6 45.5L78.1 40.5Q82.8 35.4 89.8 35.4L145.6 35.4Q152.6 35.4 157.3 30.3L161.8 25.3Q166.6 20.2 173.6 20.2L257.3 20.2Q264.3 20.2 269 15.1L273.5 10.1Q278.3 5 285.3 5L314.2 5Q321.2 5 323 11.8L331.7 45.6Q332.9 50.6 338.1 50.6L338.1 50.6Q343.3 50.6 346.4 54.7L350.7 60.3Q355 65.8 362 65.8L375 65.8',
+    );
+    expect(traco).toBe(8);
   });
 
-  it('faz 3 ondas na corrida e caminhada', () => {
-    const simples = simplificar(CORRIDA_E_CAMINHADA);
-    expect(simples.map(({ esforco }) => esforco)).toEqual([
-      'caminhada',
-      'leve',
-      'caminhada',
-      'leve',
-      'caminhada',
-      'leve',
-      'caminhada',
-    ]);
+  it('limiar: o trote de 250 m afina o traço', () => {
+    expect(desenharLinha(exemplos.limiar.trechos, 375, 76).traco).toBe(6.9);
   });
 
-  it('mantém 2 repetições quando são só 2', () => {
-    const duas = [
-      trecho('leve', 2),
-      ...repetir(2, trecho('moderado', 2), trecho('leve', 0.5)),
-      trecho('leve', 1),
-    ];
-    expect(simplificar(duas).filter(({ esforco }) => esforco === 'moderado')).toHaveLength(2);
-  });
-
-  it('devolve igual o treino sem repetição', () => {
-    const progressivo = [trecho('leve', 4), trecho('moderado', 2.5), trecho('forte', 1.5)];
-    expect(simplificar(progressivo)).toBe(progressivo);
-    expect(simplificar(LEVE_1)).toBe(LEVE_1);
-    expect(simplificar([])).toEqual([]);
-  });
-});
-
-describe('desenharSilhueta', () => {
-  const largura = (trechos: readonly Trecho[], porKm = 4) =>
-    desenharSilhueta(trechos, 24, { porKm }).largura - 2;
-
-  it('tem largura proporcional à distância, com um mínimo', () => {
-    expect(largura([trecho('leve', 10)])).toBe(40);
-    expect(largura([trecho('leve', 5)])).toBe(20);
-    expect(largura(LEVE_1)).toBe(12);
-  });
-
-  it('dá mais espaço a treino com blocos e a repetições', () => {
-    expect(largura([trecho('leve', 3), trecho('moderado', 1)])).toBe(28);
-    expect(largura(OITO_DE_400)).toBe(36);
-  });
-
-  it('usa a largura pedida na corrida e caminhada', () => {
-    expect(desenharSilhueta(CORRIDA_E_CAMINHADA, 24, { largura: 36 }).largura).toBe(38);
-  });
-
-  it('fecha a forma dentro da altura e da largura', () => {
-    for (const trechos of [LEVE_1, LONGAO_32, OITO_DE_400, CORRIDA_E_CAMINHADA]) {
-      const desenho = desenharSilhueta(trechos, 28, { porKm: 2 });
-      expect(desenho.caminho).toMatch(/Z$/);
-      expect(desenho.caminho).not.toMatch(/NaN|Infinity/);
-      expect(Math.min(...numerosDe(desenho.caminho))).toBeGreaterThanOrEqual(1);
-      expect(Math.max(...numerosDe(desenho.caminho))).toBeLessThanOrEqual(
-        Math.max(desenho.largura, desenho.altura) - 1,
-      );
-    }
-  });
-
-  it('P-112: justa, tem a altura do desenho; a escala entre os treinos não muda', () => {
-    const justa = (trechos: readonly Trecho[]) => desenharSilhueta(trechos, 28, { porKm: 2 }, true);
-    const altura = (trechos: readonly Trecho[]) => {
-      const { caminho } = desenharSilhueta(trechos, 28, { porKm: 2 });
-      const ys = numerosDe(caminho).filter((_, i) => i % 2 === 1);
-      return 28 - Math.min(...ys) + 1;
-    };
-    for (const trechos of [LEVE_1, LONGAO_32, OITO_DE_400, CORRIDA_E_CAMINHADA]) {
-      const desenho = justa(trechos);
-      expect(desenho.altura).toBeCloseTo(altura(trechos), 1);
-      const ys = numerosDe(desenho.caminho).filter((_, i) => i % 2 === 1);
-      // Meio traço de cada lado: o desenho enche a caixa e não sai dela.
-      expect(Math.min(...ys)).toBeCloseTo(1, 1);
-      expect(Math.max(...ys)).toBeCloseTo(desenho.altura - 1, 1);
-    }
-    expect(justa(LEVE_1).altura).toBeLessThan(justa(OITO_DE_400).altura);
-  });
-
-  it('não desenha nada sem trechos', () => {
-    expect(desenharSilhueta([], 24, { porKm: 4 }, true).altura).toBe(24);
-    expect(desenharSilhueta([], 24, { porKm: 4 }).caminho).toBe('');
-  });
-});
-
-describe('escalaDaSemana', () => {
-  const naFaixa = { porKm: 4, larguraMaxima: 46 };
-
-  it('fica em 4 por km enquanto a maior corrida couber', () => {
-    expect(escalaDaSemana([7, 10], naFaixa)).toBe(4);
-    expect(escalaDaSemana([], naFaixa)).toBe(4);
-  });
-
-  it('encolhe a semana inteira para a maior corrida caber', () => {
-    const escala = escalaDaSemana([7, 32], naFaixa);
-    expect(escala * 32).toBeCloseTo(46);
+  it('longão de 32 km: só a repetição afina, e não um desaquecimento de 0,5 km', () => {
+    expect(desenharLinha(exemplos.leve(32).trechos, 375, 76).traco).toBe(8);
   });
 });
 

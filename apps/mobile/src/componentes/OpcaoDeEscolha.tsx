@@ -1,19 +1,11 @@
 // Opções do setup: linhas de borda a borda, com o círculo à esquerda. A marcada ganha fundo e abre
 // os próprios campos dentro dela (ADR 0244).
-import { useEffect, useRef, type ReactNode } from 'react';
-import { Animated, Pressable, StyleSheet, View } from 'react-native';
+import type { ReactNode } from 'react';
+import { Pressable, StyleSheet, View } from 'react-native';
 
-import {
-  curva,
-  duracao,
-  espaco,
-  margemDaTela,
-  medidas,
-  tipografia,
-  useEscalaDaLetra,
-  useTheme,
-} from '../tema';
-import { DRIVER_NATIVO, useMovimentoReduzido, useValorAnimado, vibrar } from './acessibilidade';
+import { espaco, margemDaTela, medidas, tipografia, useEscalaDaLetra, useTheme } from '../tema';
+import { vibrar } from './acessibilidade';
+import { Aparecer } from './Aparecer';
 import { Icone } from './Icone';
 import { ListaComDivisorias } from './ListaComDivisorias';
 import { ContextoDaSuperficie } from './superficie';
@@ -53,7 +45,7 @@ export function OpcaoDeEscolha({
   // O círculo fica no meio da primeira linha do título.
   const respiro = (tipografia.textoForte.lineHeight * escala - medidas.opcao.circulo) / 2;
   return (
-    <View style={marcada && { backgroundColor: cores.marcada }}>
+    <View style={marcada && { backgroundColor: cores.superficie }}>
       <Pressable
         testID={testID}
         accessibilityRole="radio"
@@ -74,11 +66,11 @@ export function OpcaoDeEscolha({
             estilos.circulo,
             { marginTop: Math.max(1, respiro) },
             marcada
-              ? { backgroundColor: cores.cor, borderColor: cores.cor }
+              ? { backgroundColor: cores.atual, borderColor: cores.atual }
               : { borderColor: cores.contorno },
           ]}
         >
-          {marcada && <Icone nome="marcado" tamanho={medidas.opcao.icone} cor="sobreCor" fixo />}
+          {marcada && <Icone nome="marcado" tamanho={medidas.opcao.icone} cor="sobreAtual" fixo />}
         </View>
         <View style={estilos.textos}>
           <Texto estilo="textoForte">{titulo}</Texto>
@@ -89,47 +81,12 @@ export function OpcaoDeEscolha({
       </Pressable>
       {marcada && children && (
         <ContextoDaSuperficie value="marcada">
-          <CamposDaOpcao noTexto={camposNoTexto}>{children}</CamposDaOpcao>
+          <Aparecer style={[estilos.campos, camposNoTexto && estilos.camposNoTexto]}>
+            {children}
+          </Aparecer>
         </ContextoDaSuperficie>
       )}
     </View>
-  );
-}
-
-/** Os campos aparecem em 220 ms, dentro da opção. */
-function CamposDaOpcao({ noTexto, children }: { noTexto: boolean; children: ReactNode }) {
-  const reduzido = useMovimentoReduzido();
-  const percurso = useValorAnimado(0);
-  const reduzidoAgora = useRef(reduzido);
-  useEffect(() => {
-    reduzidoAgora.current = reduzido;
-  }, [reduzido]);
-
-  useEffect(() => {
-    const abertura = Animated.timing(percurso, {
-      toValue: 1,
-      duration: reduzidoAgora.current ? duracao.trocar : duracao.abrir,
-      easing: curva.descer,
-      useNativeDriver: DRIVER_NATIVO,
-    });
-    abertura.start();
-    return () => abertura.stop();
-  }, [percurso]);
-
-  const descida = percurso.interpolate({
-    inputRange: [0, 1],
-    outputRange: [reduzido ? 0 : -espaco[2], 0],
-  });
-  return (
-    <Animated.View
-      style={[
-        estilos.campos,
-        noTexto && estilos.camposNoTexto,
-        { opacity: percurso, transform: [{ translateY: descida }] },
-      ]}
-    >
-      {children}
-    </Animated.View>
   );
 }
 

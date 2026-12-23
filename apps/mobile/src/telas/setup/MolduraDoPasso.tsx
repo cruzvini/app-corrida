@@ -1,11 +1,9 @@
 // O que todo passo do setup tem: navegação, progresso, título e o botão que segue.
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
-import { StatusBar } from 'expo-status-bar';
 
 import {
   Botao,
-  CampoDaMarca,
   LinhaDaMarca,
   Margem,
   NavegacaoDoTopo,
@@ -25,12 +23,14 @@ type Props = {
   moldura: Moldura;
   titulo: string;
   apoio?: string | undefined;
+  /** Fora do setup, o apoio tem o tamanho do texto. */
+  apoioMaior?: boolean;
   campos: Campos;
   /** Chamado com tudo certo no passo. */
   aoSeguir: () => void;
   /** Outra saída do passo, como "Não tenho um tempo recente". */
   secundario?: ReactNode;
-  /** O campo azul com a marca, só no primeiro passo do primeiro plano. */
+  /** O topo com a marca, só no primeiro passo do primeiro plano. */
   comMarca?: boolean;
   children: ReactNode;
 };
@@ -40,6 +40,7 @@ export function MolduraDoPasso({
   moldura,
   titulo,
   apoio,
+  apoioMaior = false,
   campos,
   aoSeguir,
   secundario,
@@ -51,7 +52,7 @@ export function MolduraDoPasso({
     <Tela
       testID={`passo-${nome}`}
       refDaRolagem={(alvo) => campos.registrarRolagem(alvo)}
-      topoAteABorda={comMarca}
+      comTopo={comMarca}
       topo={
         <>
           {comMarca ? (
@@ -72,6 +73,7 @@ export function MolduraDoPasso({
       }
       rodape={
         <Rodape>
+          {moldura.aviso}
           <Botao
             rotulo={botao}
             testID="seguir"
@@ -84,12 +86,13 @@ export function MolduraDoPasso({
       }
     >
       <View ref={(alvo) => campos.registrarConteudo(alvo)} collapsable={false}>
+        {moldura.acimaDoTitulo}
         <Margem style={estilos.titulo}>
           <Texto estilo="titulo" cabecalho>
             {titulo}
           </Texto>
           {apoio && (
-            <Texto estilo="apoio" cor="textoSecundario">
+            <Texto estilo={apoioMaior ? 'texto' : 'apoio'} cor="textoSecundario">
               {apoio}
             </Texto>
           )}
@@ -102,20 +105,16 @@ export function MolduraDoPasso({
 
 function TopoDaMarca({ passo, total }: { passo: number; total: number }) {
   return (
-    <CampoDaMarca>
-      {/* Sobre o azul, a barra de status é branca nos dois temas. */}
-      <StatusBar style="light" />
+    <>
       <View style={estilos.marca}>
-        <Texto estilo="titulo" cor="sobreCor">
-          {NOME_DO_APP}
-        </Texto>
-        <Texto estilo="apoio" cor="sobreCorSecundario">
+        <Texto estilo="titulo">{NOME_DO_APP}</Texto>
+        <Texto estilo="apoio" cor="textoSecundario">
           {contagemDePassos(passo, total)}
         </Texto>
       </View>
       <LinhaDaMarca />
       <Progresso passo={passo} total={total} />
-    </CampoDaMarca>
+    </>
   );
 }
 

@@ -15,7 +15,7 @@ export type RefDoCampo = Ref<ComponentRef<typeof TextInput>>;
 type PropsComuns = {
   rotulo: string;
   ajuda?: ReactNode;
-  /** Mensagem do erro. O fio fica em vermelho, e o leitor de tela lê o erro junto do rótulo. */
+  /** Mensagem do erro. O fio fica em âmbar, e o leitor de tela lê o erro junto do rótulo. */
   erro?: string | null;
   ref?: RefDoCampo;
   testID?: string;
@@ -86,10 +86,12 @@ function CampoComFio({
   const { escala } = useEscalaDaLetra();
   const [focado, setFocado] = useState(false);
   const aumento = Math.min(escala, aumentoMaximoDo('campo') ?? escala);
-  const altura = tipografia.campo.lineHeight * aumento + 2 + medidas.campo.fio;
+  const altura = tipografia.campo.lineHeight * aumento + 2 + medidas.campo.fioForte;
   // O TextInput alinha mal a letra quando a linha é menor que ela: usa a altura natural.
   const { lineHeight: _, ...letra } = letraDo('campo');
-  const corDoFio = erro ? cores.risco : focado ? cores.traco : cores.texto;
+  // Com foco, o fio não fica vermelho, para não parecer erro (3-design.md da entrega 002).
+  const corDoFio = erro ? cores.risco : focado ? cores.texto : cores.contorno;
+  const fio = erro || focado ? medidas.campo.fioForte : medidas.campo.fio;
   const nome = unidadeFalada ? `${rotulo}, em ${unidadeFalada}` : rotulo;
 
   return (
@@ -100,7 +102,14 @@ function CampoComFio({
       <View
         style={[
           estilos.fio,
-          { borderBottomColor: corDoFio, minWidth: largura * aumento, height: altura },
+          {
+            borderBottomColor: corDoFio,
+            borderBottomWidth: fio,
+            // A letra não anda quando o fio engrossa.
+            paddingBottom: medidas.campo.fioForte - fio,
+            minWidth: largura * aumento,
+            height: altura,
+          },
         ]}
       >
         {/* Cópia invisível do valor: dá a largura, para a unidade ficar logo depois do número. */}
@@ -125,11 +134,16 @@ function CampoComFio({
           onBlur={() => setFocado(false)}
           maxFontSizeMultiplier={aumentoMaximoDo('campo')}
           placeholderTextColor={cores.contorno}
-          selectionColor={cores.traco}
+          selectionColor={cores.texto}
           keyboardAppearance={esquema === 'escuro' ? 'dark' : 'light'}
           autoCorrect={false}
           autoComplete="off"
-          style={[letra, estilos.entrada, semContornoNaWeb, { color: cores.texto }]}
+          style={[
+            letra,
+            estilos.entrada,
+            semContornoNaWeb,
+            { color: cores.texto, bottom: medidas.campo.fioForte - fio },
+          ]}
         />
       </View>
       {erro && <MensagemDeErro texto={erro} testID={testID && `${testID}-erro`} />}
@@ -158,7 +172,6 @@ const estilos = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'flex-end',
     gap: medidas.campo.vao,
-    borderBottomWidth: medidas.campo.fio,
     marginTop: espaco[1],
   },
   copia: { opacity: 0, minWidth: 18 },
@@ -167,7 +180,6 @@ const estilos = StyleSheet.create({
     left: 0,
     right: 0,
     top: 0,
-    bottom: 0,
     padding: 0,
     margin: 0,
     textAlignVertical: 'center',

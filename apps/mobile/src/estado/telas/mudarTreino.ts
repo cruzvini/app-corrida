@@ -115,7 +115,7 @@ export function montarMudarPlano(estado: Estado, { hoje }: Contexto): FolhaDeOpc
     {
       opcao: 'outrasRespostas',
       nome: 'Mudar outras respostas',
-      apoio: 'Objetivo, nível, corridas por semana e atividades.',
+      apoio: 'Objetivo, nível, tempo recente, corridas por semana e atividades.',
       inativa: false,
     },
   ];

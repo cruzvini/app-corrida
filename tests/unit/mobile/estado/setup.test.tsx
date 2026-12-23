@@ -47,7 +47,9 @@ describe('passos', () => {
     const em = (respostas: RespostasParciais, passo: string) =>
       passoAtual(motor.guardarRascunho(inicial, { respostas, passo }));
     expect(em({ objetivo: 'completar' }, 'semana')).toBe('semana');
-    expect(em({ objetivo: 'completar' }, 'tempo')).toBe('objetivo');
+    expect(em({ objetivo: 'completar' }, 'naoExiste')).toBe('objetivo');
+    // Fora de "Melhorar o tempo", o tempo recente só se edita a partir do resumo.
+    expect(em({ objetivo: 'completar' }, 'tempo')).toBe('resumo');
     expect(em({ objetivo: 'melhorarTempo' }, 'tempo')).toBe('tempo');
   });
 
@@ -200,7 +202,7 @@ describe('riscos e resumo', () => {
       'Datas: De hoje, 22 dez, a domingo, 28 mar 2027. São 14 semanas, contando a primeira, que é curta.',
     ]);
     expect(linhas(montarResumo(PLANO_B, HOJE))?.slice(-1)).toEqual([
-      'Tempo de hoje: 5 km em 28:00',
+      'Tempo recente: 5 km em 28:00',
     ]);
     expect(montarResumo({}, HOJE)).toBeNull();
   });

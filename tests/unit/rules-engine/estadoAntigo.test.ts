@@ -25,12 +25,21 @@ import { completas, em, mudar, planoDe, treinoEm, valor, viver } from './apoio';
 
 const gravado = readFileSync(join(__dirname, 'dados', 'estado-v1-rodada1.txt'), 'utf8');
 const HOJE = '2027-02-24';
+
+/** O que a leitura acrescenta aos blocos de antes da entrega 002: ainda sem zona. */
+function comCamposNovos(_: string, valor: unknown): unknown {
+  if (typeof valor !== 'object' || valor === null || !('vezes' in valor)) return valor;
+  return 'papel' in valor
+    ? { ...valor, zona: null }
+    : { ...valor, intensidade: 'leve', zona: null };
+}
+
 const ler = (): Estado => valor(lerEstado(gravado));
 
 describe('estado gravado antes da rodada 2', () => {
   it('abre com tudo dentro; o motivo antigo só ganha a etapa que faltava', () => {
     const estado = ler();
-    const antigo = JSON.parse(gravado) as Estado;
+    const antigo = JSON.parse(gravado, comCamposNovos) as Estado;
     expect(estado.plano).toEqual(antigo.plano);
     expect(estado.anteriores).toEqual(antigo.anteriores);
     expect(estado.mudancas[0]!.descricao).toEqual({

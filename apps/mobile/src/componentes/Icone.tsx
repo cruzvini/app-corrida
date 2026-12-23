@@ -23,11 +23,13 @@ import { Question } from 'phosphor-react-native/src/icons/Question';
 import { SoccerBall } from 'phosphor-react-native/src/icons/SoccerBall';
 import { User } from 'phosphor-react-native/src/icons/User';
 import { Warning } from 'phosphor-react-native/src/icons/Warning';
+import { Watch } from 'phosphor-react-native/src/icons/Watch';
 import { XCircle } from 'phosphor-react-native/src/icons/XCircle';
-import { View } from 'react-native';
+import { StyleSheet, View } from 'react-native';
 
 import { useEscalaDaLetra, useTheme, type NomeDaCor } from '../tema';
 import { FORA_DO_LEITOR } from './acessibilidade';
+import { useCor } from './superficie';
 import type { Atividade, SituacaoComMarca } from './tipos';
 
 type Desenho = { readonly Figura: Icon; readonly peso: IconWeight };
@@ -42,6 +44,7 @@ const desenhos = {
   mais: { Figura: Plus, peso: 'bold' },
   menos: { Figura: Minus, peso: 'bold' },
   aviso: { Figura: Warning, peso: 'fill' },
+  relogio: { Figura: Watch, peso: 'bold' },
   plano: { Figura: CalendarBlank, peso: 'regular' },
   planoAtual: { Figura: CalendarBlank, peso: 'fill' },
   perfil: { Figura: User, peso: 'regular' },
@@ -70,7 +73,7 @@ type Props = {
 
 /** Sempre decorativo: o que o ícone diz também está escrito ou no rótulo de quem o contém. */
 export function Icone({ nome, tamanho, cor = 'texto', fixo = false }: Props) {
-  const { cores } = useTheme();
+  const valorDaCor = useCor(cor);
   const { doIcone } = useEscalaDaLetra();
   const { Figura, peso }: Desenho = desenhos[nome];
   return (
@@ -78,7 +81,7 @@ export function Icone({ nome, tamanho, cor = 'texto', fixo = false }: Props) {
       <Figura
         size={fixo ? tamanho : tamanho * doIcone}
         weight={peso}
-        color={cores[cor]}
+        color={valorDaCor}
         testID={`icone-${nome}`}
       />
     </View>
@@ -86,13 +89,13 @@ export function Icone({ nome, tamanho, cor = 'texto', fixo = false }: Props) {
 }
 
 const corDaMarca: Readonly<Record<SituacaoComMarca, NomeDaCor>> = {
-  feito: 'traco',
+  feito: 'cor',
   naoFeito: 'textoSecundario',
   semResposta: 'texto',
-  misto: 'traco',
+  misto: 'cor',
 };
 
-/** Marca de situação da faixa e das listas (ADR 0242): a forma diz a situação, e não só a cor. */
+/** Marca de situação da faixa e das listas (ADR 0252): a forma diz a situação, e não só a cor. */
 export function MarcaDaSituacao({
   situacao,
   tamanho,
@@ -100,5 +103,29 @@ export function MarcaDaSituacao({
   situacao: SituacaoComMarca;
   tamanho: number;
 }) {
-  return <Icone nome={situacao} tamanho={tamanho} cor={corDaMarca[situacao]} />;
+  const { cores } = useTheme();
+  const { doIcone } = useEscalaDaLetra();
+  const icone = <Icone nome={situacao} tamanho={tamanho} cor={corDaMarca[situacao]} />;
+  if (situacao !== 'feito') return icone;
+  // O visto é um vão no ícone: o disco branco por baixo o deixa branco sobre qualquer fundo.
+  const disco = tamanho * doIcone * PARTE_DO_DISCO;
+  return (
+    <View style={estilos.feito}>
+      <View
+        style={[
+          estilos.disco,
+          { width: disco, height: disco, borderRadius: disco / 2, backgroundColor: cores.sobreCor },
+        ]}
+      />
+      {icone}
+    </View>
+  );
 }
+
+/** Cobre o visto sem passar do círculo do ícone, que tem 81% da caixa. */
+const PARTE_DO_DISCO = 0.6;
+
+const estilos = StyleSheet.create({
+  feito: { alignItems: 'center', justifyContent: 'center' },
+  disco: { position: 'absolute' },
+});

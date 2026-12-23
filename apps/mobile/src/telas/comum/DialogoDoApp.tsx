@@ -11,15 +11,16 @@ type Props = {
 
 export function DialogoDoApp({ qual, aberto, aoCancelar, aoConfirmar }: Props) {
   const { titulo, texto, cancelar, confirmar } = DIALOGOS[qual];
+  const apaga = qual === 'apagar' || qual === 'apagarNoIPhone';
   return (
     <Dialogo
-      testID={`dialogo-${qual}`}
+      testID={apaga ? 'dialogo-apagar' : `dialogo-${qual}`}
       aberto={aberto}
       titulo={titulo}
       texto={texto}
       cancelar={{ rotulo: cancelar, aoTocar: aoCancelar }}
       confirmar={{ rotulo: confirmar, aoTocar: aoConfirmar }}
-      destrutivo={qual === 'apagar'}
+      destrutivo={apaga}
     />
   );
 }

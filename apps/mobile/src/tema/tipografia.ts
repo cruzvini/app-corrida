@@ -114,6 +114,31 @@ export const tipografia = {
   apoioForte: { fontFamily: familias.textoForte, fontSize: 15, lineHeight: 21 },
   legenda: { fontFamily: familias.texto, fontSize: 13, lineHeight: 17 },
   legendaForte: { fontFamily: familias.textoForte, fontSize: 13, lineHeight: 17 },
+  /** "Descanso" e "Funcional" na faixa: com 13, passam da coluna em 375. */
+  legendaEstreita: { fontFamily: familias.texto, fontSize: 11, lineHeight: 17 },
+  /** A distância na faixa e a unidade ao lado dela. */
+  medidaDaFaixa: {
+    fontFamily: familias.condensadaForte,
+    fontSize: 28,
+    lineHeight: 30,
+    aumentoMaximo: 1.5,
+  },
+  unidadeDaFaixa: { fontFamily: familias.texto, fontSize: 12, lineHeight: 16 },
+  /** Número e nome de cada raia; os fortes são os das zonas do treino. A raia não cresce. */
+  raia: { fontFamily: familias.condensada, fontSize: 24, lineHeight: 26, aumentoMaximo: 1.3 },
+  raiaForte: {
+    fontFamily: familias.condensadaForte,
+    fontSize: 24,
+    lineHeight: 26,
+    aumentoMaximo: 1.3,
+  },
+  nomeDaRaia: { fontFamily: familias.texto, fontSize: 14, lineHeight: 18, aumentoMaximo: 1.3 },
+  nomeDaRaiaForte: {
+    fontFamily: familias.textoForte,
+    fontSize: 14,
+    lineHeight: 18,
+    aumentoMaximo: 1.3,
+  },
   /** Barra de abas. */
   aba: { fontFamily: familias.textoForte, fontSize: 12, lineHeight: 14, aumentoMaximo: 1.3 },
   /** Dia do mês no círculo do Hoje: cabe no círculo, então não cresce. */

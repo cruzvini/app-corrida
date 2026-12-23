@@ -19,6 +19,7 @@ import type {
 
 import type { FalhaAoGerar } from '@app-corrida/ai-provider';
 
+import type { Compartilhamento } from '../compartilhamento';
 import type { Repositorio } from '../dados';
 import { TOQUE_DUPLO_MS } from '../toqueDuplo';
 import type { Motor } from './motor';
@@ -34,6 +35,8 @@ export interface Dependencias {
   ) => Promise<Resultado<Plano, FalhaAoGerar>>;
   readonly repositorio: Repositorio;
   readonly relogio: Relogio;
+  /** A folha de compartilhar do iPhone. Nulo onde ela não existe: Android e web (RN-75). */
+  readonly compartilhamento: Compartilhamento | null;
 }
 
 /** "Mudar o plano": as respostas em edição. Não vão para o disco: sair descarta. */
@@ -62,6 +65,11 @@ export interface Retrato {
   /** Pendentes respondidos nesta visita ao Hoje: continuam na lista, com "Trocar". */
   readonly respondidos: readonly string[];
   readonly edicao: Edicao | null;
+  /**
+   * "Apagar tudo" levou o plano, mas não a cópia de um treino compartilhado. Vale até sair do primeiro
+   * passo do setup, e só na memória: a próxima abertura tenta de novo, sem dizer nada (RN-76).
+   */
+  readonly copiaFicou: boolean;
 }
 
 /** `repetido`: segundo toque seguido, ignorado. Não é erro, e a tela não mostra nada. */
@@ -77,13 +85,22 @@ export type FalhaAoMontar =
 export type FalhaAoPrever =
   FalhaAoMontar | { readonly tipo: 'recusa'; readonly motivo: MotivoDeRecusa };
 
+/** `falha`: não deu para preparar a cópia ou abrir a folha. `repetido`: outro toque em curso. */
+export type FalhaAoCompartilhar = 'falha' | 'repetido';
+
 const sim = <T>(valor: T) => ({ ok: true, valor }) as const;
 const nao = <E>(erro: E) => ({ ok: false, erro }) as const;
 
 export type Loja = ReturnType<typeof criarLoja>;
 export type Acoes = Loja['acoes'];
 
-export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependencias) {
+export function criarLoja({
+  motor,
+  gerarPlano,
+  repositorio,
+  relogio,
+  compartilhamento,
+}: Dependencias) {
   let retrato: Retrato = {
     carga: 'abrindo',
     estado: motor.estadoInicial(),
@@ -93,6 +110,7 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
     confirmacao: null,
     respondidos: [],
     edicao: null,
+    copiaFicou: false,
   };
   /** O que está no disco: é para onde a tela volta se uma gravação falhar. */
   let salvo = retrato.estado;
@@ -101,6 +119,7 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
   /** Sobe ao apagar tudo e ao reler: resposta de antes disso não mexe mais no estado. */
   let geracao = 0;
   let apagando = false;
+  let compartilhando = false;
   let ultimoToque: { readonly alvo: string } | null = null;
   const ouvintes = new Set<() => void>();
 
@@ -168,6 +187,18 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
     });
     if (mudou) void gravar(estado);
     return contexto;
+  }
+
+  /**
+   * Um arquivo estragado pode passar na leitura e derrubar a conta do dia. Nulo leva à tela de falha,
+   * que deixa apagar: sem ela, o app ficaria preso na abertura (RN-69).
+   */
+  function abrirODiaOuNada(estado: Estado, contexto: Contexto): Estado | null {
+    try {
+      return motor.abrirODia(estado, contexto);
+    } catch {
+      return null;
+    }
   }
 
   /** O plano novo começa hoje: se o dia virou durante a edição, o começo e o histórico viram. */
@@ -256,15 +287,18 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
     async abrir(): Promise<void> {
       if (apagando) return;
       const daGeracao = ++geracao;
-      const lido = await repositorio.ler();
+      // O app pode ter fechado antes de a cópia do último treino compartilhado sair (RN-76).
+      compartilhamento?.limpar();
+      // O motivo de uma falha não vai para log: pode trazer dado do plano.
+      const lido = await repositorio.ler().catch(() => nao('leitura' as const));
       if (daGeracao !== geracao) return;
       const contexto = contextoDe(relogio.agora());
-      if (!lido.ok) {
+      const guardado = lido.ok ? (lido.valor ?? motor.estadoInicial()) : null;
+      const estado = guardado && abrirODiaOuNada(guardado, contexto);
+      if (!guardado || !estado) {
         mostrar({ carga: 'falhou', contexto });
         return;
       }
-      const guardado = lido.valor ?? motor.estadoInicial();
-      const estado = motor.abrirODia(guardado, contexto);
       salvo = guardado;
       mostrar({ carga: 'pronto', contexto, estado, erro: null });
       if (estado !== guardado) void gravar(estado);
@@ -299,7 +333,7 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
       const { estado } = retrato;
       if (estado.rascunho?.passo === passo) return;
       const respostas = estado.rascunho?.respostas ?? {};
-      mudar(motor.guardarRascunho(estado, { respostas, passo }));
+      mudar(motor.guardarRascunho(estado, { respostas, passo }), { copiaFicou: false });
     },
 
     /** Depois do plano concluído: abre o setup com as respostas preenchidas (RN-41). */
@@ -407,7 +441,9 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
             resto: {
               confirmacao: id,
               respondidos: respondeu ? comRespondido(pedido.treinoId) : retrato.respondidos,
-              ...(pedido.tipo === 'planoNovo' || pedido.tipo === 'mudarData'
+              ...(pedido.tipo === 'planoNovo' ||
+              pedido.tipo === 'mudarData' ||
+              pedido.tipo === 'mudarRitmo'
                 ? { edicao: null }
                 : null),
             },
@@ -445,7 +481,8 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
 
     editar(mudanca: RespostasParciais): void {
       const { edicao } = retrato;
-      if (edicao) acoes.trocarEdicao(motor.mudarRespostas(edicao.respostas, mudanca));
+      if (!edicao) return;
+      acoes.trocarEdicao(motor.mudarRespostas(edicao.respostas, mudanca, { emAndamento: true }));
     },
 
     /** As respostas inteiras de uma alternativa de risco. */
@@ -460,7 +497,7 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
       if (retrato.edicao) mostrar({ edicao: null });
     },
 
-    /** "Ver o que muda": só a data nova mantém o plano; outra resposta monta um novo. */
+    /** "Ver o que muda": data, tempo recente e meta mantêm o plano; outra resposta monta um novo. */
     async preverEdicao(): Promise<Resultado<Previa, FalhaAoPrever>> {
       const recusar = (resposta: Resultado<Previa, MotivoDeRecusa>) =>
         resposta.ok ? resposta : nao({ tipo: 'recusa', motivo: resposta.erro } as const);
@@ -471,14 +508,50 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
         const { respostas, recomecar } = edicao;
         const tipo = motor.classificarMudanca(estado, respostas, hoje);
         if (tipo === 'nada' && !recomecar) return recusar(nao('nadaMudou'));
-        if (tipo === 'data') {
+        if (tipo === 'data' || tipo === 'ritmo') {
           const completas = motor.completarRespostas(respostas, hoje);
           if (!completas.ok) return nao({ tipo: 'respostas', erros: completas.erro });
+          if (tipo === 'ritmo') return recusar(prever(motor.pedidoDeRitmo(respostas)));
           return recusar(prever({ tipo: 'mudarData', data: completas.valor.dataDoObjetivo! }));
         }
         const montado = await montar(respostas);
         return montado.ok ? recusar(prever({ tipo: 'planoNovo', plano: montado.valor })) : montado;
       });
+    },
+
+    /** "Ver o que muda" na tela do tempo recente: data, objetivo e nível não entram na conta. */
+    preverRitmo(): Resultado<Previa, MotivoDeRecusa> {
+      const { edicao } = retrato;
+      if (!edicao) return nao('nadaMudou');
+      return prever(motor.pedidoDeRitmo(edicao.respostas));
+    },
+
+    // Apple Watch
+
+    /**
+     * Cria a cópia do treino e abre a folha do iPhone. O app não sabe se a pessoa compartilhou ou
+     * cancelou, e não guarda nada disso (RN-74). A cópia sai sozinha, pouco depois (RN-76).
+     */
+    async compartilharTreino(id: string): Promise<Resultado<null, FalhaAoCompartilhar>> {
+      if (!compartilhamento || !ativo() || compartilhando) return nao('repetido');
+      const contexto = conferirODia();
+      compartilhando = true;
+      try {
+        const arquivo = motor.exportarTreino(
+          retrato.estado,
+          id,
+          contexto,
+          compartilhamento.novoIdentificador(),
+        );
+        if (!arquivo.ok) return nao('falha');
+        await compartilhamento.abrirFolha(arquivo.valor);
+        return sim(null);
+      } catch {
+        // O motivo fica de fora: pode trazer o nome do arquivo.
+        return nao('falha');
+      } finally {
+        compartilhando = false;
+      }
     },
 
     // Avisos e sistema
@@ -499,12 +572,16 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
       if (retrato.erro) mostrar({ erro: null });
     },
 
-    /** Apaga do aparelho e só então da tela (RN-51). Funciona também quando a leitura falhou. */
+    /**
+     * Apaga do aparelho e só então da tela (RN-51). Funciona também quando a leitura falhou. Tenta
+     * sempre os dois, a cópia de um treino compartilhado e o plano, e um não segura o outro (P-251).
+     */
     async apagarTudo(): Promise<Resultado<null, 'gravacao'>> {
       if (apagando) return nao('gravacao');
       apagando = true;
       // Leitura e montagem em curso deixam de valer agora, e não depois de apagar (P-91).
       geracao++;
+      const semCopias = compartilhamento?.limpar() ?? true;
       const apagado = await repositorio.apagar();
       apagando = false;
       if (!apagado.ok) {
@@ -524,6 +601,7 @@ export function criarLoja({ motor, gerarPlano, repositorio, relogio }: Dependenc
         confirmacao: null,
         respondidos: [],
         edicao: null,
+        copiaFicou: !semCopias,
       });
       return sim(null);
     },

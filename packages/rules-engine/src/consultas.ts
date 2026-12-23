@@ -303,7 +303,9 @@ export function ajusteDaSemana(estado: Estado, hoje: DataISO): Mudanca | null {
   const depois = mudancas.slice(0, indice).filter(({ desfeitaEm }) => desfeitaEm === null);
   const veio = (tipo: Descricao['tipo']) => depois.some(({ descricao }) => descricao.tipo === tipo);
   const { motivos } = mudanca.descricao;
-  const dataNova = veio('mudarData');
+  const dataNova =
+    veio('mudarData') ||
+    depois.some(({ descricao }) => descricao.tipo === 'mudarRitmo' && descricao.data !== null);
   const parada = motivos.some(({ tipo }) => tipo === 'paradaLonga');
   if (veio('planoNovo') || (dataNova && !parada)) return null;
   if (!motivos.every((motivo) => motivoVale(motivo, mudanca, estado, hoje))) return null;

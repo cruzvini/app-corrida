@@ -34,6 +34,7 @@ import type {
   TipoDeTreino,
   Treino,
   TreinoNoDia,
+  Zona,
 } from './tipos';
 
 /** Só circula dentro deste arquivo: quem chama recebe nulo ou um código. */
@@ -204,7 +205,7 @@ const respostasParciais = parcial<RespostasParciais>({
   historico,
 });
 
-const respostas = objeto<Respostas>({
+const respostasDoPlano = objeto<Omit<Respostas, 'tempoInformadoEm'>>({
   objetivo,
   distanciaKm: nulo(distancia),
   nivel,
@@ -220,6 +221,10 @@ const respostas = objeto<Respostas>({
   metaSugerida: booleano,
   historico: nulo(historico),
 });
+const respostas: Leitor<Respostas> = comOpcionais(
+  respostasDoPlano,
+  parcial<Pick<Respostas, 'tempoInformadoEm'>>({ tempoInformadoEm: data }),
+);
 
 /** Objetivo com data tem distância e data; sem objetivo, nenhuma das duas. */
 const respostasCoerentes: Leitor<Respostas> = (valor) => {
@@ -252,11 +257,17 @@ const etapa = nulo(inteiro(1, 9));
 
 const pace = objeto<FaixaDePace>({ rapido: numero(1, 10_000), lento: numero(1, 10_000) });
 
+const intensidade = umDe('bemLeve', 'leve', 'moderado', 'forte', 'muitoForte');
+const numeroDaZona = umDe(1, 2, 3, 4, 5);
+const zona = objeto<Zona>({ de: numeroDaZona, ate: numeroDaZona });
+
 const recuperacao = objeto<Recuperacao>({
   tipo: umDe('trote', 'caminhada'),
   vezes: inteiro(1, 100),
   distanciaKm: nulo(km),
   duracaoMin: nulo(minutos),
+  intensidade,
+  zona: nulo(zona),
   pace: nulo(pace),
 });
 
@@ -265,7 +276,8 @@ const bloco = objeto<Bloco>({
   vezes: inteiro(1, 100),
   distanciaKm: nulo(km),
   duracaoMin: nulo(minutos),
-  intensidade: umDe('leve', 'moderado', 'forte'),
+  intensidade,
+  zona: nulo(zona),
   pace: nulo(pace),
   recuperacao: nulo(recuperacao),
 });
@@ -450,6 +462,12 @@ const descricao = variante<'tipo', Descricao>('tipo', {
   }),
   semanaMaisLeve: objeto({ tipo: umDe('semanaMaisLeve'), semana: inteiro(1, 10_000) }),
   mudarData: objeto({ tipo: umDe('mudarData'), de: data, para: data }),
+  mudarRitmo: objeto({
+    tipo: umDe('mudarRitmo'),
+    tempo: nulo(objeto({ de: nulo(tempoRecente), para: nulo(tempoRecente) })),
+    meta: nulo(objeto({ de: nulo(segundos), para: segundos })),
+    data: nulo(objeto({ de: data, para: data })),
+  }),
   planoNovo: objeto({
     tipo: umDe('planoNovo'),
     objetivo,
@@ -465,6 +483,8 @@ const medidas = objeto<MedidaDoPlano>({
   distanciaKm: nulo(distancia),
   data: nulo(data),
   metaSegundos: nulo(segundos),
+  tempoRecente: nulo(tempoRecente),
+  paceDoLeve: nulo(pace),
   semanas: nulo(inteiro(0, 10_000)),
   maiorLongaoKm: nulo(km),
 });
@@ -520,7 +540,7 @@ const retorno = objeto<PontoDeRetorno>({
 const rascunho = objeto<Rascunho>({ respostas: respostasParciais, passo: nulo(texto) });
 
 const estado = objeto<Estado>({
-  versao: umDe(1),
+  versao: umDe(2),
   revisao,
   rascunho: nulo(rascunho),
   plano: nulo(planoAtivo),
@@ -529,9 +549,70 @@ const estado = objeto<Estado>({
   retorno: nulo(retorno),
   emCurso: nulo(emCurso),
   dispensados: lista(texto),
+  blocosPorAtualizar: booleano,
 });
 
 const proposta = objeto<PropostaDePlano>({ versao: umDe(1), semanas: lista(semana) });
+
+// --- Migração ------------------------------------------------------------------------------------
+
+const mapear = (valor: unknown, mudar: (item: Record<string, unknown>) => unknown): unknown[] =>
+  lista((item) => mudar(registro(item)))(valor);
+
+const seHouver = (valor: unknown, mudar: (item: Record<string, unknown>) => unknown): unknown =>
+  valor === null ? null : mudar(registro(valor));
+
+/** Blocos de antes da entrega 002: não tinham zona, e o trote era leve. */
+function planoDaVersao1(antigo: Record<string, unknown>): unknown {
+  const doBloco = (bloco: Record<string, unknown>) => ({
+    ...bloco,
+    zona: null,
+    recuperacao: seHouver(bloco.recuperacao, (recuperacao) => ({
+      ...recuperacao,
+      intensidade: 'leve',
+      zona: null,
+    })),
+  });
+  const doTreino = (treino: Record<string, unknown>) => ({
+    ...treino,
+    blocos: mapear(treino.blocos, doBloco),
+  });
+  const daSemana = (semana: Record<string, unknown>) => ({
+    ...semana,
+    treinos: semana.treinos === null ? null : mapear(semana.treinos, doTreino),
+  });
+  return { ...antigo, semanas: mapear(antigo.semanas, daSemana) };
+}
+
+/**
+ * RN-69: só o formato muda aqui, e tudo continua como estava. As corridas que faltam ganham os blocos
+ * novos ao abrir o dia, porque só então se sabe que dia é (`blocosPorAtualizar`).
+ */
+function daVersao1(antigo: Record<string, unknown>): unknown {
+  const daMedida = (medida: unknown) => ({
+    ...registro(medida),
+    tempoRecente: null,
+    paceDoLeve: null,
+  });
+  return {
+    ...antigo,
+    versao: 2,
+    plano: seHouver(antigo.plano, planoDaVersao1),
+    anteriores: mapear(antigo.anteriores, planoDaVersao1),
+    retorno: seHouver(antigo.retorno, (retorno) => ({
+      ...retorno,
+      plano: planoDaVersao1(registro(retorno.plano)),
+    })),
+    mudancas: mapear(antigo.mudancas, (mudanca) => ({
+      ...mudanca,
+      plano: seHouver(mudanca.plano, ({ antes, depois }) => ({
+        antes: daMedida(antes),
+        depois: daMedida(depois),
+      })),
+    })),
+    blocosPorAtualizar: true,
+  };
+}
 
 // --- Entradas públicas ---------------------------------------------------------------------------
 
@@ -553,8 +634,8 @@ export function lerProposta(valor: unknown): PropostaDePlano | null {
  * o passo aqui.
  */
 export type Migracoes = Readonly<Record<number, (antigo: Record<string, unknown>) => unknown>>;
-const MIGRACOES: Migracoes = {};
-const VERSAO_ATUAL = 1;
+const MIGRACOES: Migracoes = { 1: daVersao1 };
+const VERSAO_ATUAL = 2;
 
 /**
  * Lê o estado guardado, em texto ou já convertido. Nunca lança: devolve o estado ou por que não

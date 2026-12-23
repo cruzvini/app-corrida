@@ -1,6 +1,6 @@
 # ADR 0216: Treino sem meta de pace com faixa de intensidade em palavras
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0247)
 - **Data:** 2026-11-16
 - **Complementa:** [ADR 0021](0021-pace-alvo-sugerido-pelo-strava.md), [ADR 0024](0024-treinos-estruturados-por-blocos.md), [ADR 0103](0103-objetivo-em-tres-opcoes.md) e [ADR 0153](0153-numero-em-destaque-no-card-do-treino.md)
 

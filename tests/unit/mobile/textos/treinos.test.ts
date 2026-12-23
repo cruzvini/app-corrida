@@ -1,9 +1,13 @@
+import type { Bloco, Treino, Zona } from '@app-corrida/rules-engine';
 import { describe, expect, test } from '@jest/globals';
 
 import {
   apoioDaMedida,
   comoFazer,
-  linhasDosBlocos,
+  esforcoDoDia,
+  explicacaoDaZona,
+  linhasNoDetalhe,
+  linhasNoHoje,
   medidaDoTreino,
   nomeDoTreino,
   notaDeOnde,
@@ -11,16 +15,15 @@ import {
   previstoDaSemana,
   progressoDaSemana,
   resumoDaSemanaQueVem,
+  ritmoDoDia,
   rotuloEmTexto,
+  textoDoRelogio,
   tituloDaFase,
   tituloDasAnteriores,
   tituloDaSemana,
   treinoNaFrase,
 } from '../../../../apps/mobile/src/textos';
 import { bloco, comum, resumo, semana, treino, trote } from './fabrica';
-
-const linhas = (...parametros: Parameters<typeof linhasDosBlocos>) =>
-  linhasDosBlocos(...parametros).map(({ nome, valor }) => comum(`${nome} | ${valor}`));
 
 describe('nome e medida do treino', () => {
   test('tipo e medida, em maiúscula no começo e minúscula no meio da frase', () => {
@@ -43,88 +46,236 @@ describe('nome e medida do treino', () => {
   });
 
   test('"Como fazer" muda no longão com final moderado e em outra atividade', () => {
-    const final = { tipo: 'longao', blocos: [bloco({}), bloco({})] } as const;
-    expect(comoFazer({ tipo: 'longao', blocos: [bloco({})] })).toMatch(/^É o treino mais/);
-    expect(comoFazer(final)).toMatch(/^Vá devagar até o último/);
+    // P-201: todo longão tem mais de um bloco. O que conta é o esforço.
+    const zona = { de: 2, ate: 2 } as const;
+    const blocos = [bloco({ intensidade: 'bemLeve', zona }), bloco({ zona })];
+    expect(comoFazer({ tipo: 'longao', blocos })).toMatch(/^É o treino mais/);
+    const final = [...blocos, bloco({ intensidade: 'moderado', zona })];
+    expect(comoFazer({ tipo: 'longao', blocos: final })).toMatch(/^Vá devagar na parte leve/);
     expect(comoFazer({ tipo: 'ciclismo', blocos: [] })).toMatch(/^O plano só reserva o dia/);
+    // UX-24: os blocos antigos desmentiriam o texto.
+    expect(comoFazer({ tipo: 'intervalado', blocos: [bloco({ zona: null })] })).toBeNull();
   });
 });
 
-describe('linhas dos blocos', () => {
-  const pace = { rapido: 405, lento: 455 };
+const Z = (de: Zona['de'], ate: Zona['ate'] = de): Zona => ({ de, ate });
+const LEVE = { rapido: 405, lento: 455 };
+const FORTE = { rapido: 350, lento: 370 };
+const BEM_LEVE = { rapido: 440, lento: 490 };
 
-  test('bloco único não repete a distância', () => {
-    expect(linhas(treino())).toEqual(['Ritmo | Leve, dá para conversar']);
-    expect(linhas({ tipo: 'leve', blocos: [bloco({ distanciaKm: 5, pace })] })).toEqual([
-      'Ritmo | 6:45 a 7:35/km',
+/** O mesmo treino com e sem tempo recente. */
+const comESem = (blocos: readonly Bloco[]) => ({
+  com: blocos,
+  sem: blocos.map((atual) => ({
+    ...atual,
+    pace: null,
+    recuperacao: atual.recuperacao && { ...atual.recuperacao, pace: null },
+  })),
+});
+const ponta = (papel: 'aquecimento' | 'desaquecimento', distanciaKm: number) =>
+  bloco({ papel, distanciaKm, intensidade: 'bemLeve', zona: Z(1, 2), pace: BEM_LEVE });
+
+const LIMIAR = comESem([
+  ponta('aquecimento', 1.5),
+  bloco({ distanciaKm: 1.5, zona: Z(2), pace: LEVE }),
+  bloco({
+    papel: 'repeticoes',
+    vezes: 3,
+    distanciaKm: 1,
+    intensidade: 'forte',
+    zona: Z(4),
+    pace: FORTE,
+    recuperacao: { ...trote(0.25, 2), intensidade: 'bemLeve', pace: BEM_LEVE },
+  }),
+  ponta('desaquecimento', 1),
+]);
+const caminhada = bloco({
+  papel: 'caminhada',
+  duracaoMin: 5,
+  intensidade: 'bemLeve',
+  zona: Z(1),
+});
+const ALTERNADA = [
+  caminhada,
+  bloco({
+    papel: 'repeticoes',
+    vezes: 8,
+    duracaoMin: 1,
+    zona: Z(2),
+    recuperacao: {
+      ...trote(0, 8),
+      tipo: 'caminhada',
+      distanciaKm: null,
+      duracaoMin: 2,
+      zona: Z(1),
+    },
+  }),
+  caminhada,
+];
+
+describe('linhas dos blocos no Hoje (ADR 0250)', () => {
+  const linhas = (tipo: Treino['tipo'], blocos: readonly Bloco[]) =>
+    linhasNoHoje({ tipo, blocos }).map(({ nome, valor, zona, apoio, tipoDoValor }) =>
+      comum([nome, valor, zona, apoio, tipoDoValor].map((parte) => parte ?? '-').join(' | ')),
+    );
+
+  test('com pace: a zona só onde há ritmo a segurar, e o trote na segunda linha', () => {
+    expect(linhas('limiar', LIMIAR.com)).toEqual([
+      'Aquecimento 1,5 km | Bem leve | - | - | apagado',
+      'Leve 1,5 km | 6:45 a 7:35/km | zona 2 | - | pace',
+      '3 × 1 km | 5:50 a 6:10/km | zona 4 | Forte, com trote de 250 m entre elas | pace',
+      'Desaquecimento 1 km | Bem leve | - | - | apagado',
     ]);
   });
 
-  test('progressivo, com e sem pace', () => {
-    const partes = (comPace: boolean) =>
-      (['leve', 'moderado', 'forte'] as const).map((intensidade, i) =>
-        bloco({ intensidade, distanciaKm: 4 - i, pace: comPace ? pace : null }),
-      );
-    expect(linhas({ tipo: 'progressivo', blocos: partes(false) })).toEqual([
-      'Leve 4 km | Dá para conversar',
-      'Moderado 3 km | Frases curtas',
-      'Forte 2 km | Só palavras soltas',
+  test('sem pace: a palavra no lugar dele', () => {
+    expect(linhas('limiar', LIMIAR.sem).slice(1, 3)).toEqual([
+      'Leve 1,5 km | Dá para conversar | zona 2 | - | palavra',
+      '3 × 1 km | Só palavras soltas | zona 4 | Forte, com trote de 250 m entre elas | palavra',
     ]);
-    expect(linhas({ tipo: 'progressivo', blocos: partes(true) })[1]).toBe(
-      'Moderado 3 km | 6:45 a 7:35/km',
+    const intervalado = bloco({
+      papel: 'repeticoes',
+      vezes: 3,
+      distanciaKm: 0.8,
+      intensidade: 'muitoForte',
+      zona: Z(5),
+      recuperacao: trote(0.4, 2),
+    });
+    expect(linhas('intervalado', [intervalado])).toEqual([
+      '3 × 800 m | Sem conversa | zona 5 | Muito forte, com trote de 400 m entre elas | palavra',
+    ]);
+    const uma = bloco({ papel: 'repeticoes', distanciaKm: 1, intensidade: 'forte', zona: Z(4) });
+    expect(linhas('ritmoDoObjetivo', [uma])).toEqual([
+      '1 × 1 km | Só palavras soltas | zona 4 | Forte | palavra',
+    ]);
+  });
+
+  test('corrida e caminhada alternada e corrida contínua', () => {
+    expect(linhas('corridaECaminhada', ALTERNADA)).toEqual([
+      'Caminhada 5 min | - | - | - | -',
+      'Corra 1 min, caminhe 2 min, 8 vezes | - | - | Correndo: leve, dá para conversar, zona 2 | -',
+      'Caminhada 5 min | - | - | - | -',
+    ]);
+    const continua = [caminhada, bloco({ duracaoMin: 25, zona: Z(2) }), caminhada];
+    expect(linhas('corridaECaminhada', continua)[1]).toBe(
+      'Corrida 25 min | Dá para conversar | zona 2 | - | palavra',
     );
   });
 
-  test('repetições viram quatro linhas', () => {
-    const blocos = [
-      bloco({ papel: 'aquecimento', distanciaKm: 2.8 }),
-      bloco({
-        papel: 'repeticoes',
-        vezes: 3,
-        distanciaKm: 0.8,
-        intensidade: 'forte',
-        recuperacao: trote(0.4, 2),
-      }),
+  test('dia do objetivo: a meta ou o ritmo, e o esforço com a zona', () => {
+    const oDia = { distanciaKm: 10, intensidade: 'moderado', zona: Z(3) } as const;
+    const semPace = [bloco(oDia)];
+    expect(ritmoDoDia({ blocos: semPace })).toBeNull();
+    expect(esforcoDoDia({ blocos: semPace }).replaceAll('\u00A0', ' ')).toBe(
+      'Moderado, frases curtas, zona 3',
+    );
+    const comFaixa = [bloco({ ...oDia, pace: { rapido: 370, lento: 400 } })];
+    expect(ritmoDoDia({ blocos: comFaixa })).toBe('Ritmo de 6:10 a 6:40/km');
+    expect(esforcoDoDia({ blocos: [] })).toBe('');
+  });
+});
+
+describe('linhas dos blocos no detalhe', () => {
+  const linhas = (tipo: Treino['tipo'], blocos: readonly Bloco[]) =>
+    linhasNoDetalhe({ tipo, blocos }).map(({ nome, pace, apoio }) =>
+      comum(`${nome} | ${pace ?? '-'} | ${apoio}`),
+    );
+
+  test('UX-22: esforço e zona em todo bloco, com o pace; o trote, sem zona', () => {
+    expect(linhas('limiar', LIMIAR.com)).toEqual([
+      'Aquecimento 1,5 km | 7:20 a 8:10/km | Bem leve, dá para cantar, zona 1 ou 2',
+      'Leve 1,5 km | 6:45 a 7:35/km | Dá para conversar, zona 2',
+      '3 × 1 km | 5:50 a 6:10/km | Forte, só palavras soltas, zona 4',
+      'Trote de 250 m entre elas | 7:20 a 8:10/km | Bem leve, dá para cantar',
+      'Desaquecimento 1 km | 7:20 a 8:10/km | Bem leve, dá para cantar, zona 1 ou 2',
+    ]);
+    expect(linhas('limiar', LIMIAR.sem).every((texto) => texto.includes(' | - | '))).toBe(true);
+  });
+
+  test('corrida e caminhada: a caminhada só tem a zona', () => {
+    expect(linhas('corridaECaminhada', ALTERNADA)).toEqual([
+      'Caminhada 5 min | - | Zona 1',
+      'Corra 1 min, caminhe 2 min, 8 vezes | - | Correndo: leve, dá para conversar, zona 2. Caminhando: zona 1.',
+      'Caminhada 5 min | - | Zona 1',
+    ]);
+    const continua = [caminhada, bloco({ duracaoMin: 25, zona: Z(2) }), caminhada];
+    expect(linhas('corridaECaminhada', continua)[1]).toBe(
+      'Corrida 25 min | - | Leve, dá para conversar, zona 2',
+    );
+  });
+
+  test('P-201: objetivo com e sem meta', () => {
+    const oDia = { distanciaKm: 10, intensidade: 'forte', zona: Z(4) } as const;
+    const meta = bloco({ ...oDia, pace: { rapido: 341, lento: 341 } });
+    expect(linhas('objetivo', [meta])).toEqual([
+      'Ritmo da meta | 5:41/km | Forte, só palavras soltas, zona 4',
+    ]);
+    expect(linhasNoDetalhe({ tipo: 'objetivo', blocos: [meta] })[0]?.rotuloDeAcessibilidade).toBe(
+      'Ritmo da meta. Forte, só palavras soltas. Zona 4. 5 minutos e 41 por quilômetro',
+    );
+    // Em "Completar", o pace é uma faixa de treino, e não meta.
+    const comFaixa = bloco({ ...oDia, pace: { rapido: 370, lento: 400 } });
+    expect(linhas('objetivo', [comFaixa])[0]).toMatch(/^Ritmo \| 6:10 a 6:40\/km/);
+    expect(linhas('objetivo', [bloco(oDia)])[0]).toMatch(/^Ritmo \| - \| Forte/);
+  });
+
+  test('RN-69: treino de antes da atualização mostra o que está salvo, sem zona', () => {
+    const antigo = [
+      bloco({ papel: 'aquecimento', distanciaKm: 2.5 }),
+      bloco({ papel: 'repeticoes', vezes: 3, distanciaKm: 1, recuperacao: trote(0.25, 2) }),
       bloco({ papel: 'desaquecimento', distanciaKm: 1 }),
     ];
-    expect(linhas({ tipo: 'intervalado', blocos })).toEqual([
-      'Aquecimento 2,8 km | Leve',
-      '3 × 800 m | Forte',
-      'Trote de 400 m entre as repetições | Leve',
-      'Desaquecimento 1 km | Leve',
+    expect(linhas('limiar', antigo)).toEqual([
+      'Aquecimento 2,5 km | - | Leve, dá para conversar',
+      '3 × 1 km | - | Leve, dá para conversar',
+      'Trote de 250 m entre elas | - | Leve, dá para conversar',
+      'Desaquecimento 1 km | - | Leve, dá para conversar',
+    ]);
+    expect(explicacaoDaZona({ blocos: antigo })).toBeNull();
+    const alternadoAntigo = ALTERNADA.map((atual) => ({
+      ...atual,
+      zona: null,
+      recuperacao: atual.recuperacao && { ...atual.recuperacao, zona: null },
+    }));
+    expect(linhas('corridaECaminhada', alternadoAntigo)).toEqual([
+      'Caminhada 5 min | - | ',
+      'Corra 1 min, caminhe 2 min, 8 vezes | - | Correndo: leve, dá para conversar.',
+      'Caminhada 5 min | - | ',
     ]);
   });
 
-  test('uma repetição só não tem trote', () => {
-    const blocos = [bloco({ papel: 'repeticoes', distanciaKm: 1, intensidade: 'moderado' })];
-    expect(linhas({ tipo: 'ritmoDoObjetivo', blocos })).toEqual(['1 × 1 km | Moderado']);
+  test('a zona é explicada numa frase que só fala de pace se houver', () => {
+    expect(explicacaoDaZona({ blocos: LIMIAR.com })).toMatch(/mesmo em outra zona ou pace\.$/);
+    expect(explicacaoDaZona({ blocos: LIMIAR.sem })).toBe(
+      'Zona é a faixa da frequência cardíaca, de 1 a 5, que o relógio mostra. Sem relógio ou na dúvida, siga as palavras: se dá para conversar, está leve, mesmo em outra zona.',
+    );
   });
+});
 
-  test('corrida e caminhada alternada e seguida', () => {
-    const caminhada = bloco({ papel: 'caminhada', duracaoMin: 5 });
-    const alternada = bloco({
-      papel: 'repeticoes',
-      vezes: 7,
-      duracaoMin: 1.5,
-      recuperacao: { tipo: 'caminhada', vezes: 7, distanciaKm: null, duracaoMin: 2, pace: null },
+describe('Apple Watch', () => {
+  const nenhum = { zona: false, pace: false };
+  const texto = (alertas: typeof nenhum, mudou = false) =>
+    textoDoRelogio(resumo('limiar', 7.5), alertas, mudou);
+
+  test('diz antes do toque para quem é, o que escolher e que alerta vai', () => {
+    expect(texto({ zona: true, pace: true })).toEqual({
+      mudou: null,
+      texto:
+        'Precisa de um Apple Watch pareado com este iPhone. Ao compartilhar, escolha o app Exercício. A cópia leva alerta de zona e de pace e não muda sozinha: se o treino mudar no plano, compartilhe de novo.',
+      rotuloDoBotao: 'Compartilhar com o Apple Watch, limiar, 7,5 quilômetros',
     });
-    const tipo = 'corridaECaminhada';
-    expect(linhas({ tipo, blocos: [caminhada, alternada, caminhada] })).toEqual([
-      'Caminhada 5 min | ',
-      'Corra 1 min 30, caminhe 2 min, 7 vezes | Leve',
-      'Caminhada 5 min | ',
-    ]);
-    const seguida = [caminhada, bloco({ duracaoMin: 25 }), caminhada];
-    expect(linhas({ tipo, blocos: seguida })[1]).toBe('Corrida 25 min | Leve');
+    expect(texto({ zona: true, pace: false }).texto).toContain('alerta de zona e não muda');
+    expect(texto({ zona: false, pace: true }).texto).toContain('alerta de pace e não muda');
+    expect(texto(nenhum).texto).toMatch(/Exercício\. A cópia não muda sozinha: se o treino/);
   });
 
-  test('objetivo com e sem meta', () => {
-    const meta = bloco({ distanciaKm: 10, pace: { rapido: 341, lento: 341 } });
-    expect(linhas({ tipo: 'objetivo', blocos: [meta] })).toEqual(['Ritmo da meta | 5:41/km']);
-    const semMeta = bloco({ distanciaKm: 10, intensidade: 'moderado' });
-    expect(linhas({ tipo: 'objetivo', blocos: [semMeta] })).toEqual([
-      'Ritmo | Moderado, frases curtas',
-    ]);
+  test('UX-27: treino que mudou começa por isso', () => {
+    expect(texto({ zona: true, pace: false }, true)).toMatchObject({
+      mudou: 'Este treino mudou no plano.',
+      texto:
+        'Se você compartilhou antes disso, compartilhe de novo: aquela cópia não muda. Precisa de um Apple Watch pareado com este iPhone. Ao compartilhar, escolha o app Exercício. A cópia leva alerta de zona.',
+    });
+    expect(texto(nenhum, true).texto).toMatch(/escolha o app Exercício\.$/);
   });
 });
 

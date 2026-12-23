@@ -1,68 +1,76 @@
-// Cores do Live Run nos temas claro e escuro (ADR 0243). Valores, usos e contraste em
-// docs/entregas/001-meu-plano-no-celular/3-design.md.
+// Cores do Live Run nos temas claro e escuro (ADR 0251). Valores, usos e contraste em
+// docs/entregas/002-blocos-workout-e-cores/3-design.md.
 //
-// `cor` é só preenchimento, e `traco`, só linha, ícone e texto: no escuro são tons diferentes, e
-// trocar um pelo outro quebra o contraste.
+// O vermelho só aparece em ação, na linha do treino e no que foi feito. `cor` é preenchimento e
+// linha, e nunca letra; `traco` é só link e ícone de ação. São tons diferentes, e trocar um pelo
+// outro quebra o contraste.
 
 const claro = {
-  /** Tela, barra de abas e rodapé. */
-  fundo: '#FFFFFF',
-  /** Botão secundário, dia de hoje e bloco de aviso. */
-  superficie: '#F0F2F5',
+  /** O chão: tela, barra de abas e rodapé. */
+  fundo: '#F7F5F3',
+  /** Botão secundário, linha de hoje no Plano, bloco de aviso e opção marcada. */
+  superficie: '#E9E6E3',
   /** Folha e diálogo. */
   folha: '#FFFFFF',
   /** Botão secundário e bloco de aviso dentro da folha. */
-  superficieNaFolha: '#F0F2F5',
+  superficieNaFolha: '#EFECE9',
   /** Alça da folha. */
-  alca: '#DFE3E8',
-  /** Divisória, trilho do progresso e chão do descanso. */
-  linha: '#DFE3E8',
-  /** Rádio livre e silhueta de não feito. */
-  contorno: '#7A828E',
-  texto: '#101318',
-  textoSecundario: '#565D69',
-  /** Preenchimento: botão principal, escolha marcada e treino feito. */
-  cor: '#0047E1',
-  corPressionada: '#0039B8',
-  /** A linha do treino, link e aba atual. */
-  traco: '#0047E1',
+  alca: '#E0DCDA',
+  /** Divisória e trilho do progresso. */
+  linha: '#E0DCDA',
+  /** Rádio livre, campo sem foco e borda do dia de hoje no escuro. */
+  contorno: '#7C7779',
+  texto: '#1C191A',
+  textoSecundario: '#5E5859',
+  /** Botão principal, linha do treino, gráfico, marca e campo de feito. */
+  cor: '#E8102A',
+  corPressionada: '#C40D23',
+  /** Link e ícone de ação sobre o chão, a superfície e a folha. */
+  traco: '#C40D23',
   sobreCor: '#FFFFFF',
-  sobreCorSecundario: '#D9E4FF',
-  /** Botão sobre `cor` ("Desmarcar"). */
-  sobreCorBotao: 'rgba(0, 0, 0, 0.22)',
-  /** Trilho do progresso sobre `cor`, no primeiro passo do setup. */
-  sobreCorTrilho: 'rgba(255, 255, 255, 0.3)',
-  /** Fundo da opção marcada. */
-  marcada: '#EAF0FE',
   /** Risco, erro de campo e "Apagar tudo". */
-  risco: '#B3261E',
+  risco: '#8A4B00',
   /** Atrás da folha e do diálogo. */
-  veu: 'rgba(10, 12, 16, 0.5)',
+  veu: 'rgba(18, 16, 17, 0.5)',
+  /** O topo da tela, com o treino, e a coluna de hoje na faixa. Igual nos dois temas. */
+  topo: '#2A2729',
+  sobreTopo: '#FFFFFF',
+  sobreTopoSecundario: '#D8D3D4',
+  /** Botão, aviso e trilho do progresso no topo. */
+  superficieNoTopo: '#3D393B',
+  /** Raias, linha do treino não feito e chão do descanso. */
+  raia: '#7C7779',
+  /** O que está escolhido ou é o atual: aba, rádio, atalho e semana no gráfico. */
+  atual: '#2A2729',
+  sobreAtual: '#FFFFFF',
 } as const;
 
 export type Cores = { readonly [K in keyof typeof claro]: string };
 export type NomeDaCor = keyof Cores;
 
 const escuro: Cores = {
-  fundo: '#000000',
-  superficie: '#1A1C21',
-  folha: '#1A1C21',
-  superficieNaFolha: '#2B2E35',
-  alca: '#4A4E58',
-  linha: '#30333B',
-  contorno: '#7F8794',
-  texto: '#F6F7F9',
-  textoSecundario: '#A6ADB9',
-  cor: '#1A5CFF',
-  corPressionada: '#1249D6',
-  traco: '#5B8DFF',
+  fundo: '#121011',
+  superficie: '#272426',
+  folha: '#1F1C1E',
+  superficieNaFolha: '#322E30',
+  alca: '#4A4548',
+  linha: '#322E30',
+  contorno: '#857F81',
+  texto: '#F7F4F3',
+  textoSecundario: '#B3ADAD',
+  cor: '#E8102A',
+  corPressionada: '#C40D23',
+  traco: '#FF6B76',
   sobreCor: '#FFFFFF',
-  sobreCorSecundario: '#EEF3FF',
-  sobreCorBotao: 'rgba(0, 0, 0, 0.22)',
-  sobreCorTrilho: 'rgba(255, 255, 255, 0.3)',
-  marcada: '#0D1B42',
-  risco: '#FF8A80',
+  risco: '#FFB74D',
   veu: 'rgba(0, 0, 0, 0.62)',
+  topo: '#2A2729',
+  sobreTopo: '#FFFFFF',
+  sobreTopoSecundario: '#D8D3D4',
+  superficieNoTopo: '#3D393B',
+  raia: '#7C7779',
+  atual: '#F7F4F3',
+  sobreAtual: '#121011',
 };
 
 export const cores: { readonly claro: Cores; readonly escuro: Cores } = { claro, escuro };

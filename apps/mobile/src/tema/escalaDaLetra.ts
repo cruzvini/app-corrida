@@ -9,7 +9,7 @@ import { MODO_DE_CONFERENCIA } from '../conferencia';
 
 /** A partir daqui, nome e pace ficam um sobre o outro, e os botões empilham. */
 const LETRA_GRANDE = 1.3;
-/** A partir daqui, a silhueta sai da linha do Plano e do antes e depois. */
+/** A partir daqui, o ícone da outra atividade sai da linha do Plano. */
 const LETRA_MUITO_GRANDE = 1.6;
 /** Ícone que informa cresce junto com o texto, até este limite. */
 const AUMENTO_MAXIMO_DO_ICONE = 1.6;

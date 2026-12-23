@@ -14,13 +14,14 @@ import {
 } from '../../estado';
 import { BOTOES } from '../../textos';
 import { useVoltarDoAndroid } from '../comum/useVoltarDoAndroid';
+import { CopiaQueFicou } from './CopiaQueFicou';
 import { PassoDoSetup } from './PassoDoSetup';
 import { ResumoDoSetup } from './ResumoDoSetup';
 import type { Moldura } from './tipos';
 import { usePercurso } from './usePercurso';
 
 export function TelaSetup() {
-  const { estado, contexto, montando } = useRetrato();
+  const { estado, contexto, montando, copiaFicou } = useRetrato();
   const { responder, trocarRespostas, irParaOPasso, montarPlano, descartarRascunho } = useAcoes();
   const { hoje } = contexto;
   const respostas = respostasDoSetup(estado, hoje);
@@ -84,6 +85,9 @@ export function TelaSetup() {
     botao: editando ? BOTOES.salvar : BOTOES.continuar,
     primeiroPlano: passo === 'objetivo' && !editando && !planoNovo,
     semInicio: false,
+    ofereceTempo: !planoNovo,
+    precisaDeSaida: respostas.objetivo === 'melhorarTempo',
+    acimaDoTitulo: passo === 'objetivo' && copiaFicou && <CopiaQueFicou />,
   };
   return (
     <PassoDoSetup

@@ -1,4 +1,5 @@
 import type { DataISO, RespostasParciais } from '@app-corrida/rules-engine';
+import type { ReactNode } from 'react';
 
 import type { Acao } from '../../componentes';
 
@@ -16,6 +17,22 @@ export interface Moldura {
   readonly semInicio: boolean;
   /** "Corri e não marquei": o passo da corrida diz por que pergunta e já abre no campo. */
   readonly semMarcar?: boolean;
+  /** S2: o tempo recente é oferecido dentro do nível (RN-67). Só no setup do primeiro plano. */
+  readonly ofereceTempo?: boolean;
+  /** S5: "Não tenho um tempo recente". Sem isto, só dá para tirar um tempo que já existe. */
+  readonly precisaDeSaida?: boolean;
+  /** "Tirar o tempo" que faz mais que limpar e seguir. */
+  readonly tirarTempo?: () => void;
+  /** Embaixo da ajuda do campo, no tempo recente. A frase do tempo lento entra no lugar dela. */
+  readonly notaDoTempo?: string | null;
+  /** A sugerida do plano, enquanto o tempo é o mesmo (`metaQueFica`). */
+  readonly metaDoPlano?: number | null;
+  /** Nada mudou no tempo nem na meta do plano em andamento: não há risco novo a avisar. */
+  readonly semRiscoDoTempo?: boolean;
+  /** A primeira coisa do que rola, antes do título. */
+  readonly acimaDoTitulo?: ReactNode;
+  /** Em cima do botão: por que não deu para seguir. */
+  readonly aviso?: ReactNode;
 }
 
 /** Os passos servem ao setup e a "Mudar o plano": só recebem respostas e devolvem mudanças. */

@@ -1,161 +1,243 @@
-// Dados de exemplo do protótipo (docs/entregas/001-meu-plano-no-celular/prototipo.html), para a
-// galeria poder ser comparada com ele. Não são resultado das regras do plano.
+// Dados de exemplo dos protótipos (docs/entregas/), para a galeria poder ser comparada com eles. Os
+// treinos são os da tabela de exemplos de 1-produto.md da entrega 002. Não são resultado das regras
+// do plano.
 import type {
-  Atividade,
-  Corrida,
   DiaDaFaixa,
-  FiguraDoDia,
-  Situacao,
+  Esforco,
+  MedidaCurta,
   SituacaoComMarca,
   Trecho,
-} from '../componentes';
+} from '../componentes/tipos';
+import { NOME_NA_FAIXA } from '../textos/nomesCurtos';
 
-const trecho = (esforco: Trecho['esforco'], tamanho: number): Trecho => ({ esforco, tamanho });
+export type Corrida = { readonly trechos: readonly Trecho[] };
 
+const ZONA: Readonly<Record<Esforco, NonNullable<Trecho['zona']>>> = {
+  caminhada: { de: 1, ate: 1 },
+  bemLeve: { de: 1, ate: 2 },
+  leve: { de: 2, ate: 2 },
+  moderado: { de: 3, ate: 3 },
+  forte: { de: 4, ate: 4 },
+  muitoForte: { de: 5, ate: 5 },
+};
+
+const trecho = (esforco: Esforco, tamanho: number): Trecho => ({
+  esforco,
+  tamanho,
+  zona: ZONA[esforco],
+});
+const repeticao = (esforco: Esforco, tamanho: number): Trecho => ({
+  ...trecho(esforco, tamanho),
+  papel: 'repeticao',
+});
+const trote = (tamanho: number): Trecho => ({
+  esforco: 'bemLeve',
+  tamanho,
+  zona: null,
+  papel: 'trote',
+});
+
+/** As repetições abertas uma a uma, sem trote depois da última. */
 const repetir = (vezes: number, forte: Trecho, descanso: Trecho): Trecho[] =>
   Array.from({ length: vezes }, (_, i) => (i < vezes - 1 ? [forte, descanso] : [forte])).flat();
 
-export const leve = (km: number): Corrida => ({ trechos: [trecho('leve', km)] });
+const corrida = (...trechos: Trecho[]): Corrida => ({ trechos });
 
-export const intervalado: Corrida = {
-  trechos: [
-    trecho('leve', 2.8),
-    ...repetir(3, trecho('forte', 0.8), trecho('leve', 0.4)),
-    trecho('leve', 1),
-  ],
-};
+/** Aquecimento de 1 km e desaquecimento de 0,5 km, como na RN-60. */
+export const leve = (km: number): Corrida =>
+  corrida(trecho('bemLeve', 1), trecho('leve', km - 1.5), trecho('bemLeve', 0.5));
 
-export const seisDe400: Corrida = {
-  trechos: [
-    trecho('leve', 2.4),
-    ...repetir(6, trecho('forte', 0.4), trecho('leve', 0.2)),
-    trecho('leve', 1),
-  ],
-};
+export const leve2 = corrida(trecho('bemLeve', 0.5), trecho('leve', 1.5));
 
-export const oitoDe400: Corrida = {
-  trechos: [
-    trecho('leve', 2),
-    ...repetir(8, trecho('forte', 0.4), trecho('leve', 0.2)),
-    trecho('leve', 1),
-  ],
-};
+export const longaoComFinal = corrida(
+  trecho('bemLeve', 1),
+  trecho('leve', 6.5),
+  trecho('moderado', 3),
+  trecho('bemLeve', 0.5),
+);
 
+export const progressivo = corrida(
+  trecho('bemLeve', 1),
+  trecho('leve', 1.5),
+  trecho('moderado', 2),
+  trecho('forte', 1),
+  trecho('bemLeve', 0.5),
+);
+
+export const limiar = corrida(
+  trecho('bemLeve', 1.5),
+  trecho('leve', 1.5),
+  ...repetir(3, repeticao('forte', 1), trote(0.25)),
+  trecho('bemLeve', 1),
+);
+
+export const intervalado = corrida(
+  trecho('bemLeve', 1.5),
+  trecho('leve', 1.3),
+  ...repetir(3, repeticao('muitoForte', 0.8), trote(0.4)),
+  trecho('bemLeve', 1),
+);
+
+export const oitoDe400 = corrida(
+  trecho('bemLeve', 1.5),
+  trecho('leve', 1),
+  ...repetir(8, repeticao('muitoForte', 0.4), trote(0.2)),
+  trecho('bemLeve', 1),
+);
+
+export const ritmo = corrida(
+  trecho('bemLeve', 1.5),
+  ...repetir(2, repeticao('forte', 1), trote(0.5)),
+  trecho('bemLeve', 1),
+);
+
+export const objetivo = corrida(trecho('forte', 10));
+
+/** Etapa 1: 8 vezes de 1 min correndo e 2 min caminhando, com 5 min caminhando antes e depois. */
 export const caminhada: Corrida = {
-  porTempo: true,
   trechos: [
     trecho('caminhada', 5),
-    ...repetir(8, trecho('leve', 1), trecho('caminhada', 2)),
-    trecho('caminhada', 7),
+    ...Array.from({ length: 8 }, () => [repeticao('leve', 1), repeticao('caminhada', 2)]).flat(),
+    trecho('caminhada', 5),
   ],
 };
 
-export const limiar: Corrida = {
+export const continua: Corrida = {
+  trechos: [trecho('caminhada', 5), trecho('leve', 25), trecho('caminhada', 5)],
+};
+
+/** Salvo antes da entrega 002: um limiar com os esforços de então, sem zona (RN-69). */
+export const antigo: Corrida = {
   trechos: [
-    trecho('leve', 2.5),
-    ...repetir(3, trecho('moderado', 1), trecho('leve', 0.25)),
-    trecho('leve', 1),
+    { esforco: 'leve', tamanho: 2.5 },
+    ...repetir(3, { esforco: 'moderado', tamanho: 1 }, { esforco: 'leve', tamanho: 0.25 }),
+    { esforco: 'leve', tamanho: 1 },
   ],
 };
 
-export const progressivo: Corrida = {
-  trechos: [trecho('leve', 4), trecho('moderado', 2.5), trecho('forte', 1.5)],
-};
-
-export const longaoComFinal: Corrida = { trechos: [trecho('leve', 9), trecho('moderado', 3)] };
+/** Os dez da tabela de Produto e os extremos. */
+export const TREINOS: readonly (readonly [nome: string, corrida: Corrida])[] = [
+  ['Leve 2 km', leve2],
+  ['Leve 8 km', leve(8)],
+  ['Longão 12 km', leve(12)],
+  ['Longão 11 km, final moderado', longaoComFinal],
+  ['Progressivo 6 km', progressivo],
+  ['Limiar 7,5 km', limiar],
+  ['Intervalado 7 km', intervalado],
+  ['Ritmo do objetivo 5 km', ritmo],
+  ['Objetivo 10 km', objetivo],
+  ['Corrida e caminhada, etapa 1', caminhada],
+  ['Corrida contínua, 25 min', continua],
+  ['Longão 32 km', leve(32)],
+  ['8 × 400 m', oitoDe400],
+];
 
 export const nada = () => undefined;
 
-const daCorrida = (corrida: Corrida, situacao: Situacao): FiguraDoDia => ({
-  tipo: 'corrida',
-  corrida,
-  situacao,
-});
-const daAtividade = (atividade: Atividade): FiguraDoDia => ({ tipo: 'atividade', atividade });
+// Faixa ------------------------------------------------------------------------------------------
 
-type Resumo = [
-  dia: string,
-  numero: number,
-  figura: FiguraDoDia | null,
-  medida: string,
-  marca?: SituacaoComMarca,
-  hoje?: boolean,
-];
+type Tipo = keyof typeof NOME_NA_FAIXA;
+
+type Resumo = {
+  readonly dia: string;
+  readonly numero: number;
+  readonly tipos?: readonly Tipo[];
+  /** "12,5 km", "34 min". */
+  readonly medida?: string;
+  readonly marca?: SituacaoComMarca;
+  readonly hoje?: boolean;
+};
+
+const medidaDe = (texto: string | undefined): MedidaCurta | null => {
+  const [numero, unidade] = texto?.split(' ') ?? [];
+  return numero && unidade ? { numero, unidade } : null;
+};
 
 const montar = (dias: readonly Resumo[]): DiaDaFaixa[] =>
-  dias.map(([dia, numero, figura, medida, marca, hoje = false]) => ({
+  dias.map(({ dia, numero, tipos = [], medida, marca, hoje = false }) => ({
     chave: `${dia}-${numero}`,
-    dia,
+    dia: hoje ? 'Hoje' : dia,
     numero,
-    figura,
-    medida,
+    medida: medidaDe(medida),
+    nomes: tipos.map((tipo) => NOME_NA_FAIXA[tipo]),
     marca,
     hoje,
-    rotuloDeAcessibilidade: `${hoje ? 'Hoje, ' : ''}${dia}, ${numero}, ${medida || 'atividade'}`,
-    aoTocar: figura ? nada : undefined,
+    rotuloDeAcessibilidade: `${hoje ? 'Hoje, ' : ''}${dia}, ${numero}. ${tipos.join(', ')}`,
+    aoTocar: tipos.length > 0 && !tipos.includes('descanso') ? nada : undefined,
   }));
 
-export const semana = (segunda: Situacao, hoje: Situacao): DiaDaFaixa[] =>
+/** A semana do Hoje do protótipo, com dois treinos no sábado. */
+export const semana = (hoje?: SituacaoComMarca): DiaDaFaixa[] =>
   montar([
-    ['Dom', 21, daCorrida(leve(10), 'feito'), '10 km', 'feito'],
-    ['Seg', 22, daCorrida(leve(7), segunda), '7 km', segunda === 'previsto' ? undefined : segunda],
-    ['Ter', 23, daAtividade('musculacao'), '', 'feito'],
-    ['Qua', 24, daCorrida(intervalado, hoje), '7 km', hoje === 'previsto' ? undefined : hoje, true],
-    ['Qui', 25, daAtividade('musculacao'), ''],
-    ['Sex', 26, daCorrida(leve(7), 'previsto'), '7 km'],
-    ['Sáb', 27, null, '–'],
+    { dia: 'Sex', numero: 25, tipos: ['longao'], medida: '12,5 km', marca: 'naoFeito' },
+    { dia: 'Sáb', numero: 26, tipos: ['leve', 'superiores'], medida: '5 km', marca: 'semResposta' },
+    { dia: 'Dom', numero: 27, tipos: ['descanso'] },
+    {
+      dia: 'Seg',
+      numero: 28,
+      tipos: ['progressivo'],
+      medida: '6 km',
+      hoje: true,
+      ...(hoje ? { marca: hoje } : null),
+    },
+    { dia: 'Ter', numero: 29, tipos: ['descanso'] },
+    { dia: 'Qua', numero: 30, tipos: ['funcional'] },
+    { dia: 'Qui', numero: 31, tipos: ['corridaECaminhada'], medida: '34 min' },
   ]);
 
-export const semanaTrocada = montar([
-  ['Dom', 21, daCorrida(leve(10), 'feito'), '10 km', 'feito'],
-  ['Seg', 22, daCorrida(leve(7), 'feito'), '7 km', 'feito'],
-  ['Ter', 23, daAtividade('musculacao'), '', 'feito'],
-  ['Qua', 24, daCorrida(leve(7), 'previsto'), '7 km', undefined, true],
-  ['Qui', 25, null, '–'],
-  ['Sex', 26, daCorrida(intervalado, 'previsto'), '7 km'],
-  ['Sáb', 27, null, '–'],
-]);
-
 export const semanaDoDescanso = montar([
-  ['Qua', 24, daCorrida(intervalado, 'feito'), '7 km', 'feito'],
-  ['Qui', 25, daAtividade('musculacao'), '', 'feito'],
-  ['Sex', 26, daCorrida(leve(7), 'naoFeito'), '7 km', 'naoFeito'],
-  ['Sáb', 27, null, '–', undefined, true],
-  ['Dom', 28, daCorrida(leve(11), 'previsto'), '11 km'],
-  ['Seg', 1, daCorrida(leve(7.5), 'previsto'), '7,5 km'],
-  ['Ter', 2, daAtividade('musculacao'), ''],
+  { dia: 'Qua', numero: 24, tipos: ['intervalado'], medida: '7 km', marca: 'feito' },
+  { dia: 'Qui', numero: 25, tipos: ['superiores'] },
+  { dia: 'Sex', numero: 26, tipos: ['leve'], medida: '6 km', marca: 'feito' },
+  { dia: 'Sáb', numero: 27, tipos: ['descanso'], hoje: true },
+  { dia: 'Dom', numero: 28, tipos: ['longao'], medida: '11 km' },
+  { dia: 'Seg', numero: 1, tipos: ['leve'], medida: '5 km' },
+  { dia: 'Ter', numero: 2, tipos: ['inferiores'] },
 ]);
 
-export const semanaDas400 = montar([
-  ['Dom', 14, daCorrida(leve(9.5), 'feito'), '9,5 km', 'feito'],
-  ['Seg', 15, daCorrida(leve(6.5), 'feito'), '6,5 km', 'feito'],
-  ['Ter', 16, null, '–'],
-  ['Qua', 17, daCorrida(seisDe400, 'previsto'), '6,5 km', undefined, true],
-  ['Qui', 18, daAtividade('esporteComBola'), ''],
-  ['Sex', 19, daCorrida(leve(6.5), 'previsto'), '6,5 km'],
-  ['Sáb', 20, null, '–'],
-]);
+/** As combinações mais largas e todos os nomes e marcas, para conferir a coluna em 375 (DS-07). */
+export const FAIXAS: readonly (readonly [string, DiaDaFaixa[]])[] = [
+  ['Um treino por dia', semanaDoDescanso],
+  ['Dois treinos', semana()],
+  [
+    'O mais largo',
+    montar([
+      { dia: 'Sex', numero: 25, tipos: ['longao'], medida: '12,5 km', marca: 'naoFeito' },
+      { dia: 'Sáb', numero: 26, tipos: ['leve', 'inferiores'], medida: '5 km', marca: 'misto' },
+      { dia: 'Dom', numero: 27, tipos: ['natacao'] },
+      { dia: 'Seg', numero: 28, tipos: ['progressivo'], medida: '10,5 km', hoje: true },
+      { dia: 'Ter', numero: 29, tipos: ['funcional'], marca: 'feito' },
+      { dia: 'Qua', numero: 30, tipos: ['objetivo'], medida: '42,2 km' },
+      { dia: 'Qui', numero: 31, tipos: ['corridaECaminhada'], medida: '34 min', marca: 'feito' },
+    ]),
+  ],
+  [
+    'Os outros nomes',
+    montar([
+      { dia: 'Sex', numero: 25, tipos: ['limiar'], medida: '7,5 km', marca: 'feito' },
+      { dia: 'Sáb', numero: 26, tipos: ['ritmoDoObjetivo'], medida: '5 km' },
+      { dia: 'Dom', numero: 27, tipos: ['descanso'] },
+      { dia: 'Seg', numero: 28, tipos: ['funcional'], hoje: true, marca: 'feito' },
+      { dia: 'Ter', numero: 29, tipos: ['ciclismo', 'iogaOuPilates'] },
+      { dia: 'Qua', numero: 30, tipos: ['esporteComBola'] },
+      { dia: 'Qui', numero: 31, tipos: ['descanso'] },
+    ]),
+  ],
+  [
+    'Antes do início',
+    montar([
+      { dia: 'Sex', numero: 25 },
+      { dia: 'Sáb', numero: 26 },
+      { dia: 'Dom', numero: 27 },
+      { dia: 'Seg', numero: 28, tipos: ['descanso'], hoje: true },
+      { dia: 'Ter', numero: 29, tipos: ['descanso'] },
+      { dia: 'Qua', numero: 30, tipos: ['descanso'] },
+      { dia: 'Qui', numero: 31, tipos: ['leve'], medida: '2 km' },
+    ]),
+  ],
+];
 
-export const semanaDaCaminhada = montar([
-  ['Seg', 4, daCorrida(caminhada, 'feito'), '34 min', 'feito'],
-  ['Ter', 5, null, '–'],
-  ['Qua', 6, null, '–'],
-  ['Qui', 7, daCorrida(caminhada, 'previsto'), '34 min', undefined, true],
-  ['Sex', 8, null, '–'],
-  ['Sáb', 9, null, '–'],
-  ['Dom', 10, daCorrida(caminhada, 'previsto'), '34 min'],
-]);
-
-/** Todas as marcas e as outras atividades, com um longão que encolhe a semana. */
-export const semanaComTudo = montar([
-  ['Qua', 6, daCorrida(leve(32), 'feito'), '32 km', 'feito'],
-  ['Qui', 7, daCorrida(limiar, 'semResposta'), '6,8 km', 'semResposta'],
-  ['Sex', 8, daCorrida(progressivo, 'feito'), '8 km', 'misto'],
-  ['Sáb', 9, daCorrida(leve(1), 'previsto'), '1 km', undefined, true],
-  ['Dom', 10, daAtividade('natacao'), ''],
-  ['Seg', 11, daAtividade('funcional'), ''],
-  ['Ter', 12, daAtividade('iogaOuPilates'), ''],
-]);
+// Plano --------------------------------------------------------------------------------------------
 
 export const volume = {
   previsto: [15, 23, 25, 27, 19.5, 27.5, 29.5, 32, 34.5, 25],

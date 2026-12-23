@@ -183,16 +183,16 @@ export function devolveuAPausa(antes: Estado, depois: Estado, hoje: DataISO): st
   return longa ? [`RN-40: ${longa.distanciaKm} km em ${longa.data}, faixa 3`] : [];
 }
 
-/** O que se lê em cada dia de hoje em diante. */
-function porDia(estado: Estado, hoje: DataISO): Map<DataISO, string> {
+/** O que se lê em cada dia de hoje em diante. A duração só estimada pode ficar de fora. */
+function porDia(estado: Estado, hoje: DataISO, comEstimativa: boolean): Map<DataISO, string> {
   const dias = new Map<DataISO, string>();
-  for (const { data, tipo, distanciaKm, duracaoMin, situacao } of treinosDe(estado)) {
+  for (const { data, tipo, etapa, distanciaKm, duracaoMin, situacao } of treinosDe(estado)) {
     if (data < hoje) continue;
     // A medida do que foi tirado não aparece em lugar nenhum.
     const texto =
       situacao === 'naoFeito'
         ? `${tipo} tirado`
-        : `${tipo} ${distanciaKm} ${duracaoMin} ${situacao}`;
+        : `${tipo} ${distanciaKm} ${comEstimativa || etapa ? duracaoMin : ''} ${situacao}`;
     dias.set(data, [...(dias.get(data)?.split(' + ') ?? []), texto].sort().join(' + '));
   }
   return dias;
@@ -205,14 +205,17 @@ export function previaIncompleta(
   previa: Previa,
   hoje: DataISO,
 ): string[] {
-  const [de, para] = [porDia(antes, hoje), porDia(depois, hoje)];
+  const { tipo } = previa.descricao;
+  // RN-68: dia que só mudou de pace não entra na lista.
+  const continua = tipo === 'mudarData' || tipo === 'mudarRitmo';
+  const [de, para] = [porDia(antes, hoje, !continua), porDia(depois, hoje, !continua)];
   const mudaram = [...new Set([...de.keys(), ...para.keys()])].filter(
     (data) => de.get(data) !== para.get(data),
   );
   const mostrados = new Set(previa.dias.map(({ data }) => data));
   const escondido = mudaram.find((data) => !mostrados.has(data));
   if (escondido) return [`RN-42.2: ${escondido} muda e a prévia não mostra`];
-  const refeito = previa.descricao.tipo === 'mudarData' || previa.descricao.tipo === 'planoNovo';
+  const refeito = continua || tipo === 'planoNovo';
   const sobra = [...mostrados].find((data) => data >= hoje && !mudaram.includes(data));
   return refeito && sobra ? [`RN-42.2: ${sobra} não muda e a prévia mostra`] : [];
 }
@@ -328,7 +331,8 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
       const folga = Math.max(0, Math.min(diasEntre(min, max), s.chance(0.5) ? 14 : 200));
       return pedir({ tipo: 'mudarData', data: somarDias(min, s.inteiro(0, folga)) });
     }
-    if (acao <= 94) return planoNovo();
+    if (acao <= 93) return planoNovo();
+    if (acao <= 95) return outroRitmo();
     if (acao <= 97) {
       if (recusaDeDesfazer(estado, hoje) !== null) return [];
       const livre = estado.mudancas[0]!.naoFeito ?? undefined;
@@ -345,6 +349,22 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
     if (!novo?.ok) return [];
     const erros = estado.emCurso?.recusado ? [] : devolveuAPausa(estado, novo.valor, hoje);
     return [...erros, ...trocar('voltar', novo.valor, tirado!.id)];
+  };
+
+  /** RN-68: informa, corrige ou tira o tempo recente, às vezes com meta ou data junto. */
+  const outroRitmo = (): string[] => {
+    const { respostas } = estado.plano!;
+    const tempoKm = s.um([1.5, 5, 10, 21.1]);
+    const segundos = Math.round(tempoKm * s.um([170, 240, 336, 450, 620]));
+    const { min, max } = limitesParaMudarAData(estado.plano!, hoje);
+    const data = somarDias(min, s.inteiro(0, Math.max(0, Math.min(200, diasEntre(min, max)))));
+    const distanciaKm = respostas.distanciaKm ?? 10;
+    return pedir({
+      tipo: 'mudarRitmo',
+      tempoRecente: s.chance(0.2) ? null : { distanciaKm: tempoKm, segundos },
+      ...(s.chance(0.3) ? { meta: Math.round(distanciaKm * s.inteiro(160, 800)) } : {}),
+      ...(respostas.dataDoObjetivo && s.chance(0.3) ? { data } : {}),
+    });
   };
 
   const planoNovo = (): string[] => {

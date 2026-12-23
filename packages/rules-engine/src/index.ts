@@ -1,5 +1,5 @@
 // API pública do motor de regras (ADR 0245). Resumo em
-// docs/entregas/001-meu-plano-no-celular/4a-motor.md.
+// docs/entregas/001-meu-plano-no-celular/4a-motor.md e, da entrega 002, no 4a-motor.md dela.
 export type * from './tipos';
 
 // Setup
@@ -50,10 +50,20 @@ export {
   inicioDoPlanoNovo,
   limitesParaMudarAData,
   opcoesDeDia,
+  pedidoDeRitmo,
   prever,
   recusaDaSemanaMaisLeve,
   respostasParaMudar,
+  ritmoMudaOLongao,
 } from './replanejar';
+
+// Blocos
+export { acabaModerado } from './blocos';
+export { semZona } from './atualizacao';
+export { leveFicaSemPace } from './pace';
+
+// Apple Watch
+export { exportarTreino, prepararParaORelogio } from './workout';
 
 // Consultas
 export * from './consultas';

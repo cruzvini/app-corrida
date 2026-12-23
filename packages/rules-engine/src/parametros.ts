@@ -1,6 +1,7 @@
 // Todos os números das regras, num lugar só (ADR 0235). Cada bloco cita a RN de onde veio, em
-// docs/entregas/001-meu-plano-no-celular/1-produto.md. Vários são ponto de partida e vão mudar.
-import type { Fase, Nivel, TipoDeAtividade } from './tipos';
+// docs/entregas/001-meu-plano-no-celular/1-produto.md; da RN-60 em diante, no da entrega 002. Vários
+// são ponto de partida e vão mudar.
+import type { Fase, Intensidade, Nivel, TipoDeAtividade, Zona } from './tipos';
 
 /** Tudo em passos de 0,5 km. */
 export const PASSO_KM = 0.5;
@@ -188,18 +189,28 @@ export const SEMANA = {
 export const QUALIDADE = {
   /** Nas primeiras semanas do plano, só leve. */
   semanasSem: 2,
+  /** RN-65: depois de um objetivo acima disto, elas contam de quando os longões voltam. */
+  objetivoLongoKm: 10,
   minimoDeCorridas: 3,
   duasAPartirDe: 5,
   diasAntesDoObjetivo: 4,
 } as const;
 
-/** RN-26. Distâncias em metros. */
+/** RN-26, RN-60 e RN-61. Distâncias em metros. */
 export const BLOCOS = {
+  /** Leve, longão e progressivo: tirados da distância do treino. */
+  rodagem: [
+    { abaixoDeM: 3000, aquecimentoM: 500, desaquecimentoM: 0 },
+    { abaixoDeM: 5000, aquecimentoM: 500, desaquecimentoM: 500 },
+    { abaixoDeM: Infinity, aquecimentoM: 1000, desaquecimentoM: 500 },
+  ],
   longaoFinalModerado: 0.25,
   progressivo: { moderado: 0.3, forte: 0.2 },
   progressivoLeve: { moderado: 0.4, forte: 0 },
   desaquecimentoM: 1000,
-  aquecimentoMinimoM: 1500,
+  aquecimentoM: 1500,
+  /** O que sobra do aquecimento vira bloco leve a partir disto. */
+  leveMinimoM: 500,
   minimoParaRepetirM: 5000,
   limiar: {
     repeticaoM: 1000,
@@ -222,23 +233,43 @@ export const BLOCOS = {
   ritmoDoObjetivo: { repeticaoM: 1000, troteM: 500, duasAPartirDeM: 5000, umaAPartirDeM: 3500 },
 } as const;
 
-/** RN-27: multiplicadores do pace de 60 min, ou do previsto de 5 km no intervalado. */
+/** RN-63: o esforço do objetivo em "Melhorar o tempo" é forte até aqui, e moderado acima. */
+export const OBJETIVO_FORTE_ATE_KM = 30;
+
+/** RN-63. O trecho caminhado é a zona 1, e o trote não mostra zona. */
+export const ZONA_DO_ESFORCO: Readonly<Record<Intensidade, Zona>> = {
+  bemLeve: { de: 1, ate: 2 },
+  leve: { de: 2, ate: 2 },
+  moderado: { de: 3, ate: 3 },
+  forte: { de: 4, ate: 4 },
+  muitoForte: { de: 5, ate: 5 },
+};
+export const ZONA_DA_CAMINHADA: Zona = { de: 1, ate: 1 };
+
+/** RN-63: multiplicadores do pace de 60 min, ou do previsto de 5 km no muito forte. */
 export const FAIXAS_DE_PACE = {
+  bemLeve: { rapido: 1.25, lento: 1.4 },
   leve: { rapido: 1.15, lento: 1.3 },
   moderado: { rapido: 1.06, lento: 1.14 },
-  limiar: { rapido: 1, lento: 1.05 },
-  intervalado: { rapido: 0.97, lento: 1.01 },
+  forte: { rapido: 1, lento: 1.05 },
+  muitoForte: { rapido: 0.97, lento: 1.01 },
 } as const;
 export const ARREDONDAMENTO_DO_PACE_S = 5;
 
-/** RN-28: segundos por km. */
+/** RN-28 e RN-63: segundos por km do leve, e quanto os outros são mais rápidos ou lentos. */
 export const PACE_ESTIMADO: Readonly<Record<Nivel, number>> = {
   naoPraticante: 480,
   iniciante: 480,
   intermediario: 420,
   avancado: 375,
 };
-export const FATOR_DO_ESFORCO = { leve: 1, moderado: 0.92, limiar: 0.87, forte: 0.82 } as const;
+export const FATOR_DO_ESFORCO: Readonly<Record<Intensidade, number>> = {
+  bemLeve: 1.08,
+  leve: 1,
+  moderado: 0.92,
+  forte: 0.87,
+  muitoForte: 0.82,
+};
 export const PACE_NA_CAMINHADA = { correndo: 510, caminhando: 660 } as const;
 
 /** RN-29. */
@@ -272,6 +303,9 @@ export const DIA_A_DIA = {
   leveDaRetomadaKm: 3,
   fracaoParaPassarDeEtapa: 0.5,
 } as const;
+
+/** RN-72: quanto o alerta deixa variar em volta do pace da meta. */
+export const FOLGA_DO_PACE_DA_META_S = 10;
 
 /** RN-44 e RN-45. */
 export const REPLANEJAR = { diasParaMover: 7, semanaMaisLeve: 0.7 } as const;

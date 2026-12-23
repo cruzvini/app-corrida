@@ -1,6 +1,6 @@
 # ADR 0240: Marcar e mudar o treino onde ele aparece
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0252)
 - **Data:** 2026-12-22
 - **Revisa:** [ADR 0065](0065-faixa-de-7-dias-centrada-no-hoje.md) (texto da faixa), [ADR 0066](0066-card-do-hoje-sem-acoes-rapidas.md), [ADR 0068](0068-dia-de-descanso-no-hoje.md), [ADR 0073](0073-selos-de-status-na-faixa.md) (pendente), [ADR 0076](0076-acoes-e-feedback-no-rodape-do-detalhe.md), [ADR 0080](0080-treino-feito-mostra-so-previsto-x-feito.md) e [ADR 0157](0157-acoes-diretas-no-detalhe.md)
 - **Complementa:** [ADR 0236](0236-replanejar-por-regras-sem-ia.md) e [ADR 0237](0237-pendente-e-virada-da-semana.md)

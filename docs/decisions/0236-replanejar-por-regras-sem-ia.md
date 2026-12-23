@@ -1,6 +1,6 @@
 # ADR 0236: Replanejar por regras enquanto o Piu não existe
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0248)
 - **Data:** 2026-12-22
 - **Revisa:** [ADR 0078](0078-replanejar-treino-com-o-piu.md), [ADR 0085](0085-sugestoes-do-piu-geram-proposta.md) e [ADR 0060](0060-acao-adiar-a-prova.md)
 - **Complementa:** [ADR 0018](0018-replanejamento-acoes-prontas-e-conversa.md), [ADR 0047](0047-so-o-ajuste-mais-recente-pode-ser-desfeito.md) e [ADR 0231](0231-primeira-entrega-no-aparelho.md)

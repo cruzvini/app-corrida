@@ -13,9 +13,10 @@ import type {
 import { tituloDoAjuste } from './avisos';
 import { dataCompleta, dataCurta, diaEmFrase, quando } from './datas';
 import { falar } from './falar';
-import { contar, distancia, lista, maiuscula, NBSP } from './formatos';
+import { contar, distancia, faixaDePace, lista, maiuscula, NBSP, tempo } from './formatos';
 import { NOME_DO_TIPO, nomeDoTreino, tipoNaFrase, treinoFalado, treinoNaFrase } from './treinos';
-import { objetivoEmTexto } from './setup';
+import { objetivoEmTexto, tempoEmTexto } from './setup';
+import { PASSO_TEMPO, PERFIL } from './telas';
 
 /** Como dizer um dia. No registro vai sempre a data, porque "ontem" muda de sentido depois. */
 export type DizerODia = (data: DataISO) => string;
@@ -48,6 +49,8 @@ export function fraseDaMudanca(
       return `A semana${NBSP}${descricao.semana} ficou mais leve.`;
     case 'mudarData':
       return `O objetivo passou para ${dataCurta(descricao.para, hoje)}.`;
+    case 'mudarRitmo':
+      return fraseDoRitmo(descricao, hoje);
     case 'planoNovo':
       if (descricao.data === null || descricao.distanciaKm === null) {
         return 'Plano novo, sem data final.';
@@ -56,6 +59,23 @@ export function fraseDaMudanca(
     case 'ajusteDaSemana':
       return `${tituloDoAjuste(descricao.motivos, dia)}.`;
   }
+}
+
+/** "O tempo recente agora é 5 km em 28:00. A meta agora é 55:40." */
+function fraseDoRitmo(
+  { tempo: tempoNovo, meta, data }: Extract<Descricao, { tipo: 'mudarRitmo' }>,
+  hoje: DataISO,
+): string {
+  return [
+    tempoNovo &&
+      (tempoNovo.para
+        ? `O tempo recente agora é ${tempoEmTexto(tempoNovo.para)}.`
+        : 'O tempo recente saiu do plano.'),
+    meta && `A meta agora é ${tempo(meta.para)}.`,
+    data && `O objetivo passou para ${dataCurta(data.para, hoje)}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** Título da folha: a frase, sem o ponto. */
@@ -124,6 +144,8 @@ export interface LinhaDoPlano {
   readonly antes: string;
   /** Nulo quando não muda. */
   readonly depois: string | null;
+  /** Embaixo do valor, na prévia. */
+  readonly nota?: string;
 }
 
 /** "Mudar o plano": só o que muda no plano inteiro, com antes e depois. */
@@ -148,6 +170,19 @@ export function linhasDoPlano(
     antes.semanas !== null &&
     depois.semanas !== null &&
     (tipo !== 'planoNovo' || antes.data !== depois.data);
+  if (tipo === 'mudarRitmo') {
+    return [
+      linha('Data', data),
+      linha('Tempo recente', ({ tempoRecente }) =>
+        tempoRecente ? tempoEmTexto(tempoRecente) : PERFIL.semTempo,
+      ),
+      linha('Pace do leve', ({ paceDoLeve }) =>
+        paceDoLeve ? faixaDePace(paceDoLeve) : 'Sem pace',
+      ),
+      linha('Meta', ({ metaSegundos }) => (metaSegundos ? tempo(metaSegundos) : 'Sem meta')),
+      linha('Maior longão', longao),
+    ].filter(({ depois: novo }) => novo !== null);
+  }
   return [
     linha('Objetivo', objetivoEmTexto),
     linha('Data', data),
@@ -199,6 +234,43 @@ export function linhasDaDataNova({ antes, depois }: NonNullable<Mudanca['plano']
   return linhas;
 }
 
+// --- Tempo recente e meta com o plano em andamento (RN-68) ---------------------------------------
+
+/**
+ * "O plano continua de onde está, e as corridas que faltam ganham pace. Os dias e as distâncias não
+ * mudam." A segunda frase só aparece quando nenhum dia, nem dos que ainda vêm, muda (UX-30).
+ */
+export function apoioDoRitmo(
+  { antes, depois }: NonNullable<Mudanca['plano']>,
+  { comCaminhada, mudaDistancia }: { comCaminhada: boolean; mudaDistancia: boolean },
+): string {
+  const continua = 'O plano continua de onde está';
+  const lento = depois.tempoRecente !== null && depois.paceDoLeve === null;
+  if (comCaminhada) {
+    return `${continua}. ${lento ? PASSO_TEMPO.leveSemPace : PASSO_TEMPO.notaDaCaminhada}`;
+  }
+  const mudouOTempo = JSON.stringify(antes.tempoRecente) !== JSON.stringify(depois.tempoRecente);
+  const igual = JSON.stringify(antes.paceDoLeve) === JSON.stringify(depois.paceDoLeve);
+  const pace = !antes.paceDoLeve
+    ? 'ganham pace'
+    : depois.paceDoLeve
+      ? 'mudam de pace'
+      : 'ficam sem pace, com o esforço e a zona';
+  // Só com outra meta, o leve continua com o pace de antes, e "as corridas mudam" não seria verdade.
+  const primeira =
+    lento && mudouOTempo
+      ? `${continua}. ${PASSO_TEMPO.leveSemPace}`
+      : igual
+        ? `${continua}.`
+        : `${continua}, e as corridas que faltam ${pace}.`;
+  return mudaDistancia ? primeira : `${primeira} Os dias e as distâncias não mudam.`;
+}
+
+/** Embaixo de "Maior longão", só quando a causa é o ritmo, que mudou o teto dele em horas (RN-68). */
+export function notaDoLongaoComRitmo(temTempo: boolean): string {
+  return `O longão tem um limite de horas, e agora ele usa o ${temTempo ? 'seu ritmo' : 'ritmo do seu nível'}.`;
+}
+
 // --- Folhas --------------------------------------------------------------------------------------
 
 /** Embaixo de "Mudar a data do objetivo", nas folhas. */
@@ -229,6 +301,16 @@ export const SEM_MUDANCAS = {
 export const SO_A_MAIS_RECENTE = 'Só a mudança mais recente pode ser desfeita.';
 export const VOCE_NAO_MUDOU_NADA = 'Você ainda não mudou nada.';
 
+function botaoDoRitmo({
+  tempo: tempoNovo,
+  meta,
+  data,
+}: Extract<Descricao, { tipo: 'mudarRitmo' }>): string {
+  if ([tempoNovo, meta, data].filter(Boolean).length > 1) return 'Confirmar as mudanças';
+  if (tempoNovo) return tempoNovo.para ? 'Usar este tempo' : 'Tirar o tempo';
+  return 'Usar esta meta';
+}
+
 /** "Mudar para sexta", "Passar para sexta". */
 export function botaoDaMudanca(descricao: Descricao, hoje: DataISO): string {
   switch (descricao.tipo) {
@@ -243,6 +325,8 @@ export function botaoDaMudanca(descricao: Descricao, hoje: DataISO): string {
       return 'Deixar mais leve';
     case 'mudarData':
       return `Mudar para ${dataCurta(descricao.para, hoje)}`;
+    case 'mudarRitmo':
+      return botaoDoRitmo(descricao);
     case 'planoNovo':
     case 'ajusteDaSemana':
       return 'Confirmar o plano novo';

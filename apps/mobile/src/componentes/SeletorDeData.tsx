@@ -19,7 +19,8 @@ export function Calendario({ valor, minima, maxima, aoEscolher, rotulo }: PropsD
       value={paraDate(limitar(valor, minima, maxima))}
       {...(minima ? { minimumDate: paraDate(minima) } : null)}
       {...(maxima ? { maximumDate: paraDate(maxima) } : null)}
-      accentColor={cores.traco}
+      // O iPhone escreve em branco por cima do destaque: `atual` sumiria no escuro.
+      accentColor={cores.cor}
       themeVariant={esquema === 'escuro' ? 'dark' : 'light'}
       onValueChange={(_, data) => aoEscolher(paraTexto(data))}
     />

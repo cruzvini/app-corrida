@@ -109,6 +109,18 @@ export function problemasDoTreino(treino: Treino): string[] {
       erros.push('6: pace fora da faixa');
     }
   }
+  if (tipo !== 'objetivo' && blocos.length < 2) erros.push('CA-51: um bloco só');
+  if (tipo === 'leve' || tipo === 'longao') {
+    const principal = blocos.filter(({ papel }) => papel === 'corrida');
+    const doPrincipal = somaDosBlocos(principal).m;
+    if (doPrincipal * 3 < metros(distanciaKm) * 2) erros.push('CA-51: principal abaixo de 2/3');
+  }
+  if (blocos.some(({ papel, zona }) => !zona || (papel === 'caminhada') !== (zona.ate === 1))) {
+    erros.push('RN-63: zona');
+  }
+  if (blocos.some(({ recuperacao: r }) => r && (r.zona === null) !== (r.tipo === 'trote'))) {
+    erros.push('RN-63: zona da recuperação');
+  }
   for (const { distanciaKm: d, duracaoMin: t, vezes, intensidade } of blocos) {
     if ((d ?? t ?? 0) <= 0 || vezes < 1) erros.push('6: bloco sem medida');
     if (!intensidade) erros.push('6: bloco sem intensidade');
@@ -236,7 +248,8 @@ export function sortearRespostas(s: Sorteio, hoje: DataISO): RespostasParciais {
       : { corridaMaisLongaKm: s.um([0, 1, 2.9, 3, 4.6, 5, 8, 12, 18, 25, 100]) }),
     ...(objetivo === 'semObjetivo' ? {} : { distanciaKm }),
     ...(semData ? {} : { dataDoObjetivo: somarDias(inicio, prazo) }),
-    ...(objetivo === 'melhorarTempo' && s.chance(0.7)
+    // RN-66: vale nos três objetivos.
+    ...(s.chance(objetivo === 'melhorarTempo' ? 0.7 : 0.4)
       ? {
           tempoRecente: {
             distanciaKm: tempoKm,

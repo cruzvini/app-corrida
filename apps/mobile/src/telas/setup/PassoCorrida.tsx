@@ -1,4 +1,4 @@
-// S2. Nível, corrida mais longa e idade.
+// S2. Nível, corrida mais longa, a oferta do tempo recente e idade.
 import { useEffect, useState } from 'react';
 
 import {
@@ -9,17 +9,29 @@ import {
   Margem,
   OpcaoDeEscolha,
 } from '../../componentes';
-import { ajudaDaMaisLonga, errosDoPasso } from '../../estado';
+import { ajudaDaMaisLonga, errosDoPasso, ofereceOTempo } from '../../estado';
 import { duracao, espaco } from '../../tema';
 import { OPCOES_DE_NIVEL, PASSO_CORRIDA, UNIDADES } from '../../textos';
 import { Campo, useCampos } from './campos';
 import { MolduraDoPasso } from './MolduraDoPasso';
+import { OfertaDoTempo } from './OfertaDoTempo';
 import { RiscosDoPasso } from './RiscosDoPasso';
+import { useTempoDigitado } from './tempoRecente';
 import type { PropsDoPasso } from './tipos';
 
 export function PassoCorrida(props: PropsDoPasso) {
   const { respostas, hoje, moldura, mudar, seguir } = props;
-  const campos = useCampos(errosDoPasso('corrida', respostas, hoje));
+  const digitado = useTempoDigitado(respostas, hoje, mudar);
+  const [tempoAberto, setTempoAberto] = useState(!digitado.vazio);
+  const comTempo = (moldura.ofereceTempo ?? false) && ofereceOTempo(respostas);
+  const erros = errosDoPasso('corrida', respostas, hoje);
+  // Aberto e vazio não impede de seguir; pela metade, sim. O tempo fica entre o nível e a idade.
+  const doTempo = comTempo && tempoAberto && !digitado.vazio && digitado.erro;
+  const campos = useCampos([
+    ...erros.filter(({ campo }) => campo !== 'idade'),
+    ...(doTempo ? [doTempo] : []),
+    ...erros.filter(({ campo }) => campo === 'idade'),
+  ]);
   const [maisLonga, setMaisLonga] = useState(() =>
     escreverNumero(respostas.corridaMaisLongaKm ?? null),
   );
@@ -60,21 +72,35 @@ export function PassoCorrida(props: PropsDoPasso) {
               camposNoTexto
             >
               {valor !== 'naoPraticante' && (
-                <Campo nome="corridaMaisLongaKm" campos={campos}>
-                  <CampoDeNumero
-                    {...UNIDADES.km}
-                    ref={(campo) => campos.registrarEntrada('corridaMaisLongaKm', campo)}
-                    rotulo={PASSO_CORRIDA.maisLonga}
-                    ajuda={ajudaDaMaisLonga(respostas, hoje, semMarcar)}
-                    valor={maisLonga}
-                    aoMudar={(texto) => {
-                      setMaisLonga(texto);
-                      mudar({ corridaMaisLongaKm: lerNumero(texto) ?? undefined });
-                    }}
-                    erro={campos.erroDe('corridaMaisLongaKm')}
-                    testID="corrida-mais-longa"
-                  />
-                </Campo>
+                <>
+                  <Campo nome="corridaMaisLongaKm" campos={campos}>
+                    <CampoDeNumero
+                      {...UNIDADES.km}
+                      ref={(campo) => campos.registrarEntrada('corridaMaisLongaKm', campo)}
+                      rotulo={PASSO_CORRIDA.maisLonga}
+                      ajuda={ajudaDaMaisLonga(respostas, hoje, semMarcar)}
+                      valor={maisLonga}
+                      aoMudar={(texto) => {
+                        setMaisLonga(texto);
+                        mudar({ corridaMaisLongaKm: lerNumero(texto) ?? undefined });
+                      }}
+                      erro={campos.erroDe('corridaMaisLongaKm')}
+                      testID="corrida-mais-longa"
+                    />
+                  </Campo>
+                  {comTempo && (
+                    <OfertaDoTempo
+                      aberta={tempoAberto}
+                      aoAbrir={() => setTempoAberto(true)}
+                      aoFechar={() => {
+                        digitado.limpar();
+                        setTempoAberto(false);
+                      }}
+                      digitado={digitado}
+                      campos={campos}
+                    />
+                  )}
+                </>
               )}
             </OpcaoDeEscolha>
           ))}

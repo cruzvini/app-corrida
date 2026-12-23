@@ -1,10 +1,8 @@
 // Os dias em linhas, cada treino com a sua: no Plano e na folha de um dia com dois treinos.
-import { useMemo } from 'react';
 import { View } from 'react-native';
 
-import { escalaDasFiguras, LinhaDeLista } from '../../componentes';
+import { LinhaDeLista } from '../../componentes';
 import type { LinhaDoDia } from '../../estado';
-import { medidas } from '../../tema';
 
 type Props = {
   linhas: readonly LinhaDoDia[];
@@ -14,17 +12,9 @@ type Props = {
 };
 
 export function LinhasDeDia({ linhas, aoAbrir, semDia = false }: Props) {
-  const escala = useMemo(
-    () =>
-      escalaDasFiguras(
-        linhas.map(({ figura }) => figura),
-        medidas.silhueta.noPlano,
-      ),
-    [linhas],
-  );
   return (
     <View>
-      {linhas.map(({ chave, dia, treinoId, apoio, marca, figura, ...linha }) => (
+      {linhas.map(({ chave, dia, treinoId, apoio, marca, medida, atividade, ...linha }) => (
         <LinhaDeLista
           key={chave}
           testID={`linha-${chave}`}
@@ -32,8 +22,8 @@ export function LinhasDeDia({ linhas, aoAbrir, semDia = false }: Props) {
           {...(semDia ? null : { dia })}
           apoio={apoio ?? undefined}
           marca={marca}
-          figura={figura ?? undefined}
-          escala={escala}
+          medida={medida}
+          atividade={atividade ?? undefined}
           hoje={linha.hoje && !semDia}
           rotuloDeAcessibilidade={linha.rotuloDeAcessibilidade}
           inativa={treinoId === null}

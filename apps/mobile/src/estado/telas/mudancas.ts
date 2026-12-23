@@ -1,11 +1,13 @@
 // O antes e o depois, num formato só: na folha, no registro e em "Mudar o plano" (2-ux.md, "Antes e
 // depois" e "Mudanças no plano").
 import {
+  aplicar,
   domingoDe,
   pausaDeHoje,
   prever,
   recuperacaoDoPlano,
   recusaDeDesfazer,
+  ritmoMudaOLongao,
   segundaDe,
   somarDias,
   type Ajuste,
@@ -18,59 +20,16 @@ import {
   type Pedido,
   type Plano,
   type Previa,
-  type Treino,
-  type TreinoNoDia,
 } from '@app-corrida/rules-engine';
 
-import type { DiaMudado as DiaMudadoDaTela, LadoDaMudanca } from '../../componentes/AntesEDepois';
-import type { Corrida } from '../../componentes/tipos';
+import type { DiaMudado as DiaMudadoDaTela } from '../../componentes/AntesEDepois';
 import * as textos from '../../textos';
-import { caminhaNaSemana, FAIXA_DA_PAUSA } from './consultas';
-import { corridaDoTreino } from './desenho';
+import { caminhaAgora, caminhaNaSemana, FAIXA_DA_PAUSA } from './consultas';
 
-/** O motor guarda só o resumo do treino: sem os blocos, o desenho é um trecho leve só. */
-function corridaSemBlocos({ tipo, distanciaKm, duracaoMin }: TreinoNoDia): Corrida | null {
-  if (textos.ehAtividade(tipo)) return null;
-  return tipo === 'corridaECaminhada'
-    ? { porTempo: true, trechos: [{ esforco: 'leve', tamanho: duracaoMin ?? 0 }] }
-    : { trechos: [{ esforco: 'leve', tamanho: distanciaKm ?? 0 }] };
-}
-
-function treinosDe(planos: readonly (Plano | null)[]): Treino[] {
-  return planos.flatMap((plano) => plano?.semanas.flatMap(({ treinos }) => treinos ?? []) ?? []);
-}
-
-/** Acha os blocos de um resumo entre os treinos conhecidos, se ele ainda tem o mesmo conteúdo. */
-function desenhista(conhecidos: readonly Treino[]) {
-  return (resumo: TreinoNoDia): Corrida | null => {
-    const igual = conhecidos.find(
-      ({ tipo, distanciaKm, duracaoMin }) =>
-        tipo === resumo.tipo &&
-        distanciaKm === resumo.distanciaKm &&
-        duracaoMin === resumo.duracaoMin,
-    );
-    return igual ? corridaDoTreino(igual) : corridaSemBlocos(resumo);
-  };
-}
-
-export function diasMudados(
-  dias: readonly DiaMudado[],
-  hoje: DataISO,
-  conhecidos: readonly Treino[],
-): DiaMudadoDaTela[] {
-  const desenhar = desenhista(conhecidos);
-  const lado = (treinos: readonly TreinoNoDia[], data: DataISO): LadoDaMudanca => {
-    const corrida = treinos.find(
-      ({ tipo, situacao }) => textos.ehCorrida(tipo) && situacao !== 'naoFeito',
-    );
-    return {
-      texto: textos.treinosDoLado(treinos, data, hoje),
-      corrida: corrida ? desenhar(corrida) : null,
-    };
-  };
+export function diasMudados(dias: readonly DiaMudado[], hoje: DataISO): DiaMudadoDaTela[] {
   return dias.map((dia) => {
-    const antes = lado(dia.antes, dia.data);
-    const depois = lado(dia.depois, dia.data);
+    const antes = { texto: textos.treinosDoLado(dia.antes, dia.data, hoje) };
+    const depois = { texto: textos.treinosDoLado(dia.depois, dia.data, hoje) };
     return {
       chave: dia.data,
       dia: textos.maiuscula(textos.diaCurto(dia.data)),
@@ -89,11 +48,6 @@ function diasDoRegistro(
   quando: DataISO,
 ): readonly DiaMudado[] {
   return tipo === 'planoNovo' ? dias.filter(({ data }) => data <= domingoDe(quando)) : dias;
-}
-
-/** De onde vêm os blocos do antes e do depois: o plano de agora, o anterior e o de uma prévia. */
-function treinosConhecidos(estado: Estado, outro: Plano | null = null): Treino[] {
-  return treinosDe([estado.plano, estado.retorno?.plano ?? null, outro, ...estado.anteriores]);
 }
 
 // --- Prévia --------------------------------------------------------------------------------------
@@ -128,6 +82,8 @@ export interface FolhaDaPrevia {
   readonly linhasDoPlano: readonly textos.LinhaDoPlano[];
   readonly dataNova: EfeitoDaDataNova | null;
   readonly riscos: readonly textos.TextoDoRisco[];
+  /** Tempo recente novo ou tirado: o que já foi para o Apple Watch fica como estava (RN-68). */
+  readonly copiaNoRelogio: string | null;
   /** "Fazer na sexta", com o dia para prever de novo. */
   readonly diaMelhor: { readonly rotulo: string; readonly data: DataISO } | null;
   readonly botao: string;
@@ -170,25 +126,56 @@ function efeitoDaDataNova(
 
 const comecou = ({ plano }: Estado, hoje: DataISO) => hoje >= plano!.respostas.inicio;
 
+/**
+ * Algum dia, dos que já têm treino ou dos que ainda vêm, muda de tipo ou de distância? A prévia só
+ * lista os dias detalhados: para o resto, compara o plano que sairia dela.
+ */
+function mudaDistancia(estado: Estado, previa: Previa): boolean {
+  const { hoje } = previa;
+  const depois = aplicar(estado, previa, { hoje, agora: `${hoje}T00:00:00Z` });
+  return !depois.ok || medidasDoPlano(estado.plano!) !== medidasDoPlano(depois.valor.plano!);
+}
+
+const medidasDoPlano = ({ semanas }: Plano): string =>
+  JSON.stringify(
+    semanas.map(({ inicio, fim, tipo, etapa, longaoKm, volumeKm, treinos }) => [
+      inicio,
+      fim,
+      tipo,
+      etapa,
+      longaoKm,
+      volumeKm,
+      treinos?.map((treino) => [treino.data, treino.tipo, treino.distanciaKm]) ?? null,
+    ]),
+  );
+
 export function montarPrevia(estado: Estado, previa: Previa): FolhaDaPrevia {
   const { hoje, descricao, pedido, plano } = previa;
   const dia = textos.diaDeAgora(hoje);
   const novo = pedido.tipo === 'planoNovo' ? pedido.plano : null;
-  const conhecidos = treinosConhecidos(estado, novo);
   // Se o próprio treino virou leve para caber, os dias mostram isso.
   const bastaConfirmar = previa.soOProprioTreino && previa.ajustes.length === 0;
   const mudaOPlano = plano !== null;
-  const dias = bastaConfirmar ? [] : diasMudados(previa.dias, hoje, conhecidos);
+  const dias = bastaConfirmar ? [] : diasMudados(previa.dias, hoje);
   // Num plano refeito, só interessa o dia em que a pessoa vê diferença; e o número é o das linhas.
   const queMudam = mudaOPlano ? dias.filter(({ depois }) => depois) : dias;
   const ehDataNova = descricao.tipo === 'mudarData';
   const recuperacao = novo && recuperacaoDoPlano(novo);
+  const notaDoLongao =
+    descricao.tipo === 'mudarRitmo' && descricao.tempo && ritmoMudaOLongao(estado, previa)
+      ? textos.notaDoLongaoComRitmo(descricao.tempo.para !== null)
+      : null;
   return {
     apoio: novo
       ? textos.apoioDoPlanoNovo(novo.respostas.inicio, hoje)
       : ehDataNova
         ? textos.apoioDaDataNova(queMudam.length > 0, comecou(estado, hoje))
-        : null,
+        : descricao.tipo === 'mudarRitmo'
+          ? textos.apoioDoRitmo(plano!, {
+              comCaminhada: caminhaAgora(estado, hoje),
+              mudaDistancia: mudaDistancia(estado, previa),
+            })
+          : null,
     recuperacao: recuperacao && textos.notaDaRecuperacao(recuperacao),
     titulo: textos.tituloDaMudanca(descricao, hoje),
     ajustes: previa.ajustes.map((ajuste) => textos.fraseDoAjuste(ajuste, dia)),
@@ -203,9 +190,18 @@ export function montarPrevia(estado: Estado, previa: Previa): FolhaDaPrevia {
       ? textos
           .linhasDoPlano(plano, hoje, descricao.tipo)
           .filter(({ rotulo }) => !ehDataNova || rotulo === 'Data')
+          .map((linha) =>
+            linha.rotulo === 'Maior longão' && notaDoLongao
+              ? { ...linha, nota: notaDoLongao }
+              : linha,
+          )
       : [],
     dataNova: plano && ehDataNova ? efeitoDaDataNova(estado, hoje, plano, queMudam.length) : null,
     riscos: textos.juntarRiscos(previa.riscos, hoje),
+    copiaNoRelogio:
+      descricao.tipo === 'mudarRitmo' && plano?.antes.paceDoLeve && !caminhaAgora(estado, hoje)
+        ? textos.RELOGIO.copiaComPaceAntigo
+        : null,
     diaMelhor:
       previa.diaMelhor === null
         ? null
@@ -250,7 +246,6 @@ function motivoDe({ descricao, ajustes, dias }: Mudanca, hoje: DataISO): string[
 
 /** Da mais nova à mais antiga. Só a primeira pode ser desfeita (RN-47). */
 export function montarMudancas(estado: Estado, { hoje }: Contexto): TelaMudancas {
-  const conhecidos = treinosConhecidos(estado);
   const recusa = recusaDeDesfazer(estado, hoje);
   const mudancas = estado.mudancas.map((mudanca, i): MudancaDaLista => {
     const { desfeitaEm } = mudanca;
@@ -260,11 +255,7 @@ export function montarMudancas(estado: Estado, { hoje }: Contexto): TelaMudancas
       frase: textos.fraseDaMudanca(mudanca.descricao, hoje, textos.diaDoRegistro(hoje)),
       autoria: textos.autoriaDaMudanca(mudanca, hoje),
       motivo: motivoDe(mudanca, hoje),
-      dias: diasMudados(
-        diasDoRegistro(mudanca.dias, mudanca.descricao, mudanca.data),
-        hoje,
-        conhecidos,
-      ),
+      dias: diasMudados(diasDoRegistro(mudanca.dias, mudanca.descricao, mudanca.data), hoje),
       linhasDoPlano: mudanca.plano
         ? textos.linhasDoPlano(mudanca.plano, hoje, mudanca.descricao.tipo)
         : [],

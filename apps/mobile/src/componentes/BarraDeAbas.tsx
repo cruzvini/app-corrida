@@ -1,4 +1,4 @@
-// Barra de abas do Live Run: Plano, Hoje e Perfil (ADRs 0238 e 0244). O Hoje é um círculo com o
+// Barra de abas do Live Run: Plano, Hoje e Perfil (ADRs 0238, 0244 e 0251). O Hoje é um círculo com o
 // dia do mês, no mesmo nível dos outros ícones.
 import type { Tabs } from 'expo-router';
 import type { ComponentProps } from 'react';
@@ -71,7 +71,7 @@ export function BarraDeAbas({ state, emitter, navigateToTab, diaDoMes }: PropsDa
         const aba = abas[rota.name];
         if (!aba) return null;
         const atual = state.index === indice;
-        const cor = atual ? 'traco' : 'textoSecundario';
+        const cor = atual ? 'atual' : 'textoSecundario';
 
         return (
           <Pressable
@@ -97,11 +97,11 @@ export function BarraDeAbas({ state, emitter, navigateToTab, diaDoMes }: PropsDa
                 style={[
                   estilos.figura,
                   estilos.circulo,
-                  { borderColor: cores[atual ? 'cor' : 'textoSecundario'] },
-                  atual && { backgroundColor: cores.cor },
+                  { borderColor: cores[cor] },
+                  atual && { backgroundColor: cores.atual },
                 ]}
               >
-                <Texto estilo="abaDia" cor={atual ? 'sobreCor' : 'textoSecundario'}>
+                <Texto estilo="abaDia" cor={atual ? 'sobreAtual' : 'textoSecundario'}>
                   {diaDoMes}
                 </Texto>
               </View>

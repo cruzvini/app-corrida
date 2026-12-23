@@ -98,7 +98,9 @@ function naOrdem<T>(lista: readonly T[], codigo: (item: T) => string): T[] {
 
 /** A meta passa do ganho que o prazo permite, e não só do teto do nível (P-13). */
 function riscoDeMeta(respostas: Respostas): Risco | null {
-  const { nivel, distanciaKm, inicio, dataDoObjetivo, tempoRecente, metaSegundos } = respostas;
+  const { nivel, distanciaKm, dataDoObjetivo, tempoRecente, metaSegundos } = respostas;
+  // Tempo que mudou com o plano em andamento: só as semanas dali em diante preparam a meta (RN-68).
+  const inicio = respostas.tempoInformadoEm ?? respostas.inicio;
   if (!metaSegundos || !distanciaKm || !dataDoObjetivo || !tempoRecente) return null;
   const { previstoS, metaS } = metaPossivel({
     nivel,

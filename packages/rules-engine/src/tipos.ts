@@ -109,6 +109,11 @@ export interface Respostas {
   readonly metaSegundos: number | null;
   readonly metaSugerida: boolean;
   readonly historico: Historico | null;
+  /**
+   * De quando é o tempo recente, se ele mudou com o plano em andamento: o ganho que o prazo permite
+   * conta daí, e não do início (RN-68). Ausente quando veio do setup.
+   */
+  readonly tempoInformadoEm?: DataISO;
 }
 
 export type CampoDoSetup =
@@ -290,7 +295,24 @@ export type TipoDeCorrida =
 
 export type TipoDeTreino = TipoDeCorrida | TipoDeAtividade;
 
-export type Intensidade = 'leve' | 'moderado' | 'forte';
+/**
+ * O esforço em palavras, um para cada zona (RN-63). É a palavra que manda: zona e pace ajudam.
+ *
+ * - `bemLeve`: dá para cantar. Aquecimento, trote, desaquecimento e caminhada.
+ * - `leve`: dá para conversar.
+ * - `moderado`: frases curtas.
+ * - `forte`: só palavras soltas.
+ * - `muitoForte`: sem conversa.
+ */
+export type Intensidade = 'bemLeve' | 'leve' | 'moderado' | 'forte' | 'muitoForte';
+
+export type NumeroDaZona = 1 | 2 | 3 | 4 | 5;
+
+/** Zona cardíaca, a do relógio da pessoa. "1 a 2" tem os dois diferentes; nas outras são iguais. */
+export interface Zona {
+  readonly de: NumeroDaZona;
+  readonly ate: NumeroDaZona;
+}
 
 /** Segundos por km. `rapido` é o menor. No ritmo da meta, os dois são iguais. */
 export interface FaixaDePace {
@@ -312,6 +334,10 @@ export interface Recuperacao {
   readonly vezes: number;
   readonly distanciaKm: number | null;
   readonly duracaoMin: number | null;
+  /** `bemLeve`. Em treino de antes da entrega 002, `leve`. */
+  readonly intensidade: Intensidade;
+  /** Caminhada: 1. Nula no trote, porque o coração não baixa a tempo (RN-63). */
+  readonly zona: Zona | null;
   readonly pace: FaixaDePace | null;
 }
 
@@ -323,6 +349,8 @@ export interface Bloco {
   readonly distanciaKm: number | null;
   readonly duracaoMin: number | null;
   readonly intensidade: Intensidade;
+  /** Nula só em treino de antes da entrega 002, já feito ou passado (RN-69). */
+  readonly zona: Zona | null;
   /** Nulo sem tempo recente: a tela mostra a intensidade em palavras (RN-27). */
   readonly pace: FaixaDePace | null;
   readonly recuperacao: Recuperacao | null;
@@ -491,6 +519,18 @@ export type Descricao =
     }
   | { readonly tipo: 'semanaMaisLeve'; readonly semana: number }
   | { readonly tipo: 'mudarData'; readonly de: DataISO; readonly para: DataISO }
+  /** Tempo recente ou meta, com ou sem data junto (RN-68). Só entra o que a pessoa mudou. */
+  | {
+      readonly tipo: 'mudarRitmo';
+      /** `para` nulo: tirou o tempo. */
+      readonly tempo: {
+        readonly de: TempoRecente | null;
+        readonly para: TempoRecente | null;
+      } | null;
+      /** A que a pessoa trocou, digitando ou voltando à sugestão. A que mudou com o tempo está em `plano`. */
+      readonly meta: { readonly de: number | null; readonly para: number } | null;
+      readonly data: { readonly de: DataISO; readonly para: DataISO } | null;
+    }
   | {
       readonly tipo: 'planoNovo';
       readonly objetivo: TipoDeObjetivo;
@@ -505,6 +545,10 @@ export interface MedidaDoPlano {
   readonly distanciaKm: number | null;
   readonly data: DataISO | null;
   readonly metaSegundos: number | null;
+  /** Nulo também em mudança guardada antes da entrega 002. */
+  readonly tempoRecente: TempoRecente | null;
+  /** O pace do leve, para o antes e o depois do tempo recente. Nulo sem ele. */
+  readonly paceDoLeve: FaixaDePace | null;
   /**
    * Nulo sem objetivo definido. Em plano novo, conta dos dois lados a partir do começo dele, e o
    * maior longão do plano antigo é o do que faltava.
@@ -523,7 +567,7 @@ export interface Mudanca {
   readonly descricao: Descricao;
   readonly ajustes: readonly Ajuste[];
   readonly dias: readonly DiaMudado[];
-  /** Só quando muda o plano inteiro: data nova ou plano novo. */
+  /** Só quando muda o plano inteiro: data, tempo recente, meta ou plano novo. */
   readonly plano: { readonly antes: MedidaDoPlano; readonly depois: MedidaDoPlano } | null;
   /** Primeiro dia que esta mudança afeta. Depois dele, não dá mais para desfazer. */
   readonly primeiroDia: DataISO;
@@ -572,6 +616,8 @@ export type MotivoDeRecusa =
   | 'jaNoMinimo'
   | 'antesDoInicio'
   | 'dataInvalida'
+  /** Tempo recente ou meta fora dos limites da RN-10. */
+  | 'tempoInvalido'
   | 'nadaMudou'
   /** O lugar do treino foi ocupado por outra mudança. */
   | 'lugarOcupado'
@@ -591,7 +637,23 @@ export type Pedido =
   | { readonly tipo: 'tirar'; readonly treinoId: string; readonly encaixar: boolean }
   | { readonly tipo: 'semanaMaisLeve' }
   | { readonly tipo: 'mudarData'; readonly data: DataISO }
+  | PedidoDeRitmo
   | { readonly tipo: 'planoNovo'; readonly plano: Plano };
+
+/** RN-68: o plano continua de onde está, com outros paces. `pedidoDeRitmo` monta a partir da edição. */
+export interface PedidoDeRitmo {
+  readonly tipo: 'mudarRitmo';
+  /** Nulo tira o tempo recente e, com ele, a meta. */
+  readonly tempoRecente: TempoRecente | null;
+  /**
+   * Um número é a meta escolhida à mão; `sugerida` troca a escolhida à mão pela sugestão de agora.
+   * Ausente, a escolhida à mão continua. A sugerida só é refeita se o tempo muda. Só vale em "Melhorar
+   * o tempo".
+   */
+  readonly meta?: number | 'sugerida';
+  /** Data nova junto. Ausente, continua a mesma. */
+  readonly data?: DataISO;
+}
 
 /** O antes e o depois. Nada muda até `aplicar`. */
 export interface Previa {
@@ -664,7 +726,7 @@ export interface Rascunho {
 }
 
 export interface Estado {
-  readonly versao: 1;
+  readonly versao: 2;
   /** Sobe a cada mudança. Prévia de outra revisão não se aplica. */
   readonly revisao: number;
   readonly rascunho: Rascunho | null;
@@ -676,6 +738,11 @@ export interface Estado {
   readonly emCurso: SemanaEmCurso | null;
   /** Avisos que a pessoa dispensou. O motor só guarda. */
   readonly dispensados: readonly string[];
+  /**
+   * Veio da versão 1: na próxima vez que o dia abrir, as corridas que faltam ganham os blocos e as
+   * zonas, uma vez só (RN-69).
+   */
+  readonly blocosPorAtualizar: boolean;
 }
 
 /** Proposta de um provedor, já no formato do motor e ainda sem identidade nem riscos. */
@@ -690,3 +757,65 @@ export interface Incoerencia {
   readonly semana: number;
   readonly data: DataISO | null;
 }
+
+// ---------------------------------------------------------------------------------------------
+// Apple Watch (RN-70 a RN-76)
+// ---------------------------------------------------------------------------------------------
+
+/** No máximo um por passo (RN-72). */
+export type AlertaDoPasso =
+  | { readonly tipo: 'zona'; readonly zona: NumeroDaZona }
+  /** Pace atual, e não o médio. */
+  | ({ readonly tipo: 'pace' } & FaixaDePace);
+
+/** Um passo do treino no relógio. Distância ou duração, nunca as duas. */
+export interface PassoDoRelogio {
+  readonly papel: 'aquecimento' | 'trabalho' | 'recuperacao' | 'desaquecimento';
+  readonly distanciaKm: number | null;
+  readonly duracaoMin: number | null;
+  readonly alerta: AlertaDoPasso | null;
+}
+
+export interface TreinoParaORelogio {
+  /** "Limiar 7,5 km, 3 × 1 km". */
+  readonly nome: string;
+  /** "live-run-limiar-7-5-km-3x1-km.workout". Sem data nem dado pessoal. */
+  readonly nomeDoArquivo: string;
+  /** Na ordem em que se corre, com as repetições abertas. */
+  readonly passos: readonly PassoDoRelogio[];
+  /** Que alertas o arquivo leva, para o texto de antes do toque. */
+  readonly alertas: { readonly zona: boolean; readonly pace: boolean };
+}
+
+export interface ArquivoWorkout extends TreinoParaORelogio {
+  readonly bytes: Uint8Array;
+}
+
+/** Por que a ação de compartilhar não existe neste treino. A tela não mostra o motivo (RN-70). */
+export type MotivoDeNaoExportar =
+  | 'treinoNaoExiste'
+  | 'naoEhCorrida'
+  /** Feito ou tirado. */
+  | 'naoEhPrevisto'
+  /** Pendente: primeiro traz para hoje. */
+  | 'diaPassou'
+  /** O identificador recebido não é um UUID. */
+  | 'uuidInvalido';
+
+/**
+ * Se dá para levar o treino ao relógio e o que ele leva, sem criar o arquivo. É o que a tela usa
+ * para mostrar a seção "Apple Watch".
+ */
+export type PrepararParaORelogio = (
+  estado: Estado,
+  treinoId: string,
+  contexto: Contexto,
+) => Resultado<TreinoParaORelogio, MotivoDeNaoExportar>;
+
+/** O mesmo, com os bytes do `.workout`. `uuid` vem de quem chama: o motor não sorteia nada. */
+export type ExportarTreino = (
+  estado: Estado,
+  treinoId: string,
+  contexto: Contexto,
+  uuid: string,
+) => Resultado<ArquivoWorkout, MotivoDeNaoExportar>;

@@ -17,6 +17,7 @@ import {
   OpcaoDeEscolha,
   Progresso,
   Texto,
+  Topo,
 } from '../../../../apps/mobile/src/componentes';
 import { cores } from '../../../../apps/mobile/src/tema';
 import { usarAparelho } from '../aparelho';
@@ -46,7 +47,7 @@ describe('Botao', () => {
     expect(screen.getByRole('button', { name: 'Editar objetivo' })).toBeOnTheScreen();
   });
 
-  it('o secundário fica branco dentro do aviso e cinza fora dele', async () => {
+  it('o secundário tem a cor do chão dentro do aviso e a da superfície fora dele', async () => {
     await render(
       <>
         <Botao rotulo="Fechar" variante="secundario" aoTocar={nada} />
@@ -129,7 +130,10 @@ describe('Atalhos', () => {
         aoEscolher={aoEscolher}
       />,
     );
-    expect(screen.getByRole('radio', { name: '3 corridas por semana' })).toBeChecked();
+    const marcado = screen.getByRole('radio', { name: '3 corridas por semana' });
+    expect(marcado).toBeChecked();
+    // Escolha não é ação: o marcado é neutro (DS-02).
+    expect(corDeFundo(marcado)).toBe(cores.claro.atual);
     await fireEvent.press(screen.getByRole('radio', { name: '2 corridas por semana' }));
     expect(aoEscolher).toHaveBeenCalledWith(2);
   });
@@ -224,15 +228,24 @@ describe('campos', () => {
     expect(screen.getByText('Informe a sua idade.')).toBeOnTheScreen();
   });
 
-  it('o fio muda de cor com o foco', async () => {
+  it('o fio engrossa com o foco, e só o erro muda para âmbar (DS-02 e DS-05)', async () => {
     await render(<CampoDeNumero rotulo="Sua idade" unidade="anos" valor="" aoMudar={nada} />);
     const campo = screen.getByLabelText('Sua idade, em anos');
-    const fio = () => StyleSheet.flatten(campo.parent?.props.style)?.borderBottomColor;
-    expect(fio()).toBe(cores.claro.texto);
+    const fio = () => {
+      const estilo = StyleSheet.flatten(campo.parent?.props.style);
+      return [estilo?.borderBottomColor, estilo?.borderBottomWidth];
+    };
+    expect(fio()).toEqual([cores.claro.contorno, 2]);
     await fireEvent(campo, 'focus');
-    expect(fio()).toBe(cores.claro.traco);
+    expect(fio()).toEqual([cores.claro.texto, 3]);
     await fireEvent(campo, 'blur');
-    expect(fio()).toBe(cores.claro.texto);
+    expect(fio()).toEqual([cores.claro.contorno, 2]);
+    await screen.rerender(
+      <CampoDeNumero rotulo="Sua idade" unidade="anos" valor="" aoMudar={nada} erro="Informe." />,
+    );
+    const comErro = screen.getByLabelText('Sua idade, em anos. Informe.');
+    const estilo = StyleSheet.flatten(comErro.parent?.props.style);
+    expect([estilo?.borderBottomColor, estilo?.borderBottomWidth]).toEqual([cores.claro.risco, 3]);
   });
 
   it('tempo: mostra formatado e entrega só os algarismos', async () => {
@@ -253,6 +266,42 @@ describe('Progresso', () => {
       min: 0,
       max: 5,
     });
+  });
+});
+
+describe('sobre o topo', () => {
+  const cor = (elemento: { props: Record<string, unknown> }) =>
+    StyleSheet.flatten(elemento.props.style as object as never)?.['color' as never];
+
+  it.each(['claro', 'escuro'] as const)('tema %s: texto, link, botão e aviso', async (tema) => {
+    usarAparelho({ tema });
+    await render(
+      <Topo testID="topo">
+        <Texto cor="textoSecundario">Apoio</Texto>
+        <Link rotulo="Fora do aviso" aoTocar={nada} />
+        <Botao rotulo="Mudar o plano" variante="secundario" aoTocar={nada} />
+        <BlocoDeAviso
+          testID="aviso"
+          texto="Pronto."
+          acoes={[{ rotulo: 'Desfazer', aoTocar: nada }]}
+        />
+        <Progresso passo={1} total={5} />
+      </Topo>,
+    );
+    const { topo, sobreTopo, sobreTopoSecundario, superficieNoTopo } = cores[tema];
+    expect(corDeFundo(screen.getByTestId('topo'))).toBe(topo);
+    expect(cor(screen.getByText('Apoio'))).toBe(sobreTopoSecundario);
+    expect(cor(screen.getByText('Fora do aviso'))).toBe(sobreTopo);
+    expect(screen.getByText('Fora do aviso')).not.toHaveStyle({ textDecorationLine: 'underline' });
+    expect(cor(screen.getByText('Desfazer'))).toBe(sobreTopo);
+    expect(screen.getByText('Desfazer')).toHaveStyle({ textDecorationLine: 'underline' });
+    for (const elemento of [
+      screen.getByRole('button', { name: 'Mudar o plano' }),
+      screen.getByTestId('aviso'),
+      screen.getByTestId('progresso'),
+    ]) {
+      expect(corDeFundo(elemento)).toBe(superficieNoTopo);
+    }
   });
 });
 

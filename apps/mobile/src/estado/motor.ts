@@ -4,6 +4,7 @@
 import { gerarPlano, provedorLocal } from '@app-corrida/ai-provider';
 import * as motor from '@app-corrida/rules-engine';
 
+import { compartilhamento } from '../compartilhamento';
 import { criarRepositorioLocal } from '../dados';
 import type { Dependencias } from './loja';
 import { relogioDoAparelho } from './relogio';
@@ -20,11 +21,13 @@ export type Motor = Pick<
   | 'desmarcar'
   | 'dispensarAviso'
   | 'estadoInicial'
+  | 'exportarTreino'
   | 'guardarRascunho'
   | 'iniciarPlano'
   | 'marcarFeito'
   | 'marcarNaoFeito'
   | 'mudarRespostas'
+  | 'pedidoDeRitmo'
   | 'prever'
   | 'respostasParaMudar'
   | 'voltarParaOPlano'
@@ -37,5 +40,6 @@ export function dependenciasDoApp(): Dependencias {
     gerarPlano: (respostas, contexto) => gerarPlano(provedorLocal, respostas, contexto),
     repositorio: criarRepositorioLocal(motor.lerEstado),
     relogio: relogioDoAparelho,
+    compartilhamento,
   };
 }

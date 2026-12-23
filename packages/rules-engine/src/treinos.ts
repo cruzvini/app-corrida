@@ -41,7 +41,10 @@ export function acompanhaASemana(treino: Treino, hoje: DataISO): boolean {
   return podeMudar({ ...treino, situacao: ativo(treino) ? treino.situacao : 'previsto' }, hoje);
 }
 
-/** Muda dia ou conteúdo e guarda como era. Voltar ao que era apaga a nota. */
+/**
+ * Muda dia ou conteúdo e guarda como era. Voltar ao que era apaga a nota. Só na corrida e caminhada a
+ * duração é a medida do treino; nas outras é estimada, e muda sozinha com o pace e os blocos (P-202).
+ */
 export function mudarTreino(
   treino: Treino,
   mudanca: Partial<Corrida & Pick<Treino, 'data'>>,
@@ -52,7 +55,7 @@ export function mudarTreino(
     antes.data === novo.data &&
     antes.tipo === novo.tipo &&
     antes.distanciaKm === novo.distanciaKm &&
-    antes.duracaoMin === novo.duracaoMin;
+    (novo.etapa === null || antes.duracaoMin === novo.duracaoMin);
   return { ...novo, antes: igual ? null : antes };
 }
 
@@ -77,8 +80,8 @@ export function agrupar<T>(itens: readonly T[], chave: (item: T) => string): Map
   return grupos;
 }
 
-export function treinosDoPlano(plano: Plano): Treino[] {
-  return plano.semanas.flatMap(({ treinos }) => treinos ?? []);
+export function treinosDoPlano({ semanas }: Pick<Plano, 'semanas'>): Treino[] {
+  return semanas.flatMap(({ treinos }) => treinos ?? []);
 }
 
 /** Do plano e dos trechos anteriores, em ordem de data. */
@@ -138,7 +141,14 @@ export interface Diferenca {
 export function comparar(
   antes: readonly Treino[],
   depois: readonly Treino[],
-  { refeito = false }: { refeito?: boolean } = {},
+  {
+    refeito = false,
+    semEstimativa = false,
+  }: {
+    refeito?: boolean;
+    /** A duração estimada não conta: só a da corrida e caminhada é medida. */
+    semEstimativa?: boolean;
+  } = {},
 ): Diferenca {
   const porDiaAntes = agrupar(antes, ({ data }) => data);
   const porDiaDepois = agrupar(depois, ({ data }) => data);
@@ -168,7 +178,11 @@ export function comparar(
     const queSeLe = (doDia: readonly Treino[]) =>
       [...doDia]
         .sort((a, b) => (ordem(a) < ordem(b) ? -1 : 1))
-        .map((treino) => ({ ...noDia(treino), id: '' }));
+        .map((treino) => ({
+          ...noDia(treino),
+          id: '',
+          ...(semEstimativa && treino.etapa === null ? { duracaoMin: null } : {}),
+        }));
     if (!refeito || !iguais(queSeLe(deAntes), queSeLe(deDepois))) {
       dias.push({ data, antes: deAntes.map(noDia), depois: deDepois.map(noDia) });
     }
