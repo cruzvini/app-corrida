@@ -25,7 +25,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-22 | 1 | desenvolvedor | design | baixa | Duas cores do protótipo não estão na tabela de tokens, e o progresso contraria a regra de `cor` e `traco` | fechada: leitura confirmada, com contraste calculado, e tokens na tabela de 3-design.md (rodada 2) |
 | P-40 | 1 | desenvolvedor | desenvolvedor | baixa | Trocar só a data em "Mudar o plano" derruba a meta sugerida, e o motor entende como plano novo (RN-46) | fechada: corrigida, conferida pelo QA |
 | P-41 | 1 | desenvolvedor | desenvolvedor | média | A lista de "Fazer em outro dia" fica lenta no fim de planos longos: 0,5 s no computador, e mais que isso no celular | fechada: corrigida, conferida pelo QA |
-| P-42 | 1 | desenvolvedor | desenvolvedor | média | No Android, a cópia de segurança do sistema leva os dados para a nuvem, e o Perfil diz que nada sai do celular (RN-52) | corrigida, falta um app instalado |
+| P-42 | 1 | desenvolvedor | desenvolvedor | média | No Android, a cópia de segurança do sistema leva os dados para a nuvem, e o Perfil diz que nada sai do celular (RN-52) | fechada para o uso no Expo Go: corrigida, e a configuração nativa gerada sai com `allowBackup="false"` (conferida por Segurança e Tech Lead). Conferir de novo no primeiro app instalado, com a P-97 |
 | P-43 | 1 | desenvolvedor | ux | baixa | Sem pace, a intensidade inteira da RN-27 não cabe ao lado do nome do bloco | fechada: leitura confirmada em 2-ux.md, Blocos (rodada 2) |
 | P-44 | 1 | desenvolvedor | ux | baixa | Situações sem texto em 2-ux.md: recusas raras, data além do limite, semana do objetivo na lista e outras | fechada: corrigida, conferida pelo QA (rodada 2) |
 | P-45 | 1 | desenvolvedor | ux | baixa | "Trocar" nos pendentes, aviso de volta depois de correr e marca do dia pela metade não têm regra | fechada: leitura confirmada em 2-ux.md, Hoje (rodada 2) |
@@ -33,7 +33,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-61 | 1 | desenvolvedor | ux | baixa | S4 não diz como voltar à data sugerida depois de trocar, nem como fica um início fora dos seis botões | fechada: leitura confirmada em 2-ux.md, S4 e S5 (rodada 2) |
 | P-62 | 1 | desenvolvedor | ux | baixa | A contagem do setup no plano novo não tem regra: ele pula dois passos | fechada: leitura confirmada em 2-ux.md, regras do Setup (rodada 2) |
 | P-63 | 1 | desenvolvedor | ux | baixa | "Mudar a data" sem data nova e os pontos de atenção em "Mudar o plano" não têm regra | fechada: leitura confirmada em 2-ux.md, Mudar a data e Mudar o plano (rodada 2) |
-| P-64 | 1 | desenvolvedor | desenvolvedor | baixa | `identificar()` e `NOME_DO_PACOTE` ficaram sem uso nos dois pacotes: o app já usa o motor de verdade (ADR 0134) | adiada na rodada 2, para um `chore` |
+| P-64 | 1 | desenvolvedor | desenvolvedor | baixa | `identificar()` e `NOME_DO_PACOTE` ficaram sem uso nos dois pacotes: o app já usa o motor de verdade (ADR 0134) | adiada na rodada 2, para um `chore`. Entra junto a constante sem uso `VOCE_NAO_MUDOU_NADA`, em `textos/mudancas.ts` |
 | P-70 | 1 | qa | produto | alta | Depois de uma prova longa, o plano novo prescreve um longão do tamanho da prova toda semana: 42 km seis dias depois da maratona, sem aviso (RN-18, RN-41 e RN-46) | fechada: corrigida, conferida pelo QA (rodada 2); a parte que sobrou é a P-130 |
 | P-71 | 1 | qa | desenvolvedor | alta | Com dois longões na semana, a proteção do longão não vale: 13 km previstos onde o limite é 8,5, sem ajuste e sem aviso (RN-39 e CA-17) | fechada: corrigida, conferida pelo QA (rodada 2) |
 | P-72 | 1 | qa | desenvolvedor | média | "Mudar a data" diz "Esta semana: sem mudança" quando a semana muda inteira (RN-42.2) | fechada: corrigida, conferida pelo QA (rodada 2) |
@@ -57,7 +57,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-95 | 1 | seguranca | desenvolvedor | baixa | No Expo Go, o plano está preso ao computador que roda o servidor: em outro computador ele some da tela, continua no iPhone e "Apagar tudo" não o alcança | fechada (rodada 3): avisos no `CLAUDE.md` e em 4-desenvolvimento.md, conferidos por QA e Segurança |
 | P-96 | 1 | seguranca | desenvolvedor | baixa | `npm audit --omit=dev`: 38 avisos, 1 crítico, todos em ferramentas de build. Três têm atualização compatível | adiada na rodada 2, para um `chore` |
 | P-97 | 1 | seguranca | desenvolvedor | baixa | Antes do primeiro app instalado: permissões do Android que ninguém usa, transferência entre aparelhos, identificadores e licença das fontes | licença da fonte corrigida, conferida por QA e Segurança (rodada 2); o resto adiado para antes do primeiro app instalado |
-| P-98 | 1 | seguranca | tech-lead | baixa | Agentes que leem a web e têm terminal não levam a regra contra instrução de página no próprio arquivo, e o "nada de push" é só texto | regra nos dois agentes conferida por Segurança (rodada 2); falta a trava para `git push` e conferir a proteção da `main` |
+| P-98 | 1 | seguranca | tech-lead | baixa | Agentes que leem a web e têm terminal não levam a regra contra instrução de página no próprio arquivo, e o "nada de push" é só texto | regra nos dois agentes conferida por Segurança (rodada 2); a trava para `git push` e a proteção da `main` dependem do usuário, com a recomendação em 7-tech-lead.md |
 | P-99 | 2 | ux | desenvolvedor | baixa | "O que muda" compara o plano antigo inteiro com o que falta do novo: "10 semanas" vira "2 semanas" com a mesma data | fechada: corrigida, conferida pelo QA (rodada 2) |
 | P-100 | 2 | ux | desenvolvedor | baixa | O aviso de volta fala de treinos fortes que não existiam, e o de 28 dias oferece "Mudar a data", que não muda os treinos | fechada: corrigida, conferida pelo QA (rodada 2) |
 | P-110 | 2 | design | ux | baixa | Com dois motivos num aviso só, a segunda frase fica sem sujeito: "Semana para voltar aos poucos. (…) Passou de 9 para 8,5 km." | fechada: corrigida com a leitura adotada, conferida pelo QA (rodada 2) |
@@ -75,9 +75,11 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-133 | 2 | qa | ux | baixa | O aviso do RK-7 diz "O longão" sem dizer qual, quando há dois na semana | fechada (rodada 3): o aviso diz o dia; conferida pelo QA |
 | P-134 | 2 | qa | desenvolvedor | baixa | "Maior longão: 14 km, sem mudança" conta semanas que já passaram sem a pessoa correr (RN-46) | adiada na rodada 3 |
 | P-135 | 3 | desenvolvedor | produto | baixa | Começando do zero, quem muda a idade na segunda em que os longões voltam recebe 4 km, e quem não muda, 6 (RN-15 e RN-41) | leitura literal adotada, sem mudar código; a confirmar depois da entrega |
-| P-140 | 3 | qa | produto | baixa | Na semana em que os longões voltam depois da maratona, o Avançado já recebe dois treinos fortes e passa de 25 para 62 km (RN-25 e RN-41) | aberta, para depois da entrega: é o que a regra diz |
+| P-140 | 3 | qa | produto | baixa | Na semana em que os longões voltam depois da maratona, ou de qualquer objetivo acima de 10 km, o Avançado já recebe dois treinos fortes e passa de 25 para 62 km (RN-25 e RN-41) | aberta, a primeira regra da próxima entrega: é o que a regra diz. Severidade confirmada pelo Tech Lead |
 | P-141 | 3 | qa | desenvolvedor | baixa | No Plano, "16 km, longão de 8 km" numa semana em que o longão baixou para 5,5 km, ou saiu dela | aberta, para depois da entrega |
 | P-142 | 3 | qa | ux | baixa | Mudança desfeita aparece no fim do Plano como se valesse, sem "Desfeita" (RN-49) | aberta, para depois da entrega |
+| P-150 | 3 | tech-lead | ux | baixa | O antes e depois fala no passado antes de a pessoa confirmar: "Leve 5 km foi de sexta para sábado", em cima do botão "Mudar para sábado" (RN-42.2) | aberta, para depois da entrega |
+| P-151 | 3 | tech-lead | desenvolvedor | baixa | `replanejar.ts` tem 1.022 linhas com as quatro mudanças, a data e o plano novo num arquivo só | aberta: dividir antes de acrescentar outra mudança |
 
 ## Detalhes
 
@@ -552,6 +554,8 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 - **O código faz o que a regra diz**, e o volume está no Plano C. O que a regra não prevê: a RN-25 deixa as 2 primeiras semanas do plano sem treino forte, mas depois de um objetivo elas já passaram na recuperação. Quem monta o primeiro plano ganha duas semanas de adaptação a esse volume, e quem volta da maratona, nenhuma.
 - Por que baixa: a pessoa correu de 44 a 76 km por semana até cinco semanas antes, o longão respeita o teto do nível, e "Deixar a semana mais leve" resolve em dois toques.
 - Sugestão: contar as 2 semanas da RN-25 a partir da volta dos longões depois de um objetivo acima de 10 km.
+- **Tech Lead: o alcance é maior do que a maratona.** Medi no motor, com 5 corridas e as sugestões aceitas: depois da meia, 25, 25 e, na terceira semana, 62 km, com os mesmos dois treinos fortes. Com 4 corridas, vai de 20 para 51, com um. O primeiro caso possível com data sugerida é 08/02/2027 (Avançado que parte de 18 km); com data escolhida à mão, ainda em janeiro.
+- Continua baixa: depois da meia, é o volume que a pessoa já fazia no pico (62 km); depois da maratona, cerca de 80% dele (76). O longão respeita o teto, e "Deixar a semana mais leve" tira os dois treinos fortes. Mas entra primeiro na próxima entrega.
 
 ### P-141: longão que não é mais aquele
 
