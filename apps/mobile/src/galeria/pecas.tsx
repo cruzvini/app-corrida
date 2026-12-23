@@ -1,6 +1,6 @@
 // As telas do protótipo montadas só com os componentes, uma por peça. Serve para comparar lado a
 // lado com os protótipos em docs/entregas/; não são as telas do app.
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useCallback, useState, type ComponentProps, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -10,13 +10,13 @@ import {
   BlocoDeAviso,
   BlocoNoDetalhe,
   Botao,
-  CampoDeFeito,
+  CampoDoPlano,
   CampoDeNumero,
   CampoDeTempo,
   Contador,
   DataESemana,
   Dialogo,
-  FaixaDeSeteDias,
+  FaixaDeSemanas,
   Folha,
   FolhaDeData,
   GraficoDeVolume,
@@ -36,6 +36,7 @@ import {
   Medida,
   MensagemDeErro,
   NavegacaoDoTopo,
+  NomeDaAtividade,
   OpcaoDeEscolha,
   ParDeAcoes,
   Progresso,
@@ -47,12 +48,13 @@ import {
   TituloComSeta,
   Topo,
   TreinoNoTopo,
-  type DiaDaFaixa,
+  type Atividade,
   type Situacao,
 } from '../componentes';
 import { espaco, medidas, useTheme } from '../tema';
 import { DIALOGOS, PASSO_CORRIDA, PASSO_OBJETIVO, PERFIL } from '../textos';
 import { ROTULOS_DAS_RAIAS } from '../textos/nomesCurtos';
+import { pecasDaEntrega003 } from './daEntrega003';
 import * as ex from './exemplos';
 
 const { nada } = ex;
@@ -146,10 +148,29 @@ function Acoes({ aoMarcar = nada }: { aoMarcar?: () => void }) {
 }
 
 /** A faixa encosta embaixo, 10 acima da barra, quando sobra tela. */
-function FaixaEmbaixo({ dias }: { dias: readonly DiaDaFaixa[] }) {
+function FaixaEmbaixo({
+  situacao = 'previsto',
+  soMusculacao = false,
+}: {
+  situacao?: Situacao;
+  soMusculacao?: boolean;
+}) {
+  const marca = situacao === 'previsto' ? undefined : situacao;
+  const semanaEm = useCallback(
+    (posicao: number) => ex.semanaDoExemplo(posicao, { marca, soMusculacao }),
+    [marca, soMusculacao],
+  );
   return (
     <View style={estilos.faixaEmbaixo}>
-      <FaixaDeSeteDias dias={dias} />
+      <FaixaDeSemanas
+        aoAbrir={{
+          titulo: ex.TITULO_DA_ABERTURA,
+          dias: ex.diasDaAbertura({ marca, soMusculacao }),
+        }}
+        quantas={ex.SEMANAS}
+        posicaoDeHoje={ex.POSICAO_DE_HOJE}
+        semanaEm={semanaEm}
+      />
     </View>
   );
 }
@@ -162,7 +183,6 @@ type PropsDoHoje = {
   corrida?: ex.Corrida;
   situacao?: Situacao;
   blocos?: readonly Bloco[];
-  dias?: readonly DiaDaFaixa[];
   aviso?: ReactNode;
   depoisDosBotoes?: ReactNode;
   sobre?: ReactNode;
@@ -176,7 +196,6 @@ function Hoje({
   corrida = ex.progressivo,
   situacao: inicial = 'previsto',
   blocos = BLOCOS.progressivo,
-  dias,
   aviso,
   depoisDosBotoes,
   sobre,
@@ -190,7 +209,7 @@ function Hoje({
           situacao={situacao}
           cabeca={
             <Margem style={{ paddingTop: 6 }}>
-              <DataESemana data="Segunda, 28 dez" semana="Semana 10 de 12, fase específica" />
+              <DataESemana data="Segunda, 1 mar" semana="Semana 9 de 14, fase específica" />
               {aviso && <View style={{ marginVertical: espaco[3] }}>{aviso}</View>}
               <View style={{ marginTop: aviso ? 0 : 8, marginBottom: 4 }}>
                 <TituloComSeta titulo={tipo} />
@@ -240,9 +259,9 @@ function Hoje({
           )}
         </TreinoNoTopo>
         {depoisDosBotoes}
-        <FaixaEmbaixo dias={dias ?? ex.semana(situacao === 'previsto' ? undefined : situacao)} />
+        <FaixaEmbaixo situacao={situacao} />
       </Tela>
-      <Abas atual={1} dia={28} />
+      <Abas atual={1} dia={1} />
       {sobre}
     </View>
   );
@@ -666,35 +685,60 @@ function Descanso() {
           <Texto>Próximo treino: amanhã, longão 11 km</Texto>
           <Icone nome="avancar" tamanho={18} cor="textoSecundario" />
         </Margem>
-        <FaixaEmbaixo dias={ex.semanaDoDescanso} />
+        <FaixaEmbaixo />
       </Tela>
       <Abas atual={1} dia={27} />
     </View>
   );
 }
 
-function OutraAtividade({ situacao = 'previsto' }: { situacao?: Situacao }) {
+function OutraAtividade({
+  situacao: inicial = 'previsto',
+  nome = 'Superiores',
+  atividade = 'musculacao',
+}: {
+  situacao?: Situacao;
+  nome?: string;
+  atividade?: Atividade;
+}) {
+  const [situacao, setSituacao] = useState(inicial);
   return (
     <View style={estilos.tudo}>
       <Tela testID="peca" comTopo respiroNoFim={10}>
         <TreinoNoTopo
           trechos={[]}
           situacao={situacao}
+          atividade={atividade}
           cabeca={
-            <Margem style={{ paddingTop: 6, paddingBottom: medidas.linhaDoTreino.acimaDoChao }}>
-              <DataESemana data="Quinta, 25 fev" semana="Semana 8 de 10, fase específica" />
-              <View style={{ height: 78 }} />
-              <Texto estilo="grande">Superiores</Texto>
+            <Margem style={{ paddingTop: 6 }}>
+              <DataESemana data="Segunda, 1 mar" semana="Semana 9 de 14, fase específica" />
+              <NomeDaAtividade nome={nome} apoio="Hoje não tem corrida." />
+            </Margem>
+          }
+          feito={
+            <Margem style={{ paddingTop: 14, flexDirection: 'row', flexWrap: 'wrap', gap: 10 }}>
+              <Botao
+                rotulo="Dizer o que treinei"
+                variante="secundario"
+                tamanho="compacto"
+                aoTocar={nada}
+              />
+              <Botao
+                rotulo="Desmarcar"
+                variante="secundario"
+                tamanho="compacto"
+                aoTocar={() => setSituacao('previsto')}
+              />
             </Margem>
           }
         >
           <Margem style={{ paddingTop: 18 }}>
-            <Acoes />
+            <Acoes aoMarcar={() => setSituacao('feito')} />
           </Margem>
         </TreinoNoTopo>
-        <FaixaEmbaixo dias={ex.semanaDoDescanso} />
+        <FaixaEmbaixo situacao={situacao} soMusculacao />
       </Tela>
-      <Abas atual={1} dia={25} />
+      <Abas atual={1} dia={1} />
     </View>
   );
 }
@@ -708,7 +752,7 @@ function Concluido() {
             <Texto estilo="grande">Plano concluído</Texto>
           </Margem>
           <SilhuetaDoPlano previsto={ex.volume.previsto} feito={ex.volume.concluido} />
-          <CampoDeFeito texto="Foram 10 semanas até os 10 km, com 62 de 63 treinos e 252,5 km." />
+          <CampoDoPlano texto="Foram 10 semanas até os 10 km, com 62 de 63 treinos e 252,5 km." />
         </Topo>
         <Margem style={{ marginTop: 22, gap: 10 }}>
           <Botao rotulo="Montar um plano novo" aoTocar={nada} />
@@ -1229,7 +1273,7 @@ function Perfil() {
           <View style={{ height: 6 }} />
           <Texto>{PERFIL.ondeFicam}</Texto>
           <View style={{ height: 6 }} />
-          <Link rotulo="Apagar tudo" cor="risco" aoTocar={nada} />
+          <Link rotulo="Apagar tudo" aoTocar={nada} />
         </Margem>
         <View style={estilos.tudo} />
         <Margem style={{ marginTop: 40 }}>
@@ -1291,6 +1335,39 @@ function Situacoes() {
   );
 }
 
+const ATIVIDADES: readonly (readonly [string, Atividade])[] = [
+  ['Superiores', 'musculacao'],
+  ['Natação', 'natacao'],
+  ['Ciclismo', 'ciclismo'],
+  ['Funcional', 'funcional'],
+  ['Esporte com bola', 'esporteComBola'],
+  ['Ioga ou pilates', 'iogaOuPilates'],
+];
+
+/** A linha das outras atividades em cada situação (DS-31). */
+function DaAtividade({ situacao }: { situacao: Situacao }) {
+  return (
+    <Tela testID="peca" comTopo>
+      {ATIVIDADES.map(([nome, atividade]) => (
+        <View key={atividade} style={{ marginBottom: 14 }}>
+          <TreinoNoTopo
+            trechos={[]}
+            situacao={situacao}
+            atividade={atividade}
+            cabeca={
+              <Margem>
+                <NomeDaAtividade nome={nome} />
+              </Margem>
+            }
+          />
+        </View>
+      ))}
+    </Tela>
+  );
+}
+
+const semSemanas = () => ex.semanaDoExemplo(0);
+
 function Faixas() {
   return (
     <Tela testID="peca">
@@ -1301,7 +1378,12 @@ function Faixas() {
               {nome}
             </Texto>
           </Margem>
-          <FaixaDeSeteDias dias={dias} />
+          <FaixaDeSemanas
+            aoAbrir={{ titulo: nome, dias }}
+            quantas={0}
+            posicaoDeHoje={0}
+            semanaEm={semSemanas}
+          />
         </View>
       ))}
     </Tela>
@@ -1460,6 +1542,13 @@ export const pecas = {
   descanso: Descanso,
   outra: () => <OutraAtividade />,
   outraFeita: () => <OutraAtividade situacao="feito" />,
+  outraNaoFeita: () => <OutraAtividade situacao="naoFeito" />,
+  outraDeNomeLongo: () => (
+    <OutraAtividade nome="Esporte com bola" atividade="esporteComBola" situacao="feito" />
+  ),
+  atividades: () => <DaAtividade situacao="previsto" />,
+  atividadesFeitas: () => <DaAtividade situacao="feito" />,
+  atividadesNaoFeitas: () => <DaAtividade situacao="naoFeito" />,
   mudar: Mudar,
   dias: Dias,
   antes: () => <Antes />,
@@ -1482,6 +1571,7 @@ export const pecas = {
   faixas: Faixas,
   superficies: Superficies,
   volumes: Volumes,
+  ...pecasDaEntrega003,
 } as const satisfies Record<string, () => ReactNode>;
 
 const estilos = StyleSheet.create({

@@ -73,6 +73,9 @@ export function chegouAoObjetivo(distanciaKm: number): string {
   return `Você chegou ${osKm(distanciaKm).replace(/^o/, 'ao')}.`;
 }
 
+/** Embaixo do nome da outra atividade: responde à pergunta do dia (RN-88). */
+export const HOJE_SEM_CORRIDA = 'Hoje não tem corrida.';
+
 /** No treino não feito: "Tudo bem. O próximo é sexta, leve 5 km." */
 export function textoDoNaoFeito(proximo: NoDia | null, hoje: DataISO): string {
   return proximo ? `Tudo bem. O próximo é ${diaETreino(proximo, hoje)}.` : 'Tudo bem.';

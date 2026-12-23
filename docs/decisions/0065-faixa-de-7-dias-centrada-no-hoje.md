@@ -1,6 +1,6 @@
 # ADR 0065: Faixa de 7 dias no Hoje, centrada no dia atual, no lugar do lembrete do treino anterior
 
-- **Status:** Aceita (revisada pelos ADRs 0070 e 0240)
+- **Status:** Aceita (revisada pelos ADRs 0070, 0240 e 0258)
 - **Data:** 2026-11-09
 
 ## Contexto

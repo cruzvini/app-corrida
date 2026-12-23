@@ -20,9 +20,19 @@ type Props = {
   atalhos: readonly AtalhoDeDistancia[];
   valor: number | null;
   aoMudar: (km: number | null) => void;
+  /** A distância está escolhida: num toque ou, em "Outra", ao sair do campo. */
+  aoAssentar?: () => void;
 };
 
-export function SeletorDeDistancia({ nome, campos, rotulo, atalhos, valor, aoMudar }: Props) {
+export function SeletorDeDistancia({
+  nome,
+  campos,
+  rotulo,
+  atalhos,
+  valor,
+  aoMudar,
+  aoAssentar,
+}: Props) {
   const ehAtalho = atalhos.some(({ km }) => km === valor);
   const [outra, setOutra] = useState(valor !== null && !ehAtalho);
   const [texto, setTexto] = useState(outra ? escreverNumero(valor, CASAS) : '');
@@ -50,6 +60,7 @@ export function SeletorDeDistancia({ nome, campos, rotulo, atalhos, valor, aoMud
           if (escolha !== OUTRA) {
             setOutra(false);
             aoMudar(Number(escolha));
+            aoAssentar?.();
           } else if (!outra) {
             tocouEmOutra.current = true;
             setOutra(true);
@@ -73,6 +84,7 @@ export function SeletorDeDistancia({ nome, campos, rotulo, atalhos, valor, aoMud
               setTexto(novo);
               aoMudar(lerNumero(novo));
             }}
+            aoSair={aoAssentar}
             erro={erro}
             testID={`${nome}-outra-campo`}
           />

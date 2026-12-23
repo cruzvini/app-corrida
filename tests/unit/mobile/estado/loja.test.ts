@@ -262,9 +262,9 @@ describe('mudar', () => {
     const previa = acoes.prever({ tipo: 'mover', treinoId, para: '2027-01-07' });
     if (!previa.ok) throw new Error(previa.erro);
 
-    const aplicada = acoes.aplicar(previa.valor);
-    expect(acoes.aplicar(previa.valor)).toEqual({ ok: false, erro: 'repetido' });
-    expect(aplicada).toEqual({ ok: true, valor: retrato().confirmacao });
+    const aplicando = acoes.aplicar(previa.valor);
+    expect(await acoes.aplicar(previa.valor)).toEqual({ ok: false, erro: 'repetido' });
+    expect(await aplicando).toEqual({ ok: true, valor: retrato().confirmacao });
     expect(retrato().estado.mudancas).toHaveLength(1);
 
     depoisDoToque();
@@ -276,21 +276,24 @@ describe('mudar', () => {
   test('CA-23: tirar um leve de hoje fica registrado; de ontem, é só a marcação', async () => {
     const { acoes, retrato } = await comPlanoB('2027-01-06', '2027-01-08');
     const { estado } = retrato();
-    const deHoje = acoes.naoFazer(corridaDe(estado, '2027-01-08').id);
+    const deHoje = await acoes.naoFazer(corridaDe(estado, '2027-01-08').id);
     expect(deHoje).toEqual({ ok: true, valor: retrato().estado.mudancas[0]?.id });
-    expect(acoes.naoFazer(corridaDe(estado, '2027-01-06').id)).toEqual({ ok: true, valor: null });
+    expect(await acoes.naoFazer(corridaDe(estado, '2027-01-06').id)).toEqual({
+      ok: true,
+      valor: null,
+    });
     expect(retrato().estado.mudancas).toHaveLength(1);
-    expect(acoes.naoFazer('nao-existe')).toEqual({ ok: false, erro: 'treinoNaoExiste' });
+    expect(await acoes.naoFazer('nao-existe')).toEqual({ ok: false, erro: 'treinoNaoExiste' });
   });
 
   test('marcar como feito o que tinha saído desfaz a mudança junto (RN-47)', async () => {
     const { acoes, retrato } = await comPlanoB();
     const { id } = corridaDe(retrato().estado, '2027-01-06');
-    acoes.naoFazer(id);
+    await acoes.naoFazer(id);
     expect(acoes.marcarFeito(id)).toEqual({ ok: true, valor: { desfez: true } });
     depoisDoToque();
     acoes.desmarcar(id);
-    acoes.naoFazer(id);
+    await acoes.naoFazer(id);
     depoisDoToque();
     expect(acoes.voltarParaOPlano(id)).toEqual({ ok: true, valor: null });
     expect(corridaDe(retrato().estado, '2027-01-06').situacao).toBe('previsto');
@@ -302,7 +305,7 @@ describe('mudar', () => {
     const previa = acoes.prever({ tipo: 'mover', treinoId, para: '2027-01-07' });
     if (!previa.ok) throw new Error(previa.erro);
     relogio.irPara('2027-01-07T00:00:05');
-    expect(acoes.aplicar(previa.valor)).toEqual({ ok: false, erro: 'previaVencida' });
+    expect(await acoes.aplicar(previa.valor)).toEqual({ ok: false, erro: 'previaVencida' });
     expect(retrato().contexto.hoje).toBe('2027-01-07');
     expect(retrato().estado.mudancas).toHaveLength(0);
   });
@@ -331,7 +334,7 @@ describe('mudar o plano', () => {
     // Até aqui, nada mudou.
     expect(retrato().estado.mudancas).toHaveLength(0);
 
-    expect(acoes.aplicar(planoNovo.valor).ok).toBe(true);
+    expect((await acoes.aplicar(planoNovo.valor)).ok).toBe(true);
     expect(retrato().edicao).toBeNull();
     expect(retrato().estado.plano?.respostas.corridasPorSemana).toBe(3);
   });
@@ -345,7 +348,7 @@ describe('mudar o plano', () => {
     if (!previa.ok) throw new Error(JSON.stringify(previa.erro));
     expect(previa.valor).toMatchObject({ descricao: { tipo: 'mudarRitmo', meta: null }, dias: [] });
 
-    expect(acoes.aplicar(previa.valor).ok).toBe(true);
+    expect((await acoes.aplicar(previa.valor)).ok).toBe(true);
     const { edicao, estado } = retrato();
     expect(edicao).toBeNull();
     expect(estado.anteriores).toEqual([]);
@@ -356,6 +359,25 @@ describe('mudar o plano', () => {
     expect(await acoes.preverEdicao()).toMatchObject({
       erro: { tipo: 'respostas', erros: [{ campo: 'tempoRecente' }] },
     });
+  });
+
+  test('P-303: trocar o objetivo mantém a data, e a alternativa de um aviso não a leva embora', async () => {
+    const respostas = { ...sem(PLANO_B, 'dataDoObjetivo'), objetivo: 'completar' } as const;
+    const inicial = await comPlano(respostas, '2027-01-06');
+    const { acoes, retrato } = await aberta(`2027-01-06${MANHA}`, { inicial });
+    const { dataDoObjetivo } = inicial.plano!.respostas;
+    acoes.comecarEdicao();
+    acoes.editar({ objetivo: 'melhorarTempo' });
+    expect(retrato().edicao?.respostas).toMatchObject({ dataDoObjetivo, dataSugerida: true });
+    acoes.editar({ corridasPorSemana: 7 });
+    const alternativa = motor
+      .avisosDoSetup(retrato().edicao!.respostas, '2027-01-06')
+      .flatMap(({ alternativas }) => alternativas)
+      .find(({ tipo }) => tipo === 'corridas');
+    acoes.trocarEdicao(alternativa!.respostas);
+    expect(retrato().edicao?.respostas).toMatchObject({ corridasPorSemana: 6, dataDoObjetivo });
+    acoes.editar({ objetivo: 'completar', corridasPorSemana: 4 });
+    expect(retrato().edicao?.mudou).toBe(false);
   });
 
   test('resposta inválida volta como erro do campo', async () => {
@@ -419,14 +441,27 @@ describe('quando não salva', () => {
     expect(repositorio.guardado()).toEqual(retrato().estado);
   });
 
-  test('uma mudança que falha some da confirmação e do registro', async () => {
+  test('P-341: uma mudança que falha não chega à tela, e quem confirmou fica sabendo', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB('2027-01-06', '2027-01-08');
+    const antes = retrato();
+    repositorio.controle.falharAoGravar = true;
+    const deHoje = corridaDe(antes.estado, '2027-01-08').id;
+    const dePassado = corridaDe(antes.estado, '2027-01-06').id;
+    const recusa = { ok: false, erro: 'gravacao' };
+    expect(await acoes.naoFazer(deHoje)).toEqual(recusa);
+    expect(await acoes.naoFazer(dePassado)).toEqual(recusa);
+    expect(retrato()).toEqual(antes);
+    repositorio.controle.falharAoGravar = false;
+    expect((await acoes.naoFazer(deHoje)).ok).toBe(true);
+    expect(retrato().estado.mudancas).toHaveLength(1);
+  });
+
+  test('o erro some quando a pessoa sai da tela', async () => {
     const { acoes, retrato, repositorio } = await comPlanoB();
     repositorio.controle.falharAoGravar = true;
-    acoes.naoFazer(corridaDe(retrato().estado, '2027-01-08').id);
-    expect(retrato().confirmacao).not.toBeNull();
+    acoes.marcarFeito(corridaDe(retrato().estado, '2027-01-06').id);
     await respirar();
-    expect(retrato()).toMatchObject({ confirmacao: null, erro: 'gravacao' });
-    expect(retrato().estado.mudancas).toHaveLength(0);
+    expect(retrato().erro).toBe('gravacao');
     acoes.dispensarErro();
     acoes.dispensarErro();
     expect(retrato().erro).toBeNull();
@@ -438,7 +473,7 @@ describe('quando não salva', () => {
     repositorio.controle.falharAoGravar = true;
     acoes.marcarFeito(corridaDe(estado, '2027-01-06').id);
     repositorio.controle.falharAoGravar = false;
-    acoes.naoFazer(corridaDe(estado, '2027-01-08').id);
+    await acoes.naoFazer(corridaDe(estado, '2027-01-08').id);
     await respirar();
     expect(loja.retrato().erro).toBeNull();
     expect(corridaDe(repositorio.guardado()!, '2027-01-06').situacao).toBe('feito');
@@ -463,7 +498,7 @@ describe('dia, avisos e apagar', () => {
     const parar = loja.ouvir(ouvinte);
     acoes.conferirODia();
     expect(ouvinte).not.toHaveBeenCalled();
-    acoes.naoFazer(corridaDe(retrato().estado, '2027-01-06').id);
+    await acoes.naoFazer(corridaDe(retrato().estado, '2027-01-06').id);
     relogio.irPara('2027-01-07T00:00:00');
     acoes.conferirODia();
     expect(retrato()).toMatchObject({
@@ -567,5 +602,104 @@ describe('dia, avisos e apagar', () => {
     const { retrato } = await aberta(`2027-03-14${MANHA}`, { inicial });
     expect(retrato().carga).toBe('pronto');
     expect(retrato().estado).toEqual(inicial);
+  });
+});
+
+describe('gravar antes de mostrar (RN-84 e 1.7 do 2-ux.md da 003)', () => {
+  const HOJE = '2027-01-06';
+  /** Repositório que só responde quando o teste deixa. */
+  function comEspera(inicial: Estado) {
+    const memoria = repositorioNaMemoria(inicial);
+    const esperando: (() => void)[] = [];
+    return {
+      memoria,
+      soltar: async () => {
+        esperando.splice(0).forEach((seguir) => seguir());
+        await respirar();
+      },
+      repositorio: {
+        ...memoria,
+        gravar: async (estado: Estado) => {
+          await new Promise<void>((resolver) => esperando.push(resolver));
+          return memoria.gravar(estado);
+        },
+      },
+    };
+  }
+
+  test('o registro só aparece depois de salvo, e falhar não deixa rastro', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB();
+    const { id } = corridaDe(retrato().estado, HOJE);
+    acoes.marcarFeito(id);
+    await respirar();
+    const antes = retrato().estado;
+    repositorio.controle.falharAoGravar = true;
+    expect(await acoes.salvarRegistro(id, { comentario: 'Perna pesada' })).toBe(false);
+    expect(retrato()).toMatchObject({ estado: antes, erro: null });
+    repositorio.controle.falharAoGravar = false;
+    expect(await acoes.salvarRegistro(id, { comentario: 'Perna pesada' })).toBe(true);
+    expect(motor.registroDoTreino(retrato().estado, id).comentario).toBe('Perna pesada');
+    expect(repositorio.guardado()).toEqual(retrato().estado);
+    // O que o motor recusa também não salva, e o mesmo registro de novo não grava.
+    expect(await acoes.salvarRegistro('nao-existe', { comentario: 'x' })).toBe(false);
+    const { gravacoes } = repositorio.controle;
+    expect(await acoes.salvarRegistro(id, { comentario: 'Perna pesada' })).toBe(true);
+    expect(repositorio.controle.gravacoes).toBe(gravacoes);
+  });
+
+  test('outra marcação enquanto salva não perde nem o registro nem a marcação', async () => {
+    const inicial = viver(await comPlano(PLANO_B, HOJE), HOJE, HOJE);
+    const { repositorio, soltar, memoria } = comEspera(inicial);
+    const { acoes, retrato } = await aberta(`${HOJE}${MANHA}`, { inicial, repositorio });
+    const [corrida, outra] = motor.treinosDoDia(inicial, HOJE).map(({ id }) => id);
+    const salvando = acoes.salvarRegistro(corrida!, { comentario: 'Leve mesmo' });
+    acoes.desmarcar(outra!);
+    await soltar();
+    expect(await salvando).toBe(true);
+    await soltar();
+    const { estado } = retrato();
+    expect(motor.registroDoTreino(estado, corrida!).comentario).toBe('Leve mesmo');
+    expect(motor.treinosDoDia(estado, HOJE)[1]!.situacao).toBe('previsto');
+    expect(memoria.guardado()).toEqual(estado);
+  });
+
+  test('a marcação que falhou no meio não deixa a tela diferente do disco', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB();
+    const { id } = corridaDe(retrato().estado, HOJE);
+    repositorio.controle.falharAoGravar = true;
+    acoes.marcarFeito(id);
+    const salvando = acoes.salvarRegistro(id, { comentario: 'Leve mesmo' });
+    repositorio.controle.falharAoGravar = false;
+    await salvando;
+    await respirar();
+    expect(repositorio.guardado()).toEqual(retrato().estado);
+  });
+
+  test('apagar tudo enquanto salva: o registro não volta', async () => {
+    const inicial = viver(await comPlano(PLANO_B, HOJE), HOJE, HOJE);
+    const { repositorio, soltar } = comEspera(inicial);
+    const { acoes, retrato } = await aberta(`${HOJE}${MANHA}`, { inicial, repositorio });
+    const salvando = acoes.salvarRegistro(corridaDe(inicial, HOJE).id, { comentario: 'x' });
+    await acoes.apagarTudo();
+    await soltar();
+    expect(await salvando).toBe(false);
+    expect(retrato().estado).toEqual(motor.estadoInicial());
+  });
+
+  test('a prévia do plano só vale se salvou', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB();
+    acoes.comecarEdicao();
+    acoes.editar({ dataDoObjetivo: '2027-03-28' });
+    const prevista = await acoes.preverEdicao();
+    if (!prevista.ok) throw new Error(prevista.erro.tipo);
+    const antes = retrato().estado;
+    repositorio.controle.falharAoGravar = true;
+    expect(await acoes.aplicar(prevista.valor)).toEqual({ ok: false, erro: 'gravacao' });
+    expect(retrato()).toMatchObject({ estado: antes, confirmacao: null });
+    expect(retrato().edicao).not.toBeNull();
+    repositorio.controle.falharAoGravar = false;
+    const aplicada = await acoes.aplicar(prevista.valor);
+    expect(aplicada).toEqual({ ok: true, valor: retrato().estado.mudancas[0]!.id });
+    expect(retrato()).toMatchObject({ edicao: null, confirmacao: aplicada.ok && aplicada.valor });
   });
 });

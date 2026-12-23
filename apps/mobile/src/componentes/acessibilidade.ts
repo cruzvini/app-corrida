@@ -20,9 +20,19 @@ export function anunciar(texto: string): void {
   else AccessibilityInfo.announceForAccessibility(texto);
 }
 
+const ESPERA_DO_ANUNCIO = 100;
+
+/** Outra coisa muda no mesmo toque e também se anuncia: esta espera e entra na fila, sem calar a primeira. */
+export function anunciarDepois(texto: string): void {
+  setTimeout(() => {
+    if (Platform.OS === 'web') anunciarNaWeb(texto, { junto: true });
+    else AccessibilityInfo.announceForAccessibilityWithOptions(texto, { queue: true });
+  }, ESPERA_DO_ANUNCIO);
+}
+
 // O react-native-web não anuncia nada; uma região viva faz o mesmo papel na versão de validação.
 let regiaoViva: HTMLElement | null = null;
-function anunciarNaWeb(texto: string): void {
+function anunciarNaWeb(texto: string, { junto = false } = {}): void {
   if (typeof document === 'undefined') return;
   if (!regiaoViva) {
     regiaoViva = document.createElement('div');
@@ -32,7 +42,14 @@ function anunciarNaWeb(texto: string): void {
       'position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)';
     document.body.appendChild(regiaoViva);
   }
-  regiaoViva.textContent = texto;
+  if (!junto) {
+    regiaoViva.textContent = texto;
+    return;
+  }
+  // Só o que entra na região é lido.
+  const frase = document.createElement('p');
+  frase.textContent = texto;
+  regiaoViva.appendChild(frase);
 }
 
 /** Leva o foco do leitor de tela para um elemento: título da folha, campo com erro. */
@@ -40,6 +57,22 @@ export function focarNoLeitor(alvo: RefObject<AlvoDeFoco | null>): void {
   if (!alvo.current) return;
   if (Platform.OS === 'web') alvo.current.focus();
   else AccessibilityInfo.sendAccessibilityEvent(alvo.current, 'focus');
+}
+
+/**
+ * Na web, o `Pressable` troca o `aria-disabled` pelo `disabled` dele, que tiraria o foco do botão. Aqui
+ * ele vai direto no elemento, e quem está com o foco continua com ele (P-346).
+ */
+export function useIndisponivelNaWeb(
+  alvo: RefObject<AlvoDeFoco | null>,
+  indisponivel: boolean,
+): void {
+  useEffect(() => {
+    if (Platform.OS !== 'web') return;
+    const elemento = alvo.current as unknown as Partial<HTMLElement> | null;
+    if (indisponivel) elemento?.setAttribute?.('aria-disabled', 'true');
+    else elemento?.removeAttribute?.('aria-disabled');
+  }, [alvo, indisponivel]);
 }
 
 export function useMovimentoReduzido(): boolean {

@@ -84,7 +84,6 @@ export function TelaSetup() {
     },
     botao: editando ? BOTOES.salvar : BOTOES.continuar,
     primeiroPlano: passo === 'objetivo' && !editando && !planoNovo,
-    semInicio: false,
     ofereceTempo: !planoNovo,
     precisaDeSaida: respostas.objetivo === 'melhorarTempo',
     acimaDoTitulo: passo === 'objetivo' && copiaFicou && <CopiaQueFicou />,

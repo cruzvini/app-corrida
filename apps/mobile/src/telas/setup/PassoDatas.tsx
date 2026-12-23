@@ -1,4 +1,4 @@
-// S4. Quando começa e até quando vai. Em "Mudar o plano" de um plano em curso, só até quando.
+// S4. Quando começa e até quando vai. Serve também a "Mudar o plano", antes de o plano começar.
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
@@ -27,47 +27,43 @@ export function PassoDatas(props: PropsDoPasso) {
         moldura={moldura}
         campos={campos}
         aoSeguir={seguir}
-        titulo={moldura.semInicio ? tituloDoFinal : PASSO_DATAS.titulo}
+        titulo={PASSO_DATAS.titulo}
       >
         <Margem>
-          {!moldura.semInicio && (
-            <>
-              <Campo nome="inicio" campos={campos} comMensagem>
-                <Atalhos
-                  testID="inicio"
-                  rotulo={PASSO_DATAS.inicio}
-                  formato="datas"
-                  opcoes={[
-                    ...botoes.map(({ data, titulo, apoio }) => ({
-                      valor: data,
-                      rotulo: titulo,
-                      apoio,
-                    })),
-                    ...(outraData ? [{ valor: inicio, rotulo: outraData }] : []),
-                  ]}
-                  valor={inicio}
-                  aoEscolher={(data) => mudar({ inicio: data })}
-                />
-              </Campo>
-              <GrupoDeLinks>
-                <Link
-                  rotulo={PASSO_DATAS.outraData}
-                  testID="outro-inicio"
-                  aoTocar={() => setFolha('inicio')}
-                />
-              </GrupoDeLinks>
-              {nota && (
-                <Texto estilo="apoio" cor="textoSecundario">
-                  {nota}
-                </Texto>
-              )}
-            </>
+          <Campo nome="inicio" campos={campos} comMensagem>
+            <Atalhos
+              testID="inicio"
+              rotulo={PASSO_DATAS.inicio}
+              formato="datas"
+              opcoes={[
+                ...botoes.map(({ data, titulo, apoio }) => ({
+                  valor: data,
+                  rotulo: titulo,
+                  apoio,
+                })),
+                ...(outraData ? [{ valor: inicio, rotulo: outraData }] : []),
+              ]}
+              valor={inicio}
+              aoEscolher={(data) => mudar({ inicio: data })}
+            />
+          </Campo>
+          <GrupoDeLinks>
+            <Link
+              rotulo={PASSO_DATAS.outraData}
+              testID="outro-inicio"
+              aoTocar={() => setFolha('inicio')}
+            />
+          </GrupoDeLinks>
+          {nota && (
+            <Texto estilo="apoio" cor="textoSecundario">
+              {nota}
+            </Texto>
           )}
           {final && (
             <DataFinal
               final={final}
               campos={campos}
-              titulo={moldura.semInicio ? null : tituloDoFinal}
+              titulo={tituloDoFinal}
               aoAbrir={() => setFolha('final')}
               aoVoltarASugestao={() => mudar({ dataDoObjetivo: undefined })}
             />
@@ -102,8 +98,7 @@ export function PassoDatas(props: PropsDoPasso) {
 type PropsDoFinal = {
   final: NonNullable<PassoDasDatas['final']>;
   campos: Campos;
-  /** Nulo quando já é o título da tela. */
-  titulo: string | null;
+  titulo: string;
   aoAbrir: () => void;
   aoVoltarASugestao: () => void;
 };
@@ -111,12 +106,10 @@ type PropsDoFinal = {
 function DataFinal({ final, campos, titulo, aoAbrir, aoVoltarASugestao }: PropsDoFinal) {
   const { escrita, sugestao } = final;
   return (
-    <View style={titulo ? estilos.final : null}>
-      {titulo && (
-        <Texto estilo="secao" cabecalho>
-          {titulo}
-        </Texto>
-      )}
+    <View style={estilos.final}>
+      <Texto estilo="secao" cabecalho>
+        {titulo}
+      </Texto>
       <Campo nome="dataDoObjetivo" campos={campos} comMensagem>
         {escrita ? (
           <View style={estilos.data}>

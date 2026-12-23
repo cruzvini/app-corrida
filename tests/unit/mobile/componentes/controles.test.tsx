@@ -228,7 +228,7 @@ describe('campos', () => {
     expect(screen.getByText('Informe a sua idade.')).toBeOnTheScreen();
   });
 
-  it('o fio engrossa com o foco, e só o erro muda para âmbar (DS-02 e DS-05)', async () => {
+  it('o fio engrossa com o foco, e o erro tem o mesmo fio, com a tarja embaixo (DS-30)', async () => {
     await render(<CampoDeNumero rotulo="Sua idade" unidade="anos" valor="" aoMudar={nada} />);
     const campo = screen.getByLabelText('Sua idade, em anos');
     const fio = () => {
@@ -245,7 +245,8 @@ describe('campos', () => {
     );
     const comErro = screen.getByLabelText('Sua idade, em anos. Informe.');
     const estilo = StyleSheet.flatten(comErro.parent?.props.style);
-    expect([estilo?.borderBottomColor, estilo?.borderBottomWidth]).toEqual([cores.claro.risco, 3]);
+    expect([estilo?.borderBottomColor, estilo?.borderBottomWidth]).toEqual([cores.claro.texto, 3]);
+    expect(screen.getByText('Informe.')).toHaveStyle({ color: cores.claro.sobreAlerta });
   });
 
   it('tempo: mostra formatado e entrega só os algarismos', async () => {
@@ -306,6 +307,25 @@ describe('sobre o topo', () => {
 });
 
 describe('BlocoDeAviso', () => {
+  it.each(['claro', 'escuro'] as const)(
+    'no tema %s, só o título do risco fica sobre amarelo, com letra escura (DS-28)',
+    async (tema) => {
+      usarAparelho({ tema });
+      const { alerta, sobreAlerta, superficie, texto } = cores[tema];
+      await render(
+        <BlocoDeAviso risco testID="aviso" titulo="Prazo curto" texto="Em 6 semanas." />,
+      );
+      expect(screen.getByText('Prazo curto')).toHaveStyle({ color: sobreAlerta });
+      expect(corDeFundo(screen.getByText('Prazo curto').parent!)).toBe(alerta);
+      expect(corDeFundo(screen.getByTestId('aviso'))).toBe(superficie);
+      expect(screen.getByText('Em 6 semanas.')).toHaveStyle({ color: texto });
+      await screen.unmount();
+      await render(<BlocoDeAviso testID="aviso" titulo="Plano pronto" />);
+      expect(screen.getByText('Plano pronto')).toHaveStyle({ color: texto });
+      usarAparelho();
+    },
+  );
+
   it('sem risco, as ações são links', async () => {
     const aoTocar = jest.fn();
     await render(

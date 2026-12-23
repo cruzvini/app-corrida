@@ -12,6 +12,7 @@ import type {
   Pedido,
   Plano,
   Previa,
+  Registro,
   Respostas,
   RespostasParciais,
   Resultado,
@@ -49,6 +50,16 @@ export interface Edicao {
    */
   readonly semMarcar: boolean;
   readonly mudou: boolean;
+  /** Mudou em algum momento: de volta ao que era, a tela diz que nada muda (UX-46). */
+  readonly mexeu: boolean;
+  /** A última distância válida: só outra troca a meta, e não o que passa pelo campo (P-340). */
+  readonly distanciaDaMeta?: number | undefined;
+  /** Enquanto a pessoa digita a meta: como estava antes. É o que volta se ela sair no meio (P-345). */
+  readonly metaDeAntes?: MetaDeAntes | null;
+}
+
+interface MetaDeAntes extends Pick<RespostasParciais, 'metaSegundos' | 'metaSugerida'> {
+  readonly mexeu: boolean;
 }
 
 export interface Retrato {
@@ -62,7 +73,7 @@ export interface Retrato {
   readonly montando: boolean;
   /** A mudança que a pessoa acabou de fazer, para "Pronto. … Desfazer". */
   readonly confirmacao: string | null;
-  /** Pendentes respondidos nesta visita ao Hoje: continuam na lista, com "Trocar". */
+  /** Pendentes respondidos nesta visita ao Hoje: continuam na lista, com "Desmarcar". */
   readonly respondidos: readonly string[];
   readonly edicao: Edicao | null;
   /**
@@ -81,9 +92,12 @@ export type FalhaAoMontar =
   | { readonly tipo: 'falha' }
   | { readonly tipo: 'repetido' };
 
-/** `recusa` com `nadaMudou` é "Você ainda não mudou nada." */
+/** `recusa` com `nadaMudou` é "O plano já está assim. Nada muda." */
 export type FalhaAoPrever =
   FalhaAoMontar | { readonly tipo: 'recusa'; readonly motivo: MotivoDeRecusa };
+
+/** `gravacao`: não salvou, e o plano é o de antes. */
+export type FalhaAoConfirmar = MotivoDeRecusa | 'gravacao' | 'repetido';
 
 /** `falha`: não deu para preparar a cópia ou abrir a folha. `repetido`: outro toque em curso. */
 export type FalhaAoCompartilhar = 'falha' | 'repetido';
@@ -120,6 +134,7 @@ export function criarLoja({
   let geracao = 0;
   let apagando = false;
   let compartilhando = false;
+  let confirmando = false;
   let ultimoToque: { readonly alvo: string } | null = null;
   const ouvintes = new Set<() => void>();
 
@@ -166,6 +181,48 @@ export function criarLoja({
     void gravar(estado);
   }
 
+  /**
+   * Para quem só sai da tela se salvou: grava, e só então mostra. Se falhar, nada muda, e é a própria
+   * tela que diz. O erro nunca leva o que a pessoa escreveu (RN-86).
+   */
+  async function gravarEMostrar<E>(
+    operacao: (estado: Estado, contexto: Contexto) => Resultado<Estado, E>,
+    depois: (novo: Estado) => Partial<Retrato> = () => ({}),
+  ): Promise<Resultado<Estado, E | 'gravacao' | 'repetido'>> {
+    if (!ativo()) return nao('repetido');
+    const daGeracao = geracao;
+    const contexto = conferirODia();
+    const antes = retrato.estado;
+    const resultado = operacao(antes, contexto);
+    if (!resultado.ok || resultado.valor === antes) return resultado;
+    const novo = resultado.valor;
+    const gravado = await repositorio.gravar(novo);
+    if (daGeracao !== geracao) return nao('repetido');
+    if (!gravado.ok) return nao('gravacao');
+    salvo = novo;
+    if (retrato.estado === antes) {
+      faltaSalvar = false;
+      mostrar({ erro: null, ...depois(novo), estado: novo });
+      return resultado;
+    }
+    // O dia virou, ou uma gravação anterior voltou atrás, enquanto esta corria.
+    const refeito = operacao(retrato.estado, retrato.contexto);
+    const estado = refeito.ok ? refeito.valor : motor.abrirODia(novo, retrato.contexto);
+    mudar(estado, depois(estado));
+    return sim(estado);
+  }
+
+  /** O segundo toque, com a gravação do primeiro ainda em curso, não confirma de novo. */
+  async function confirmarUmaVez(
+    ...pedido: Parameters<typeof gravarEMostrar<MotivoDeRecusa>>
+  ): Promise<Resultado<Estado, FalhaAoConfirmar>> {
+    if (confirmando) return nao('repetido');
+    confirmando = true;
+    const resposta = await gravarEMostrar(...pedido);
+    confirmando = false;
+    return resposta;
+  }
+
   // --- O dia -------------------------------------------------------------------------------------
 
   /** Confere o relógio. Se o dia virou, o plano vira junto (RN-34 e RN-39). */
@@ -207,11 +264,35 @@ export function criarLoja({
     const comecou = estado.plano !== null && hoje >= estado.plano.respostas.inicio;
     if (!deHoje || !comecou) return edicao;
     const { inicio, historico } = deHoje;
-    const respostas = motor.mudarRespostas(edicao.respostas, {
-      ...(inicio ? { inicio } : null),
-      ...(historico ? { historico } : null),
-    });
+    const respostas = motor.editarRespostas(
+      estado,
+      edicao.respostas,
+      { ...(inicio ? { inicio } : null), ...(historico ? { historico } : null) },
+      hoje,
+      edicao,
+    );
     return { ...edicao, respostas };
+  }
+
+  function mostrarEdicao(edicao: Edicao, respostas: RespostasParciais): void {
+    const { estado, contexto } = retrato;
+    const { hoje } = contexto;
+    const mudou = motor.classificarMudanca(estado, respostas, hoje) !== 'nada';
+    const vale = motor.validarResposta('distanciaKm', respostas, hoje) === null;
+    const distanciaDaMeta = (vale ? respostas.distanciaKm : undefined) ?? edicao.distanciaDaMeta;
+    mostrar({
+      edicao: { ...edicao, respostas, mudou, mexeu: edicao.mexeu || mudou, distanciaDaMeta },
+    });
+  }
+
+  /** A edição como fica se a pessoa sair da tela agora: meta apagada ou incompleta não conta. */
+  function semMetaIncompleta(edicao: Edicao): Edicao {
+    const { metaDeAntes, respostas } = edicao;
+    if (!metaDeAntes) return edicao;
+    const { estado, contexto } = retrato;
+    const inteiras = motor.metaAoSair(estado, respostas, metaDeAntes, contexto.hoje, edicao);
+    const { mexeu } = inteiras === respostas ? edicao : metaDeAntes;
+    return { ...edicao, respostas: inteiras, mexeu, metaDeAntes: null };
   }
 
   function repetido(alvo: string): boolean {
@@ -243,6 +324,18 @@ export function criarLoja({
   function comRespondido(id: string): readonly string[] {
     const { respondidos } = retrato;
     return respondidos.includes(id) ? respondidos : [...respondidos, id];
+  }
+
+  /** O que a tela mostra depois de confirmar uma prévia. */
+  function depoisDeAplicar({ pedido }: Previa, novo: Estado): Partial<Retrato> {
+    const respondeu = pedido.tipo === 'tirar' || pedido.tipo === 'mover';
+    const doPlano =
+      pedido.tipo === 'planoNovo' || pedido.tipo === 'mudarData' || pedido.tipo === 'mudarRitmo';
+    return {
+      confirmacao: novo.mudancas[0]!.id,
+      respondidos: respondeu ? comRespondido(pedido.treinoId) : retrato.respondidos,
+      ...(doPlano ? { edicao: null } : null),
+    };
   }
 
   const foiDesfeita = (novo: Estado, antes: Estado) =>
@@ -413,11 +506,27 @@ export function criarLoja({
 
     /**
      * "Tirar este treino" e "Seguir sem esse treino". De hoje em diante, a mudança fica registrada, e
-     * o valor é o id dela; num dia que passou, é só a marcação, e o valor é nulo.
+     * o valor é o id dela; num dia que passou, é só a marcação, e o valor é nulo. Também só responde
+     * depois de gravar.
      */
-    naoFazer(id: string): Resposta<string | null> {
+    async naoFazer(id: string): Promise<Resultado<string | null, FalhaAoConfirmar>> {
       const tirar = prever({ tipo: 'tirar', treinoId: id, encaixar: false });
-      return tirar.ok ? acoes.aplicar(tirar.valor) : acoes.marcarNaoFeito(id);
+      if (tirar.ok) return acoes.aplicar(tirar.valor);
+      const salva = await confirmarUmaVez(
+        (estado, contexto) => motor.marcarNaoFeito(estado, id, contexto),
+        () => ({ respondidos: comRespondido(id) }),
+      );
+      return salva.ok ? sim(null) : salva;
+    },
+
+    // Registrar
+
+    /** Só o que mudou. Falso: não salvou, e a folha fica aberta com o texto (RN-84). */
+    async salvarRegistro(id: string, registro: Partial<Registro>): Promise<boolean> {
+      const resposta = await gravarEMostrar((estado, contexto) =>
+        motor.salvarRegistro(estado, id, registro, contexto),
+      );
+      return resposta.ok;
     },
 
     // Mudar
@@ -426,31 +535,16 @@ export function criarLoja({
     prever,
 
     /**
-     * Confirma uma prévia. `previaVencida`: o dia virou ou o plano mudou; a tela prevê de novo e
-     * mostra outra vez. O valor é o id da mudança.
+     * Confirma uma prévia, e só responde depois de gravar: a tela ou a folha só fecha se salvou (P-341).
+     * `previaVencida`: o dia virou ou o plano mudou; a tela prevê de novo e mostra outra vez. O valor é
+     * o id da mudança.
      */
-    aplicar(previa: Previa): Resposta<string> {
-      return agir(
-        'mudanca',
+    async aplicar(previa: Previa): Promise<Resultado<string, FalhaAoConfirmar>> {
+      const salva = await confirmarUmaVez(
         (estado, contexto) => motor.aplicar(estado, previa, contexto),
-        (novo) => {
-          const id = novo.mudancas[0]!.id;
-          const { pedido } = previa;
-          const respondeu = pedido.tipo === 'tirar' || pedido.tipo === 'mover';
-          return {
-            resto: {
-              confirmacao: id,
-              respondidos: respondeu ? comRespondido(pedido.treinoId) : retrato.respondidos,
-              ...(pedido.tipo === 'planoNovo' ||
-              pedido.tipo === 'mudarData' ||
-              pedido.tipo === 'mudarRitmo'
-                ? { edicao: null }
-                : null),
-            },
-            valor: id,
-          };
-        },
+        (novo) => depoisDeAplicar(previa, novo),
       );
+      return salva.ok ? sim(salva.valor.mudancas[0]!.id) : salva;
     },
 
     /** Depois da confirmação do diálogo (RN-47). */
@@ -471,26 +565,75 @@ export function criarLoja({
       const { hoje } = conferirODia();
       const deAgora = motor.respostasParaMudar(retrato.estado, hoje);
       if (!deAgora) return;
-      const respostas = semMarcar
-        ? motor.mudarRespostas(deAgora, { corridaMaisLongaKm: undefined })
-        : deAgora;
+      const como = { recomecar: recomecar || semMarcar };
+      const semAMaisLonga = semMarcar ? { corridaMaisLongaKm: undefined } : {};
+      const { estado } = retrato;
+      const respostas = motor.editarRespostas(estado, deAgora, semAMaisLonga, hoje, como);
+      const { distanciaKm: distanciaDaMeta } = respostas;
       mostrar({
-        edicao: { respostas, recomecar: recomecar || semMarcar, semMarcar, mudou: false },
+        edicao: { respostas, ...como, semMarcar, mudou: false, mexeu: false, distanciaDaMeta },
       });
     },
 
     editar(mudanca: RespostasParciais): void {
-      const { edicao } = retrato;
+      const { edicao, estado, contexto } = retrato;
       if (!edicao) return;
-      acoes.trocarEdicao(motor.mudarRespostas(edicao.respostas, mudanca, { emAndamento: true }));
+      const { hoje } = contexto;
+      const { metaSegundos, metaSugerida } = edicao.respostas;
+      const digitou = mudanca.metaSegundos !== undefined;
+      const metaDeAntes = digitou
+        ? (edicao.metaDeAntes ?? {
+            ...(metaSegundos === undefined ? null : { metaSegundos }),
+            ...(metaSugerida ? { metaSugerida } : null),
+            mexeu: edicao.mexeu,
+          })
+        : 'metaSegundos' in mudanca
+          ? null
+          : (edicao.metaDeAntes ?? null);
+      mostrarEdicao(
+        { ...edicao, metaDeAntes },
+        motor.editarRespostas(estado, edicao.respostas, mudanca, hoje, edicao),
+      );
+      // Outra distância leva a meta junto, digitada ou não.
+      const nova = retrato.edicao!;
+      if (nova.metaDeAntes && nova.distanciaDaMeta !== edicao.distanciaDaMeta) {
+        mostrar({ edicao: { ...nova, metaDeAntes: null } });
+      }
+    },
+
+    /** Saiu do campo da meta: a que ela digitou inteira passa a ser a última válida. */
+    assentarMeta(): void {
+      const { edicao } = retrato;
+      if (!edicao?.metaDeAntes) return;
+      if (semMetaIncompleta(edicao).respostas !== edicao.respostas) return;
+      mostrar({ edicao: { ...edicao, metaDeAntes: null } });
+    },
+
+    /** Saiu da tela com a meta apagada ou incompleta: volta a última válida (RN-78). */
+    reporMeta(): void {
+      const { edicao } = retrato;
+      if (!edicao?.metaDeAntes) return;
+      const inteira = semMetaIncompleta(edicao);
+      mostrarEdicao(inteira, inteira.respostas);
+    },
+
+    /** Há o que descartar? Uma meta apagada ou incompleta não é mudança. */
+    temOQueDescartar(): boolean {
+      const { edicao, estado, contexto } = retrato;
+      if (!edicao) return false;
+      const { respostas } = semMetaIncompleta(edicao);
+      return motor.classificarMudanca(estado, respostas, contexto.hoje) !== 'nada';
     },
 
     /** As respostas inteiras de uma alternativa de risco. */
     trocarEdicao(respostas: RespostasParciais): void {
       const { edicao, estado, contexto } = retrato;
       if (!edicao) return;
-      const mudou = motor.classificarMudanca(estado, respostas, contexto.hoje) !== 'nada';
-      mostrar({ edicao: { ...edicao, respostas, mudou } });
+      const { hoje } = contexto;
+      mostrarEdicao(
+        { ...edicao, metaDeAntes: null },
+        motor.aceitarAlternativa(estado, edicao.respostas, respostas, hoje, edicao),
+      );
     },
 
     descartarEdicao(): void {
@@ -505,25 +648,26 @@ export function criarLoja({
         const { hoje } = conferirODia();
         const { edicao, estado } = retrato;
         if (!edicao) return recusar(nao('nadaMudou'));
-        const { respostas, recomecar } = edicao;
-        const tipo = motor.classificarMudanca(estado, respostas, hoje);
-        if (tipo === 'nada' && !recomecar) return recusar(nao('nadaMudou'));
-        if (tipo === 'data' || tipo === 'ritmo') {
-          const completas = motor.completarRespostas(respostas, hoje);
-          if (!completas.ok) return nao({ tipo: 'respostas', erros: completas.erro });
-          if (tipo === 'ritmo') return recusar(prever(motor.pedidoDeRitmo(respostas)));
-          return recusar(prever({ tipo: 'mudarData', data: completas.valor.dataDoObjetivo! }));
+        const { respostas } = edicao;
+        // A mesma conta da linha acima do botão: a prévia não pode dizer outra coisa (UX-43).
+        const efeito = motor.efeitoDaEdicao(estado, respostas, hoje, edicao);
+        if (efeito.tipo === 'nada') return recusar(nao('nadaMudou'));
+        if (efeito.tipo === 'incompleta') return nao({ tipo: 'respostas', erros: efeito.erros });
+        if (efeito.tipo === 'recomeca') {
+          const montado = await montar(respostas);
+          return montado.ok
+            ? recusar(prever({ tipo: 'planoNovo', plano: montado.valor }))
+            : montado;
         }
-        const montado = await montar(respostas);
-        return montado.ok ? recusar(prever({ tipo: 'planoNovo', plano: montado.valor })) : montado;
+        const soAData = motor.classificarMudanca(estado, respostas, hoje) === 'data';
+        return recusar(
+          prever(
+            soAData
+              ? { tipo: 'mudarData', data: efeito.depois.dataDoObjetivo! }
+              : motor.pedidoDeRitmo(respostas),
+          ),
+        );
       });
-    },
-
-    /** "Ver o que muda" na tela do tempo recente: data, objetivo e nível não entram na conta. */
-    preverRitmo(): Resultado<Previa, MotivoDeRecusa> {
-      const { edicao } = retrato;
-      if (!edicao) return nao('nadaMudou');
-      return prever(motor.pedidoDeRitmo(edicao.respostas));
     },
 
     // Apple Watch

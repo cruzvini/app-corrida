@@ -11,9 +11,14 @@ export const BOTOES = {
   salvar: 'Salvar',
   desfazer: 'Desfazer',
   mudarOPlano: 'Mudar o plano',
+  planoNovo: 'Montar um plano novo',
   tentarDeNovo: 'Tentar de novo',
   apagarTudo: 'Apagar tudo',
 } as const;
+
+/** No Plano e no Perfil: plano concluído não se muda (RN-80). */
+export const botaoDoPlano = (concluido: boolean): string =>
+  concluido ? BOTOES.planoNovo : BOTOES.mudarOPlano;
 
 // --- Navegação -----------------------------------------------------------------------------------
 
@@ -143,8 +148,7 @@ export const HOJE = {
   marcarNaLinha: 'Marcar',
   fiz: 'Fiz',
   naoFiz: 'Não fiz',
-  trocar: 'Trocar',
-  planoNovo: 'Montar um plano novo',
+  planoNovo: BOTOES.planoNovo,
   verOQueTerminou: 'Ver o plano que terminou',
 } as const;
 
@@ -168,7 +172,6 @@ export const ANUNCIOS = {
 // --- Folhas --------------------------------------------------------------------------------------
 
 export const FAZER_EM_OUTRO_DIA = 'Fazer em outro dia';
-export const MUDAR_A_DATA = 'Mudar a data do objetivo';
 
 // --- Plano ---------------------------------------------------------------------------------------
 
@@ -177,15 +180,6 @@ export const PLANO = {
   semanaQueVem: 'Semana que vem',
   planoInteiro: 'Plano inteiro',
   mudancas: 'Mudanças no plano',
-} as const;
-
-// --- Mudar o plano -------------------------------------------------------------------------------
-
-export const MUDAR_O_PLANO = {
-  titulo: 'Mudar o plano',
-  apoio: 'Toque no que mudou. O plano só muda depois que você confirmar.',
-  verOQueMuda: 'Ver o que muda',
-  oQueMuda: 'O que muda',
 } as const;
 
 // --- Perfil e falha ------------------------------------------------------------------------------
@@ -214,7 +208,7 @@ export const FALHA_AO_ABRIR = {
 
 // --- Diálogos ------------------------------------------------------------------------------------
 
-/** Os três diálogos do app. Não existe outro. O de apagar tem um texto a mais no iPhone. */
+/** Os diálogos das telas; os da folha "Como foi?" são dela. */
 export const DIALOGOS = {
   desfazer: {
     titulo: 'Desfazer esta mudança?',
@@ -222,10 +216,18 @@ export const DIALOGOS = {
     cancelar: 'Cancelar',
     confirmar: 'Desfazer',
   },
+  /** O mesmo, com algum comentário guardado: ele não volta atrás (RN-85). */
+  desfazerComComentarios: {
+    titulo: 'Desfazer esta mudança?',
+    texto:
+      'O plano volta a como estava antes, e os seus comentários ficam. Depois, não dá para refazer.',
+    cancelar: 'Cancelar',
+    confirmar: 'Desfazer',
+  },
   apagar: {
     titulo: 'Apagar tudo?',
     texto:
-      'O plano, as marcações e as suas respostas somem do app, e não dá para desfazer. Uma cópia de segurança já feita pelo celular não é apagada.',
+      'O plano, as marcações, os comentários e as suas respostas somem do app, e não dá para desfazer. Uma cópia de segurança já feita pelo celular não é apagada.',
     cancelar: 'Cancelar',
     confirmar: 'Apagar tudo',
   },
@@ -233,7 +235,7 @@ export const DIALOGOS = {
   apagarNoIPhone: {
     titulo: 'Apagar tudo?',
     texto:
-      'O plano, as marcações e as suas respostas somem do app, e não dá para desfazer. Uma cópia de segurança já feita pelo celular e os treinos que você compartilhou não são apagados.',
+      'O plano, as marcações, os comentários e as suas respostas somem do app, e não dá para desfazer. Uma cópia de segurança já feita pelo celular e os treinos que você compartilhou não são apagados.',
     cancelar: 'Cancelar',
     confirmar: 'Apagar tudo',
   },

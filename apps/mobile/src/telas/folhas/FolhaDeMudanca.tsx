@@ -1,7 +1,7 @@
 // "Mudar treino" e o que sai dela: outro dia, antes e depois, não vou fazer, semana mais leve e data
 // do objetivo (RN-42 a RN-46). É uma folha só, que troca de passo por dentro: fechar em qualquer um
 // deles não muda nada (UX-06).
-import type { DataISO, Pedido } from '@app-corrida/rules-engine';
+import type { DataISO, Pedido, Resultado } from '@app-corrida/rules-engine';
 import {
   createContext,
   useContext,
@@ -20,6 +20,7 @@ import {
   BlocoDeAviso,
   Botao,
   Calendario,
+  ErroNoRodape,
   Folha,
   LinhaDeLista,
   ListaComDivisorias,
@@ -32,14 +33,19 @@ import {
   montarConfirmacao,
   useAcoes,
   useRetrato,
+  type FalhaAoConfirmar,
   type FolhaDaPrevia,
   type OpcaoDeMudar,
-  type Resposta,
 } from '../../estado';
 import { espaco, medidas } from '../../tema';
-import { BOTOES, falar, FAZER_EM_OUTRO_DIA, O_DIA_VIROU, textoDaRecusa } from '../../textos';
-import type { Origem } from '../../textos';
-import { useNavegar } from '../navegacao';
+import {
+  BOTOES,
+  falar,
+  FAZER_EM_OUTRO_DIA,
+  NAO_SALVOU,
+  O_DIA_VIROU,
+  textoDaRecusa,
+} from '../../textos';
 import { ConteudoDaPrevia } from './ConteudoDaPrevia';
 import { dadosDoPasso, type DadosDoPasso, type PassoDaFolha } from './passos';
 
@@ -49,6 +55,10 @@ interface Situacao {
   /** Que dia era ao abrir: se virar, a folha avisa e mostra a conta nova. */
   readonly hoje: DataISO;
   readonly recusa: string | null;
+  /** Não salvou: a folha continua aberta, com a escolha, e o mesmo botão tenta de novo (P-341). */
+  readonly naoSalvou?: boolean;
+  /** Até a gravação responder, a folha não sabe se a mudança valeu: não fecha nem troca de passo. */
+  readonly salvando?: boolean;
 }
 
 /** O que rola na folha, para o passo que precisa levar a pessoa até o que acabou de aparecer. */
@@ -70,10 +80,9 @@ type Props = {
   mudar: (situacao: Situacao | null) => void;
   /** A mudança valeu: a confirmação está no alto da tela. */
   aoConcluir: () => void;
-  origem: Origem | undefined;
 };
 
-export function FolhaDeMudanca({ situacao, mudar, aoConcluir, origem }: Props) {
+export function FolhaDeMudanca({ situacao, mudar, aoConcluir }: Props) {
   const { estado, contexto } = useRetrato();
   const passo = situacao?.pilha.at(-1) ?? null;
   const dados = useMemo(
@@ -87,63 +96,74 @@ export function FolhaDeMudanca({ situacao, mudar, aoConcluir, origem }: Props) {
   }
 
   const acoes = useAcoes();
-  const navegar = useNavegar();
   const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
   if (!ultima) return null;
 
-  const { pilha, hoje, recusa } = ultima.situacao;
-  const fechar = () => mudar(null);
+  const { pilha, hoje, recusa, naoSalvou = false, salvando = false } = ultima.situacao;
+  const [primeiro] = pilha;
+  const comVoltar = primeiro?.tipo === 'semanaMaisLeve' && primeiro.comVoltar;
+  const fechar = () => {
+    if (!salvando) mudar(null);
+  };
   const ir = (novo: PassoDaFolha) => mudar({ pilha: [...pilha, novo], hoje, recusa: null });
   const trocar = (novo: PassoDaFolha) =>
     mudar({ pilha: [...pilha.slice(0, -1), novo], hoje, recusa: null });
-  const voltar = () => mudar({ pilha: pilha.slice(0, -1), hoje, recusa: null });
+  const voltar = () => {
+    if (!salvando) mudar({ pilha: pilha.slice(0, -1), hoje, recusa: null });
+  };
 
-  const concluir = (resposta: Resposta<string | null>) => {
+  const concluir = async (salvar: () => Promise<Resultado<string | null, FalhaAoConfirmar>>) => {
+    if (situacao === null || salvando) return;
+    const parada = { ...situacao, naoSalvou: false, salvando: false };
+    mudar({ ...parada, salvando: true });
+    const resposta = await salvar();
     if (resposta.ok) {
       vibrar.sucesso();
-      fechar();
+      mudar(null);
       const agora = acoes.lerRetrato();
       const confirmacao = montarConfirmacao(agora.estado, agora.contexto, resposta.valor);
       if (confirmacao) anunciar(confirmacao.texto);
       aoConcluir();
-    } else if (resposta.erro !== 'repetido' && resposta.erro !== 'previaVencida') {
+    } else if (resposta.erro === 'gravacao') {
+      anunciar(NAO_SALVOU);
+      mudar({ ...parada, naoSalvou: true });
+    } else if (resposta.erro === 'previaVencida') {
+      // O dia virou: os dados já se refizeram, e a folha diz isso.
+      mudar(parada);
+    } else if (resposta.erro !== 'repetido') {
       const texto = textoDaRecusa(resposta.erro);
       anunciar(texto);
-      mudar({ ...ultima.situacao, recusa: texto });
+      mudar({ ...parada, recusa: texto });
     }
-    // Prévia vencida: o dia virou, os dados já se refizeram, e a folha diz isso.
   };
 
-  const escolher = (opcao: OpcaoDeMudar, treinoId: string | null) => {
+  const escolher = (opcao: OpcaoDeMudar, treinoId: string) => {
     switch (opcao) {
       case 'fazerHoje':
         return ir({
           tipo: 'previa',
-          pedido: { tipo: 'mover', treinoId: treinoId!, para: contexto.hoje },
+          pedido: { tipo: 'mover', treinoId: treinoId, para: contexto.hoje },
         });
       case 'outroDia':
-        return ir({ tipo: 'dias', id: treinoId! });
+        return ir({ tipo: 'dias', id: treinoId });
       case 'naoVouFazer':
-        return ir({ tipo: 'naoVouFazer', id: treinoId! });
+        return ir({ tipo: 'naoVouFazer', id: treinoId });
       case 'semanaMaisLeve':
         return ir({ tipo: 'semanaMaisLeve' });
       case 'mudarData':
         return ir({ tipo: 'mudarData' });
-      case 'outrasRespostas':
-        fechar();
-        acoes.comecarEdicao();
-        return navegar.abrirMudarOPlano(origem);
     }
   };
 
   const virou = hoje !== contexto.hoje && ultima.dados.temPrevia;
   const { titulo, apoio, conteudo, rodape } = desenhar(ultima.dados, {
+    salvando,
     escolher,
     fechar,
     prever: (pedido) => ir({ tipo: 'previa', pedido }),
     trocar,
-    aplicar: (previa) => concluir(acoes.aplicar(previa)),
-    naoFazer: (id) => concluir(acoes.naoFazer(id)),
+    aplicar: (previa) => void concluir(() => acoes.aplicar(previa)),
+    naoFazer: (id) => void concluir(() => acoes.naoFazer(id)),
   });
   const avisos = [virou && O_DIA_VIROU, recusa].filter((texto) => typeof texto === 'string');
 
@@ -154,8 +174,23 @@ export function FolhaDeMudanca({ situacao, mudar, aoConcluir, origem }: Props) {
       aoFechar={fechar}
       titulo={titulo}
       apoio={apoio}
-      voltar={pilha.length > 1 ? { rotulo: BOTOES.voltar, aoTocar: voltar } : undefined}
-      rodape={rodape}
+      voltar={
+        pilha.length > 1
+          ? { rotulo: BOTOES.voltar, aoTocar: voltar }
+          : comVoltar
+            ? { rotulo: BOTOES.voltar, aoTocar: fechar }
+            : undefined
+      }
+      rodape={
+        naoSalvou ? (
+          <>
+            <ErroNoRodape texto={NAO_SALVOU} testID="folha-nao-salvou" />
+            {rodape}
+          </>
+        ) : (
+          rodape
+        )
+      }
       refDaRolagem={rolagem}
     >
       {avisos.map((texto) => (
@@ -171,7 +206,9 @@ export function FolhaDeMudanca({ situacao, mudar, aoConcluir, origem }: Props) {
 // --- O desenho de cada passo ---------------------------------------------------------------------
 
 interface Comandos {
-  readonly escolher: (opcao: OpcaoDeMudar, treinoId: string | null) => void;
+  /** O botão que confirma espera a gravação. */
+  readonly salvando: boolean;
+  readonly escolher: (opcao: OpcaoDeMudar, treinoId: string) => void;
   readonly fechar: () => void;
   readonly prever: (pedido: Pedido) => void;
   readonly trocar: (passo: PassoDaFolha) => void;
@@ -187,7 +224,7 @@ interface Desenho {
 }
 
 function desenhar(dados: DadosDoPasso, comandos: Comandos): Desenho {
-  const { fechar } = comandos;
+  const { fechar, salvando } = comandos;
   const cancelar = <Botao rotulo={BOTOES.cancelar} variante="secundario" aoTocar={fechar} />;
   const soFechar = <Botao rotulo={BOTOES.fechar} variante="secundario" aoTocar={fechar} />;
 
@@ -199,7 +236,7 @@ function desenhar(dados: DadosDoPasso, comandos: Comandos): Desenho {
       const { folha, treinoId } = dados;
       return {
         titulo: folha.titulo,
-        apoio: folha.subtitulo ?? undefined,
+        apoio: folha.subtitulo,
         conteudo: (
           <>
             <View style={{ height: espaco[2] }} />
@@ -217,7 +254,6 @@ function desenhar(dados: DadosDoPasso, comandos: Comandos): Desenho {
                 />
               ))}
             </ListaComDivisorias>
-            {folha.nota && <Frase texto={folha.nota} apagada />}
           </>
         ),
         rodape: soFechar,
@@ -275,6 +311,7 @@ function desenhar(dados: DadosDoPasso, comandos: Comandos): Desenho {
             <Botao
               rotulo={folha.botao}
               testID="confirmar"
+              ocupado={salvando}
               aoTocar={() => comandos.aplicar(previa)}
             />
             {cancelar}
@@ -298,6 +335,7 @@ function desenhar(dados: DadosDoPasso, comandos: Comandos): Desenho {
             <Botao
               rotulo={folha.botao}
               testID="confirmar"
+              ocupado={salvando}
               aoTocar={() =>
                 folha.encaixar ? comandos.aplicar(folha.encaixar) : comandos.naoFazer(treinoId)
               }
@@ -306,6 +344,7 @@ function desenhar(dados: DadosDoPasso, comandos: Comandos): Desenho {
               rotulo={folha.outroBotao}
               variante="secundario"
               testID="outra-saida"
+              ocupado={folha.encaixar !== null && salvando}
               aoTocar={() => (folha.encaixar ? comandos.naoFazer(treinoId) : fechar())}
             />
           </>
@@ -344,6 +383,7 @@ function desenhar(dados: DadosDoPasso, comandos: Comandos): Desenho {
               <Botao
                 rotulo={escolha.folha.botao}
                 testID="confirmar"
+                ocupado={salvando}
                 aoTocar={() => comandos.aplicar(escolha.previa)}
               />
             }
@@ -383,10 +423,10 @@ function EfeitoDaDataEscolhida({ data, folha }: { data: DataISO; folha: FolhaDaP
   );
 }
 
-function Frase({ texto, apagada = false }: { texto: string; apagada?: boolean }) {
+function Frase({ texto }: { texto: string }) {
   return (
     <Margem style={estilos.frase}>
-      <Texto {...(apagada ? { estilo: 'apoio', cor: 'textoSecundario' } : null)}>{texto}</Texto>
+      <Texto>{texto}</Texto>
     </Margem>
   );
 }

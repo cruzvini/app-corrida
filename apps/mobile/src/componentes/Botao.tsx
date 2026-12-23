@@ -24,8 +24,10 @@ type PropsDoBotao = Acao & {
   icone?: NomeDoIcone;
   /** Já está fazendo: o texto diz o que é, e outro toque não conta. */
   ocupado?: boolean;
-  /** "Apagar tudo": texto em âmbar, para não parecer uma ação comum. */
+  /** "Apagar tudo": texto na cor de link, sem o fundo da ação principal. */
   destrutivo?: boolean;
+  /** Ocupa a altura de quem o contém: no diálogo, os dois têm a do que quebrar em duas linhas. */
+  esticado?: boolean;
   /** Para devolver o foco do leitor de tela a ele (`focarNoLeitor`). */
   ref?: Ref<AlvoDeFoco>;
   testID?: string;
@@ -40,6 +42,7 @@ export function Botao({
   icone,
   ocupado = false,
   destrutivo = false,
+  esticado = false,
   ref,
   testID,
 }: PropsDoBotao) {
@@ -49,7 +52,7 @@ export function Botao({
   const noAviso = superficie === 'aviso' || superficie === 'avisoNoTopo';
   const principal = variante === 'principal';
   const compacto = tamanho === 'compacto';
-  const corDoTexto: NomeDaCor = destrutivo ? 'risco' : principal ? 'sobreCor' : 'texto';
+  const corDoTexto: NomeDaCor = destrutivo ? 'traco' : principal ? 'sobreCor' : 'texto';
 
   return (
     <Pressable
@@ -63,6 +66,7 @@ export function Botao({
         estilos.botao,
         icone && !compacto && estilos.comIcone,
         compacto && estilos.compacto,
+        esticado && estilos.esticado,
         compacto && (icone || noAviso) && estilos.justo,
         principal
           ? { backgroundColor: pressed && !ocupado ? cores.corPressionada : cores.cor }
@@ -88,21 +92,12 @@ export function Botao({
 }
 
 type PropsDoLink = Acao & {
-  cor?: 'traco' | 'risco';
   icone?: NomeDoIcone;
   ref?: Ref<AlvoDeFoco>;
   testID?: string;
 };
 
-export function Link({
-  rotulo,
-  aoTocar,
-  rotuloDeAcessibilidade,
-  cor = 'traco',
-  icone,
-  ref,
-  testID,
-}: PropsDoLink) {
+export function Link({ rotulo, aoTocar, rotuloDeAcessibilidade, icone, ref, testID }: PropsDoLink) {
   // Sobre o topo o link é branco como o texto: dentro do aviso, só o sublinhado o distingue.
   const sublinhado = useSuperficie() === 'avisoNoTopo';
   return (
@@ -118,10 +113,10 @@ export function Link({
         pressed && { opacity: 0.6 },
       ]}
     >
-      {icone && <Icone nome={icone} tamanho={medidas.navegacao.icone} cor={cor} />}
+      {icone && <Icone nome={icone} tamanho={medidas.navegacao.icone} cor="traco" />}
       <Texto
         estilo="textoForte"
-        cor={cor}
+        cor="traco"
         style={[estilos.textoDoLink, sublinhado && estilos.sublinhado]}
       >
         {rotulo}
@@ -200,6 +195,7 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
     gap: medidas.botao.vao,
   },
+  esticado: { flexGrow: 1 },
   comIcone: { gap: medidas.botao.vaoLargo },
   compacto: {
     minHeight: medidas.botao.alturaCompacta,
@@ -227,7 +223,8 @@ const estilos = StyleSheet.create({
   linksComLetraGrande: { marginTop: espaco[2] },
   linksNoAviso: { marginBottom: -10 },
   // A seta do voltar encosta na margem: o desenho dela já tem folga por dentro.
-  linkComIcone: { marginLeft: -4 },
+  // Com margem, a caixa perderia os 4, e um nome de duas palavras quebraria sem precisar.
+  linkComIcone: { left: -4 },
   par: { gap: medidas.botao.entre },
   emLinha: { flexDirection: 'row' },
   empilhado: { flexDirection: 'column' },

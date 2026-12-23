@@ -1,39 +1,48 @@
 // O Hoje: o que fazer agora, o que mudou, o que ficou sem resposta e os dias em volta.
-import { useFocusEffect } from 'expo-router';
-import { useCallback, useMemo, useRef, useState, type ComponentRef } from 'react';
+import { useFocusEffect, useNavigation } from 'expo-router';
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ComponentRef,
+  type RefObject,
+} from 'react';
 import { StyleSheet, View, type ScrollView } from 'react-native';
 
 import {
   BlocoDeAviso,
   DataESemana,
-  FaixaDeSeteDias,
-  LinhaComAcoes,
-  Link,
+  FaixaDeSemanas,
   Margem,
   Tela,
-  Texto,
   Topo,
   vibrar,
+  type RefDaFaixa,
 } from '../../componentes';
 import {
   montarHoje,
   montarNaoVouFazer,
   useAcoes,
   useRetrato,
+  type DiaDaTela,
+  type FaixaDaTela,
   type TelaHoje as Conteudo,
 } from '../../estado';
 import { espaco, medidas } from '../../tema';
-import { HOJE, NOME_DA_SITUACAO, PLANO_PRONTO } from '../../textos';
+import { PLANO_PRONTO } from '../../textos';
 import { AvisoDaSemana } from '../comum/AvisoDaSemana';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
 import { AvisoNoTopo, useConfirmacao } from '../comum/AvisoNoTopo';
 import { useAcoesDoAviso } from '../comum/useAcoesDoAviso';
+import { useComoFoi } from '../comum/useComoFoi';
 import { useDesfazer } from '../comum/useDesfazer';
 import { useMarcar } from '../comum/useMarcar';
 import { FolhaDeMudanca, useFolhaDeMudanca } from '../folhas/FolhaDeMudanca';
 import { useNavegar } from '../navegacao';
 import { FolhaDoDia } from './FolhaDoDia';
-import { DiaDeDescanso, PlanoConcluido, PlanoPorComecar, TreinoDeHoje } from './partes';
+import { DiaDeDescanso, OutraDoDia, PlanoConcluido, PlanoPorComecar, TreinoDeHoje } from './partes';
 import { TreinosSemResposta } from './Pendentes';
 
 export function TelaHoje() {
@@ -72,7 +81,7 @@ function Hoje({ tela }: { tela: Conteudo }) {
     ),
   );
 
-  const abrirTreino = (id: string) => navegar.abrirTreino(id, 'hoje');
+  const abrirTreino = useCallback((id: string) => navegar.abrirTreino(id, 'hoje'), [navegar]);
   const naoFazer = (id: string) => {
     // Puxado que ainda cabe na semana: antes de responder, a chance de passar para outro dia.
     if (montarNaoVouFazer(estado, contexto, id)?.encaixar) folha.abrir({ tipo: 'naoVouFazer', id });
@@ -82,6 +91,22 @@ function Hoje({ tela }: { tela: Conteudo }) {
     }
   };
   const doAviso = useAcoesDoAviso('hoje', folha.abrir);
+  const comoFoi = useComoFoi();
+  const tocarNoDia = useCallback(
+    ({ treinos, chave }: DiaDaTela) => {
+      const [unico, ...outros] = treinos;
+      if (unico === undefined) return undefined;
+      return outros.length === 0
+        ? () => abrirTreino(unico)
+        : () => setDia({ data: chave, aberta: true });
+    },
+    [abrirTreino],
+  );
+  const refDaFaixa = useRef<RefDaFaixa>(null);
+  useAbaTocadaDeNovo(() => {
+    refDaFaixa.current?.voltarAHoje();
+    irParaOAlto();
+  });
 
   const { principal, volta, mudou, pendentes, outras, faixa, planoPronto } = tela;
   const temAvisoNoTopo = confirmacao !== null || recado !== null || volta !== null;
@@ -92,6 +117,7 @@ function Hoje({ tela }: { tela: Conteudo }) {
       aoAbrir={abrirTreino}
       aoFazer={marcar}
       aoNaoFazer={naoFazer}
+      aoDesmarcar={desmarcar}
     />
   );
 
@@ -125,7 +151,10 @@ function Hoje({ tela }: { tela: Conteudo }) {
           )}
           {/* No plano concluído, o objetivo sem resposta vem antes do resumo. */}
           {semRotulo && semResposta}
-          <View style={temAvisoNoTopo ? estilos.principalComAviso : estilos.principal} />
+          {/* O nome da outra atividade já traz o respiro dele. */}
+          {(temAvisoNoTopo || !(principal.tipo === 'treino' && principal.atividade)) && (
+            <View style={temAvisoNoTopo ? estilos.principalComAviso : estilos.principal} />
+          )}
         </Topo>
         <View>
           {principal.tipo === 'treino' && (
@@ -136,6 +165,7 @@ function Hoje({ tela }: { tela: Conteudo }) {
               aoDesmarcar={() => desmarcar(principal.id)}
               aoMudar={() => folha.abrir({ tipo: 'mudarTreino', id: principal.id })}
               aoVoltarParaOPlano={() => voltarParaOPlano(principal.id)}
+              aoRegistrar={() => comoFoi.abrir(principal.id)}
             />
           )}
           {principal.tipo === 'descanso' && (
@@ -160,26 +190,15 @@ function Hoje({ tela }: { tela: Conteudo }) {
             />
           )}
         </View>
-        {outras.map(({ id, nome, atividade, situacao, rotuloDeMarcar }) => (
-          <View key={id} style={estilos.outra}>
-            <LinhaComAcoes
-              nome={nome}
-              testID={`outra-${id}`}
-              {...(atividade ? { atividade } : null)}
-              aoTocar={() => abrirTreino(id)}
-            >
-              {situacao === 'previsto' ? (
-                <Link
-                  rotulo={HOJE.marcarNaLinha}
-                  rotuloDeAcessibilidade={rotuloDeMarcar}
-                  aoTocar={() => marcar(id)}
-                  testID={`outra-${id}-marcar`}
-                />
-              ) : (
-                <Texto estilo="apoioForte">{NOME_DA_SITUACAO[situacao]}</Texto>
-              )}
-            </LinhaComAcoes>
-          </View>
+        {outras.map((treino) => (
+          <OutraDoDia
+            key={treino.id}
+            treino={treino}
+            aoAbrir={() => abrirTreino(treino.id)}
+            aoMarcar={() => marcar(treino.id)}
+            aoDesmarcar={() => desmarcar(treino.id)}
+            aoRegistrar={() => comoFoi.abrir(treino.id)}
+          />
         ))}
         {mudou && (
           <Margem style={estilos.bloco}>
@@ -191,17 +210,7 @@ function Hoje({ tela }: { tela: Conteudo }) {
         <View style={estilos.sobra} />
         {faixa && (
           <View style={estilos.faixa}>
-            <FaixaDeSeteDias
-              dias={faixa.map(({ treinos, ...umDia }) => ({
-                ...umDia,
-                aoTocar:
-                  treinos.length === 0
-                    ? undefined
-                    : treinos.length === 1
-                      ? () => abrirTreino(treinos[0]!)
-                      : () => setDia({ data: umDia.chave, aberta: true }),
-              }))}
-            />
+            <Faixa faixa={faixa} tocarNoDia={tocarNoDia} refDaFaixa={refDaFaixa} />
           </View>
         )}
         {planoPronto && (
@@ -220,9 +229,57 @@ function Hoje({ tela }: { tela: Conteudo }) {
         aoFechar={() => setDia((antes) => ({ ...antes, aberta: false }))}
         aoAbrir={abrirTreino}
       />
-      <FolhaDeMudanca {...folha.props} origem="hoje" />
+      <FolhaDeMudanca {...folha.props} />
+      {comoFoi.folha}
       {dialogo}
     </>
+  );
+}
+
+type PropsDaFaixa = {
+  faixa: FaixaDaTela;
+  tocarNoDia: (dia: DiaDaTela) => (() => void) | undefined;
+  refDaFaixa: RefObject<RefDaFaixa | null>;
+};
+
+/** As semanas com o toque de cada dia. Só ela anda: o resto do Hoje não muda (RN-89). */
+function Faixa({ faixa, tocarNoDia, refDaFaixa }: PropsDaFaixa) {
+  const { aoAbrir, quantas, posicaoDeHoje, semanaEm } = faixa;
+  const comToque = useCallback(
+    (dias: readonly DiaDaTela[]) => dias.map((dia) => ({ ...dia, aoTocar: tocarNoDia(dia) })),
+    [tocarNoDia],
+  );
+  const semanaComToque = useCallback(
+    (posicao: number) => {
+      const semana = semanaEm(posicao);
+      return { ...semana, dias: comToque(semana.dias) };
+    },
+    [semanaEm, comToque],
+  );
+  return (
+    <FaixaDeSemanas
+      ref={refDaFaixa}
+      aoAbrir={{ ...aoAbrir, dias: comToque(aoAbrir.dias) }}
+      quantas={quantas}
+      posicaoDeHoje={posicaoDeHoje}
+      semanaEm={semanaComToque}
+    />
+  );
+}
+
+/** A aba Hoje, tocada quando já se está nela, volta a hoje e ao alto. */
+function useAbaTocadaDeNovo(aoTocar: () => void) {
+  const navegacao = useNavigation();
+  const ultimo = useRef(aoTocar);
+  useEffect(() => {
+    ultimo.current = aoTocar;
+  });
+  useEffect(
+    () =>
+      navegacao.addListener('tabPress' as never, () => {
+        if (navegacao.isFocused()) ultimo.current();
+      }),
+    [navegacao],
   );
 }
 
@@ -231,7 +288,6 @@ const estilos = StyleSheet.create({
   avisoNoTopo: { marginTop: espaco[3] },
   principal: { height: espaco[2] },
   principalComAviso: { height: espaco[3] },
-  outra: { marginTop: 10 },
   bloco: { marginTop: espaco[4] },
   sobra: { flex: 1 },
   faixa: { marginTop: 14 },

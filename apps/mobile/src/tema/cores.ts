@@ -1,7 +1,8 @@
-// Cores do Live Run nos temas claro e escuro (ADR 0251). Valores, usos e contraste em
-// docs/entregas/002-blocos-workout-e-cores/3-design.md.
+// Cores do Live Run nos temas claro e escuro (ADRs 0251 e 0264). Valores, usos e contraste em
+// docs/entregas/, no 3-design.md da 002 e da 003.
 //
-// O vermelho só aparece em ação, na linha do treino e no que foi feito. `cor` é preenchimento e
+// O vermelho só aparece em ação e na linha do treino. O verde é só o disco do sinal de feito, e o
+// amarelo, só fundo de risco e de erro: nenhum dos dois serve para letra. `cor` é preenchimento e
 // linha, e nunca letra; `traco` é só link e ícone de ação. São tons diferentes, e trocar um pelo
 // outro quebra o contraste.
 
@@ -22,14 +23,18 @@ const claro = {
   contorno: '#7C7779',
   texto: '#1C191A',
   textoSecundario: '#5E5859',
-  /** Botão principal, linha do treino, gráfico, marca e campo de feito. */
+  /** Botão principal, linha do treino, gráfico e a área do que já foi corrido. */
   cor: '#E8102A',
   corPressionada: '#C40D23',
-  /** Link e ícone de ação sobre o chão, a superfície e a folha. */
+  /** Link, ícone de ação e "Apagar" sobre o chão, a superfície e a folha. */
   traco: '#C40D23',
   sobreCor: '#FFFFFF',
-  /** Risco, erro de campo e "Apagar tudo". */
-  risco: '#8A4B00',
+  /** O disco do sinal de feito, com o visto em `sobreCor`. Nunca letra, borda ou fundo. */
+  feito: '#0E9448',
+  /** Fundo de risco e de erro. Nunca letra nem ícone. */
+  alerta: '#FFCB2E',
+  /** Letra e ícone sobre `alerta`. */
+  sobreAlerta: '#1C191A',
   /** Atrás da folha e do diálogo. */
   veu: 'rgba(18, 16, 17, 0.5)',
   /** O topo da tela, com o treino, e a coluna de hoje na faixa. Igual nos dois temas. */
@@ -62,7 +67,9 @@ const escuro: Cores = {
   corPressionada: '#C40D23',
   traco: '#FF6B76',
   sobreCor: '#FFFFFF',
-  risco: '#FFB74D',
+  feito: '#0E9448',
+  alerta: '#FFCB2E',
+  sobreAlerta: '#1C191A',
   veu: 'rgba(0, 0, 0, 0.62)',
   topo: '#2A2729',
   sobreTopo: '#FFFFFF',

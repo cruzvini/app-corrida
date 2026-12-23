@@ -20,7 +20,7 @@ import { useNavegar } from '../navegacao';
 
 export function TelaPerfil() {
   const tela = useTela(montarPerfil);
-  const { comecarEdicao } = useAcoes();
+  const { comecarEdicao, comecarPlanoNovo } = useAcoes();
   const { abrirMudarOPlano, abrirTempoRecente } = useNavegar();
   const { pedir, dialogo } = useApagarTudo();
   if (!tela) return null;
@@ -58,11 +58,12 @@ export function TelaPerfil() {
         </ListaComDivisorias>
         <Margem style={estilos.mudar}>
           <Botao
-            rotulo={BOTOES.mudarOPlano}
+            rotulo={tela.botao}
             variante="secundario"
             tamanho="compacto"
             testID="perfil-mudar-o-plano"
             aoTocar={() => {
+              if (tela.concluido) return comecarPlanoNovo('objetivo');
               comecarEdicao();
               abrirMudarOPlano('perfil');
             }}
@@ -73,7 +74,7 @@ export function TelaPerfil() {
             {PERFIL.nesteCelular}
           </Texto>
           <Texto>{ehIPhone() ? PERFIL.ondeFicamNoIPhone : PERFIL.ondeFicam}</Texto>
-          <Link rotulo={BOTOES.apagarTudo} cor="risco" aoTocar={pedir} testID="apagar-tudo" />
+          <Link rotulo={BOTOES.apagarTudo} aoTocar={pedir} testID="apagar-tudo" />
         </Margem>
         <View style={estilos.sobra} />
         <Margem style={estilos.aviso}>

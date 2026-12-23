@@ -148,7 +148,32 @@ export interface LinhaDoPlano {
   readonly nota?: string;
 }
 
-/** "Mudar o plano": só o que muda no plano inteiro, com antes e depois. */
+const longaoEmTexto = ({ maiorLongaoKm }: MedidaDoPlano): string =>
+  maiorLongaoKm === null ? 'Sem longão' : distancia(maiorLongaoKm);
+
+const paceDoLeveEmTexto = ({ paceDoLeve }: MedidaDoPlano): string =>
+  paceDoLeve ? faixaDePace(paceDoLeve) : 'Sem pace';
+
+/** O que a troca causa no plano inteiro, na prévia: o pace, as semanas até o objetivo e o longão. */
+export function oQueATrocaCausa({ antes, depois }: NonNullable<Mudanca['plano']>): LinhaDoPlano[] {
+  const linha = (rotulo: string, dizer: (medida: MedidaDoPlano) => string) => ({
+    rotulo,
+    antes: dizer(antes),
+    depois: dizer(depois),
+  });
+  // Com a mesma data, faltam as mesmas semanas. Sem data de um dos lados, a linha "Data" já diz.
+  const comSemanas =
+    antes.semanas !== null && depois.semanas !== null && antes.data !== depois.data;
+  return [
+    linha('Pace do leve', paceDoLeveEmTexto),
+    ...(comSemanas
+      ? [linha('Semanas até o objetivo', ({ semanas }) => contar(semanas!, 'semana'))]
+      : []),
+    linha('Maior longão', longaoEmTexto),
+  ].filter(({ antes: de, depois: para }) => de !== para);
+}
+
+/** No registro: só o que muda no plano inteiro, com antes e depois. */
 export function linhasDoPlano(
   { antes, depois }: NonNullable<Mudanca['plano']>,
   hoje: DataISO,
@@ -157,8 +182,6 @@ export function linhasDoPlano(
   const data = (medida: MedidaDoPlano) =>
     medida.data === null ? 'Sem data final' : maiuscula(dataCompleta(medida.data, hoje));
   const semanas = ({ semanas: total }: MedidaDoPlano) => contar(total!, 'semana');
-  const longao = ({ maiorLongaoKm }: MedidaDoPlano) =>
-    maiorLongaoKm === null ? 'Sem longão' : distancia(maiorLongaoKm);
 
   const linha = (rotulo: string, dizer: (medida: MedidaDoPlano) => string): LinhaDoPlano => {
     const [de, para] = [dizer(antes), dizer(depois)];
@@ -176,11 +199,9 @@ export function linhasDoPlano(
       linha('Tempo recente', ({ tempoRecente }) =>
         tempoRecente ? tempoEmTexto(tempoRecente) : PERFIL.semTempo,
       ),
-      linha('Pace do leve', ({ paceDoLeve }) =>
-        paceDoLeve ? faixaDePace(paceDoLeve) : 'Sem pace',
-      ),
+      linha('Pace do leve', paceDoLeveEmTexto),
       linha('Meta', ({ metaSegundos }) => (metaSegundos ? tempo(metaSegundos) : 'Sem meta')),
-      linha('Maior longão', longao),
+      linha('Maior longão', longaoEmTexto),
     ].filter(({ depois: novo }) => novo !== null);
   }
   return [
@@ -189,7 +210,7 @@ export function linhasDoPlano(
     ...(comSemanas
       ? [linha(tipo === 'planoNovo' ? 'Semanas até o objetivo' : 'Semanas', semanas)]
       : []),
-    linha('Maior longão', longao),
+    linha('Maior longão', longaoEmTexto),
   ].filter(({ depois: novo }) => novo !== null);
 }
 
@@ -237,18 +258,15 @@ export function linhasDaDataNova({ antes, depois }: NonNullable<Mudanca['plano']
 // --- Tempo recente e meta com o plano em andamento (RN-68) ---------------------------------------
 
 /**
- * "O plano continua de onde está, e as corridas que faltam ganham pace. Os dias e as distâncias não
- * mudam." A segunda frase só aparece quando nenhum dia, nem dos que ainda vêm, muda (UX-30).
+ * "As corridas que faltam ganham pace. Os dias e as distâncias não mudam." O título já diz que o plano
+ * continua. A segunda frase só aparece quando nenhum dia, nem dos que ainda vêm, muda (UX-30).
  */
 export function apoioDoRitmo(
   { antes, depois }: NonNullable<Mudanca['plano']>,
   { comCaminhada, mudaDistancia }: { comCaminhada: boolean; mudaDistancia: boolean },
-): string {
-  const continua = 'O plano continua de onde está';
+): string | null {
   const lento = depois.tempoRecente !== null && depois.paceDoLeve === null;
-  if (comCaminhada) {
-    return `${continua}. ${lento ? PASSO_TEMPO.leveSemPace : PASSO_TEMPO.notaDaCaminhada}`;
-  }
+  if (comCaminhada) return lento ? PASSO_TEMPO.leveSemPace : PASSO_TEMPO.notaDaCaminhada;
   const mudouOTempo = JSON.stringify(antes.tempoRecente) !== JSON.stringify(depois.tempoRecente);
   const igual = JSON.stringify(antes.paceDoLeve) === JSON.stringify(depois.paceDoLeve);
   const pace = !antes.paceDoLeve
@@ -259,11 +277,12 @@ export function apoioDoRitmo(
   // Só com outra meta, o leve continua com o pace de antes, e "as corridas mudam" não seria verdade.
   const primeira =
     lento && mudouOTempo
-      ? `${continua}. ${PASSO_TEMPO.leveSemPace}`
+      ? PASSO_TEMPO.leveSemPace
       : igual
-        ? `${continua}.`
-        : `${continua}, e as corridas que faltam ${pace}.`;
-  return mudaDistancia ? primeira : `${primeira} Os dias e as distâncias não mudam.`;
+        ? null
+        : `As corridas que faltam ${pace}.`;
+  const partes = [primeira, mudaDistancia ? null : 'Os dias e as distâncias não mudam.'];
+  return partes.filter(Boolean).join(' ') || null;
 }
 
 /** Embaixo de "Maior longão", só quando a causa é o ritmo, que mudou o teto dele em horas (RN-68). */
@@ -276,18 +295,15 @@ export function notaDoLongaoComRitmo(temTempo: boolean): string {
 /** Embaixo de "Mudar a data do objetivo", nas folhas. */
 export const APOIO_DA_DATA_NOVA = 'O plano continua de onde está e se ajusta à data nova.';
 
-/** Em "O que muda", quando só a data mudou. */
+/** Na prévia, quando só a data mudou. O título já diz que o plano continua. */
 export function apoioDaDataNova(mudam: boolean, comecou: boolean): string {
-  const dias = mudam
+  return mudam
     ? 'Os dias abaixo mudam.'
     : `${comecou ? 'Esta semana e a próxima' : 'As primeiras semanas'} não mudam.`;
-  return `O plano continua de onde está. ${dias}`;
 }
 
-/** "Vale a partir de amanhã. O que você já fez continua no Plano, em Semanas anteriores." */
-export function apoioDoPlanoNovo(inicio: DataISO, hoje: DataISO): string {
-  return `Vale a partir de ${diaEmFrase(inicio, hoje)}. O que você já fez continua no Plano, em Semanas anteriores.`;
-}
+/** Somado à confirmação de um plano novo que não começa hoje. */
+export const ELE_COMECA_AMANHA = 'Ele começa amanhã.';
 
 export const NAO_SALVOU = 'Não consegui salvar. Tente de novo.';
 export const NADA_MAIS_MUDA = 'Nenhum outro treino muda.';
@@ -299,7 +315,6 @@ export const SEM_MUDANCAS = {
   texto: 'Quando você mudar um treino ou o plano se ajustar, o antes e o depois ficam aqui.',
 } as const;
 export const SO_A_MAIS_RECENTE = 'Só a mudança mais recente pode ser desfeita.';
-export const VOCE_NAO_MUDOU_NADA = 'Você ainda não mudou nada.';
 
 function botaoDoRitmo({
   tempo: tempoNovo,

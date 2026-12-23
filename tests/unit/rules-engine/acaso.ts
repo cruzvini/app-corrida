@@ -14,6 +14,10 @@ import {
   diasDe,
   diasEntre,
   domingoDe,
+  editarRespostas,
+  efeitoDaEdicao,
+  faixaDoHoje,
+  GRUPOS,
   iniciarPlano,
   lerEstado,
   limitesParaMudarAData,
@@ -22,11 +26,14 @@ import {
   momentoDoPlano,
   mudarRespostas,
   opcoesDeDia,
+  oQueRegistrar,
   pausaDeHoje,
+  pedidoDeRitmo,
   prever,
   recusaDeDesfazer,
   respostasParaMudar,
   riscosEmVigor,
+  salvarRegistro,
   segundaDe,
   semanasAnteriores,
   somarDias,
@@ -56,6 +63,9 @@ const treinosDe = (estado: Estado): Treino[] =>
   [...estado.anteriores, ...(estado.plano ? [estado.plano] : [])].flatMap(({ semanas }) =>
     semanas.flatMap(({ treinos }) => treinos ?? []),
   );
+
+/** Só os dados: a ordem dos campos e os ausentes não contam. */
+const ordenado = (dados: object): unknown => JSON.parse(JSON.stringify(dados));
 
 /** Os treinos que ainda vão acontecer na semana de hoje. */
 const daSemanaDeHoje = ({ plano }: Estado, hoje: DataISO): Treino[] =>
@@ -220,12 +230,73 @@ export function previaIncompleta(
   return refeito && sobra ? [`RN-42.2: ${sobra} não muda e a prévia mostra`] : [];
 }
 
-function mudouOPassado(antes: Estado, depois: Estado, hoje: DataISO, livre?: string): string[] {
+/** O que desfazer pode mexer: o treino que a mudança deixou como não feito, mesmo que o dia já passou. */
+function livresAoDesfazer({ mudancas: [mudanca] }: Estado): string[] {
+  const postos = mudanca!.dias.flatMap(({ depois }) => depois);
+  return [
+    mudanca!.naoFeito ?? '',
+    ...postos.filter(({ situacao }) => situacao === 'naoFeito').map(({ id }) => id),
+  ];
+}
+
+function mudouOPassado(
+  antes: Estado,
+  depois: Estado,
+  hoje: DataISO,
+  livres: readonly string[],
+): string[] {
   const agora = new Map(treinosDe(depois).map((treino) => [treino.id, treino]));
   return treinosDe(antes)
-    .filter(({ data, situacao, id }) => (data < hoje || situacao === 'feito') && id !== livre)
+    .filter(
+      ({ data, situacao, id }) => (data < hoje || situacao === 'feito') && !livres.includes(id),
+    )
     .filter((treino) => !isDeepStrictEqual(agora.get(treino.id), treino))
     .map(({ id, data }) => `7: mexeu em ${id}, de ${data}`);
+}
+
+/** RN-85: nenhuma mudança apaga nem troca um comentário, e o treino dele continua existindo. */
+function comentarioSumiu(antes: Estado, depois: Estado, livre?: string): string[] {
+  const agora = new Map(depois.registros.map((registro) => [registro.treinoId, registro]));
+  const existem = new Set(treinosDe(depois).map(({ id }) => id));
+  return antes.registros
+    .filter(({ comentario, treinoId }) => comentario !== null && treinoId !== livre)
+    .filter(
+      ({ comentario, treinoId }) =>
+        agora.get(treinoId)?.comentario !== comentario || !existem.has(treinoId),
+    )
+    .map(({ treinoId }) => `RN-85: sumiu o comentário de ${treinoId}`);
+}
+
+/** RN-89: todo treino está na faixa, uma vez, e dia sem detalhe nunca vira descanso. */
+function problemasDaFaixa(estado: Estado, hoje: DataISO, abertos: ReadonlySet<DataISO>): string[] {
+  const { semanas } = faixaDoHoje(estado, hoje);
+  const dias = semanas.flatMap((semana) => semana.dias);
+  const erros: string[] = [];
+  if (dias.some(({ data }, i) => data !== somarDias(dias[0]!.data, i))) erros.push('RN-89: pulou');
+  const naFaixa = dias.flatMap(({ treinos }) => treinos.map(({ treino }) => treino.id)).sort();
+  const todos = treinosDe(estado).map(({ id }) => id);
+  if (!isDeepStrictEqual(naFaixa, todos.sort())) erros.push('RN-89: treino fora da faixa');
+  const semDetalhe = (estado.plano?.semanas ?? []).filter(({ treinos }) => treinos === null);
+  const errado = dias.find(
+    ({ data, tipo }) =>
+      tipo === 'descanso' && semDetalhe.some(({ inicio, fim }) => data >= inicio && data <= fim),
+  );
+  if (errado) erros.push(`RN-89: ${errado.data} parece descanso`);
+  // Os dias ganham treinos quando o app abre neles, antes deles na semana ou na semana anterior.
+  const comTreinos = (data: DataISO) =>
+    diasDe(somarDias(segundaDe(data), -7), data).some((dia) => abertos.has(dia));
+  // As duas primeiras semanas de um plano já nascem com treinos.
+  const nasceuAssim = (data: DataISO) =>
+    [...estado.anteriores, ...(estado.plano ? [estado.plano] : [])].some(({ semanas }) =>
+      semanas.slice(0, 2).some(({ inicio, fim }) => data >= inicio && data <= fim),
+    );
+  for (const { data, tipo } of dias) {
+    if (tipo === 'appFechado' && comTreinos(data)) erros.push(`RN-89: o app abriu em ${data}`);
+    if (tipo === 'descanso' && !comTreinos(data) && !nasceuAssim(data)) {
+      erros.push(`RN-89: ${data} passou com o app fechado, e diz descanso`);
+    }
+  }
+  return erros;
 }
 
 export interface Resumo {
@@ -238,25 +309,35 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
   let estado = inicial;
   let hoje = comeco;
   const historia: string[] = [];
+  const abertos = new Set([comeco]);
   const acoes = new Map<string, number>();
   const falhar = (erros: string[]): Resumo => ({
     erros: erros.map((erro) => `${erro} | hoje ${hoje} | ${historia.slice(-6).join(' > ')}`),
     acoes,
   });
 
-  const trocar = (nome: string, novo: Estado, livre?: string): string[] => {
+  const trocar = (
+    nome: string,
+    novo: Estado,
+    livre: string | readonly string[] = [],
+    apagado?: string,
+  ): string[] => {
     historia.push(`${hoje.slice(5)} ${nome}`);
     acoes.set(nome.split(' ')[0]!, (acoes.get(nome.split(' ')[0]!) ?? 0) + 1);
     const erros = [
-      ...mudouOPassado(estado, novo, hoje, livre),
+      ...mudouOPassado(estado, novo, hoje, typeof livre === 'string' ? [livre] : livre),
       ...problemasDoEstado(novo, hoje),
+      ...comentarioSumiu(estado, novo, apagado),
       ...(abrirODia(novo, em(hoje, '20:00')) === novo ? [] : ['abrir de novo mudou algo']),
     ];
     // Gravar e ler custa caro: uma vez a cada 4 passos basta.
     if (historia.length % 4 === 0) {
+      erros.push(...problemasDaFaixa(novo, hoje, abertos));
       const lido = lerEstado(JSON.stringify(novo));
       if (!lido.ok) erros.push(`não leu: ${lido.erro}`);
-      else if (abrirODia(lido.valor, em(hoje, '21:00')) !== lido.valor) {
+      else if (!isDeepStrictEqual(lido.valor.registros, novo.registros)) {
+        erros.push('RN-93: o registro não voltou igual');
+      } else if (abrirODia(lido.valor, em(hoje, '21:00')) !== lido.valor) {
         erros.push('abrir depois de ler mudou algo');
       }
     }
@@ -279,6 +360,7 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
     const erros = [
       ...previaIncompleta(estado, novo.valor, previa.valor, hoje),
       ...devolveuAPausa(estado, novo.valor, hoje),
+      ...comentarioSumiu(estado, volta.valor),
     ];
     if (erros.length > 0) return erros.map((erro) => `${erro} em ${pedido.tipo}`);
     if (!isDeepStrictEqual(volta.valor.plano, estado.plano)) {
@@ -293,11 +375,67 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
     return lista.length > 0 ? s.um(lista) : null;
   };
 
+  /** RN-83 e RN-84: comenta, edita, apaga ou troca os grupos, e nada mais muda. */
+  const registrar = (): string[] => {
+    const treino = umTreino(({ id, data }) => {
+      const pode = oQueRegistrar(estado, id, hoje);
+      return Math.abs(diasEntre(data, hoje)) <= 9 && (pode.comentario || pode.grupos);
+    });
+    if (!treino) return [];
+    const { comentario, grupos } = oQueRegistrar(estado, treino.id, hoje);
+    const registro = {
+      ...(comentario ? { comentario: s.chance(0.15) ? null : `texto ${s.inteiro(1, 1e6)}` } : {}),
+      ...(grupos ? { grupos: GRUPOS.filter(() => s.chance(0.3)) } : {}),
+    };
+    const novo = salvarRegistro(estado, treino.id, registro, em(hoje));
+    if (!novo.ok) return [`não registrou: ${novo.erro}`];
+    const { registros, revisao } = estado;
+    const mexeu = !isDeepStrictEqual({ ...novo.valor, registros, revisao }, estado);
+    return [
+      ...(mexeu ? ['RN-83: o registro mudou o plano'] : []),
+      ...trocar('registrar', novo.valor, undefined, treino.id),
+    ];
+  };
+
+  /**
+   * O caminho em que um comentário mais corre risco: hoje, feito, comentado e desmarcado, às vezes levado
+   * para depois, e logo uma mudança do plano inteiro ou o desfazer.
+   */
+  const arriscar = (): string[] => {
+    const treino = umTreino(({ situacao, data }) => situacao === 'previsto' && data === hoje);
+    if (!treino) return [];
+    const { id } = treino;
+    const feito = marcarFeito(estado, id, em(hoje));
+    if (!feito.ok) return [];
+    const comTexto = salvarRegistro(feito.valor, id, { comentario: 'texto' }, em(hoje));
+    if (!comTexto.ok) return ['não comentou'];
+    const sem = desmarcar(comTexto.valor, id, em(hoje));
+    if (!sem.ok) return [];
+    const erros = trocar('desmarcar', sem.valor, id, id);
+    if (erros.length > 0 || momentoDoPlano(estado, hoje) !== 'emAndamento') return erros;
+    const livres = opcoesDeDia(estado, id, em(hoje)).filter(({ recusa }) => recusa === null);
+    if (livres.length > 0 && s.chance(0.4)) {
+      erros.push(...pedir({ tipo: 'mover', treinoId: id, para: s.um(livres).data }));
+    }
+    if (erros.length > 0) return erros;
+    if (recusaDeDesfazer(estado, hoje) === null && s.chance(0.3)) {
+      const voltou = desfazer(estado, em(hoje));
+      return voltou.ok ? trocar('desfazer', voltou.valor, livresAoDesfazer(estado)) : [];
+    }
+    if (s.chance(0.5)) return planoNovo();
+    const { min, max } = limitesParaMudarAData(estado.plano!, hoje);
+    const folga = Math.max(0, Math.min(diasEntre(min, max), s.chance(0.6) ? 6 : 200));
+    return pedir({ tipo: 'mudarData', data: somarDias(min, s.inteiro(0, folga)) });
+  };
+
   const agir = (concluido: boolean): string[] => {
+    if (!concluido && s.chance(0.04)) return arriscar();
+    if (s.chance(0.12)) return registrar();
     // Com o plano concluído, só resta abrir e marcar.
     const acao = s.inteiro(1, concluido ? 58 : 100);
     if (acao <= 30) {
       hoje = somarDias(hoje, s.chance(0.08) ? s.inteiro(5, 40) : s.inteiro(1, 3));
+      abertos.add(hoje);
       const aberto = abrirODia(estado, em(hoje));
       return [...trocar('abrir', aberto), ...longaoAcimaDoLimite(aberto, hoje)];
     }
@@ -331,18 +469,19 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
       const folga = Math.max(0, Math.min(diasEntre(min, max), s.chance(0.5) ? 14 : 200));
       return pedir({ tipo: 'mudarData', data: somarDias(min, s.inteiro(0, folga)) });
     }
-    if (acao <= 93) return planoNovo();
+    if (acao <= 92) return planoNovo();
+    if (acao <= 94) return editar();
     if (acao <= 95) return outroRitmo();
     if (acao <= 97) {
       if (recusaDeDesfazer(estado, hoje) !== null) return [];
-      const livre = estado.mudancas[0]!.naoFeito ?? undefined;
+      const livres = livresAoDesfazer(estado);
       const { automatica } = estado.mudancas[0]!;
       const novo = desfazer(estado, em(hoje));
       if (!novo.ok) return [];
       // Desfazer o próprio ajuste é escolha da pessoa; o resto não devolve o que a pausa tirou.
       const erros =
         automatica || novo.valor.emCurso?.recusado ? [] : devolveuAPausa(estado, novo.valor, hoje);
-      return [...erros, ...trocar('desfazer', novo.valor, livre)];
+      return [...erros, ...trocar('desfazer', novo.valor, livres)];
     }
     const tirado = umTreino(({ situacao, data }) => situacao === 'naoFeito' && data >= hoje);
     const novo = tirado && voltarParaOPlano(estado, tirado.id, em(hoje));
@@ -378,6 +517,51 @@ export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passo
     const completas = completarRespostas(mudarRespostas(atuais, mudanca), hoje);
     if (!completas.ok) return [];
     return pedir({ tipo: 'planoNovo', plano: planoDe(completas.valor) });
+  };
+
+  /** RN-78 a RN-81: troca respostas ao acaso; voltar atrás é nada, e a prévia cumpre o que a edição disse. */
+  const editar = (): string[] => {
+    const inicio = respostasParaMudar(estado, hoje)!;
+    const outras = sortearRespostas(s, hoje);
+    const campos = ['objetivo', 'distanciaKm', 'nivel', 'corridaMaisLongaKm', 'idade'] as const;
+    const mais = ['corridasPorSemana', 'atividades', 'tempoRecente', 'dataDoObjetivo'] as const;
+    let respostas = inicio;
+    const trocarUma = (mudanca: RespostasParciais) => {
+      respostas = editarRespostas(estado, respostas, mudanca, hoje);
+    };
+    const trocados = [...campos, ...mais].filter(() => s.chance(0.3));
+    for (const campo of trocados)
+      if (outras[campo] !== undefined) trocarUma({ [campo]: outras[campo] });
+    if (s.chance(0.2)) trocarUma({ metaSegundos: Math.round((respostas.distanciaKm ?? 10) * 330) });
+    const editadas = respostas;
+    // Uma por uma, em outra ordem, até ficar como estava.
+    const deVolta = ['metaSegundos', ...mais, ...[...campos].reverse()] as const;
+    for (const campo of deVolta) trocarUma({ [campo]: inicio[campo] });
+    if (inicio.metaSugerida !== true) trocarUma({ metaSegundos: inicio.metaSegundos });
+    if (!isDeepStrictEqual(ordenado(respostas), ordenado(inicio))) {
+      return [`RN-78: voltou ${JSON.stringify(respostas)}, era ${JSON.stringify(inicio)}`];
+    }
+    if (efeitoDaEdicao(estado, respostas, hoje).tipo !== 'nada') return ['RN-80: voltou e mudou'];
+
+    const efeito = efeitoDaEdicao(estado, editadas, hoje);
+    if (efeito.tipo === 'nada' || efeito.tipo === 'incompleta') return [];
+    const tipo = classificarMudanca(estado, editadas, hoje);
+    const pedido: Pedido =
+      tipo === 'ritmo'
+        ? pedidoDeRitmo(editadas)
+        : tipo === 'data'
+          ? { tipo: 'mudarData', data: editadas.dataDoObjetivo! }
+          : { tipo: 'planoNovo', plano: planoDe(efeito.depois) };
+    const previa = prever(estado, pedido, em(hoje));
+    if (!previa.ok) return [`RN-80: a edição disse ${efeito.tipo}, e a prévia, ${previa.erro}`];
+    // O primeiro longão da prévia é o do plano já montado.
+    const { parteDe } = efeito;
+    const dito = efeito;
+    const previsto = { ...previa.valor.efeito!, parteDe };
+    if (!isDeepStrictEqual(ordenado(previsto), ordenado(dito))) {
+      return [`RN-81: disse ${JSON.stringify(dito)}, e será ${JSON.stringify(previsto)}`];
+    }
+    return pedir(pedido);
   };
 
   /** RN-41: depois do objetivo, outro plano, às vezes alguns dias depois. */

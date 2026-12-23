@@ -28,6 +28,8 @@ type Props = {
   children?: ReactNode;
   /** Alinha os campos com o texto da opção, e não com a margem da tela. */
   camposNoTexto?: boolean;
+  /** Em "Mudar o plano", a data e o tempo precisam caber embaixo das três opções. */
+  compacta?: boolean;
   testID?: string;
 };
 
@@ -38,6 +40,7 @@ export function OpcaoDeEscolha({
   aoEscolher,
   children,
   camposNoTexto = false,
+  compacta = false,
   testID,
 }: Props) {
   const { cores } = useTheme();
@@ -58,6 +61,7 @@ export function OpcaoDeEscolha({
         }}
         style={({ pressed }) => [
           estilos.opcao,
+          compacta && estilos.opcaoCompacta,
           pressed && !marcada && { backgroundColor: cores.superficie },
         ]}
       >
@@ -81,7 +85,13 @@ export function OpcaoDeEscolha({
       </Pressable>
       {marcada && children && (
         <ContextoDaSuperficie value="marcada">
-          <Aparecer style={[estilos.campos, camposNoTexto && estilos.camposNoTexto]}>
+          <Aparecer
+            style={[
+              estilos.campos,
+              compacta && estilos.camposCompactos,
+              camposNoTexto && estilos.camposNoTexto,
+            ]}
+          >
             {children}
           </Aparecer>
         </ContextoDaSuperficie>
@@ -109,6 +119,8 @@ const estilos = StyleSheet.create({
     justifyContent: 'center',
   },
   textos: { flex: 1 },
+  opcaoCompacta: { paddingVertical: medidas.opcao.respiroCompacto },
+  camposCompactos: { paddingBottom: medidas.opcao.respiroCompacto },
   campos: { paddingHorizontal: margemDaTela, paddingBottom: medidas.opcao.respiro + espaco[1] },
   camposNoTexto: { paddingLeft: margemDaTela + medidas.opcao.circulo + vaoDoCirculo },
 });

@@ -1,6 +1,7 @@
-// Contraste dos pares de cor do 3-design.md da entrega 002, calculado dos tokens (WCAG 2.x). Mudar um tom sem
+// Contraste dos pares de cor do 3-design.md das entregas 002 e 003, calculado dos tokens (WCAG 2.x). Mudar um tom sem
 // refazer a conta derruba este teste.
-import { readFileSync } from 'node:fs';
+import { globSync, readFileSync } from 'node:fs';
+import { basename } from 'node:path';
 
 import { describe, expect, it } from '@jest/globals';
 
@@ -27,7 +28,6 @@ const pares: readonly [frente: NomeDaCor, fundos: readonly NomeDaCor[], minimo: 
   ['texto', CHAOS, TEXTO],
   ['textoSecundario', CHAOS, TEXTO],
   ['traco', CHAOS, TEXTO],
-  ['risco', CHAOS, TEXTO],
   ['contorno', CHAOS, GRAFICO],
   ['atual', CHAOS, GRAFICO],
   ['sobreAtual', ['atual'], TEXTO],
@@ -36,6 +36,10 @@ const pares: readonly [frente: NomeDaCor, fundos: readonly NomeDaCor[], minimo: 
   ['sobreTopo', ['topo', 'superficieNoTopo', 'cor'], TEXTO],
   ['sobreTopoSecundario', ['topo', 'superficieNoTopo'], TEXTO],
   ['raia', ['topo'], GRAFICO],
+  ['contorno', ['topo'], GRAFICO],
+  ['feito', ['fundo', 'superficie', 'folha', 'topo'], GRAFICO],
+  ['sobreCor', ['feito'], GRAFICO],
+  ['sobreAlerta', ['alerta'], TEXTO],
 ];
 
 describe.each(Object.entries(cores) as [string, Cores][])('tema %s', (_nome, tema) => {
@@ -64,4 +68,36 @@ it('o ícone e a abertura usam as cores do tema (DS-01 e DS-19)', () => {
   const fundos = [...config.matchAll(/"backgroundColor": "(#\w+)"/g)].map(([, cor]) => cor);
   const { cor, topo } = cores.claro;
   expect(fundos).toEqual([cor, topo, topo]);
+});
+
+describe('verde e amarelo (DS-26 a DS-28, ADR 0264)', () => {
+  it('têm os valores do Design, iguais nos dois temas, e `risco` não existe mais', () => {
+    for (const tema of [cores.claro, cores.escuro]) {
+      expect(tema).toMatchObject({ feito: '#0E9448', alerta: '#FFCB2E', sobreAlerta: '#1C191A' });
+      expect(tema).not.toHaveProperty('risco');
+    }
+  });
+
+  it('o verde não passa sobre o vermelho nem sobre o botão do topo, e o amarelo não serve de letra', () => {
+    const { feito, cor, superficieNoTopo, alerta, fundo } = cores.claro;
+    expect(razao(feito, cor)).toBeLessThan(GRAFICO);
+    expect(razao(feito, superficieNoTopo)).toBeLessThan(GRAFICO);
+    expect(razao(alerta, fundo)).toBeLessThan(GRAFICO);
+  });
+
+  it('os tons antigos não sobraram, e verde e amarelo só aparecem onde o Design deixa', () => {
+    const fontes = globSync('apps/mobile/{src,app}/**/*.{ts,tsx}').map((arquivo) => ({
+      arquivo: arquivo.replaceAll('\\', '/'),
+      texto: readFileSync(arquivo, 'utf8'),
+    }));
+    const usam = (padrao: RegExp) =>
+      fontes.filter(({ texto }) => padrao.test(texto)).map(({ arquivo }) => basename(arquivo));
+    expect(usam(/#8A4B00|#FFB74D/i)).toEqual([]);
+    expect(usam(/#0E9448|#FFCB2E/i)).toEqual(['cores.ts']);
+    expect(usam(/cores\.alerta|'alerta'|"alerta"/).sort()).toEqual([
+      'BlocoDeAviso.tsx',
+      'MensagemDeErro.tsx',
+    ]);
+    expect(usam(/cores\.feito|cor="feito"|cor: 'feito'/)).toEqual([]);
+  });
 });

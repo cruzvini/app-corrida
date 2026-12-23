@@ -1,13 +1,13 @@
 // O que o Plano mostra: objetivo, esta semana, a que vem, o plano inteiro e a última mudança
 // (2-ux.md, "Plano").
 import {
-  detalharSemana,
   diasComTreinos,
   diasDe,
   diasEntre,
   domingoDe,
   fasesDoPlano,
   momentoDoPlano,
+  passouComOAppFechado,
   riscosEmVigor,
   rotuloDaSemana,
   segundaDe,
@@ -24,9 +24,9 @@ import {
   type Treino,
 } from '@app-corrida/rules-engine';
 
-import type { Atividade, SituacaoComMarca } from '../../componentes/tipos';
+import type { Atividade, Marca } from '../../componentes/tipos';
 import * as textos from '../../textos';
-import { contaDaSemanaDoDia } from './consultas';
+import { contaDaSemana, contaDaSemanaDoDia, treinosPorTempo } from './consultas';
 import { atividadeDoTreino, marcaDoTreino } from './desenho';
 import { montarMudancas } from './mudancas';
 
@@ -34,7 +34,7 @@ export interface LinhaDoDia {
   readonly chave: string;
   /** Nulo no segundo treino do mesmo dia: a coluna fica vazia. */
   readonly dia: { readonly nome: string; readonly numero: number } | null;
-  /** "Intervalado" ou "Descanso". */
+  /** "Intervalado", "Descanso" ou "O app ficou fechado". */
   readonly nome: string;
   /** À direita, e não no nome: "7 km" (ADR 0252). Nula em outra atividade e no descanso. */
   readonly medida: textos.MedidaDoTreino | null;
@@ -42,7 +42,7 @@ export interface LinhaDoDia {
   readonly atividade: Atividade | null;
   /** "Feito", "Não feito", "Sem resposta", "Hoje", "Veio de quarta". */
   readonly apoio: string | null;
-  readonly marca: SituacaoComMarca | undefined;
+  readonly marca: Marca | undefined;
   readonly hoje: boolean;
   /** Nulo no descanso, que não abre nada. */
   readonly treinoId: string | null;
@@ -88,7 +88,7 @@ export interface TelaPlano {
     readonly meta: string | null;
     readonly riscos: string | null;
   };
-  readonly botao: 'Mudar o plano' | 'Montar um plano novo';
+  readonly botao: string;
   readonly concluido: boolean;
   readonly estaSemana: {
     readonly progresso: string;
@@ -132,23 +132,31 @@ function apoioDaLinha(treino: Treino, hoje: DataISO): string | null {
     : null;
 }
 
-function linhasDoDia(data: DataISO, treinos: readonly Treino[], hoje: DataISO): LinhaDoDia[] {
+function linhasDoDia(
+  data: DataISO,
+  treinos: readonly Treino[],
+  hoje: DataISO,
+  /** A do dia, para dizer descanso só quando é (RN-89). */
+  semana: Semana | null = null,
+): LinhaDoDia[] {
   const dia = { nome: textos.maiuscula(textos.diaCurto(data)), numero: textos.numeroDoDia(data) };
   const diaFalado = textos.falar(textos.maiuscula(textos.dataCompleta(data, hoje)));
   const comum = { hoje: data === hoje };
   if (treinos.length === 0) {
+    const fechado = semana !== null && passouComOAppFechado(semana, data, hoje);
+    const nome = textos.DIA_SEM_TREINO[fechado ? 'appFechado' : 'descanso'];
     return [
       {
         ...comum,
         chave: data,
         dia,
-        nome: 'Descanso',
+        nome,
         medida: null,
         atividade: null,
         apoio: comum.hoje ? 'Hoje' : null,
         marca: undefined,
         treinoId: null,
-        rotuloDeAcessibilidade: `${diaFalado}, descanso${comum.hoje ? ', hoje' : ''}`,
+        rotuloDeAcessibilidade: `${diaFalado}, ${textos.minuscula(nome)}${comum.hoje ? ', hoje' : ''}`,
       },
     ];
   }
@@ -192,15 +200,10 @@ export function montarDia(
 function diasDaSemana(estado: Estado, semana: Semana, hoje: DataISO): LinhaDoDia[] {
   return diasComTreinos(estado, segundaDe(semana.inicio), semana.fim)
     .filter(({ data, treinos }) => data >= semana.inicio || treinos.length > 0)
-    .flatMap(({ data, treinos }) => linhasDoDia(data, treinos, hoje));
+    .flatMap(({ data, treinos }) => linhasDoDia(data, treinos, hoje, semana));
 }
 
 // --- Semanas -------------------------------------------------------------------------------------
-
-const contaDe = (semana: Semana): textos.ContaDaSemana => ({
-  ...volumeDaSemana(semana),
-  porTempo: semana.etapa !== null,
-});
 
 function lugarDa(semana: Semana, hoje: DataISO): textos.LugarDaSemana {
   if (domingoDe(semana.inicio) < hoje) return 'passada';
@@ -208,7 +211,8 @@ function lugarDa(semana: Semana, hoje: DataISO): textos.LugarDaSemana {
 }
 
 /** Os dias de uma semana que passou, só com os treinos do plano dela. */
-function diasDaPassada({ inicio, fim, treinos }: Semana, hoje: DataISO): LinhaDoDia[] | null {
+function diasDaPassada(semana: Semana, hoje: DataISO): LinhaDoDia[] | null {
+  const { inicio, fim, treinos } = semana;
   return (
     treinos &&
     diasDe(inicio, fim).flatMap((data) =>
@@ -216,6 +220,7 @@ function diasDaPassada({ inicio, fim, treinos }: Semana, hoje: DataISO): LinhaDo
         data,
         treinos.filter((treino) => treino.data === data),
         hoje,
+        semana,
       ),
     )
   );
@@ -226,7 +231,7 @@ function semanaPassada(semana: Semana, hoje: DataISO, chave: string): SemanaDaLi
   return {
     chave,
     titulo: textos.tituloDaSemana(semana, 'passada'),
-    apoio: textos.progressoDaSemana(contaDe(semana)),
+    apoio: textos.progressoDaSemana(contaDaSemana(semana)),
     atual: false,
     dias,
     naoAbre: dias === null,
@@ -245,27 +250,10 @@ function semanaDaLista(
   return {
     chave,
     titulo: textos.tituloDaSemana(semana, lugar),
-    apoio: textos.previstoDaSemana(semana, contaDe(semana), treinosPorTempo(plano, semana)),
+    apoio: textos.previstoDaSemana(semana, contaDaSemana(semana), treinosPorTempo(plano, semana)),
     atual: lugar === 'atual',
     dias: null,
     naoAbre: false,
-  };
-}
-
-/**
- * A duração dos treinos da semana de corrida e caminhada, com o objetivo à parte; nulo na corrida
- * contínua. Semana ainda sem dias é detalhada só para saber isso: quem conhece as etapas é o motor.
- */
-function treinosPorTempo(
-  { semanas, respostas, id }: Plano,
-  semana: Semana,
-): textos.TreinosPorTempo | null {
-  if (semana.etapa === null) return null;
-  const { treinos } = semana.treinos ? semana : detalharSemana(semana, semanas, respostas, id);
-  const porTempo = treinos?.find(({ tipo }) => tipo === 'corridaECaminhada');
-  return {
-    minutos: porTempo?.duracaoMin ?? null,
-    objetivoKm: treinos?.find(({ tipo }) => tipo === 'objetivo')?.distanciaKm ?? null,
   };
 }
 
@@ -296,7 +284,7 @@ function gruposDe(estado: Estado, hoje: DataISO, concluido: boolean): GrupoDeSem
 }
 
 function somarContas(semanas: readonly Semana[]): textos.ContaDaSemana {
-  const contas = semanas.map(contaDe);
+  const contas = semanas.map(contaDaSemana);
   const somar = (campo: keyof ReturnType<typeof volumeDaSemana>) =>
     contas.reduce((soma, conta) => soma + conta[campo], 0);
   return {
@@ -383,7 +371,7 @@ export function montarTelaDoPlano(estado: Estado, contexto: Contexto): TelaPlano
 
   return {
     objetivo: objetivoDe(estado, hoje, concluido),
-    botao: concluido ? 'Montar um plano novo' : 'Mudar o plano',
+    botao: textos.botaoDoPlano(concluido),
     concluido,
     estaSemana:
       emCurso && rotulo
@@ -432,7 +420,7 @@ function semanaQueVemDe(
   return {
     apoio: textos.resumoDaSemanaQueVem(
       semana,
-      contaDe(semana),
+      contaDaSemana(semana),
       treinosPorTempo(estado.plano!, semana),
     ),
     dias: diasDaSemana(estado, semana, hoje),

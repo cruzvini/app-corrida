@@ -18,15 +18,30 @@ import { PASSO_TEMPO } from '../../textos';
 import { Campo, type Campos } from './campos';
 import { SeletorDeDistancia } from './SeletorDeDistancia';
 
+interface Digitos {
+  readonly km: number | null;
+  readonly algarismos: string;
+}
+
+export interface TempoPelaMetade {
+  readonly valor: Digitos | null;
+  readonly guardar: (valor: Digitos | null) => void;
+}
+
 export type TempoDigitado = ReturnType<typeof useTempoDigitado>;
 
 export function useTempoDigitado(
   { tempoRecente }: RespostasParciais,
   hoje: DataISO,
   mudar: (mudanca: RespostasParciais) => void,
+  /** Em "Mudar o plano", o que ficou pela metade sobrevive a voltar e reabrir (UX-45). */
+  pelaMetade?: TempoPelaMetade,
 ) {
-  const [km, setKm] = useState(tempoRecente?.distanciaKm ?? null);
-  const [algarismos, setAlgarismos] = useState(() => escreverTempo(tempoRecente?.segundos ?? null));
+  const guardado = pelaMetade?.valor;
+  const [km, setKm] = useState(guardado ? guardado.km : (tempoRecente?.distanciaKm ?? null));
+  const [algarismos, setAlgarismos] = useState(
+    () => guardado?.algarismos ?? escreverTempo(tempoRecente?.segundos ?? null),
+  );
 
   const guardar = (distanciaKm: number | null, digitados: string) => {
     setKm(distanciaKm);
@@ -36,6 +51,8 @@ export function useTempoDigitado(
       distanciaKm !== null &&
       segundos !== null &&
       erroDoTempo(distanciaKm, segundos, hoje) === null;
+    const vazio = distanciaKm === null && digitados === '';
+    pelaMetade?.guardar(vale || vazio ? null : { km: distanciaKm, algarismos: digitados });
     mudar({ tempoRecente: vale ? { distanciaKm, segundos } : undefined });
   };
   return {

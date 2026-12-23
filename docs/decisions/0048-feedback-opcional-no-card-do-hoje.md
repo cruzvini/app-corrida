@@ -1,6 +1,6 @@
 # ADR 0048: Feedback pós-treino como campo opcional no card do Hoje
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0257)
 - **Data:** 2026-10-20
 
 ## Contexto

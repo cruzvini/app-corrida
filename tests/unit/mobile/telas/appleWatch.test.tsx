@@ -258,24 +258,50 @@ describe('no iPhone', () => {
   });
 });
 
+describe('CA-100 e UX-61: a prévia web', () => {
+  const NA_WEB =
+    'No app do iPhone, este botão abre a folha de compartilhar. Nesta prévia, ele só mostra o lugar: nada é criado nem enviado.';
+
+  test('o mesmo botão no mesmo lugar, e o toque só diz que ele funciona no iPhone', async () => {
+    jest.replaceProperty(Platform, 'OS', 'web');
+    const compartilhamento = folhaDeCompartilhar();
+    await abrirApp(as7(LIMIAR), { inicial: noLimiar, compartilhamento });
+    await tocar('abrir-treino');
+    expect(textoDe('compartilhar')).toBe('Compartilhar com o Apple Watch');
+    expect(existe('relogio-na-web')).toBe(false);
+    await tocar('compartilhar');
+    expect(textoDe('relogio-na-web')).toBe(NA_WEB);
+    // É informação, e não erro.
+    expect(existe('compartilhar-falhou')).toBe(false);
+    expect(compartilhamento.controle.abertas).toEqual([]);
+    await tocar('acao-marcar');
+    expect(existe('apple-watch')).toBe(false);
+  });
+});
+
 describe.each(['android', 'web'] as const)('RN-75 e CA-61: %s', (sistema) => {
-  test('nem a seção, nem os textos do iPhone, e nada para limpar', async () => {
+  test('nenhuma cópia nem texto do iPhone, e nada para limpar', async () => {
     jest.replaceProperty(Platform, 'OS', sistema);
     await abrirApp(as7('2027-01-06'), { inicial: planoB, compartilhamento: null });
     await tocar('abrir-treino');
-    expect(existe('apple-watch')).toBe(false);
-    // Os blocos bastam (ADR 0232).
+    // Os blocos bastam no Android (ADR 0232).
     expect(textoDe('tela-detalhe')).toContain('Dá para conversar, zona 2');
-    expect(textoDe('tela-detalhe')).not.toMatch(/watch|compartilh/i);
+    if (sistema === 'android') {
+      expect(existe('apple-watch')).toBe(false);
+      expect(textoDe('tela-detalhe')).not.toMatch(/watch|compartilh/i);
+    }
     await tocar('voltar');
     await tocar('aba-perfil');
     expect(textoDe('tela-perfil')).not.toMatch(/watch|compartilh/i);
     await tocar('perfil-tempo-recente-acao');
     await tocarEm('Tirar o tempo');
     expect(textoDe('tela-o-que-muda')).not.toMatch(/watch|compartilh/i);
-    await tocarEm('Cancelar');
+    await tocar('voltar');
     await tocar('voltar');
     await tocar('apagar-tudo');
+    expect(textoDe('dialogo-apagar')).toContain(
+      'O plano, as marcações, os comentários e as suas respostas somem do app, e não dá para desfazer.',
+    );
     expect(textoDe('dialogo-apagar')).toContain(
       'Uma cópia de segurança já feita pelo celular não é apagada.',
     );

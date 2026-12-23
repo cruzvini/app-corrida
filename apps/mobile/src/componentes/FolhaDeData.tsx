@@ -8,6 +8,7 @@ import { Folha } from './Folha';
 import type { PropsDaFolhaDeData } from './FolhaDeData.tipos';
 import { Calendario } from './SeletorDeData';
 import { Margem } from './Tela';
+import { Texto } from './Texto';
 
 export function FolhaDeData({
   aberta,
@@ -15,6 +16,7 @@ export function FolhaDeData({
   aoEscolher,
   rotulo,
   valor,
+  nota,
   ...props
 }: PropsDaFolhaDeData) {
   const [rascunho, setRascunho] = useState(valor);
@@ -45,7 +47,12 @@ export function FolhaDeData({
         </>
       }
     >
-      <Margem style={{ paddingTop: espaco[3] }}>
+      <Margem style={{ paddingTop: espaco[3], gap: espaco[2] }}>
+        {nota && (
+          <Texto estilo="apoio" cor="textoSecundario">
+            {nota}
+          </Texto>
+        )}
         <Calendario
           {...props}
           rotulo={rotulo}

@@ -39,7 +39,7 @@ describe('marcar', () => {
     expect(textoDe('esta-semana')).toContain('5 de 15 km feitos');
 
     await reabrirApp(as7('2027-01-06'), repositorio);
-    await tocarEm('Desmarcar');
+    await tocarEm('Desmarcar leve 5 quilômetros');
     expect(existe('marcar')).toBe(true);
     await tocar('aba-plano');
     expect(textoDe('esta-semana')).toContain('0 de 15 km feitos');
@@ -62,9 +62,12 @@ describe('pendentes', () => {
     expect(repositorio.guardado()?.mudancas ?? []).toEqual([]);
 
     await tocar(`pendente-${id}-fiz`);
-    expect(textoDe('pendentes')).toMatch(/Feito \| Trocar/);
-    await tocar(`pendente-${id}-trocar`);
-    expect(textoDe('pendentes')).toMatch(/Não feito \| Trocar/);
+    expect(textoDe('pendentes')).toMatch(/Feito \| Desmarcar/);
+    // CA-85: desfazer a resposta devolve a pergunta, no mesmo lugar.
+    await tocar(`pendente-${id}-desmarcar`);
+    expect(existe(`pendente-${id}-fiz`)).toBe(true);
+    await tocar(`pendente-${id}-nao-fiz`);
+    expect(textoDe('pendentes')).toMatch(/Não feito \| Desmarcar/);
     expect(corridaDe(repositorio.guardado()!, '2027-01-08').situacao).toBe('naoFeito');
     // Ao sair e voltar, o que foi respondido some.
     await tocar('aba-perfil');
@@ -135,9 +138,12 @@ describe('a semana vira', () => {
     expect(textoDe('aviso-da-semana')).toContain('Faz 30 dias desde a sua última corrida');
     expect(textoDe('tela-hoje')).not.toContain('Longão');
     await tocarEm('Recomeçar do meu ponto de hoje');
+    // UX-47: direto na prévia, e o plano novo não promete partir do que a pessoa não correu.
+    const previa = textoDe('tela-o-que-muda');
+    expect(previa).toContain('com treinos leves, porque faz 30 dias que você não corre.');
+    expect(previa).toContain('Recomeçar o plano');
+    await tocar('mudar-outra-coisa');
     expect(textoDe('resposta-corrida')).toContain('sem corrida nas últimas 4 semanas');
-    await tocar('ver-o-que-muda');
-    expect(textoDe('tela-o-que-muda')).toContain('Confirmar o plano novo');
   });
 
   test('CA-20: à meia-noite com o app aberto, o Hoje e a barra mostram o dia novo', async () => {
@@ -191,14 +197,26 @@ describe('outros dias', () => {
     expect(textoDe('tela-detalhe')).toContain('Sexta, 8 jan');
   });
 
-  test('P-111: no detalhe de outra atividade, o chão fica longe do texto', async () => {
+  test('CA-96 e UX-57: dia só com outra atividade diz o que é, no Hoje e no detalhe, sem número', async () => {
     await abrirApp(as7('2027-01-07'), { inicial: planoB });
+    const card = textoDe('treino-de-hoje-previsto');
+    expect(card).toMatch(/^Superiores \| Hoje não tem corrida\./);
+    expect(card).not.toMatch(/km|min/);
+    expect(
+      screen.getByRole('button', {
+        name: 'Superiores. Hoje não tem corrida. Previsto. Abre o detalhe',
+      }),
+    ).toBeOnTheScreen();
+    const noTopo = { includeHiddenElements: true } as const;
+    expect(screen.getByTestId('linha-da-atividade-previsto', noTopo)).toBeTruthy();
+    const dia = within(screen.getByTestId('dia-2027-01-07'));
+    expect(dia.getByTestId('icone-musculacao', noTopo)).toBeTruthy();
+    expect(textoDe('dia-2027-01-07')).toContain('Superior');
+    expect(textoDe('faixa')).not.toMatch(/Força/);
     await tocar('abrir-treino');
-    expect(textoDe('tela-detalhe')).toContain('O plano só reserva o dia');
-    expect(screen.getByTestId('acima-da-linha')).toHaveStyle({ height: 22 });
-    await tocar('voltar');
-    await tocar('dia-2027-01-08');
-    expect(screen.getByTestId('acima-da-linha')).toHaveStyle({ height: 0 });
+    const detalhe = textoDe('tela-detalhe');
+    expect(detalhe).toContain('O plano só reserva o dia');
+    expect(detalhe).not.toContain('Hoje não tem corrida.');
   });
 
   test('P-115: dia do objetivo, sem seta, com a meta, o conselho e a chegada', async () => {

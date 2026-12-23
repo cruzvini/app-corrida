@@ -53,7 +53,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0045 | [Atividade feita em outro dia não é ligada ao treino previsto](0045-atividade-em-outro-dia-nao-e-religada.md) | Aceita (revisada pelo ADR 0078) |
 | 0046 | [Atividades compatíveis do mesmo dia são somadas como um treino](0046-atividades-do-mesmo-dia-somadas.md) | Aceita |
 | 0047 | [Só o ajuste automático mais recente pode ser desfeito](0047-so-o-ajuste-mais-recente-pode-ser-desfeito.md) | Aceita |
-| 0048 | [Feedback pós-treino como campo opcional no card do Hoje](0048-feedback-opcional-no-card-do-hoje.md) | Aceita |
+| 0048 | [Feedback pós-treino como campo opcional no card do Hoje](0048-feedback-opcional-no-card-do-hoje.md) | Aceita (revisada pelo ADR 0257) |
 | 0049 | [Falha na sincronização com o Strava suspende o "não feito" automático](0049-falha-de-sincronizacao-suspende-nao-feito.md) | Aceita |
 | 0050 | [Mensagens em Notificações assinadas pelo Piu](0050-notificacoes-assinadas-pelo-piu.md) | Aceita (revisada pelo ADR 0117) |
 | 0051 | [Dor ou lesão no feedback não gera recomendação automática de procurar um profissional](0051-sem-recomendacao-automatica-de-profissional.md) | Aceita |
@@ -61,7 +61,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0053 | [Editar uma proposta é conversar com o Piu](0053-editar-proposta-e-conversar-com-o-piu.md) | Aceita |
 | 0054 | [Mensagem lida ao abrir e propostas pendentes no topo de Notificações](0054-lidas-e-propostas-aguardando.md) | Aceita |
 | 0055 | [Feedback salvo antes da análise, e falha da IA sem mensagem de erro](0055-feedback-salvo-antes-da-analise.md) | Aceita |
-| 0056 | [Feedback pode ser apagado, mas não editado](0056-feedback-pode-ser-apagado-nao-editado.md) | Aceita |
+| 0056 | [Feedback pode ser apagado, mas não editado](0056-feedback-pode-ser-apagado-nao-editado.md) | Aceita (revisada pelo ADR 0257) |
 | 0057 | [Ação pronta "trocar dia" dentro da semana atual do plano](0057-acao-trocar-dia.md) | Substituída pelo ADR 0078 |
 | 0058 | ["Pular" e "não será feito" são a mesma ação](0058-pular-e-nao-sera-feito-sao-a-mesma-acao.md) | Substituída pelo ADR 0078 |
 | 0059 | [Ação pronta "semana mais leve" reduz só a corrida restante da semana](0059-acao-semana-mais-leve.md) | Substituída pelo ADR 0085 |
@@ -70,7 +70,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0062 | [Proposta da conversa com o Piu aparece na conversa e vai para Notificações se ficar pendente](0062-proposta-do-piu-na-conversa.md) | Aceita |
 | 0063 | [Wireframes em artifact HTML de baixa fidelidade](0063-wireframes-em-artifact-html.md) | Aceita |
 | 0064 | [Atualização manual do Strava por gesto de puxar e por botão](0064-atualizacao-manual-puxar-e-botao.md) | Aceita |
-| 0065 | [Faixa de 7 dias no Hoje, centrada no dia atual, no lugar do lembrete do treino anterior](0065-faixa-de-7-dias-centrada-no-hoje.md) | Aceita (revisada pelos ADRs 0070 e 0240) |
+| 0065 | [Faixa de 7 dias no Hoje, centrada no dia atual, no lugar do lembrete do treino anterior](0065-faixa-de-7-dias-centrada-no-hoje.md) | Aceita (revisada pelos ADRs 0070, 0240 e 0258) |
 | 0066 | [Card do Hoje sem ações rápidas, com as ações só no detalhe do treino](0066-card-do-hoje-sem-acoes-rapidas.md) | Aceita (revisada pelo ADR 0240) |
 | 0067 | [Corrida e musculação no mesmo dia: card principal da corrida e card resumido da musculação](0067-corrida-e-musculacao-no-mesmo-dia.md) | Aceita |
 | 0068 | [Dia de descanso no Hoje mostra só "Dia de descanso"](0068-dia-de-descanso-no-hoje.md) | Aceita (revisada pelo ADR 0240) |
@@ -241,25 +241,37 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0233 | [Quatro níveis de corrida e a corrida mais longa recente no setup](0233-quatro-niveis-e-corrida-mais-longa.md) | Aceita |
 | 0234 | [Setup só com dado que uma regra usa, e tempo recente informado à mão](0234-setup-so-com-dado-usado.md) | Aceita (revisada pelo ADR 0248) |
 | 0235 | [Regras de geração do plano, com o longão como eixo](0235-regras-de-geracao-do-plano.md) | Aceita |
-| 0236 | [Replanejar por regras enquanto o Piu não existe](0236-replanejar-por-regras-sem-ia.md) | Aceita (revisada pelo ADR 0248) |
+| 0236 | [Replanejar por regras enquanto o Piu não existe](0236-replanejar-por-regras-sem-ia.md) | Aceita (revisada pelos ADRs 0248 e 0255) |
 | 0237 | [Treino sem resposta fica pendente, e a semana vira ao abrir o app](0237-pendente-e-virada-da-semana.md) | Aceita |
 | 0238 | [Três abas até o Piu e a caixa de entrada existirem](0238-tres-abas-ate-o-piu-e-a-caixa-de-entrada.md) | Aceita |
 | 0239 | [Setup em cinco passos, com o objetivo primeiro](0239-setup-em-cinco-passos-com-o-objetivo-primeiro.md) | Aceita (revisada pelo ADR 0248) |
-| 0240 | [Marcar e mudar o treino onde ele aparece](0240-marcar-e-mudar-o-treino-onde-ele-aparece.md) | Aceita (revisada pelo ADR 0252) |
-| 0241 | [Plano em uma tela só, com a semana atual primeiro](0241-plano-em-uma-tela-com-a-semana-primeiro.md) | Aceita |
-| 0242 | [A linha do treino como identidade, com contorno para o previsto e cor cheia para o feito](0242-a-linha-do-treino.md) | Aceita (revisada pelos ADRs 0251, 0252 e 0253) |
+| 0240 | [Marcar e mudar o treino onde ele aparece](0240-marcar-e-mudar-o-treino-onde-ele-aparece.md) | Aceita (revisada pelos ADRs 0252 e 0262) |
+| 0241 | [Plano em uma tela só, com a semana atual primeiro](0241-plano-em-uma-tela-com-a-semana-primeiro.md) | Aceita (revisada pelo ADR 0261) |
+| 0242 | [A linha do treino como identidade, com contorno para o previsto e cor cheia para o feito](0242-a-linha-do-treino.md) | Aceita (revisada pelos ADRs 0251, 0252, 0253 e 0265) |
 | 0243 | [Azul-pista como única cor e Barlow no lugar da DM Sans](0243-azul-pista-e-barlow.md) | Aceita (revisada pelo ADR 0251) |
-| 0244 | [Telas sem card, com borda a borda e componentes redesenhados](0244-telas-sem-card-e-componentes-novos.md) | Aceita (revisada pelo ADR 0251) |
+| 0244 | [Telas sem card, com borda a borda e componentes redesenhados](0244-telas-sem-card-e-componentes-novos.md) | Aceita (revisada pelos ADRs 0251 e 0264) |
 | 0245 | [Motor com estado serializável, prévia antes de aplicar e geração por peças](0245-motor-com-estado-serializavel-e-previa.md) | Aceita |
 | 0246 | [Recuperação depois do objetivo e volta dos longões pelo teto do nível](0246-recuperacao-e-volta-dos-longoes.md) | Aceita |
 | 0247 | [Blocos em toda corrida, com cinco esforços e zona cardíaca](0247-blocos-em-toda-corrida-com-zona.md) | Aceita |
-| 0248 | [Pace em qualquer objetivo, com tempo recente opcional](0248-pace-em-qualquer-objetivo.md) | Aceita |
-| 0249 | [Exportar a corrida em `.workout` para o Apple Watch](0249-exportar-corrida-em-workout.md) | Aceita |
+| 0248 | [Pace em qualquer objetivo, com tempo recente opcional](0248-pace-em-qualquer-objetivo.md) | Aceita (revisada pelo ADR 0255) |
+| 0249 | [Exportar a corrida em `.workout` para o Apple Watch](0249-exportar-corrida-em-workout.md) | Aceita (revisada pelo ADR 0259) |
 | 0250 | [Hoje resume os blocos, e o detalhe explica](0250-hoje-resume-os-blocos-e-o-detalhe-explica.md) | Aceita |
-| 0251 | [Paleta Pista, com o vermelho só em ação, linha do treino e feito](0251-paleta-pista.md) | Aceita |
-| 0252 | [Faixa de 7 dias e listas só com texto, sem silhueta](0252-faixa-e-listas-so-com-texto.md) | Aceita |
+| 0251 | [Paleta Pista, com o vermelho só em ação, linha do treino e feito](0251-paleta-pista.md) | Aceita (revisada pelos ADRs 0260 e 0264) |
+| 0252 | [Faixa de 7 dias e listas só com texto, sem silhueta](0252-faixa-e-listas-so-com-texto.md) | Aceita (revisada pelos ADRs 0260, 0263 e 0265) |
 | 0253 | [No detalhe, a linha do treino corre em cinco raias, uma por zona](0253-raias-no-detalhe.md) | Aceita |
 | 0254 | [Compartilhar o treino com `expo-sharing` e cópia temporária no cache](0254-compartilhar-com-expo-sharing.md) | Aceita |
+| 0255 | [Mudar o plano mantém o que o app já sabe](0255-mudar-o-plano-mantem-o-que-o-app-sabe.md) | Aceita |
+| 0256 | [Grupos musculares como registro, sem efeito no plano](0256-grupos-musculares-como-registro.md) | Aceita |
+| 0257 | [Um comentário por treino, editável e só no aparelho](0257-comentario-livre-por-treino.md) | Aceita |
+| 0258 | [Outras semanas na faixa do Hoje, do primeiro plano ao objetivo](0258-outras-semanas-no-hoje.md) | Aceita |
+| 0259 | [Ação do `.workout` na web só como demonstração](0259-workout-na-web-como-demonstracao.md) | Aceita |
+| 0260 | [Situação de cada treino na faixa, com feito em verde e alerta em amarelo](0260-situacao-por-treino-verde-e-amarelo.md) | Aceita |
+| 0261 | [Mudar o plano com uma entrada só, e a prévia que diz se continua ou recomeça](0261-mudar-o-plano-em-uma-entrada.md) | Aceita |
+| 0262 | [Registro do treino numa folha só, que nunca abre sozinha](0262-registro-numa-folha-que-nao-abre-sozinha.md) | Aceita |
+| 0263 | [Faixa que anda por semana com setas, e marca junto do número do dia](0263-faixa-que-anda-e-marca-junto-do-numero.md) | Aceita |
+| 0264 | [Verde só no sinal de feito, e amarelo sempre como fundo de alerta](0264-verde-no-sinal-e-amarelo-como-fundo.md) | Aceita |
+| 0265 | [No dia sem corrida, a linha do treino desenha a atividade, e a faixa usa o ícone](0265-a-linha-desenha-a-outra-atividade.md) | Aceita |
+| 0266 | [A semana guarda o dia em que ganhou treinos](0266-a-semana-guarda-quando-ganhou-treinos.md) | Aceita |
 
 ## Como criar um novo ADR
 

@@ -2,20 +2,12 @@
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import {
-  Botao,
-  CampoDeTempo,
-  escreverTempo,
-  GrupoDeLinks,
-  lerTempo,
-  Link,
-  Margem,
-  Texto,
-} from '../../componentes';
+import { Botao, Margem } from '../../componentes';
 import { errosDoPasso, montarMeta } from '../../estado';
 import { espaco } from '../../tema';
 import { PASSO_TEMPO } from '../../textos';
-import { Campo, useCampos } from './campos';
+import { CampoDaMeta, useMetaDigitada } from './CampoDaMeta';
+import { useCampos } from './campos';
 import { MolduraDoPasso } from './MolduraDoPasso';
 import { RiscosDoPasso } from './RiscosDoPasso';
 import { CamposDoTempo, useTempoDigitado } from './tempoRecente';
@@ -23,10 +15,9 @@ import type { PropsDoPasso } from './tipos';
 
 export function PassoTempo(props: PropsDoPasso) {
   const { respostas, hoje, moldura, mudar, trocar, seguir } = props;
-  const digitado = useTempoDigitado(respostas, hoje, mudar);
+  const digitado = useTempoDigitado(respostas, hoje, mudar, moldura.tempoPelaMetade);
   const [jaTinha] = useState(respostas.tempoRecente !== undefined);
-  /** O que a pessoa está digitando na meta; nulo, vale a resposta ou a sugestão. */
-  const [metaDigitada, setMetaDigitada] = useState<string | null>(null);
+  const metaDigitada = useMetaDigitada(mudar, moldura.assentarMeta);
 
   const { erro } = digitado;
   const meta = erro ? null : montarMeta(respostas, hoje, moldura.metaDoPlano);
@@ -38,10 +29,6 @@ export function PassoTempo(props: PropsDoPasso) {
       }));
   const campos = useCampos(erros);
 
-  const usarASugestao = () => {
-    setMetaDigitada(null);
-    mudar({ metaSegundos: undefined });
-  };
   const seguirSemTempo = () => {
     mudar({ tempoRecente: undefined, metaSegundos: undefined });
     seguir();
@@ -81,39 +68,7 @@ export function PassoTempo(props: PropsDoPasso) {
         <CamposDoTempo digitado={digitado} campos={campos} nota={notaDoTempo} />
         {meta && (
           <View style={estilos.meta}>
-            <Campo nome="meta" campos={campos}>
-              <CampoDeTempo
-                ref={(campo) => campos.registrarEntrada('meta', campo)}
-                rotulo={meta.rotulo}
-                algarismos={metaDigitada ?? escreverTempo(meta.segundos)}
-                aoMudar={(novo) => {
-                  setMetaDigitada(novo);
-                  // Zero não é tempo: o campo vazio ou pela metade fica com erro, e não com a sugestão.
-                  mudar({ metaSegundos: lerTempo(novo) ?? 0 });
-                }}
-                erro={campos.erroDe('meta')}
-                testID="meta"
-              />
-              <View style={{ marginTop: espaco[2] }}>
-                <Texto estilo="apoio" cor="textoSecundario">
-                  {meta.nota}
-                </Texto>
-                {meta.previsaoLonge && (
-                  <Texto estilo="apoio" cor="textoSecundario">
-                    {meta.previsaoLonge}
-                  </Texto>
-                )}
-                {meta.trocada && (
-                  <GrupoDeLinks>
-                    <Link
-                      rotulo={PASSO_TEMPO.voltarASugestao}
-                      testID="voltar-a-sugestao"
-                      aoTocar={usarASugestao}
-                    />
-                  </GrupoDeLinks>
-                )}
-              </View>
-            </Campo>
+            <CampoDaMeta meta={meta} digitada={metaDigitada} campos={campos} />
           </View>
         )}
       </Margem>
@@ -124,7 +79,7 @@ export function PassoTempo(props: PropsDoPasso) {
             respostas={respostas}
             hoje={hoje}
             trocar={(novas) => {
-              setMetaDigitada(null);
+              metaDigitada.limpar();
               trocar(novas);
             }}
           />

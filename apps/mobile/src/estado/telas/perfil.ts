@@ -18,14 +18,21 @@ export interface TelaPerfil {
       readonly rotuloDeAcessibilidade: string;
     } | null;
   };
+  /** Do dia seguinte ao objetivo em diante, o plano não se muda: monta-se outro (RN-80). */
+  readonly concluido: boolean;
+  /** O mesmo da aba Plano. */
+  readonly botao: string;
 }
 
 /** Nulo sem plano: a tela é o setup. */
 export function montarPerfil({ plano }: Estado, { hoje }: Contexto): TelaPerfil | null {
   if (!plano) return null;
   const { nivel, idade, corridasPorSemana, atividades, tempoRecente } = plano.respostas;
+  const concluido = planoConcluido(plano, hoje);
   const acao = tempoRecente ? textos.PERFIL.editar : textos.PERFIL.informar;
   return {
+    concluido,
+    botao: textos.botaoDoPlano(concluido),
     dados: [
       { rotulo: 'Nível', valor: textos.NOME_DO_NIVEL[nivel] },
       { rotulo: 'Idade', valor: textos.contar(idade, 'ano') },
@@ -35,9 +42,7 @@ export function montarPerfil({ plano }: Estado, { hoje }: Contexto): TelaPerfil 
     tempoRecente: {
       rotulo: textos.PERFIL.tempoRecente,
       valor: tempoRecente ? textos.tempoEmTexto(tempoRecente) : textos.PERFIL.semTempo,
-      acao: planoConcluido(plano, hoje)
-        ? null
-        : { rotulo: acao, rotuloDeAcessibilidade: `${acao} tempo recente` },
+      acao: concluido ? null : { rotulo: acao, rotuloDeAcessibilidade: `${acao} tempo recente` },
     },
   };
 }

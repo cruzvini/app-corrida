@@ -17,7 +17,7 @@ import * as textos from '../../textos';
 import { acharTreino, caminhaNaSemana } from './consultas';
 
 export type OpcaoDeMudar =
-  'fazerHoje' | 'outroDia' | 'naoVouFazer' | 'semanaMaisLeve' | 'mudarData' | 'outrasRespostas';
+  'fazerHoje' | 'outroDia' | 'naoVouFazer' | 'semanaMaisLeve' | 'mudarData';
 
 export interface LinhaDeOpcao {
   readonly opcao: OpcaoDeMudar;
@@ -29,12 +29,11 @@ export interface LinhaDeOpcao {
 
 export interface FolhaDeOpcoes {
   readonly titulo: string;
-  readonly subtitulo: string | null;
+  readonly subtitulo: string;
   readonly opcoes: readonly LinhaDeOpcao[];
-  readonly nota: string | null;
 }
 
-function opcaoDaSemanaMaisLeve(estado: Estado, hoje: DataISO): LinhaDeOpcao {
+export function opcaoDaSemanaMaisLeve(estado: Estado, hoje: DataISO): LinhaDeOpcao {
   const recusa = recusaDaSemanaMaisLeve(estado, hoje);
   return {
     opcao: 'semanaMaisLeve',
@@ -62,7 +61,6 @@ export function montarMudarTreino(
   const folha = {
     titulo: 'Mudar treino',
     subtitulo: `${textos.nomeDoTreino(treino)}, ${textos.diaEmFrase(treino.data, hoje)}`,
-    nota: null,
   };
   if (treino.tipo === 'objetivo') {
     const mudarData: LinhaDeOpcao = {
@@ -105,34 +103,6 @@ export function montarMudarTreino(
     opcoes.push(opcaoDaSemanaMaisLeve(estado, hoje));
   }
   return { ...folha, opcoes };
-}
-
-/** O botão "Mudar o plano" da aba Plano. */
-export function montarMudarPlano(estado: Estado, { hoje }: Contexto): FolhaDeOpcoes | null {
-  if (!estado.plano) return null;
-  const opcoes: LinhaDeOpcao[] = [
-    opcaoDaSemanaMaisLeve(estado, hoje),
-    {
-      opcao: 'outrasRespostas',
-      nome: 'Mudar outras respostas',
-      apoio: 'Objetivo, nível, tempo recente, corridas por semana e atividades.',
-      inativa: false,
-    },
-  ];
-  if (estado.plano.respostas.dataDoObjetivo !== null) {
-    opcoes.unshift({
-      opcao: 'mudarData',
-      nome: 'Mudar a data do objetivo',
-      apoio: textos.APOIO_DA_DATA_NOVA,
-      inativa: false,
-    });
-  }
-  return {
-    titulo: 'Mudar o plano',
-    subtitulo: null,
-    opcoes,
-    nota: 'Para mudar um treino só, toque nele e em Mudar treino.',
-  };
 }
 
 /** Para o seletor de "Mudar a data": a data de agora e até onde ela pode ir. Nula sem data. */

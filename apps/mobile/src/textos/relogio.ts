@@ -10,6 +10,9 @@ export const RELOGIO = {
   titulo: 'Apple Watch',
   botao: 'Compartilhar com o Apple Watch',
   falhou: 'Não consegui preparar o treino. Tente de novo.',
+  /** Na prévia web, onde o botão só mostra o lugar (RN-91). */
+  soNoIPhone:
+    'No app do iPhone, este botão abre a folha de compartilhar. Nesta prévia, ele só mostra o lugar: nada é criado nem enviado.',
   /** Na prévia de outro tempo recente, quando já havia pace. */
   copiaComPaceAntigo: 'Treino que você já compartilhou com o Apple Watch fica com o pace antigo.',
   /** No alto do setup, depois de "Apagar tudo", se só a cópia não saiu (P-251). */

@@ -13,10 +13,11 @@ import {
   type Treino,
 } from '@app-corrida/rules-engine';
 
-import type { Situacao, SituacaoComMarca, Trecho } from '../../componentes/tipos';
+import type { Atividade, Marca, Situacao, Trecho } from '../../componentes/tipos';
 import * as textos from '../../textos';
 import { acharTreino } from './consultas';
-import { marcaDoTreino, situacaoNaTela, trechosDoTreino } from './desenho';
+import { atividadeDoTreino, marcaDoTreino, situacaoNaTela, trechosDoTreino } from './desenho';
+import { podeDesmarcar, registroDaTela, type RegistroDaTela } from './registro';
 
 /** Os botões do rodapé, na ordem. O primeiro é o principal. */
 export type AcaoDoDetalhe =
@@ -40,10 +41,14 @@ export interface TelaDetalhe {
   readonly subtitulo: string;
   readonly situacao: Situacao;
   readonly nomeDaSituacao: string;
-  readonly marca: SituacaoComMarca | undefined;
+  readonly marca: Marca | undefined;
   readonly apoioDaSituacao: string | null;
   readonly medida: textos.MedidaDoTreino | null;
   readonly apoio: string | null;
+  /** O que a linha desenha em outra atividade (ADR 0265). Nula em corrida. */
+  readonly atividade: Atividade | null;
+  /** "Como foi?". Nulo onde a seção não existe: previsto ou sem resposta, sem comentário. */
+  readonly registro: RegistroDaTela | null;
   /** Vazios em outra atividade. */
   readonly trechos: readonly Trecho[];
   readonly blocos: readonly textos.LinhaNoDetalhe[];
@@ -90,6 +95,7 @@ function acoesDo(
         : ['fiz', 'naoFiz'];
     case 'naoFeito': {
       const acoes: AcaoDoDetalhe[] = treino.data <= hoje ? ['marcar'] : [];
+      if (podeDesmarcar(treino, hoje)) return [...acoes, 'desmarcar'];
       return voltarParaOPlano(estado, treino.id, contexto).ok
         ? [...acoes, 'voltarParaOPlano']
         : acoes;
@@ -150,6 +156,8 @@ export function montarDetalhe(estado: Estado, contexto: Contexto, id: string): T
       : textos.apoioDaSituacao(situacao, treino.data > hoje),
     medida: textos.medidaDoTreino(treino),
     apoio: textos.apoioDaMedida(treino),
+    atividade: atividadeDoTreino(treino),
+    registro: registroDaTela(estado, treino, hoje),
     trechos: trechosDoTreino(treino),
     blocos: textos.linhasNoDetalhe(treino),
     zona: textos.explicacaoDaZona(treino),

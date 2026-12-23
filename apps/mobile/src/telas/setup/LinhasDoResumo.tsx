@@ -1,4 +1,4 @@
-// As respostas em linhas, cada uma com "Editar". Serve ao resumo do setup e a "Mudar o plano".
+// As respostas em linhas, cada uma com "Editar", no resumo do setup.
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -36,14 +36,13 @@ export function LinhasDoResumo({ resumo: { linhas, atencao }, aoEditar }: Props)
         </Margem>
       )}
       <ListaComDivisorias>
-        {linhas.map(({ passo, rotulo, valor, destaque, antes, nota }) => (
+        {linhas.map(({ passo, rotulo, valor, destaque, nota }) => (
           <LinhaDeResposta
             key={passo}
             testID={`resposta-${passo}`}
             rotulo={rotulo}
             valor={valor}
             destaque={destaque}
-            {...(antes ? { antes } : null)}
             {...(nota ? { nota } : null)}
             aoEditar={() => aoEditar(passo)}
           />

@@ -19,6 +19,8 @@ export const espaco = {
 export const margemDaTela = espaco[5];
 
 export const raio = {
+  /** Tarja de erro. */
+  tarja: 8,
   /** Atalho, contador, coluna de hoje e botão compacto. */
   controle: 12,
   botao: 14,
@@ -52,6 +54,7 @@ export const opcao = {
   bordaDoCirculo: 2,
   icone: 15,
   respiro: 14,
+  respiroCompacto: espaco[3],
 } as const;
 
 export const atalho = {
@@ -76,7 +79,37 @@ export const campo = {
   largura: 132,
   larguraDoTempo: 170,
   vao: 6,
-  iconeDoErro: 18,
+} as const;
+
+/** O comentário do treino. */
+export const campoDeTexto = {
+  linhas: 3,
+  maximoDeLinhas: 6,
+  /**
+   * Do alto da tela ao teclado, abaixo disto o campo fica nas três linhas: com seis, o título, o
+   * aviso do limite e os botões não caberiam juntos.
+   */
+  espacoParaCrescer: 460,
+  respiro: 10,
+  recuo: espaco[3],
+} as const;
+
+/** Os grupos musculares. */
+export const gradeDeMarcar = {
+  vao: 7,
+  recuo: 14,
+  respiro: 6,
+  icone: 16,
+  entreTextoEIcone: espaco[2],
+} as const;
+
+/** O erro em cima de amarelo (ADR 0264). */
+export const tarja = {
+  icone: 18,
+  vao: 6,
+  respiro: 5,
+  recuoDoIcone: espaco[2],
+  recuo: 10,
 } as const;
 
 export const contador = {
@@ -100,6 +133,9 @@ export const aviso = {
   respiro: 14,
   recuo: espaco[4],
   icone: 20,
+  /** A faixa amarela do título, no risco. */
+  respiroDaFaixa: 10,
+  vaoDaFaixa: espaco[2],
 } as const;
 
 export const lista = {
@@ -114,19 +150,41 @@ export const lista = {
   vao: espaco[3],
   /** Marca de situação ao lado da palavra. */
   marca: 16,
+  /** A do feito da outra atividade, ao lado de "Desmarcar". */
+  marcaComAcao: 18,
+  /** Linha com botões, antes e depois da resposta: nada se move. */
+  alturaComAcoes: 52,
   seta: 18,
   setaDeAbrir: 20,
 } as const;
 
+/** As linhas e o rodapé de "Mudar o plano". */
+export const mudanca = {
+  respiro: 10,
+  respiroDoAssunto: 14,
+  abaixoDoEfeito: 2,
+} as const;
+
 export const faixa = {
   margem: espaco[3],
+  /** Seta de 44 mais perto da borda que o texto, para o ícone alinhar com ele. */
+  margemDasSetas: espaco[2],
+  seta: 20,
+  /** Nome da semana e "Voltar a hoje", um embaixo do outro. */
+  linhasDoCabecalho: 38,
   respiro: 7,
+  marca: 16,
+  entreMarcas: 3,
+  abaixoDasMarcas: 3,
   /** Entre o número do dia e a medida. */
-  vao: 8,
+  abaixoDoNumero: 7,
   alturaDaMedida: 30,
+  /** Da atividade, no lugar da distância. */
+  icone: 30,
   acimaDoNome: 1,
-  marca: 18,
-  acimaDaMarca: 4,
+  /** Na semana sem os dias, entre os números e o texto. */
+  acimaDoTexto: espaco[1],
+  alturaDoTexto: 68,
   bordaDeHoje: 1.5,
   /** Da última linha à barra de abas, quando a faixa encosta nela. */
   acimaDaBarra: 10,
@@ -142,6 +200,10 @@ export const folha = {
   respiroInferior: 16,
   /** Parte da altura da tela que a folha pode ocupar. */
   alturaMaxima: 0.9,
+  /** Com o teclado aberto, até a área segura de cima. */
+  acimaComTeclado: espaco[2],
+  /** Dos botões ao teclado. */
+  acimaDoTeclado: espaco[3],
 } as const;
 
 export const dialogo = {
@@ -176,8 +238,11 @@ export const linhaDoTreino = {
   /** Da medida ao desenho. */
   acimaDaLinha: 5,
   chaoDoDescanso: 8,
-  /** Do último texto ao chão, quando não há linha: descanso e outra atividade. */
+  /** Do último texto ao chão, no descanso. */
   acimaDoChao: 22,
+  /** Antes e depois do desenho da outra atividade (ADR 0265). */
+  acimaDaAtividade: 14,
+  abaixoDaAtividade: 6,
 } as const;
 
 /** Uma raia para cada zona, no detalhe (ADR 0253). */
@@ -193,6 +258,15 @@ export const raias = {
   margemDireita: 22,
   acimaDaLegenda: espaco[2],
   abaixoDaLegenda: espaco[1],
+} as const;
+
+/** O nome da outra atividade, no alto do Hoje e do detalhe. */
+export const nomeDaAtividade = {
+  acima: 14,
+  /** Entre duas palavras: o espaço da letra de 56. */
+  entrePalavras: 13,
+  seta: 22,
+  vaoDaSeta: 10,
 } as const;
 
 export const campoDeFeito = {

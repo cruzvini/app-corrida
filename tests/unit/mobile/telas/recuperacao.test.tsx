@@ -48,7 +48,8 @@ test('P-70 e CA-34: o plano novo depois da maratona começa leve, e cada tela di
   expect(corrida).toContain('O primeiro longão é de 12 km, porque vem depois da recuperação.');
   await tocar('montar');
   expect(textoDe('tela-hoje')).toMatch(/Semana 1 de \d+, de recuperação/);
-  expect(textoDe('tela-hoje')).not.toContain('Longão');
+  // As semanas do plano anterior estão na faixa: aqui, só o treino de hoje.
+  expect(textoDe('treino-de-hoje-previsto')).not.toContain('Longão');
   await tocar('aba-plano');
   const plano = textoDe('tela-plano');
   expect(plano).toContain('Recuperar do último objetivo e voltar a correr mais aos poucos.');
@@ -68,10 +69,9 @@ test('P-70: mudar o plano de novo dentro do prazo repete a nota em "O que muda" 
   await tocar('montar');
   await tocar('aba-perfil');
   await tocar('perfil-mudar-o-plano');
-  await tocar('resposta-semana-editar');
+  await tocar('resposta-semana');
   await tocar('corridas-3');
-  await tocarEm('Salvar');
-  await tocar('ver-o-que-muda');
+  await tocar('seguir');
   expect(textoDe('tela-o-que-muda')).toContain(NOTA);
   await tocar('confirmar');
   expect(textoDe('confirmacao')).toMatch(/Pronto\. Plano novo: 10 km até .*\. As 3 primeiras/);

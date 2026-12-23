@@ -1,4 +1,4 @@
-// Diálogo de confirmação. O app só tem três: desfazer, apagar tudo e descartar (2-ux.md).
+// Diálogo de confirmação: desfazer, apagar e descartar (2-ux.md).
 import { useEffect, useRef } from 'react';
 import { Animated, Modal, StyleSheet, View } from 'react-native';
 
@@ -18,7 +18,7 @@ type Props = {
   /** O que não muda nada: "Cancelar", "Continuar mudando". O voltar do Android faz o mesmo. */
   cancelar: Acao;
   confirmar: Acao;
-  /** "Apagar tudo": o botão perde a cor principal, e o texto fica em âmbar. */
+  /** "Apagar tudo": o botão perde a cor principal, e o texto fica na cor de link. */
   destrutivo?: boolean;
   testID?: string;
 };
@@ -73,10 +73,13 @@ export function Dialogo({
                     {...confirmar}
                     variante={destrutivo ? 'secundario' : 'principal'}
                     destrutivo={destrutivo}
+                    esticado
                     testID="dialogo-confirmar"
                   />
                 }
-                secundaria={<Botao {...cancelar} variante="secundario" testID="dialogo-cancelar" />}
+                secundaria={
+                  <Botao {...cancelar} esticado variante="secundario" testID="dialogo-cancelar" />
+                }
               />
             </ContextoDaSuperficie>
           </View>

@@ -169,14 +169,14 @@ function alternativasDePrazo(
   const prazo = sugerirPrazo(parciais, hoje);
   if (prazo && prazo.data > atual) {
     const { data } = prazo;
+    const comData = mudarRespostas(parciais, { dataDoObjetivo: data });
     alternativas.push({
       tipo: 'data',
       data,
       distanciaKm,
-      // Em "Completar", sem data escolhida vale a sugerida.
-      respostas: mudarRespostas(parciais, {
-        dataDoObjetivo: respostas.objetivo === 'completar' ? undefined : data,
-      }),
+      // Em "Completar", continua sendo a sugerida. Vai com o valor à vista: num plano em andamento, sem
+      // data vale a dele (RN-78).
+      respostas: respostas.objetivo === 'completar' ? { ...comData, dataSugerida: true } : comData,
     });
   }
   const menor = distanciaQueCabe(respostas);
@@ -303,7 +303,16 @@ function avisosDoPrazo(
     avisos.push({
       risco: meta,
       alternativas:
-        metaSegundos === null ? [] : [{ tipo: 'meta', metaSegundos, respostas: comSugestao }],
+        metaSegundos === null
+          ? []
+          : [
+              {
+                tipo: 'meta',
+                metaSegundos,
+                // Com o valor à vista: a sugerida do plano em andamento pode ser outra (RN-78).
+                respostas: { ...comSugestao, metaSegundos, metaSugerida: true },
+              },
+            ],
     });
   }
   return avisos;

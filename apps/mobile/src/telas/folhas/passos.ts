@@ -5,7 +5,6 @@ import type { Contexto, DataISO, Estado, Pedido, Previa } from '@app-corrida/rul
 import {
   montarDias,
   montarMudarData,
-  montarMudarPlano,
   montarMudarTreino,
   montarNaoVouFazer,
   montarPrevia,
@@ -17,21 +16,21 @@ import {
   type GrupoDeDias,
   type MudancaPrevista,
 } from '../../estado';
-import { FAZER_EM_OUTRO_DIA, MUDAR_A_DATA, textoDaRecusa } from '../../textos';
+import { ASSUNTOS, FAZER_EM_OUTRO_DIA, textoDaRecusa } from '../../textos';
 
 export type PassoDaFolha =
   | { readonly tipo: 'mudarTreino'; readonly id: string }
-  | { readonly tipo: 'mudarPlano' }
   | { readonly tipo: 'dias'; readonly id: string }
   | { readonly tipo: 'previa'; readonly pedido: Pedido }
   | { readonly tipo: 'naoVouFazer'; readonly id: string }
-  | { readonly tipo: 'semanaMaisLeve' }
+  /** `comVoltar`: aberta de "Mudar o plano", em que ela é uma das respostas. */
+  | { readonly tipo: 'semanaMaisLeve'; readonly comVoltar?: boolean }
   /** Sem data, o seletor começa na de agora. */
   | { readonly tipo: 'mudarData'; readonly data?: DataISO };
 
 export type DadosDoPasso = { readonly temPrevia: boolean } & (
   | { readonly tipo: 'recusa'; readonly titulo: string; readonly texto: string }
-  | { readonly tipo: 'opcoes'; readonly folha: FolhaDeOpcoes; readonly treinoId: string | null }
+  | { readonly tipo: 'opcoes'; readonly folha: FolhaDeOpcoes; readonly treinoId: string }
   | {
       readonly tipo: 'dias';
       readonly treinoId: string;
@@ -69,7 +68,7 @@ const recusar = (titulo: string, texto: string): DadosDoPasso => ({
   texto,
 });
 
-function opcoes(folha: FolhaDeOpcoes | null, treinoId: string | null): DadosDoPasso {
+function opcoes(folha: FolhaDeOpcoes | null, treinoId: string): DadosDoPasso {
   return folha
     ? { tipo: 'opcoes', temPrevia: false, folha, treinoId }
     : recusar(FAZER_EM_OUTRO_DIA, textoDaRecusa('treinoNaoMuda'));
@@ -98,8 +97,6 @@ export function dadosDoPasso(
   switch (passo.tipo) {
     case 'mudarTreino':
       return opcoes(montarMudarTreino(estado, contexto, passo.id), passo.id);
-    case 'mudarPlano':
-      return opcoes(montarMudarPlano(estado, contexto), null);
     case 'dias':
       return {
         tipo: 'dias',
@@ -128,12 +125,12 @@ export function dadosDoPasso(
     }
     case 'mudarData': {
       const limites = montarMudarData(estado, contexto);
-      if (!limites) return recusar(MUDAR_A_DATA, textoDaRecusa('dataInvalida'));
+      if (!limites) return recusar(ASSUNTOS.data, textoDaRecusa('dataInvalida'));
       const data = passo.data ?? limites.data;
       return {
         tipo: 'mudarData',
         temPrevia: true,
-        titulo: MUDAR_A_DATA,
+        titulo: ASSUNTOS.data,
         data,
         limites,
         escolha:

@@ -18,8 +18,8 @@ export const NOME_NA_FAIXA: Readonly<Record<TipoDeTreino | 'descanso', NomeNaFai
   ritmoDoObjetivo: puxada('Ritmo'),
   corridaECaminhada: corrida('Corrida'),
   objetivo: puxada('Objetivo'),
-  superiores: apoio('Força'),
-  inferiores: apoio('Força'),
+  superiores: { ...apoio('Superior'), estreito: true },
+  inferiores: { ...apoio('Inferior'), estreito: true },
   natacao: apoio('Natação'),
   ciclismo: apoio('Bike'),
   funcional: { ...apoio('Funcional'), estreito: true },
@@ -27,6 +27,15 @@ export const NOME_NA_FAIXA: Readonly<Record<TipoDeTreino | 'descanso', NomeNaFai
   iogaOuPilates: apoio('Ioga'),
   descanso: { ...apoio('Descanso'), estreito: true },
 };
+
+/** Dia fora de um plano, numa semana com outros dias: as duas linhas da coluna. */
+export const SEM_PLANO_NA_FAIXA: readonly NomeNaFaixa[] = [apoio('Sem'), apoio('plano')];
+
+/** Estreito: em 13, quatro dias seguidos viram uma frase só em 375 (DS-45). */
+export const APP_FECHADO_NA_FAIXA: readonly NomeNaFaixa[] = [
+  { ...apoio('App'), estreito: true },
+  { ...apoio('fechado'), estreito: true },
+];
 
 /** O que se lê nas raias: a legenda em cima e o esforço de cada zona ao lado. */
 export const ROTULOS_DAS_RAIAS: {

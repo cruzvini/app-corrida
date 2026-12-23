@@ -2,7 +2,10 @@
 // sem mudar nada (2-ux.md, Telas e navegação).
 //
 // É um Modal do React Native: o leitor de tela fica preso nela. No iOS, um Modal só abre por cima
-// de outro se estiver dentro dele, então um diálogo sobre a folha precisa ser filho dela.
+// de outro se estiver dentro dele, então um diálogo sobre a folha precisa ser filho dela (`porCima`).
+//
+// Com o teclado aberto, a folha inteira sobe para cima dele: o título e os botões não saem da tela, e
+// o miolo rola (P-311).
 import {
   useCallback,
   useEffect,
@@ -12,11 +15,14 @@ import {
   type ComponentRef,
   type ReactNode,
   type Ref,
+  type RefObject,
 } from 'react';
 import {
+  AccessibilityInfo,
   Animated,
   Modal,
   PanResponder,
+  Platform,
   Pressable,
   ScrollView,
   StyleSheet,
@@ -36,6 +42,7 @@ import {
 } from './acessibilidade';
 import { Divisoria } from './ListaComDivisorias';
 import { ContextoDaSuperficie } from './superficie';
+import { useTopoDoTeclado } from './teclado';
 import { Voltar } from './Tela';
 import { Texto } from './Texto';
 import { TituloComFoco } from './TituloComFoco';
@@ -47,6 +54,8 @@ type Props = {
   aoFechar: () => void;
   titulo: string;
   apoio?: string | undefined;
+  /** O apoio na linha do título, à direita. Se não couber, desce. */
+  apoioAoLado?: boolean;
   /** Volta um passo dentro da folha, como do antes e depois para a lista de dias. */
   voltar?: Acao | undefined;
   /** Botões, sempre visíveis embaixo do que rola. */
@@ -54,6 +63,12 @@ type Props = {
   children?: ReactNode;
   /** Para rolar até o que acabou de aparecer. */
   refDaRolagem?: Ref<ComponentRef<typeof ScrollView>> | undefined;
+  /** Campo que já abre com o teclado. Com leitor de tela, o foco vai ao título, como nas outras. */
+  focoAoAbrir?: RefObject<{ focus: () => void } | null>;
+  /** O trecho do conteúdo que não pode ficar escondido: o campo com o teclado aberto. */
+  manterAVista?: { readonly de: number; readonly ate: number } | null;
+  /** Diálogos por cima da folha. */
+  porCima?: ReactNode;
   testID?: string;
 };
 
@@ -66,20 +81,33 @@ export function Folha({
   aoFechar,
   titulo,
   apoio,
+  apoioAoLado = false,
   voltar,
   rodape,
   children,
   refDaRolagem,
+  focoAoAbrir,
+  manterAVista = null,
+  porCima,
   testID,
 }: Props) {
   const { cores } = useTheme();
-  const { bottom } = useSafeAreaInsets();
+  const { top, bottom } = useSafeAreaInsets();
   const { height: alturaDaTela } = useWindowDimensions();
-  const alturaMaxima = alturaDaTela * medidas.folha.alturaMaxima;
+  const teclado = useTopoDoTeclado();
+  const [doModal, setDoModal] = useState(alturaDaTela);
+  // O Android pode já ter encolhido o Modal: sobe só o que falta.
+  const acimaDoTeclado = teclado === null ? 0 : Math.max(0, doModal - teclado);
+  const alturaMaxima =
+    teclado === null
+      ? alturaDaTela * medidas.folha.alturaMaxima
+      : teclado - top - medidas.folha.acimaComTeclado;
   const [altura, setAltura] = useState(alturaMaxima);
   const [visivel, setVisivel] = useState(0);
   const [doConteudo, setDoConteudo] = useState(0);
   const rola = visivel > 0 && doConteudo > visivel + 1;
+  // Arrastar o conteúdo com o teclado aberto fecha o teclado, e não a folha.
+  const soOTopoArrasta = rola || teclado !== null;
 
   const { montada, abertura } = useAbertura(aberta);
   const { arrasto, gestos } = useArrasto(aoFechar);
@@ -90,9 +118,27 @@ export function Folha({
   // O título muda quando a folha passa de um passo a outro: o leitor de tela recomeça por ele.
   useEffect(() => {
     if (!aberta) return;
-    const espera = setTimeout(() => focarNoLeitor(refDoTitulo), duracao.abrir);
-    return () => clearTimeout(espera);
-  }, [aberta, titulo]);
+    let vale = true;
+    const espera = setTimeout(() => {
+      void podeAbrirOTeclado(focoAoAbrir !== undefined).then((pode) => {
+        if (!vale) return;
+        if (pode) focoAoAbrir?.current?.focus();
+        else focarNoLeitor(refDoTitulo);
+      });
+    }, duracao.abrir);
+    return () => {
+      vale = false;
+      clearTimeout(espera);
+    };
+  }, [aberta, titulo, focoAoAbrir]);
+
+  const daRolagem = useRef<ComponentRef<typeof ScrollView>>(null);
+  const de = manterAVista?.de;
+  const ate = manterAVista?.ate;
+  useEffect(() => {
+    if (de === undefined || ate === undefined || !rola) return;
+    daRolagem.current?.scrollTo({ y: Math.max(de, ate - visivel), animated: true });
+  }, [de, ate, visivel, rola]);
 
   if (!montada) return null;
 
@@ -108,7 +154,11 @@ export function Folha({
       navigationBarTranslucent
       onRequestClose={aoFechar}
     >
-      <View style={estilos.tudo} testID={testID}>
+      <View
+        style={estilos.tudo}
+        testID={testID}
+        onLayout={(evento) => setDoModal(evento.nativeEvent.layout.height)}
+      >
         <Animated.View
           style={[StyleSheet.absoluteFill, { backgroundColor: cores.veu, opacity: abertura }]}
         >
@@ -128,36 +178,41 @@ export function Folha({
           onLayout={(evento) => setAltura(evento.nativeEvent.layout.height)}
           style={[
             estilos.folha,
-            { backgroundColor: cores.folha, maxHeight: alturaMaxima },
+            { backgroundColor: cores.folha, maxHeight: alturaMaxima, bottom: acimaDoTeclado },
             reduzido
               ? { opacity: abertura, transform: [{ translateY: arrasto }] }
               : { transform: [{ translateY: posicao }] },
           ]}
           // Conteúdo que rola usa o dedo para rolar; aí só a parte de cima arrasta a folha.
-          {...(rola ? null : gestos)}
+          {...(soOTopoArrasta ? null : gestos)}
         >
-          <View {...(rola ? gestos : null)} style={estilos.topo}>
+          <View {...(soOTopoArrasta ? gestos : null)} style={estilos.topo}>
             <View style={[estilos.alca, { backgroundColor: cores.alca }]} />
             {voltar && (
               <View style={estilos.voltar}>
                 <Voltar {...voltar} />
               </View>
             )}
-            <TituloComFoco ref={refDoTitulo}>{titulo}</TituloComFoco>
-            {apoio && (
-              <Texto estilo="apoio" cor="textoSecundario">
-                {apoio}
-              </Texto>
-            )}
+            <View style={apoioAoLado && estilos.naMesmaLinha}>
+              <TituloComFoco ref={refDoTitulo}>{titulo}</TituloComFoco>
+              {apoio && (
+                <Texto estilo="apoio" cor="textoSecundario">
+                  {apoio}
+                </Texto>
+              )}
+            </View>
           </View>
           <ContextoDaSuperficie value="folha">
             <ScrollView
               testID="rolagem-da-folha"
               // Outro passo da folha começa do alto.
               key={titulo}
-              {...(refDaRolagem ? { ref: refDaRolagem } : null)}
+              ref={refDaRolagem ?? daRolagem}
               style={estilos.rolagem}
-              scrollEnabled={rola}
+              scrollEnabled={soOTopoArrasta}
+              keyboardShouldPersistTaps="handled"
+              // Na web, qualquer rolagem fecharia, inclusive a que leva o campo para a vista.
+              keyboardDismissMode={Platform.OS === 'web' ? 'none' : 'on-drag'}
               showsVerticalScrollIndicator={false}
               onLayout={(evento) => setVisivel(evento.nativeEvent.layout.height)}
               onContentSizeChange={(_, altura) => setDoConteudo(altura)}
@@ -169,17 +224,30 @@ export function Folha({
             <View
               style={[
                 estilos.rodape,
-                { paddingBottom: Math.max(bottom + espaco[2], medidas.folha.respiroInferior) },
+                {
+                  paddingBottom:
+                    teclado === null
+                      ? Math.max(bottom + espaco[2], medidas.folha.respiroInferior)
+                      : medidas.folha.acimaDoTeclado,
+                },
                 !rodape && estilos.semRodape,
               ]}
             >
               {rodape}
             </View>
           </ContextoDaSuperficie>
+          {/* Dentro da folha: para o leitor de tela, o que está ao lado dela não existe. */}
+          {porCima}
         </Animated.View>
       </View>
     </Modal>
   );
+}
+
+/** O teclado não abre sozinho para quem usa leitor de tela. A web não sabe dizer se há um. */
+async function podeAbrirOTeclado(pedido: boolean): Promise<boolean> {
+  if (!pedido) return false;
+  return Platform.OS === 'web' || !(await AccessibilityInfo.isScreenReaderEnabled());
 }
 
 /**
@@ -273,6 +341,13 @@ const estilos = StyleSheet.create({
     marginBottom: 14,
   },
   voltar: { marginTop: -14 },
+  naMesmaLinha: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    alignItems: 'flex-end',
+    justifyContent: 'space-between',
+    columnGap: espaco[3],
+  },
   rolagem: { flexGrow: 0, flexShrink: 1 },
   rodape: { paddingHorizontal: margemDaTela, paddingTop: espaco[3], gap: espaco[2] },
   semRodape: { paddingTop: 0 },

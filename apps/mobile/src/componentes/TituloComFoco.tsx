@@ -1,14 +1,16 @@
-// Título de folha e de diálogo, que recebe o foco do leitor de tela quando eles abrem.
+// Título de folha, de diálogo e da prévia do plano, que recebe o foco do leitor de tela quando eles abrem.
 import type { Ref } from 'react';
 import { Platform, View } from 'react-native';
 
 import type { AlvoDeFoco } from './acessibilidade';
 import { Texto } from './Texto';
 
-export function TituloComFoco({ children, ref }: { children: string; ref: Ref<AlvoDeFoco> }) {
+type Props = { children: string; ref: Ref<AlvoDeFoco>; estilo?: 'secao' | 'titulo' };
+
+export function TituloComFoco({ children, ref, estilo = 'secao' }: Props) {
   return (
     <View ref={ref} accessible accessibilityRole="header" tabIndex={-1} style={semContornoNaWeb}>
-      <Texto estilo="secao">{children}</Texto>
+      <Texto estilo={estilo}>{children}</Texto>
     </View>
   );
 }

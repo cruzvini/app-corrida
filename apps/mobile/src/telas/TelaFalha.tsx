@@ -2,7 +2,7 @@
 import { useState } from 'react';
 import { View } from 'react-native';
 
-import { BlocoDeAviso, Botao, Margem, Tela, Texto } from '../componentes';
+import { Botao, Margem, MensagemDeErro, Tela, Texto } from '../componentes';
 import { useAcoes, useRetrato } from '../estado';
 import { espaco } from '../tema';
 import { BOTOES, FALHA_AO_ABRIR, NAO_SALVOU } from '../textos';
@@ -21,7 +21,7 @@ export function TelaFalha() {
             {FALHA_AO_ABRIR.titulo}
           </Texto>
           <Texto>{FALHA_AO_ABRIR.texto}</Texto>
-          {erro && <BlocoDeAviso texto={NAO_SALVOU} testID="nao-salvou" />}
+          {erro && <MensagemDeErro texto={NAO_SALVOU} testID="nao-salvou" />}
           <View style={{ gap: espaco[2], marginTop: espaco[3] }}>
             <Botao
               rotulo={BOTOES.tentarDeNovo}

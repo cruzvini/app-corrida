@@ -1,6 +1,6 @@
 # ADR 0056: Feedback pode ser apagado, mas não editado
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0257)
 - **Data:** 2026-10-20
 
 ## Contexto

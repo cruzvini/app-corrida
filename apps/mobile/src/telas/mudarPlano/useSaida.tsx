@@ -5,16 +5,19 @@ import { DialogoDoApp } from '../comum/DialogoDoApp';
 
 /**
  * Sair pelo voltar da tela, pelo gesto do iPhone ou pelo botão do Android: primeiro volta um passo;
- * depois, se algo mudou, pergunta antes de descartar.
+ * depois, se algo mudou, pergunta antes de descartar. `mudou` pode contar o que ainda está pela metade: quem
+ * decide é `temOQueDescartar`.
  */
 export function useSaida({
   temPassos,
   mudou,
+  temOQueDescartar,
   voltarUmPasso,
   sair,
 }: {
   temPassos: boolean;
   mudou: boolean;
+  temOQueDescartar: () => boolean;
   voltarUmPasso: () => void;
   sair: () => void;
 }) {
@@ -23,14 +26,16 @@ export function useSaida({
   const [depois, setDepois] = useState<{ readonly ir: () => void } | null>(null);
   usePreventRemove(depois === null && (temPassos || mudou), () => {
     if (temPassos) voltarUmPasso();
-    else setAberto(true);
+    else if (temOQueDescartar()) setAberto(true);
+    else setDepois({ ir: sair });
   });
   useEffect(() => depois?.ir(), [depois]);
   return {
     perguntar: () => {
       if (temPassos) voltarUmPasso();
-      else if (mudou) setAberto(true);
-      else sair();
+      else if (!mudou) sair();
+      else if (temOQueDescartar()) setAberto(true);
+      else setDepois({ ir: sair });
     },
     liberar: (ir: () => void) => setDepois({ ir }),
     dialogo: (

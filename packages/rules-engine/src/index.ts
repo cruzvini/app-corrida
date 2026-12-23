@@ -1,5 +1,5 @@
 // API pública do motor de regras (ADR 0245). Resumo em
-// docs/entregas/001-meu-plano-no-celular/4a-motor.md e, da entrega 002, no 4a-motor.md dela.
+// docs/entregas/001-meu-plano-no-celular/4a-motor.md e, do que veio depois, no 4a-motor.md de cada entrega.
 export type * from './tipos';
 
 // Setup
@@ -9,6 +9,7 @@ export {
   limitesDaData,
   limitesDoInicio,
   mudarRespostas,
+  paraEditar,
   primeiroLongao,
   sugerirMeta,
   sugerirPrazo,
@@ -17,7 +18,7 @@ export {
 } from './setup';
 export { recuperacaoDoPlano, recuperacaoInicial } from './recuperacao';
 export { avisosDoSetup } from './riscos';
-export { ATIVIDADES, LIMITES, NIVEIS } from './parametros';
+export { ATIVIDADES, GRUPOS, LIMITES, NIVEIS } from './parametros';
 
 // Geração: as peças que um provedor local junta, e a porta de entrada de qualquer proposta
 export { estruturarPlano } from './estrutura';
@@ -43,19 +44,32 @@ export {
 } from './estado';
 export { lerEstado } from './leitura';
 
+// Registro do treino
+export { oQueRegistrar, registroDoTreino, salvarRegistro, tamanhoDoComentario } from './registro';
+
 // Replanejar
 export {
   aplicar,
-  classificarMudanca,
-  inicioDoPlanoNovo,
-  limitesParaMudarAData,
   opcoesDeDia,
-  pedidoDeRitmo,
   prever,
   recusaDaSemanaMaisLeve,
-  respostasParaMudar,
   ritmoMudaOLongao,
 } from './replanejar';
+
+// Mudar o plano
+export {
+  aceitarAlternativa,
+  classificarMudanca,
+  dataNaEdicao,
+  editarRespostas,
+  efeitoDaEdicao,
+  inicioDoPlanoNovo,
+  limitesNaEdicao,
+  limitesParaMudarAData,
+  metaAoSair,
+  pedidoDeRitmo,
+  respostasParaMudar,
+} from './edicao';
 
 // Blocos
 export { acabaModerado } from './blocos';
@@ -67,6 +81,7 @@ export { exportarTreino, prepararParaORelogio } from './workout';
 
 // Consultas
 export * from './consultas';
+export { faixaDoHoje } from './faixa';
 
 // Datas
 export {

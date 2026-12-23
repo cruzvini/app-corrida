@@ -1,5 +1,5 @@
 // O que todo passo do setup tem: navegação, progresso, título e o botão que segue.
-import type { ReactNode } from 'react';
+import { useEffect, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import {
@@ -9,10 +9,11 @@ import {
   NavegacaoDoTopo,
   Progresso,
   Rodape,
+  RodapeDoEfeito,
   Tela,
   Texto,
 } from '../../componentes';
-import { espaco, medidas } from '../../tema';
+import { duracao, espaco, medidas } from '../../tema';
 import { contagemDePassos, NOME_DO_APP } from '../../textos';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
 import type { Campos } from './campos';
@@ -32,6 +33,8 @@ type Props = {
   secundario?: ReactNode;
   /** O topo com a marca, só no primeiro passo do primeiro plano. */
   comMarca?: boolean;
+  /** Em "Mudar o plano", a tela do objetivo tem mais o que mostrar: o título ocupa menos. */
+  compacta?: boolean;
   children: ReactNode;
 };
 
@@ -45,9 +48,25 @@ export function MolduraDoPasso({
   aoSeguir,
   secundario,
   comMarca = false,
+  compacta = false,
   children,
 }: Props) {
-  const { contagem, voltar, botao } = moldura;
+  const { contagem, voltar, botao, efeito, comecarEm = null, ocupado = false } = moldura;
+  useComecarEm(comecarEm, campos);
+  const acoes = (
+    <>
+      {moldura.aviso}
+      <Botao
+        rotulo={botao}
+        testID="seguir"
+        ocupado={ocupado}
+        aoTocar={() => {
+          if (campos.conferir()) aoSeguir();
+        }}
+      />
+      {secundario}
+    </>
+  );
   return (
     <Tela
       testID={`passo-${nome}`}
@@ -72,22 +91,18 @@ export function MolduraDoPasso({
         </>
       }
       rodape={
-        <Rodape>
-          {moldura.aviso}
-          <Botao
-            rotulo={botao}
-            testID="seguir"
-            aoTocar={() => {
-              if (campos.conferir()) aoSeguir();
-            }}
-          />
-          {secundario}
-        </Rodape>
+        efeito ? (
+          <RodapeDoEfeito tipo={efeito.tipo} efeito={efeito.linha}>
+            {acoes}
+          </RodapeDoEfeito>
+        ) : (
+          <Rodape>{acoes}</Rodape>
+        )
       }
     >
       <View ref={(alvo) => campos.registrarConteudo(alvo)} collapsable={false}>
         {moldura.acimaDoTitulo}
-        <Margem style={estilos.titulo}>
+        <Margem style={compacta ? estilos.tituloCompacto : estilos.titulo}>
           <Texto estilo="titulo" cabecalho>
             {titulo}
           </Texto>
@@ -101,6 +116,21 @@ export function MolduraDoPasso({
       </View>
     </Tela>
   );
+}
+
+/** Espera a tela chegar: rolar e focar junto com ela dá um tranco. */
+function useComecarEm(comecarEm: Moldura['comecarEm'], campos: Campos) {
+  const { irAte, conferir } = campos;
+  useEffect(() => {
+    if (!comecarEm) return;
+    const espera = setTimeout(
+      () => (comecarEm.cobrar ? conferir() : irAte(comecarEm.campo)),
+      duracao.abrir,
+    );
+    return () => clearTimeout(espera);
+    // Uma vez, ao abrir: depois, quem manda é a pessoa.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 }
 
 function TopoDaMarca({ passo, total }: { passo: number; total: number }) {
@@ -119,6 +149,7 @@ function TopoDaMarca({ passo, total }: { passo: number; total: number }) {
 }
 
 const estilos = StyleSheet.create({
+  tituloCompacto: { marginTop: espaco[1], marginBottom: espaco[3], gap: 2 },
   titulo: { paddingTop: 24, paddingBottom: 18, gap: 6 },
   marca: {
     height: medidas.navegacao.alturaDaMarca,

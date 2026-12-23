@@ -1,6 +1,6 @@
 # ADR 0248: Pace em qualquer objetivo, com tempo recente opcional
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0255)
 - **Data:** 2026-12-23
 - **Revisa:** [ADR 0103](0103-objetivo-em-tres-opcoes.md) (sem pace em "Completar"), [ADR 0234](0234-setup-so-com-dado-usado.md) (tempo recente só em "Melhorar o tempo"), [ADR 0236](0236-replanejar-por-regras-sem-ia.md) (o que faz o plano recomeçar) e [ADR 0239](0239-setup-em-cinco-passos-com-o-objetivo-primeiro.md) (onde o tempo é pedido)
 - **Complementa:** [ADR 0021](0021-pace-alvo-sugerido-pelo-strava.md)

@@ -4,14 +4,18 @@ import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
   Botao,
-  CampoDeFeito,
+  CampoDoPlano,
   FORA_DO_LEITOR,
   Icone,
+  LinhaComAcoes,
   LinhaDeBloco,
   LinhaDoTreino,
+  Link,
   Margem,
   Medida,
+  NomeDaAtividade,
   ParDeAcoes,
+  Registro,
   SilhuetaDoPlano,
   Texto,
   TituloComSeta,
@@ -25,6 +29,8 @@ import type {
   CardDoTreino,
   Concluido,
   Descanso,
+  OutraAtividade,
+  RegistroDaTela,
 } from '../../estado';
 import { espaco, medidas } from '../../tema';
 import { BOTOES, falar, HOJE, NOME_DA_SITUACAO } from '../../textos';
@@ -38,7 +44,45 @@ type PropsDoTreino = {
   aoDesmarcar: () => void;
   aoMudar: () => void;
   aoVoltarParaOPlano: () => void;
+  aoRegistrar: () => void;
 };
+
+type PropsDoRegistro = {
+  registro: RegistroDaTela | null;
+  aoRegistrar: () => void;
+  testID: string;
+  /** "Desmarcar" ou "Voltar para o plano", ao lado do botão de registrar. */
+  children?: ReactNode;
+};
+
+/** O que a pessoa contou e os dois botões, com o mesmo peso: registrar nunca é obrigatório. */
+function RegistroComBotoes({ registro, aoRegistrar, testID, children }: PropsDoRegistro) {
+  return (
+    <>
+      {(registro?.grupos || registro?.comentario) && (
+        <View style={estilos.registro}>
+          <Registro
+            grupos={registro.grupos}
+            comentario={registro.comentario}
+            testID={`${testID}-registro`}
+          />
+        </View>
+      )}
+      <View style={estilos.botoesDoRegistro}>
+        {registro && (
+          <Botao
+            {...registro.acao}
+            variante="secundario"
+            tamanho="compacto"
+            aoTocar={aoRegistrar}
+            testID={`${testID}-registrar`}
+          />
+        )}
+        {children}
+      </View>
+    </>
+  );
+}
 
 export function TreinoDeHoje({
   card,
@@ -47,14 +91,17 @@ export function TreinoDeHoje({
   aoDesmarcar,
   aoMudar,
   aoVoltarParaOPlano,
+  aoRegistrar,
 }: PropsDoTreino) {
-  const { titulo, medida, apoio, trechos, blocos, nota, objetivo, situacao } = card;
+  const { titulo, medida, atividade, apoio, trechos, blocos, nota, objetivo, situacao, registro } =
+    card;
   return (
     <View testID={`treino-de-hoje-${situacao}`}>
       <TreinoNoTopo
         // O treino de outro dia não herda a animação do anterior.
         key={card.id}
         trechos={trechos}
+        atividade={atividade ?? undefined}
         situacao={situacao}
         aoTocar={aoAbrir}
         feito={
@@ -63,14 +110,16 @@ export function TreinoDeHoje({
               {card.texto && <Texto>{card.texto}</Texto>}
               {card.proximo && <Texto cor="textoSecundario">{card.proximo}</Texto>}
             </View>
-            <View style={estilos.desmarcar}>
+            <RegistroComBotoes registro={registro} aoRegistrar={aoRegistrar} testID="treino">
               <Botao
                 rotulo={HOJE.desmarcar}
+                rotuloDeAcessibilidade={card.rotuloDeDesmarcar}
                 variante="secundario"
                 tamanho="compacto"
                 aoTocar={aoDesmarcar}
+                testID="desmarcar"
               />
-            </View>
+            </RegistroComBotoes>
           </Margem>
         }
         cabeca={
@@ -79,11 +128,7 @@ export function TreinoDeHoje({
             accessibilityRole="button"
             accessibilityLabel={card.rotuloDeAcessibilidade}
             onPress={aoAbrir}
-            style={({ pressed }) => [
-              estilos.cabeca,
-              !medida && estilos.cabecaSemMedida,
-              pressed && estilos.pressionado,
-            ]}
+            style={({ pressed }) => [estilos.cabeca, pressed && estilos.pressionado]}
           >
             {medida ? (
               <>
@@ -91,7 +136,7 @@ export function TreinoDeHoje({
                 <Medida {...medida} apoio={apoio ?? undefined} />
               </>
             ) : (
-              <Texto estilo="grande">{titulo}</Texto>
+              <NomeDaAtividade nome={titulo} apoio={apoio ?? undefined} />
             )}
           </Pressable>
         }
@@ -103,16 +148,16 @@ export function TreinoDeHoje({
               <Texto estilo="secao">{NOME_DA_SITUACAO.naoFeito}</Texto>
             </View>
             {card.texto && <Texto>{card.texto}</Texto>}
-            {card.podeVoltar && (
-              <View style={estilos.voltar}>
+            <RegistroComBotoes registro={registro} aoRegistrar={aoRegistrar} testID="treino">
+              {card.podeVoltar && (
                 <Botao
                   rotulo={HOJE.voltarParaOPlano}
                   variante="secundario"
                   tamanho="compacto"
                   aoTocar={aoVoltarParaOPlano}
                 />
-              </View>
-            )}
+              )}
+            </RegistroComBotoes>
           </Margem>
         ) : (
           <Margem style={estilos.corpo}>
@@ -144,9 +189,62 @@ export function TreinoDeHoje({
                 }
               />
             </View>
+            {/* Embaixo de "Marcar como feito", que não pode sair da primeira tela (UX-20). */}
+            {registro && (
+              <RegistroComBotoes registro={registro} aoRegistrar={aoRegistrar} testID="treino" />
+            )}
           </Margem>
         )}
       </TreinoNoTopo>
+    </View>
+  );
+}
+
+type PropsDaOutra = {
+  treino: OutraAtividade;
+  aoAbrir: () => void;
+  aoMarcar: () => void;
+  aoDesmarcar: () => void;
+  aoRegistrar: () => void;
+};
+
+/** A outra atividade do dia: marcar e desmarcar no mesmo lugar, e o registro embaixo do nome. */
+export function OutraDoDia({ treino, aoAbrir, aoMarcar, aoDesmarcar, aoRegistrar }: PropsDaOutra) {
+  const { id, nome, atividade, situacao, registro } = treino;
+  const testID = `outra-${id}`;
+  const feito = situacao === 'feito';
+  return (
+    <View style={estilos.outra}>
+      <LinhaComAcoes
+        nome={nome}
+        testID={testID}
+        {...(atividade ? { atividade } : null)}
+        resposta={situacao === 'previsto' ? null : { situacao, texto: NOME_DA_SITUACAO[situacao] }}
+        aoTocar={aoAbrir}
+      >
+        {situacao !== 'naoFeito' && (
+          <Botao
+            rotulo={feito ? HOJE.desmarcar : HOJE.marcarNaLinha}
+            rotuloDeAcessibilidade={feito ? treino.rotuloDeDesmarcar : treino.rotuloDeMarcar}
+            variante="secundario"
+            tamanho="compacto"
+            aoTocar={feito ? aoDesmarcar : aoMarcar}
+            testID={`${testID}-${feito ? 'desmarcar' : 'marcar'}`}
+          />
+        )}
+      </LinhaComAcoes>
+      {registro && (
+        <Margem>
+          <View style={[estilos.registroDaOutra, atividade && estilos.depoisDoIcone]}>
+            <Registro
+              grupos={registro.grupos}
+              comentario={registro.comentario}
+              testID={`${testID}-registro`}
+            />
+            <Link {...registro.acao} aoTocar={aoRegistrar} testID={`${testID}-registrar`} />
+          </View>
+        </Margem>
+      )}
     </View>
   );
 }
@@ -249,7 +347,7 @@ export function PlanoConcluido({
           </Texto>
         </Margem>
         <SilhuetaDoPlano previsto={dia.previsto} feito={dia.feito} />
-        <CampoDeFeito texto={dia.texto} />
+        <CampoDoPlano texto={dia.texto} />
       </Topo>
       <Margem style={estilos.botoesDoConcluido}>
         <Botao rotulo={HOJE.planoNovo} aoTocar={aoMontarNovo} testID="plano-novo" />
@@ -261,19 +359,18 @@ export function PlanoConcluido({
 
 const estilos = StyleSheet.create({
   cabeca: { paddingHorizontal: medidas.margemDaTela, gap: espaco[1] },
-  /** Só outra atividade: a composição do descanso, com o nome longe do chão. */
-  cabecaSemMedida: {
-    paddingTop: espaco[6],
-    paddingBottom: medidas.linhaDoTreino.acimaDoChao,
-  },
   pressionado: { opacity: 0.6 },
   feito: { paddingTop: 18 },
-  desmarcar: { marginTop: 14 },
+  registro: { marginTop: espaco[2] },
+  botoesDoRegistro: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
+  outra: { marginTop: 10 },
+  registroDaOutra: { marginTop: -espaco[1] },
+  /** Alinhado ao nome. A corrida que saiu do dia não tem ícone. */
+  depoisDoIcone: { marginLeft: medidas.lista.icone + medidas.lista.vao },
   corpo: { paddingTop: espaco[2] },
   acoes: { marginTop: 10 },
   naoFeito: { paddingTop: 14, gap: espaco[2] },
   situacao: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  voltar: { marginTop: 6 },
   grande: { marginTop: 78, marginBottom: medidas.linhaDoTreino.acimaDoChao },
   grandeComAviso: { marginTop: espaco[3] },
   tituloComSobre: { gap: 6 },

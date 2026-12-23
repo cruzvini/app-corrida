@@ -71,7 +71,7 @@ describe('propriedades', () => {
   );
 
   it(
-    `RN-31.7 e RN-42: ${VIDAS} pessoas mexendo ao acaso nunca estragam o estado nem o passado`,
+    `RN-31.7, RN-42 e RN-85: ${VIDAS} pessoas mexendo ao acaso nunca estragam o estado, o passado nem um comentário`,
     () => {
       const total = new Map<string, number>();
       for (let i = 0; i < VIDAS; i++) {
@@ -91,6 +91,7 @@ describe('propriedades', () => {
           'mudarRitmo',
           'planoNovo',
           'recomecar',
+          'registrar',
           'semanaMaisLeve',
           'tirar',
           'voltar',
