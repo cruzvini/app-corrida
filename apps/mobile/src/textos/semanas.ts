@@ -1,8 +1,14 @@
 // As semanas em palavras: rótulo, fases e a lista do plano inteiro (2-ux.md, "Rótulo da semana" e
 // "Plano").
-import type { Fase, RotuloDaSemana, Semana, VolumeDaSemana } from '@app-corrida/rules-engine';
+import type {
+  DataISO,
+  Fase,
+  RotuloDaSemana,
+  Semana,
+  VolumeDaSemana,
+} from '@app-corrida/rules-engine';
 
-import { intervalo } from './datas';
+import { dataCurta, intervalo } from './datas';
 import { contar, distancia, minutos, NBSP, numero } from './formatos';
 
 const FASE_NO_ROTULO: Readonly<Record<Fase, string>> = {
@@ -12,10 +18,14 @@ const FASE_NO_ROTULO: Readonly<Record<Fase, string>> = {
   polimento: 'polimento',
 };
 
+/** A descarga e a que vem depois de um objetivo pedem o mesmo da pessoa: correr leve (RN-41). */
+const ehDeRecuperacao = ({ tipo }: Pick<Semana, 'tipo'>) =>
+  tipo === 'descarga' || tipo === 'recuperacao';
+
 /** "Semana 3 de 10, fase de base". Sem objetivo não há total: "Semana 3". */
 export function rotuloEmTexto({ numero: qual, total, tipo, fase }: RotuloDaSemana): string {
   const semana = `Semana${NBSP}${qual}${total === null ? '' : ` de${NBSP}${total}`}`;
-  if (tipo === 'descarga') return `${semana}, de recuperação`;
+  if (ehDeRecuperacao({ tipo })) return `${semana}, de recuperação`;
   if (tipo === 'objetivo') return `${semana}, a do objetivo`;
   return fase === null ? semana : `${semana}, ${FASE_NO_ROTULO[fase]}`;
 }
@@ -33,13 +43,18 @@ const TEXTO_DA_FASE: Readonly<Record<Fase, { nome: string; apoio: string }>> = {
   polimento: { nome: 'Polimento', apoio: 'Descansar para chegar bem.' },
 };
 
+const COMECA_COM_RECUPERACAO = 'Recuperar do último objetivo e voltar a correr mais aos poucos.';
+
 /** "Base, semanas 1 a 4" / "Acostumar o corpo a correr mais." */
 export function tituloDaFase(
   fase: Fase,
   primeira: number,
   ultima: number,
+  /** O plano vem logo depois de um objetivo, e a fase começa com semanas de recuperação. */
+  comRecuperacao = false,
 ): { titulo: string; apoio: string } {
-  const { nome, apoio } = TEXTO_DA_FASE[fase];
+  const { nome, apoio: doNome } = TEXTO_DA_FASE[fase];
+  const apoio = comRecuperacao ? COMECA_COM_RECUPERACAO : doNome;
   const palavra = primeira === ultima ? 'semana' : 'semanas';
   return { titulo: `${nome}, ${palavra}${NBSP}${numerosDasSemanas(primeira, ultima)}`, apoio };
 }
@@ -49,6 +64,17 @@ export function tituloDasAnteriores(primeira: number, ultima: number): string {
   const nome = primeira === ultima ? 'Semana anterior' : 'Semanas anteriores';
   return `${nome}, ${numerosDasSemanas(primeira, ultima)}`;
 }
+
+/** Com mais de um plano: "Semanas anteriores, desde 4 jan". */
+export function tituloDeTodasAsAnteriores(desde: DataISO, hoje: DataISO): string {
+  return `Semanas anteriores, desde ${dataCurta(desde, hoje)}`;
+}
+
+/** Título do plano em andamento, entre os que já foram trocados. */
+export const ESTE_PLANO = 'Este plano';
+
+export const SEMANA_QUE_NAO_ABRE =
+  'Semana que não abre passou com o app fechado e não tem treinos para marcar.';
 
 export interface ContaDaSemana extends VolumeDaSemana {
   /** Corrida e caminhada: a semana conta em treinos, porque a distância é estimada. */
@@ -75,37 +101,62 @@ export function tituloDaSemana(
   return lugar === 'atual' ? `${titulo}, esta semana` : titulo;
 }
 
+/** Corrida e caminhada: a semana conta em treinos, e o objetivo, à parte (P-80). */
+export interface TreinosPorTempo {
+  /** Duração de cada treino. Nula se só há o objetivo. */
+  readonly minutos: number | null;
+  /** Só na semana do objetivo. */
+  readonly objetivoKm: number | null;
+}
+
+/** "3 treinos de 38 min", "1 treino de 34 min e o objetivo de 1 km" ou "Só o objetivo, de 1 km". */
+function treinosPorTempo(
+  { minutos: quanto, objetivoKm }: TreinosPorTempo,
+  { corridas }: Pick<ContaDaSemana, 'corridas'>,
+): string {
+  const treinos = corridas - (objetivoKm === null ? 0 : 1);
+  if (objetivoKm !== null && treinos <= 0)
+    return `Só o objetivo, de${NBSP}${distancia(objetivoKm)}`;
+  const partes = [contar(treinos, 'treino')];
+  if (quanto !== null) partes.push(`de${NBSP}${minutos(quanto)}`);
+  if (objetivoKm !== null) partes.push(`e o objetivo de${NBSP}${distancia(objetivoKm)}`);
+  return partes.join(' ');
+}
+
+const CONTANDO_O_OBJETIVO = 'contando o objetivo';
+
 /** O previsto de uma semana sem os dias: "27,5 km, longão de 9,5 km". */
 export function previstoDaSemana(
   semana: Pick<Semana, 'tipo' | 'longaoKm'>,
   conta: Pick<ContaDaSemana, 'previstoKm' | 'corridas'>,
-  /** Duração de cada treino, só na corrida e caminhada. */
-  minutosDoTreino: number | null,
+  /** Só na corrida e caminhada. */
+  porTempo: TreinosPorTempo | null,
 ): string {
-  if (minutosDoTreino !== null) {
-    return `${contar(conta.corridas, 'treino')} de${NBSP}${minutos(minutosDoTreino)}`;
-  }
+  if (porTempo) return treinosPorTempo(porTempo, conta);
   const partes = [distancia(conta.previstoKm)];
-  if (semana.tipo === 'objetivo') partes.push('contando o objetivo');
+  if (semana.tipo === 'objetivo') partes.push(CONTANDO_O_OBJETIVO);
   else if (semana.longaoKm !== null) partes.push(`longão de${NBSP}${distancia(semana.longaoKm)}`);
-  if (semana.tipo === 'descarga') partes.push('de recuperação');
+  if (ehDeRecuperacao(semana)) partes.push('de recuperação');
   return partes.join(', ');
 }
 
 /** "25 a 31 jan. 4 corridas, 25 km." */
 export function resumoDaSemanaQueVem(
-  { inicio, fim }: Pick<Semana, 'inicio' | 'fim'>,
+  { inicio, fim, tipo }: Pick<Semana, 'inicio' | 'fim' | 'tipo'>,
   conta: Pick<ContaDaSemana, 'previstoKm' | 'corridas'>,
-  minutosDoTreino: number | null,
+  porTempo: TreinosPorTempo | null,
 ): string {
-  const previsto =
-    minutosDoTreino === null
-      ? `${contar(conta.corridas, 'corrida')}, ${distancia(conta.previstoKm)}`
-      : `${contar(conta.corridas, 'treino')} de${NBSP}${minutos(minutosDoTreino)}`;
+  const previsto = porTempo
+    ? treinosPorTempo(porTempo, conta)
+    : [
+        contar(conta.corridas, 'corrida'),
+        distancia(conta.previstoKm),
+        ...(tipo === 'objetivo' ? [CONTANDO_O_OBJETIVO] : []),
+      ].join(', ');
   return `${intervalo(inicio, fim)}. ${previsto}.`;
 }
 
 export const NOTAS_DA_LISTA = [
-  'Os treinos de cada dia aparecem na semana anterior.',
+  'Os treinos de cada dia aparecem uma semana antes.',
   'Feito soma a distância prevista dos treinos que você marcou.',
 ] as const;

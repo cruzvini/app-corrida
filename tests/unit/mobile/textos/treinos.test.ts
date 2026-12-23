@@ -151,6 +151,7 @@ describe('semanas', () => {
     [{ fase: 'especifica' }, 10, 'Semana 3 de 10, fase específica'],
     [{ fase: 'polimento', tipo: 'polimento' }, 10, 'Semana 3 de 10, polimento'],
     [{ numero: 5, tipo: 'descarga' }, 10, 'Semana 5 de 10, de recuperação'],
+    [{ numero: 1, tipo: 'recuperacao' }, 7, 'Semana 1 de 7, de recuperação'],
     [{ numero: 10, tipo: 'objetivo', fase: 'polimento' }, 10, 'Semana 10 de 10, a do objetivo'],
     [{ fase: null }, null, 'Semana 3'],
     [{ numero: 4, tipo: 'descarga', fase: null }, null, 'Semana 4, de recuperação'],
@@ -165,6 +166,10 @@ describe('semanas', () => {
       titulo: 'Polimento, semana\u00A010',
       apoio: 'Descansar para chegar bem.',
     });
+    // P-70: a base que começa com recuperação diz isso.
+    expect(tituloDaFase('base', 1, 4, true).apoio).toBe(
+      'Recuperar do último objetivo e voltar a correr mais aos poucos.',
+    );
     expect(comum(tituloDasAnteriores(1, 3))).toBe('Semanas anteriores, 1 a 3');
     expect(tituloDasAnteriores(1, 1)).toBe('Semana anterior, 1');
   });
@@ -195,14 +200,41 @@ describe('semanas', () => {
     expect(comum(previstoDaSemana(semana({ tipo: 'objetivo', longaoKm: null }), conta, null))).toBe(
       '27,5 km, contando o objetivo',
     );
-    expect(comum(previstoDaSemana(semana(), { ...conta, corridas: 3 }, 38))).toBe(
+    const leves = semana({ tipo: 'recuperacao', longaoKm: null });
+    expect(comum(previstoDaSemana(leves, { ...conta, previstoKm: 20 }, null))).toBe(
+      '20 km, de recuperação',
+    );
+    const de38 = { minutos: 38, objetivoKm: null };
+    expect(comum(previstoDaSemana(semana(), { ...conta, corridas: 3 }, de38))).toBe(
       '3 treinos de 38 min',
     );
     expect(comum(resumoDaSemanaQueVem(semana(), conta, null))).toBe(
       '18 a 24 jan. 4 corridas, 27,5 km.',
     );
-    expect(comum(resumoDaSemanaQueVem(semana(), { ...conta, corridas: 3 }, 34.5))).toBe(
+    expect(comum(resumoDaSemanaQueVem(semana({ tipo: 'objetivo' }), conta, null))).toBe(
+      '18 a 24 jan. 4 corridas, 27,5 km, contando o objetivo.',
+    );
+    const de34 = { minutos: 34.5, objetivoKm: null };
+    expect(comum(resumoDaSemanaQueVem(semana(), { ...conta, corridas: 3 }, de34))).toBe(
       '18 a 24 jan. 3 treinos de 35 min.',
     );
+  });
+
+  test('P-80: na corrida e caminhada, o objetivo é contado à parte', () => {
+    const doObjetivo = semana({ tipo: 'objetivo', etapa: 2 });
+    const previsto = (corridas: number, minutos: number | null) =>
+      comum(previstoDaSemana(doObjetivo, { previstoKm: 4, corridas }, { minutos, objetivoKm: 1 }));
+    expect(previsto(2, 34)).toBe('1 treino de 34 min e o objetivo de 1 km');
+    expect(previsto(3, 34)).toBe('2 treinos de 34 min e o objetivo de 1 km');
+    expect(previsto(1, null)).toBe('Só o objetivo, de 1 km');
+    expect(
+      comum(
+        resumoDaSemanaQueVem(
+          doObjetivo,
+          { previstoKm: 4, corridas: 2 },
+          { minutos: 34, objetivoKm: 1 },
+        ),
+      ),
+    ).toBe('18 a 24 jan. 1 treino de 34 min e o objetivo de 1 km.');
   });
 });

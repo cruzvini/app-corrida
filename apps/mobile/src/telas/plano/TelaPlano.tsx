@@ -22,14 +22,14 @@ import {
   type TelaPlano as Conteudo,
 } from '../../estado';
 import { espaco, medidas } from '../../tema';
-import { NOTAS_DA_LISTA, PLANO } from '../../textos';
+import { PLANO } from '../../textos';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
 import { AvisoNoTopo, useConfirmacao } from '../comum/AvisoNoTopo';
 import { LinhasDeDia } from '../comum/LinhasDeDia';
 import { useDesfazer } from '../comum/useDesfazer';
 import { FolhaDeMudanca, useFolhaDeMudanca } from '../folhas/FolhaDeMudanca';
 import { useNavegar } from '../navegacao';
-import { Semanas, SemanasPorFase } from './ListaDeSemanas';
+import { SemanasPorFase, SemanasQuePassaram } from './ListaDeSemanas';
 
 export function TelaPlano() {
   const tela = useTela(montarTelaDoPlano);
@@ -63,7 +63,7 @@ function Plano({ tela }: { tela: Conteudo }) {
   );
 
   const abrirTreino = (id: string) => navegar.abrirTreino(id, 'plano');
-  const { objetivo, estaSemana, semanaQueVem, grafico, anteriores, grupos, mudancas } = tela;
+  const { objetivo, estaSemana, semanaQueVem, grafico, anteriores, grupos, notas, mudancas } = tela;
   return (
     <>
       <Tela testID="tela-plano" refDaRolagem={rolagem} topo={<AvisoDeErro />}>
@@ -149,12 +149,12 @@ function Plano({ tela }: { tela: Conteudo }) {
               seta={abertas ? 'recolher' : 'abrir'}
               aoTocar={abrirOuFechar}
             />
-            {abertas && <Semanas semanas={anteriores.semanas} aoAbrir={abrirTreino} />}
+            {abertas && <SemanasQuePassaram {...anteriores} aoAbrir={abrirTreino} />}
           </View>
         )}
         <SemanasPorFase grupos={grupos} aoAbrir={abrirTreino} />
         <Margem style={estilos.notas}>
-          {NOTAS_DA_LISTA.map((nota) => (
+          {notas.map((nota) => (
             <Texto key={nota} estilo="legenda" cor="textoSecundario">
               {nota}
             </Texto>

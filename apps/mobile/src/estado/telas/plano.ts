@@ -3,6 +3,7 @@
 import {
   detalharSemana,
   diasComTreinos,
+  diasDe,
   diasEntre,
   domingoDe,
   fasesDoPlano,
@@ -11,6 +12,7 @@ import {
   rotuloDaSemana,
   segundaDe,
   semanaDoDia,
+  semanasAnteriores,
   somarDias,
   treinosDoDia,
   volumeDaSemana,
@@ -45,12 +47,24 @@ export interface LinhaDoDia {
 }
 
 export interface SemanaDaLista {
-  readonly numero: number;
+  /** O número, neste plano; nos anteriores, com o plano junto, porque os números se repetem. */
+  readonly chave: string;
   readonly titulo: string;
   readonly apoio: string;
   readonly atual: boolean;
   /** Só a que passou, com detalhe, abre no lugar. */
   readonly dias: readonly LinhaDoDia[] | null;
+  /** Passou inteira com o app fechado: não tem treinos, e a nota diz por quê. */
+  readonly naoAbre: boolean;
+}
+
+export interface SemanasDeUmPlano {
+  readonly chave: string;
+  /** "Este plano" ou "Completar 10 km". Nulos se só há um plano. */
+  readonly titulo: string | null;
+  /** "4 a 24 jan. 69 de 72 km feitos". */
+  readonly apoio: string | null;
+  readonly semanas: readonly SemanaDaLista[];
 }
 
 export interface GrupoDeSemanas {
@@ -84,13 +98,19 @@ export interface TelaPlano {
     readonly feito: readonly number[];
     readonly atual: number | null;
   };
-  /** Recolhidas; no plano concluído, a lista já vem aberta em `grupos`. */
+  /**
+   * Recolhidas, de todos os planos, da mais nova à mais antiga (RN-53). No plano concluído, as
+   * semanas dele já vêm abertas em `grupos`, e aqui ficam só as dos planos de antes.
+   */
   readonly anteriores: {
     readonly titulo: string;
     readonly apoio: string;
-    readonly semanas: readonly SemanaDaLista[];
+    readonly planos: readonly SemanasDeUmPlano[];
+    readonly nota: string | null;
   } | null;
   readonly grupos: readonly GrupoDeSemanas[];
+  /** No fim da lista. */
+  readonly notas: readonly string[];
   /** A última mudança e quando, ou "Nenhuma mudança até agora." */
   readonly mudancas: { readonly texto: string; readonly apoio: string | null };
 }
@@ -102,9 +122,7 @@ function apoioDaLinha(treino: Treino, hoje: DataISO): string | null {
   if (marca) return textos.NOME_DA_SITUACAO[marca === 'semResposta' ? 'pendente' : treino.situacao];
   const partes = [
     treino.data === hoje && 'Hoje',
-    treino.antes &&
-      treino.antes.data !== treino.data &&
-      `Veio de ${textos.diaEmFrase(treino.antes.data, hoje)}`,
+    textos.notaDeOnde(treino, hoje)?.replace(/\.$/, ''),
   ].filter((parte) => typeof parte === 'string');
   return partes.length > 0
     ? partes.map((parte, i) => (i === 0 ? parte : textos.minuscula(parte))).join(', ')
@@ -184,34 +202,66 @@ function lugarDa(semana: Semana, hoje: DataISO): textos.LugarDaSemana {
   return segundaDe(semana.inicio) <= hoje ? 'atual' : 'futura';
 }
 
+/** Os dias de uma semana que passou, só com os treinos do plano dela. */
+function diasDaPassada({ inicio, fim, treinos }: Semana, hoje: DataISO): LinhaDoDia[] | null {
+  return (
+    treinos &&
+    diasDe(inicio, fim).flatMap((data) =>
+      linhasDoDia(
+        data,
+        treinos.filter((treino) => treino.data === data),
+        hoje,
+      ),
+    )
+  );
+}
+
+function semanaPassada(semana: Semana, hoje: DataISO, chave: string): SemanaDaLista {
+  const dias = diasDaPassada(semana, hoje);
+  return {
+    chave,
+    titulo: textos.tituloDaSemana(semana, 'passada'),
+    apoio: textos.progressoDaSemana(contaDe(semana)),
+    atual: false,
+    dias,
+    naoAbre: dias === null,
+  };
+}
+
 function semanaDaLista(
-  estado: Estado,
+  plano: Plano,
   semana: Semana,
   hoje: DataISO,
   concluido: boolean,
 ): SemanaDaLista {
+  const chave = String(semana.numero);
   const lugar = concluido ? 'passada' : lugarDa(semana, hoje);
-  const conta = contaDe(semana);
+  if (lugar === 'passada') return semanaPassada(semana, hoje, chave);
   return {
-    numero: semana.numero,
+    chave,
     titulo: textos.tituloDaSemana(semana, lugar),
-    apoio:
-      lugar === 'passada'
-        ? textos.progressoDaSemana(conta)
-        : textos.previstoDaSemana(semana, conta, minutosDoTreino(estado.plano!, semana)),
+    apoio: textos.previstoDaSemana(semana, contaDe(semana), treinosPorTempo(plano, semana)),
     atual: lugar === 'atual',
-    dias: lugar === 'passada' && semana.treinos ? diasDaSemana(estado, semana, hoje) : null,
+    dias: null,
+    naoAbre: false,
   };
 }
 
 /**
- * Duração de cada treino da semana de corrida e caminhada; nula na corrida contínua. Semana ainda sem
- * dias é detalhada só para saber isso: quem conhece as etapas é o motor.
+ * A duração dos treinos da semana de corrida e caminhada, com o objetivo à parte; nulo na corrida
+ * contínua. Semana ainda sem dias é detalhada só para saber isso: quem conhece as etapas é o motor.
  */
-function minutosDoTreino({ semanas, respostas, id }: Plano, semana: Semana): number | null {
+function treinosPorTempo(
+  { semanas, respostas, id }: Plano,
+  semana: Semana,
+): textos.TreinosPorTempo | null {
   if (semana.etapa === null) return null;
   const { treinos } = semana.treinos ? semana : detalharSemana(semana, semanas, respostas, id);
-  return treinos?.find(({ tipo }) => tipo === 'corridaECaminhada')?.duracaoMin ?? null;
+  const porTempo = treinos?.find(({ tipo }) => tipo === 'corridaECaminhada');
+  return {
+    minutos: porTempo?.duracaoMin ?? null,
+    objetivoKm: treinos?.find(({ tipo }) => tipo === 'objetivo')?.distanciaKm ?? null,
+  };
 }
 
 const SEMANAS_SEM_OBJETIVO = 4;
@@ -219,7 +269,7 @@ const SEMANAS_SEM_OBJETIVO = 4;
 function gruposDe(estado: Estado, hoje: DataISO, concluido: boolean): GrupoDeSemanas[] {
   const plano = estado.plano!;
   const mostrar = (semanas: readonly Semana[]) =>
-    semanas.map((semana) => semanaDaLista(estado, semana, hoje, concluido));
+    semanas.map((semana) => semanaDaLista(plano, semana, hoje, concluido));
   const visiveis = plano.semanas.filter(
     (semana) => concluido || lugarDa(semana, hoje) !== 'passada',
   );
@@ -229,30 +279,55 @@ function gruposDe(estado: Estado, hoje: DataISO, concluido: boolean): GrupoDeSem
     return [{ chave: 'semanas', titulo: null, apoio: null, semanas }];
   }
   return fases.flatMap(({ fase, de, ate }) => {
-    const semanas = mostrar(visiveis.filter(({ numero }) => numero >= de && numero <= ate));
-    return semanas.length > 0
-      ? [{ chave: `${fase}-${de}`, ...textos.tituloDaFase(fase, de, ate), semanas }]
+    const daFase = visiveis.filter(({ numero }) => numero >= de && numero <= ate);
+    const comRecuperacao = plano.semanas.some(
+      ({ numero, tipo }) => numero === de && tipo === 'recuperacao',
+    );
+    const titulos = textos.tituloDaFase(fase, de, ate, comRecuperacao);
+    return daFase.length > 0
+      ? [{ chave: `${fase}-${de}`, ...titulos, semanas: mostrar(daFase) }]
       : [];
   });
 }
 
-function anterioresDe(estado: Estado, hoje: DataISO): TelaPlano['anteriores'] {
-  const passadas = estado.plano!.semanas.filter((semana) => lugarDa(semana, hoje) === 'passada');
-  const [primeira, ultima] = [passadas[0], passadas.at(-1)];
-  if (!primeira || !ultima) return null;
-  const contas = passadas.map(contaDe);
+function somarContas(semanas: readonly Semana[]): textos.ContaDaSemana {
+  const contas = semanas.map(contaDe);
   const somar = (campo: keyof ReturnType<typeof volumeDaSemana>) =>
     contas.reduce((soma, conta) => soma + conta[campo], 0);
   return {
-    titulo: textos.tituloDasAnteriores(primeira.numero, ultima.numero),
-    apoio: textos.progressoDaSemana({
-      previstoKm: somar('previstoKm'),
-      feitoKm: somar('feitoKm'),
-      corridas: somar('corridas'),
-      corridasFeitas: somar('corridasFeitas'),
-      porTempo: contas.some(({ porTempo }) => porTempo),
-    }),
-    semanas: passadas.map((semana) => semanaDaLista(estado, semana, hoje, false)),
+    previstoKm: somar('previstoKm'),
+    feitoKm: somar('feitoKm'),
+    corridas: somar('corridas'),
+    corridasFeitas: somar('corridasFeitas'),
+    porTempo: contas.some(({ porTempo }) => porTempo),
+  };
+}
+
+/** O que passou, em todos os planos: trocar de plano não esconde o que a pessoa fez (P-73). */
+function anterioresDe(estado: Estado, hoje: DataISO, concluido: boolean): TelaPlano['anteriores'] {
+  const doMotor = semanasAnteriores(estado, hoje).filter(({ atual }) => !(concluido && atual));
+  const [maisNovo] = doMotor;
+  if (!maisNovo) return null;
+  const todas = doMotor.flatMap(({ semanas }) => semanas);
+  const soEste = doMotor.length === 1 && maisNovo.atual;
+  const planos = doMotor.map(({ plano, atual, inicio, fim, semanas }): SemanasDeUmPlano => {
+    const progresso = textos.progressoDaSemana(somarContas(semanas));
+    return {
+      chave: plano.id,
+      titulo: soEste ? null : atual ? textos.ESTE_PLANO : textos.objetivoEmTexto(plano.respostas),
+      apoio: soEste ? null : `${textos.intervalo(inicio, fim)}. ${progresso}`,
+      semanas: semanas.map((semana) =>
+        semanaPassada(semana, hoje, atual ? String(semana.numero) : `${plano.id}-${semana.numero}`),
+      ),
+    };
+  });
+  return {
+    titulo: soEste
+      ? textos.tituloDasAnteriores(todas.at(-1)!.numero, todas[0]!.numero)
+      : textos.tituloDeTodasAsAnteriores(doMotor.at(-1)!.inicio, hoje),
+    apoio: textos.progressoDaSemana(somarContas(todas)),
+    planos,
+    nota: todas.some(({ treinos }) => treinos === null) ? textos.SEMANA_QUE_NAO_ABRE : null,
   };
 }
 
@@ -261,7 +336,7 @@ function anterioresDe(estado: Estado, hoje: DataISO): TelaPlano['anteriores'] {
 function objetivoDe(estado: Estado, hoje: DataISO, concluido: boolean): TelaPlano['objetivo'] {
   const plano = estado.plano!;
   const { distanciaKm, dataDoObjetivo, metaSegundos } = plano.respostas;
-  const riscos = textos.riscosAceitos(riscosEmVigor(plano, hoje));
+  const riscos = textos.riscosAceitos(riscosEmVigor(plano, hoje, estado.anteriores));
   if (distanciaKm === null || dataDoObjetivo === null) {
     return {
       medida: null,
@@ -299,6 +374,7 @@ export function montarTelaDoPlano(estado: Estado, contexto: Contexto): TelaPlano
   const rotulo = deHoje && rotuloDaSemana(plano, deHoje.inicio);
   const volumes = plano.semanas.map(volumeDaSemana);
   const [ultima] = montarMudancas(estado, contexto).mudancas;
+  const grupos = gruposDe(estado, hoje, concluido);
 
   return {
     objetivo: objetivoDe(estado, hoje, concluido),
@@ -325,8 +401,14 @@ export function montarTelaDoPlano(estado: Estado, contexto: Contexto): TelaPlano
         .map(({ feitoKm }) => feitoKm),
       atual: emCurso ? indice : null,
     },
-    anteriores: concluido ? null : anterioresDe(estado, hoje),
-    grupos: gruposDe(estado, hoje, concluido),
+    anteriores: anterioresDe(estado, hoje, concluido),
+    grupos,
+    notas: [
+      ...(grupos.some(({ semanas }) => semanas.some(({ naoAbre }) => naoAbre))
+        ? [textos.SEMANA_QUE_NAO_ABRE]
+        : []),
+      ...textos.NOTAS_DA_LISTA,
+    ],
     mudancas: ultima
       ? { texto: ultima.frase, apoio: ultima.autoria }
       : { texto: textos.SEM_MUDANCAS.noPlano, apoio: null },
@@ -346,7 +428,7 @@ function semanaQueVemDe(
     apoio: textos.resumoDaSemanaQueVem(
       semana,
       contaDe(semana),
-      minutosDoTreino(estado.plano!, semana),
+      treinosPorTempo(estado.plano!, semana),
     ),
     dias: diasDaSemana(estado, semana, hoje),
   };
