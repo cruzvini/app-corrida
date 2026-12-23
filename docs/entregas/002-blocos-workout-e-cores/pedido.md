@@ -24,7 +24,9 @@
 - Continua tudo no aparelho, sem login, Strava nem IA.
 - **Volume de cada dia: "Só texto"** (opção 2A, 23/12). A faixa mostra distância e nome do treino, sem desenho.
 - **Blocos do treino: "Raias"** (opção 3B, 23/12). A linha do treino corre em cinco raias, uma por zona cardíaca. Design recomendava a Planilha; vale a escolha dele.
-- **Cores: em aberto, com direção** (23/12). Gostou da C (Pista), mas a cor mais viva tem de ficar nos **10%**, não nos 30%. Pediu a Pista refeita assim, a mesma conferência nas demais, referências da internet e outras opções.
+- **Cores: "Pista, refeita"** (opção C, 23/12). A cor mais viva fica nos 10%: chão `#121011` / `#F7F5F3`, topo `#2A2729`, destaque `#E8102A`. O risco sai do vermelho e vai para âmbar.
+- **O `.workout` de teste abriu no iPhone dele** (23/12). Ele não disse como apareceram os alertas nem o caminho até o relógio.
+- **Seguidas pela recomendação de Produto, sem o usuário ter sido perguntado:** alerta do leve e do longão por zona, e os paces de treino dentro do arquivo. Avisar no fechamento.
 
 ## Fora do pedido
 
