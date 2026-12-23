@@ -7,6 +7,7 @@ import {
   prever,
   recuperacaoDoPlano,
   recusaDeDesfazer,
+  ritmoMudaOLongao,
   segundaDe,
   somarDias,
   type Ajuste,
@@ -160,6 +161,10 @@ export function montarPrevia(estado: Estado, previa: Previa): FolhaDaPrevia {
   const queMudam = mudaOPlano ? dias.filter(({ depois }) => depois) : dias;
   const ehDataNova = descricao.tipo === 'mudarData';
   const recuperacao = novo && recuperacaoDoPlano(novo);
+  const notaDoLongao =
+    descricao.tipo === 'mudarRitmo' && descricao.tempo && ritmoMudaOLongao(estado, previa)
+      ? textos.notaDoLongaoComRitmo(descricao.tempo.para !== null)
+      : null;
   return {
     apoio: novo
       ? textos.apoioDoPlanoNovo(novo.respostas.inicio, hoje)
@@ -186,8 +191,8 @@ export function montarPrevia(estado: Estado, previa: Previa): FolhaDaPrevia {
           .linhasDoPlano(plano, hoje, descricao.tipo)
           .filter(({ rotulo }) => !ehDataNova || rotulo === 'Data')
           .map((linha) =>
-            linha.rotulo === 'Maior longão' && descricao.tipo === 'mudarRitmo' && descricao.tempo
-              ? { ...linha, nota: textos.notaDoLongaoComRitmo(descricao.tempo.para !== null) }
+            linha.rotulo === 'Maior longão' && notaDoLongao
+              ? { ...linha, nota: notaDoLongao }
               : linha,
           )
       : [],
