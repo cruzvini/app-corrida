@@ -7,7 +7,7 @@ import { criarRepositorioLocal, type Armazenamento } from '../../../../apps/mobi
 const CHAVE = 'live-run/estado';
 
 const estado = (revisao: number): Estado => ({
-  versao: 1,
+  versao: 2,
   revisao,
   rascunho: null,
   plano: null,
@@ -16,6 +16,7 @@ const estado = (revisao: number): Estado => ({
   retorno: null,
   emCurso: null,
   dispensados: [],
+  blocosPorAtualizar: false,
 });
 
 /** Armazenamento na memória em que cada gravação só termina quando o teste manda. */

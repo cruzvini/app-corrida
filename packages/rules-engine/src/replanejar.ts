@@ -1,6 +1,7 @@
 // Replanejar em dois tempos (RN-42 a RN-46, ADR 0245): `prever` mostra o antes e o depois, e
 // `aplicar` refaz a mesma conta e guarda. Nada muda no meio.
 import { ehDePerna } from './alocacao';
+import { comBlocosDeAgora, semZona } from './atualizacao';
 import { montarCaminhada, montarCorrida } from './blocos';
 import { incoerencias, mexeNoPassado, novasIncoerencias } from './coerencia';
 import { reorganizar, riscosDeReplanejar } from './conflitos';
@@ -139,13 +140,21 @@ function semanaNaoRecebe(
   return forte || longaoDemais || (pausa.faixa > 1 && maisDificil);
 }
 
-/** Uma cópia do pendente em outro dia. O original fica não feito no dia dele. */
-function refazer(treino: Treino, para: DataISO, usados: readonly Treino[]): Treino {
+/**
+ * Uma cópia do pendente em outro dia, com os blocos e o pace de hoje. O original fica não feito no
+ * dia dele.
+ */
+function refazer(
+  treino: Treino,
+  para: DataISO,
+  usados: readonly Treino[],
+  respostas: Respostas,
+): Treino {
   const ids = new Set(usados.map(({ id }) => id));
   let id = `${treino.id}r`;
   while (ids.has(id)) id += 'r';
   return {
-    ...treino,
+    ...comBlocosDeAgora(treino, respostas),
     id,
     data: para,
     antes: treino.antes ?? { ...resumoDe(treino), data: treino.data },
@@ -163,12 +172,15 @@ interface Movimento {
 function levar(
   treino: Treino,
   para: DataISO,
-  treinos: readonly Treino[],
+  { respostas, semanas }: Plano,
   hoje: DataISO,
   { sai, troca }: { sai?: Treino; troca?: Treino } = {},
 ): Movimento {
+  const treinos = treinosDoPlano({ semanas });
   const pendente = ehPendente(treino, hoje);
-  const movido = pendente ? refazer(treino, para, treinos) : mudarTreino(treino, { data: para });
+  const movido = pendente
+    ? refazer(treino, para, treinos, respostas)
+    : mudarTreino(semZona(treino) ? comBlocosDeAgora(treino, respostas) : treino, { data: para });
   const novos = treinos
     .filter(({ id }) => id !== sai?.id)
     .map((atual) => {
@@ -236,7 +248,7 @@ function mover(
       acomodar(
         estado,
         plano,
-        levar(treino, para, treinos, hoje),
+        levar(treino, para, plano, hoje),
         [de, para],
         { tipo: 'mover', treino: resumo, de, para },
         hoje,
@@ -260,7 +272,7 @@ function mover(
       acomodar(
         estado,
         plano,
-        levar(treino, para, treinos, hoje, { sai: corrida }),
+        levar(treino, para, plano, hoje, { sai: corrida }),
         [de, para],
         { tipo: 'encaixar', treino: resumo, de, para, noLugarDe: resumoDe(corrida) },
         hoje,
@@ -272,7 +284,7 @@ function mover(
     acomodar(
       estado,
       plano,
-      levar(treino, para, treinos, hoje, { troca: corrida }),
+      levar(treino, para, plano, hoje, { troca: corrida }),
       [de, para],
       { tipo: 'trocar', treino: resumo, com: resumoDe(corrida), de, para },
       hoje,
@@ -306,7 +318,7 @@ function encaixar(
     const simulacao = acomodar(
       estado,
       plano,
-      levar(treino, para, treinos, hoje, { sai: leve }),
+      levar(treino, para, plano, hoje, { sai: leve }),
       [de, para],
       { tipo: 'encaixar', treino: resumoDe(treino), de, para, noLugarDe: resumoDe(leve) },
       hoje,

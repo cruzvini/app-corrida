@@ -41,7 +41,10 @@ export function acompanhaASemana(treino: Treino, hoje: DataISO): boolean {
   return podeMudar({ ...treino, situacao: ativo(treino) ? treino.situacao : 'previsto' }, hoje);
 }
 
-/** Muda dia ou conteúdo e guarda como era. Voltar ao que era apaga a nota. */
+/**
+ * Muda dia ou conteúdo e guarda como era. Voltar ao que era apaga a nota. Só na corrida e caminhada a
+ * duração é a medida do treino; nas outras é estimada, e muda sozinha com o pace e os blocos (P-202).
+ */
 export function mudarTreino(
   treino: Treino,
   mudanca: Partial<Corrida & Pick<Treino, 'data'>>,
@@ -52,7 +55,7 @@ export function mudarTreino(
     antes.data === novo.data &&
     antes.tipo === novo.tipo &&
     antes.distanciaKm === novo.distanciaKm &&
-    antes.duracaoMin === novo.duracaoMin;
+    (novo.etapa === null || antes.duracaoMin === novo.duracaoMin);
   return { ...novo, antes: igual ? null : antes };
 }
 
@@ -77,8 +80,8 @@ export function agrupar<T>(itens: readonly T[], chave: (item: T) => string): Map
   return grupos;
 }
 
-export function treinosDoPlano(plano: Plano): Treino[] {
-  return plano.semanas.flatMap(({ treinos }) => treinos ?? []);
+export function treinosDoPlano({ semanas }: Pick<Plano, 'semanas'>): Treino[] {
+  return semanas.flatMap(({ treinos }) => treinos ?? []);
 }
 
 /** Do plano e dos trechos anteriores, em ordem de data. */

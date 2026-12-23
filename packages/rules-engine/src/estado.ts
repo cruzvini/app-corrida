@@ -1,6 +1,7 @@
 // O estado do app e o que acontece no dia a dia: começar, abrir o app, marcar e desfazer
 // (RN-13, RN-35 a RN-41 e RN-47). Toda função devolve um estado novo; quando nada muda, devolve o
 // mesmo objeto, para quem guarda saber que não precisa.
+import { comBlocosNovos } from './atualizacao';
 import { diaCheioDemais, novasIncoerencias } from './coerencia';
 import { conflitosDosDias } from './conflitos';
 import { segundaDe } from './datas';
@@ -40,7 +41,7 @@ import type {
   Treino,
 } from './tipos';
 
-export const VERSAO_DO_ESTADO = 1;
+export const VERSAO_DO_ESTADO = 2;
 
 export function estadoInicial(): Estado {
   return {
@@ -53,6 +54,7 @@ export function estadoInicial(): Estado {
     retorno: null,
     emCurso: null,
     dispensados: [],
+    blocosPorAtualizar: false,
   };
 }
 
@@ -231,13 +233,16 @@ export function comMedidaDeHoje(estado: Estado, hoje: DataISO): Estado {
  * Chamar ao abrir o app, ao voltar do fundo e quando o dia vira. Abrir de novo no mesmo dia não
  * muda nada.
  */
-export function abrirODia(estado: Estado, contexto: Contexto): Estado {
+export function abrirODia(guardado: Estado, contexto: Contexto): Estado {
   const { hoje } = contexto;
-  const { plano, emCurso } = estado;
-  if (!plano || planoConcluido(plano, hoje) || hoje < plano.respostas.inicio) return estado;
   const segunda = segundaDe(hoje);
   // Relógio do aparelho voltou: esperar, em vez de refazer a semana.
-  if (emCurso && segunda < emCurso.segunda) return estado;
+  if (guardado.emCurso && segunda < guardado.emCurso.segunda) return guardado;
+  const estado = guardado.blocosPorAtualizar
+    ? comMudanca(guardado, comBlocosNovos(guardado, hoje))
+    : guardado;
+  const { plano, emCurso } = estado;
+  if (!plano || planoConcluido(plano, hoje) || hoje < plano.respostas.inicio) return estado;
   const virou = emCurso?.segunda !== segunda;
   return reavaliar(virou ? { ...estado, emCurso: novaSemanaEmCurso(hoje) } : estado, contexto);
 }

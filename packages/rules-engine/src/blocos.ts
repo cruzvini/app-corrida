@@ -286,6 +286,33 @@ export function montarCaminhada(etapa: number, vezes = ETAPAS[etapa - 1]!.vezes)
   };
 }
 
+/**
+ * O conteúdo de um treino salvo, refeito com os esforços, as zonas e os paces de agora. As repetições
+ * são as dele: a dose pelo volume da semana daria outras num treino movido (P-202).
+ */
+export function refazerBlocos(treino: Treino, respostas: Respostas): Corrida {
+  const { tipo, etapa, distanciaKm, blocos } = treino;
+  const principal = blocos.find(({ papel }) => papel !== 'caminhada');
+  if (etapa !== null) return montarCaminhada(etapa, principal?.vezes);
+  const repetido = blocos.find(({ papel }) => papel === 'repeticoes');
+  return montarCorrida(
+    {
+      tipo: tipo as PedidoDeCorrida['tipo'],
+      distanciaKm: distanciaKm ?? 0,
+      volumeKm: 0,
+      finalModerado: acabaModerado(treino),
+      ...(repetido && {
+        repeticoes: {
+          vezes: repetido.vezes,
+          repeticaoM: metros(repetido.distanciaKm ?? 0),
+          troteM: metros(repetido.recuperacao?.distanciaKm ?? 0),
+        },
+      }),
+    },
+    respostas,
+  );
+}
+
 /** O longão com final moderado. Ter mais de um bloco não diz nada: todo longão tem (P-201). */
 export function acabaModerado({ tipo, blocos }: Pick<Treino, 'tipo' | 'blocos'>): boolean {
   return tipo === 'longao' && blocos.some(({ intensidade }) => intensidade === 'moderado');

@@ -725,7 +725,7 @@ export interface Rascunho {
 }
 
 export interface Estado {
-  readonly versao: 1;
+  readonly versao: 2;
   /** Sobe a cada mudança. Prévia de outra revisão não se aplica. */
   readonly revisao: number;
   readonly rascunho: Rascunho | null;
@@ -737,6 +737,11 @@ export interface Estado {
   readonly emCurso: SemanaEmCurso | null;
   /** Avisos que a pessoa dispensou. O motor só guarda. */
   readonly dispensados: readonly string[];
+  /**
+   * Veio da versão 1: na próxima vez que o dia abrir, as corridas que faltam ganham os blocos e as
+   * zonas, uma vez só (RN-69).
+   */
+  readonly blocosPorAtualizar: boolean;
 }
 
 /** Proposta de um provedor, já no formato do motor e ainda sem identidade nem riscos. */

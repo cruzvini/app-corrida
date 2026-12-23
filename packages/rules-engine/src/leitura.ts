@@ -266,8 +266,8 @@ const recuperacao = objeto<Recuperacao>({
   vezes: inteiro(1, 100),
   distanciaKm: nulo(km),
   duracaoMin: nulo(minutos),
-  intensidade: novo(intensidade, 'leve'),
-  zona: novo(nulo(zona), null),
+  intensidade,
+  zona: nulo(zona),
   pace: nulo(pace),
 });
 
@@ -277,7 +277,7 @@ const bloco = objeto<Bloco>({
   distanciaKm: nulo(km),
   duracaoMin: nulo(minutos),
   intensidade,
-  zona: novo(nulo(zona), null),
+  zona: nulo(zona),
   pace: nulo(pace),
   recuperacao: nulo(recuperacao),
 });
@@ -483,8 +483,8 @@ const medidas = objeto<MedidaDoPlano>({
   distanciaKm: nulo(distancia),
   data: nulo(data),
   metaSegundos: nulo(segundos),
-  tempoRecente: novo(nulo(tempoRecente), null),
-  paceDoLeve: novo(nulo(pace), null),
+  tempoRecente: nulo(tempoRecente),
+  paceDoLeve: nulo(pace),
   semanas: nulo(inteiro(0, 10_000)),
   maiorLongaoKm: nulo(km),
 });
@@ -540,7 +540,7 @@ const retorno = objeto<PontoDeRetorno>({
 const rascunho = objeto<Rascunho>({ respostas: respostasParciais, passo: nulo(texto) });
 
 const estado = objeto<Estado>({
-  versao: umDe(1),
+  versao: umDe(2),
   revisao,
   rascunho: nulo(rascunho),
   plano: nulo(planoAtivo),
@@ -549,9 +549,70 @@ const estado = objeto<Estado>({
   retorno: nulo(retorno),
   emCurso: nulo(emCurso),
   dispensados: lista(texto),
+  blocosPorAtualizar: booleano,
 });
 
 const proposta = objeto<PropostaDePlano>({ versao: umDe(1), semanas: lista(semana) });
+
+// --- Migração ------------------------------------------------------------------------------------
+
+const mapear = (valor: unknown, mudar: (item: Record<string, unknown>) => unknown): unknown[] =>
+  lista((item) => mudar(registro(item)))(valor);
+
+const seHouver = (valor: unknown, mudar: (item: Record<string, unknown>) => unknown): unknown =>
+  valor === null ? null : mudar(registro(valor));
+
+/** Blocos de antes da entrega 002: não tinham zona, e o trote era leve. */
+function planoDaVersao1(antigo: Record<string, unknown>): unknown {
+  const doBloco = (bloco: Record<string, unknown>) => ({
+    ...bloco,
+    zona: null,
+    recuperacao: seHouver(bloco.recuperacao, (recuperacao) => ({
+      ...recuperacao,
+      intensidade: 'leve',
+      zona: null,
+    })),
+  });
+  const doTreino = (treino: Record<string, unknown>) => ({
+    ...treino,
+    blocos: mapear(treino.blocos, doBloco),
+  });
+  const daSemana = (semana: Record<string, unknown>) => ({
+    ...semana,
+    treinos: semana.treinos === null ? null : mapear(semana.treinos, doTreino),
+  });
+  return { ...antigo, semanas: mapear(antigo.semanas, daSemana) };
+}
+
+/**
+ * RN-69: só o formato muda aqui, e tudo continua como estava. As corridas que faltam ganham os blocos
+ * novos ao abrir o dia, porque só então se sabe que dia é (`blocosPorAtualizar`).
+ */
+function daVersao1(antigo: Record<string, unknown>): unknown {
+  const daMedida = (medida: unknown) => ({
+    ...registro(medida),
+    tempoRecente: null,
+    paceDoLeve: null,
+  });
+  return {
+    ...antigo,
+    versao: 2,
+    plano: seHouver(antigo.plano, planoDaVersao1),
+    anteriores: mapear(antigo.anteriores, planoDaVersao1),
+    retorno: seHouver(antigo.retorno, (retorno) => ({
+      ...retorno,
+      plano: planoDaVersao1(registro(retorno.plano)),
+    })),
+    mudancas: mapear(antigo.mudancas, (mudanca) => ({
+      ...mudanca,
+      plano: seHouver(mudanca.plano, ({ antes, depois }) => ({
+        antes: daMedida(antes),
+        depois: daMedida(depois),
+      })),
+    })),
+    blocosPorAtualizar: true,
+  };
+}
 
 // --- Entradas públicas ---------------------------------------------------------------------------
 
@@ -573,8 +634,8 @@ export function lerProposta(valor: unknown): PropostaDePlano | null {
  * o passo aqui.
  */
 export type Migracoes = Readonly<Record<number, (antigo: Record<string, unknown>) => unknown>>;
-const MIGRACOES: Migracoes = {};
-const VERSAO_ATUAL = 1;
+const MIGRACOES: Migracoes = { 1: daVersao1 };
+const VERSAO_ATUAL = 2;
 
 /**
  * Lê o estado guardado, em texto ou já convertido. Nunca lança: devolve o estado ou por que não

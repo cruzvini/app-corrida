@@ -140,7 +140,8 @@ function blocoErrado({ vezes, distanciaKm, duracaoMin, pace, recuperacao }: Bloc
   );
 }
 
-function conteudoErrado(treino: Treino): boolean {
+/** Item 6. */
+export function conteudoErrado(treino: Treino): boolean {
   const { blocos, distanciaKm, duracaoMin, tipo } = treino;
   if (!ehDeCorrida(treino)) return blocos.length > 0 || distanciaKm !== null;
   if (blocos.length === 0 || blocos.some(blocoErrado)) return true;
