@@ -1,4 +1,4 @@
-// Espaços, raios e medidas dos componentes do Live Run, em pt (3-design.md da entrega 001).
+// Espaços, raios e medidas dos componentes do Live Run, em pt (3-design.md das entregas 001 e 002).
 
 export const espaco = {
   /** Dentro do item. */
@@ -39,6 +39,10 @@ export const botao = {
   recuoJusto: 14,
   /** Entre o ícone e o texto. */
   vao: 6,
+  vaoLargo: espaco[2],
+  /** Ícone do botão de largura toda e do compacto. */
+  icone: 20,
+  iconeCompacto: 14,
   /** Entre dois botões vizinhos. */
   entre: 10,
 } as const;
@@ -67,6 +71,8 @@ export const LARGURA_NORMAL = 390;
 
 export const campo = {
   fio: 2,
+  /** Com foco ou com erro. */
+  fioForte: 3,
   largura: 132,
   larguraDoTempo: 170,
   vao: 6,
@@ -97,7 +103,7 @@ export const lista = {
   /** Coluna do dia da semana. Cresce com a letra do sistema até 1,5 vez. */
   coluna: 38,
   aumentoDaColuna: 1.5,
-  /** Ícone da outra atividade, no lugar da silhueta. */
+  /** Ícone da outra atividade, no lugar da medida. */
   icone: 22,
   vao: espaco[3],
   /** Marca de situação ao lado da palavra. */
@@ -108,12 +114,17 @@ export const lista = {
 
 export const faixa = {
   margem: espaco[3],
-  alturaDoDia: 112,
-  alturaDaFigura: 24,
-  icone: 20,
+  respiro: 7,
+  /** Entre o número do dia e a medida. */
+  vao: 8,
+  alturaDaMedida: 30,
+  acimaDoNome: 1,
   marca: 18,
-  /** Coluna quando a letra do sistema passa de 130%. */
-  colunaGrande: 90,
+  acimaDaMarca: 4,
+  bordaDeHoje: 1.5,
+  /** Coluna quando a letra do sistema passa de 130%: cresce com ela, e nunca é menor que isto. */
+  colunaGrande: 100,
+  colunaPorEscala: 56,
 } as const;
 
 export const folha = {
@@ -149,19 +160,42 @@ export const navegacao = {
   icone: 20,
 } as const;
 
-/** A linha do treino, a silhueta e o gráfico de volume (ADR 0242). */
+/** A linha do treino solta, do Hoje, e o chão (ADR 0242). */
 export const linhaDoTreino = {
-  alturaNoHoje: 98,
-  alturaNoDetalhe: 132,
+  alturaNoHoje: 76,
+  /** Treino antigo, sem zona, que não tem raias (RN-69). */
+  alturaNoDetalhe: 98,
+  /** Da medida ao desenho. */
+  acimaDaLinha: 5,
   chaoDoDescanso: 8,
   /** Do último texto ao chão, quando não há linha: descanso e outra atividade. */
   acimaDoChao: 22,
 } as const;
 
-export const silhueta = {
-  naFaixa: { altura: 24, porKm: 4, larguraMaxima: 46 },
-  noPlano: { altura: 28, porKm: 11, larguraMaxima: 124 },
-  /** Uma só, ao lado do próximo treino. */
-  noProximo: { altura: 32, porKm: 7 },
-  noAntesEDepois: { altura: 26, porKm: 11, larguraMaxima: 124 },
+/** Uma raia para cada zona, no detalhe (ADR 0253). */
+export const raias = {
+  quantas: 5,
+  altura: 28,
+  fio: 1,
+  numero: 12,
+  vao: 8,
+  /** Onde a linha começa, com e sem os nomes das raias. */
+  inicioDaLinha: 126,
+  inicioSemNomes: 48,
+  margemDireita: 22,
+  acimaDaLegenda: espaco[2],
+  abaixoDaLegenda: espaco[1],
+} as const;
+
+export const campoDeFeito = {
+  altura: 54,
+  icone: 28,
+  vao: 8,
+} as const;
+
+/** Linhas de bloco, no Hoje e no detalhe. */
+export const bloco = {
+  respiroNoHoje: 4,
+  respiroNoDetalhe: 6,
+  vao: espaco[2],
 } as const;

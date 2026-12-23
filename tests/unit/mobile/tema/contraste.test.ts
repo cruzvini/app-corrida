@@ -1,5 +1,7 @@
-// Contraste dos pares de cor do 3-design.md, calculado dos tokens (WCAG 2.x). Mudar um tom sem
+// Contraste dos pares de cor do 3-design.md da entrega 002, calculado dos tokens (WCAG 2.x). Mudar um tom sem
 // refazer a conta derruba este teste.
+import { readFileSync } from 'node:fs';
+
 import { describe, expect, it } from '@jest/globals';
 
 import { cores, type Cores, type NomeDaCor } from '../../../../apps/mobile/src/tema/cores';
@@ -20,15 +22,20 @@ const razao = (a: string, b: string) => {
 
 const TEXTO = 4.5;
 const GRAFICO = 3;
+const CHAOS = ['fundo', 'superficie', 'folha', 'superficieNaFolha'] as const;
 const pares: readonly [frente: NomeDaCor, fundos: readonly NomeDaCor[], minimo: number][] = [
-  ['texto', ['fundo', 'superficie', 'folha', 'superficieNaFolha', 'marcada'], TEXTO],
-  ['textoSecundario', ['fundo', 'superficie', 'folha', 'marcada'], TEXTO],
-  ['traco', ['fundo', 'superficie', 'folha'], TEXTO],
+  ['texto', CHAOS, TEXTO],
+  ['textoSecundario', CHAOS, TEXTO],
+  ['traco', CHAOS, TEXTO],
+  ['risco', CHAOS, TEXTO],
+  ['contorno', CHAOS, GRAFICO],
+  ['atual', CHAOS, GRAFICO],
+  ['sobreAtual', ['atual'], TEXTO],
+  ['cor', ['fundo', 'superficie', 'folha', 'topo'], GRAFICO],
   ['sobreCor', ['cor', 'corPressionada'], TEXTO],
-  ['sobreCorSecundario', ['cor'], TEXTO],
-  ['risco', ['fundo', 'superficie', 'folha', 'superficieNaFolha', 'marcada'], TEXTO],
-  ['contorno', ['fundo', 'superficie', 'marcada'], GRAFICO],
-  ['cor', ['fundo', 'superficie', 'folha', 'marcada'], GRAFICO],
+  ['sobreTopo', ['topo', 'superficieNoTopo', 'cor'], TEXTO],
+  ['sobreTopoSecundario', ['topo', 'superficieNoTopo'], TEXTO],
+  ['raia', ['topo'], GRAFICO],
 ];
 
 describe.each(Object.entries(cores) as [string, Cores][])('tema %s', (_nome, tema) => {
@@ -37,4 +44,24 @@ describe.each(Object.entries(cores) as [string, Cores][])('tema %s', (_nome, tem
       expect(razao(tema[frente], tema[fundo])).toBeGreaterThanOrEqual(minimo);
     }
   });
+});
+
+it('no escuro, o topo quase não se separa do chão: hoje na faixa precisa da borda (DS-04)', () => {
+  const { topo, fundo, contorno } = cores.escuro;
+  expect(razao(topo, fundo)).toBeLessThan(GRAFICO);
+  expect(razao(contorno, fundo)).toBeGreaterThanOrEqual(GRAFICO);
+  expect(razao(cores.claro.topo, cores.claro.fundo)).toBeGreaterThanOrEqual(GRAFICO);
+});
+
+it('o vermelho da marca não serve para letra: por isso `traco` é outro tom', () => {
+  for (const tema of [cores.claro, cores.escuro]) {
+    expect(razao(tema.cor, tema.fundo)).toBeLessThan(TEXTO);
+  }
+});
+
+it('o ícone e a abertura usam as cores do tema (DS-01 e DS-19)', () => {
+  const config = readFileSync('apps/mobile/app.json', 'utf8');
+  const fundos = [...config.matchAll(/"backgroundColor": "(#\w+)"/g)].map(([, cor]) => cor);
+  const { cor, topo } = cores.claro;
+  expect(fundos).toEqual([cor, topo, topo]);
 });
