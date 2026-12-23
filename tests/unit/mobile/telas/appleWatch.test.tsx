@@ -300,6 +300,9 @@ describe.each(['android', 'web'] as const)('RN-75 e CA-61: %s', (sistema) => {
     await tocar('voltar');
     await tocar('apagar-tudo');
     expect(textoDe('dialogo-apagar')).toContain(
+      'O plano, as marcações, os comentários e as suas respostas somem do app, e não dá para desfazer.',
+    );
+    expect(textoDe('dialogo-apagar')).toContain(
       'Uma cópia de segurança já feita pelo celular não é apagada.',
     );
     await tocar('dialogo-confirmar');

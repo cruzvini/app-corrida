@@ -351,6 +351,10 @@ describe('perfil', () => {
     expect(perfil).toContain('podem entrar na cópia de segurança dele');
     expect(perfil).toContain('O Live Run não substitui orientação médica ou profissional.');
     await tocar('apagar-tudo');
+    // CA-109: o que a pessoa escreveu some também.
+    expect(textoDe('dialogo-apagar')).toContain(
+      'O plano, as marcações, os comentários e as suas respostas somem do app, e não dá para desfazer.',
+    );
     expect(textoDe('dialogo-apagar')).toContain(
       'Uma cópia de segurança já feita pelo celular e os treinos que você compartilhou não são apagados.',
     );

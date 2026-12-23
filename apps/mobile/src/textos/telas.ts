@@ -222,7 +222,7 @@ export const DIALOGOS = {
   apagar: {
     titulo: 'Apagar tudo?',
     texto:
-      'O plano, as marcações e as suas respostas somem do app, e não dá para desfazer. Uma cópia de segurança já feita pelo celular não é apagada.',
+      'O plano, as marcações, os comentários e as suas respostas somem do app, e não dá para desfazer. Uma cópia de segurança já feita pelo celular não é apagada.',
     cancelar: 'Cancelar',
     confirmar: 'Apagar tudo',
   },
@@ -230,7 +230,7 @@ export const DIALOGOS = {
   apagarNoIPhone: {
     titulo: 'Apagar tudo?',
     texto:
-      'O plano, as marcações e as suas respostas somem do app, e não dá para desfazer. Uma cópia de segurança já feita pelo celular e os treinos que você compartilhou não são apagados.',
+      'O plano, as marcações, os comentários e as suas respostas somem do app, e não dá para desfazer. Uma cópia de segurança já feita pelo celular e os treinos que você compartilhou não são apagados.',
     cancelar: 'Cancelar',
     confirmar: 'Apagar tudo',
   },
