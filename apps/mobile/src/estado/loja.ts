@@ -12,6 +12,7 @@ import type {
   Pedido,
   Plano,
   Previa,
+  Registro,
   Respostas,
   RespostasParciais,
   Resultado,
@@ -49,6 +50,8 @@ export interface Edicao {
    */
   readonly semMarcar: boolean;
   readonly mudou: boolean;
+  /** Mudou em algum momento: de volta ao que era, a tela diz que nada muda (UX-46). */
+  readonly mexeu: boolean;
 }
 
 export interface Retrato {
@@ -62,7 +65,7 @@ export interface Retrato {
   readonly montando: boolean;
   /** A mudança que a pessoa acabou de fazer, para "Pronto. … Desfazer". */
   readonly confirmacao: string | null;
-  /** Pendentes respondidos nesta visita ao Hoje: continuam na lista, com "Trocar". */
+  /** Pendentes respondidos nesta visita ao Hoje: continuam na lista, com "Desmarcar". */
   readonly respondidos: readonly string[];
   readonly edicao: Edicao | null;
   /**
@@ -81,9 +84,12 @@ export type FalhaAoMontar =
   | { readonly tipo: 'falha' }
   | { readonly tipo: 'repetido' };
 
-/** `recusa` com `nadaMudou` é "Você ainda não mudou nada." */
+/** `recusa` com `nadaMudou` é "O plano já está assim. Nada muda." */
 export type FalhaAoPrever =
   FalhaAoMontar | { readonly tipo: 'recusa'; readonly motivo: MotivoDeRecusa };
+
+/** `gravacao`: não salvou, e o plano é o de antes. */
+export type FalhaAoConfirmar = MotivoDeRecusa | 'gravacao' | 'repetido';
 
 /** `falha`: não deu para preparar a cópia ou abrir a folha. `repetido`: outro toque em curso. */
 export type FalhaAoCompartilhar = 'falha' | 'repetido';
@@ -166,6 +172,37 @@ export function criarLoja({
     void gravar(estado);
   }
 
+  /**
+   * Para quem só sai da tela se salvou: grava, e só então mostra. Se falhar, nada muda, e é a própria
+   * tela que diz. O erro nunca leva o que a pessoa escreveu (RN-86).
+   */
+  async function gravarEMostrar<E>(
+    operacao: (estado: Estado, contexto: Contexto) => Resultado<Estado, E>,
+    depois: (novo: Estado) => Partial<Retrato> = () => ({}),
+  ): Promise<Resultado<Estado, E | 'gravacao' | 'repetido'>> {
+    if (!ativo()) return nao('repetido');
+    const daGeracao = geracao;
+    const contexto = conferirODia();
+    const antes = retrato.estado;
+    const resultado = operacao(antes, contexto);
+    if (!resultado.ok || resultado.valor === antes) return resultado;
+    const novo = resultado.valor;
+    const gravado = await repositorio.gravar(novo);
+    if (daGeracao !== geracao) return nao('repetido');
+    if (!gravado.ok) return nao('gravacao');
+    salvo = novo;
+    if (retrato.estado === antes) {
+      faltaSalvar = false;
+      mostrar({ erro: null, ...depois(novo), estado: novo });
+      return resultado;
+    }
+    // O dia virou, ou uma gravação anterior voltou atrás, enquanto esta corria.
+    const refeito = operacao(retrato.estado, retrato.contexto);
+    const estado = refeito.ok ? refeito.valor : motor.abrirODia(novo, retrato.contexto);
+    mudar(estado, depois(estado));
+    return sim(estado);
+  }
+
   // --- O dia -------------------------------------------------------------------------------------
 
   /** Confere o relógio. Se o dia virou, o plano vira junto (RN-34 e RN-39). */
@@ -220,7 +257,7 @@ export function criarLoja({
   function mostrarEdicao(edicao: Edicao, respostas: RespostasParciais): void {
     const { estado, contexto } = retrato;
     const mudou = motor.classificarMudanca(estado, respostas, contexto.hoje) !== 'nada';
-    mostrar({ edicao: { ...edicao, respostas, mudou } });
+    mostrar({ edicao: { ...edicao, respostas, mudou, mexeu: edicao.mexeu || mudou } });
   }
 
   function repetido(alvo: string): boolean {
@@ -252,6 +289,18 @@ export function criarLoja({
   function comRespondido(id: string): readonly string[] {
     const { respondidos } = retrato;
     return respondidos.includes(id) ? respondidos : [...respondidos, id];
+  }
+
+  /** O que a tela mostra depois de confirmar uma prévia. */
+  function depoisDeAplicar({ pedido }: Previa, novo: Estado): Partial<Retrato> {
+    const respondeu = pedido.tipo === 'tirar' || pedido.tipo === 'mover';
+    const doPlano =
+      pedido.tipo === 'planoNovo' || pedido.tipo === 'mudarData' || pedido.tipo === 'mudarRitmo';
+    return {
+      confirmacao: novo.mudancas[0]!.id,
+      respondidos: respondeu ? comRespondido(pedido.treinoId) : retrato.respondidos,
+      ...(doPlano ? { edicao: null } : null),
+    };
   }
 
   const foiDesfeita = (novo: Estado, antes: Estado) =>
@@ -429,6 +478,16 @@ export function criarLoja({
       return tirar.ok ? acoes.aplicar(tirar.valor) : acoes.marcarNaoFeito(id);
     },
 
+    // Registrar
+
+    /** Só o que mudou. Falso: não salvou, e a folha fica aberta com o texto (RN-84). */
+    async salvarRegistro(id: string, registro: Partial<Registro>): Promise<boolean> {
+      const resposta = await gravarEMostrar((estado, contexto) =>
+        motor.salvarRegistro(estado, id, registro, contexto),
+      );
+      return resposta.ok;
+    },
+
     // Mudar
 
     /** O antes e o depois. Não muda nem grava nada. */
@@ -442,24 +501,17 @@ export function criarLoja({
       return agir(
         'mudanca',
         (estado, contexto) => motor.aplicar(estado, previa, contexto),
-        (novo) => {
-          const id = novo.mudancas[0]!.id;
-          const { pedido } = previa;
-          const respondeu = pedido.tipo === 'tirar' || pedido.tipo === 'mover';
-          return {
-            resto: {
-              confirmacao: id,
-              respondidos: respondeu ? comRespondido(pedido.treinoId) : retrato.respondidos,
-              ...(pedido.tipo === 'planoNovo' ||
-              pedido.tipo === 'mudarData' ||
-              pedido.tipo === 'mudarRitmo'
-                ? { edicao: null }
-                : null),
-            },
-            valor: id,
-          };
-        },
+        (novo) => ({ resto: depoisDeAplicar(previa, novo), valor: novo.mudancas[0]!.id }),
       );
+    },
+
+    /** Confirma a prévia do plano inteiro: a tela só sai se salvou (2-ux.md da entrega 003, 1.7). */
+    async aplicarESalvar(previa: Previa): Promise<Resultado<string, FalhaAoConfirmar>> {
+      const salva = await gravarEMostrar(
+        (estado, contexto) => motor.aplicar(estado, previa, contexto),
+        (novo) => depoisDeAplicar(previa, novo),
+      );
+      return salva.ok ? sim(salva.valor.mudancas[0]!.id) : salva;
     },
 
     /** Depois da confirmação do diálogo (RN-47). */
@@ -484,7 +536,7 @@ export function criarLoja({
       const semAMaisLonga = semMarcar ? { corridaMaisLongaKm: undefined } : {};
       const { estado } = retrato;
       const respostas = motor.editarRespostas(estado, deAgora, semAMaisLonga, hoje, como);
-      mostrar({ edicao: { respostas, ...como, semMarcar, mudou: false } });
+      mostrar({ edicao: { respostas, ...como, semMarcar, mudou: false, mexeu: false } });
     },
 
     editar(mudanca: RespostasParciais): void {

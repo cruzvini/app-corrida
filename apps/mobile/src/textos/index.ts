@@ -7,6 +7,7 @@ export * from './hoje';
 export * from './mudancas';
 export * from './nomesCurtos';
 export * from './recusas';
+export * from './registro';
 export * from './relogio';
 export * from './riscos';
 export * from './semanas';

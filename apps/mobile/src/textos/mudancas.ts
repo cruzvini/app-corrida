@@ -299,7 +299,6 @@ export const SEM_MUDANCAS = {
   texto: 'Quando você mudar um treino ou o plano se ajustar, o antes e o depois ficam aqui.',
 } as const;
 export const SO_A_MAIS_RECENTE = 'Só a mudança mais recente pode ser desfeita.';
-export const VOCE_NAO_MUDOU_NADA = 'Você ainda não mudou nada.';
 
 function botaoDoRitmo({
   tempo: tempoNovo,

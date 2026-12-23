@@ -41,12 +41,6 @@ export type Situacao = 'previsto' | 'feito' | 'naoFeito' | 'semResposta';
 /** Marca da faixa e das listas. Previsto não tem marca. */
 export type Marca = Exclude<Situacao, 'previsto'>;
 
-/**
- * `misto` não tem desenho desde o ADR 0260 e existe só enquanto `marcaDoDia` (estado) o devolver.
- * Código novo usa `Marca`.
- */
-export type SituacaoComMarca = Marca | 'misto';
-
 export type Atividade =
   'musculacao' | 'natacao' | 'ciclismo' | 'funcional' | 'esporteComBola' | 'iogaOuPilates';
 

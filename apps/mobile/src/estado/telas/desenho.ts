@@ -8,7 +8,7 @@ import {
   type Treino,
 } from '@app-corrida/rules-engine';
 
-import type { Atividade, Situacao, SituacaoComMarca, Trecho } from '../../componentes/tipos';
+import type { Atividade, Marca, Situacao, Trecho } from '../../componentes/tipos';
 import { ehAtividade } from '../../textos';
 
 const ATIVIDADE: Readonly<Record<TipoDeAtividade, Atividade>> = {
@@ -76,22 +76,7 @@ export function situacaoNaTela(treino: Treino, hoje: DataISO): Situacao {
 }
 
 /** Previsto não tem marca. */
-export function marcaDoTreino(treino: Treino, hoje: DataISO): SituacaoComMarca | undefined {
+export function marcaDoTreino(treino: Treino, hoje: DataISO): Marca | undefined {
   const situacao = situacaoNaTela(treino, hoje);
   return situacao === 'previsto' ? undefined : situacao;
-}
-
-/**
- * A marca do dia inteiro. Sem resposta ganha das outras, porque pede uma ação. Um feito com outro não
- * feito, ou ainda previsto, é um dia misto (P-260). Sem nada feito e com algo previsto, não há marca: o
- * dia não acabou.
- */
-export function marcaDoDia(
-  treinos: readonly Treino[],
-  hoje: DataISO,
-): SituacaoComMarca | undefined {
-  const situacoes = new Set(treinos.map((treino) => situacaoNaTela(treino, hoje)));
-  if (situacoes.has('semResposta')) return 'semResposta';
-  if (situacoes.has('feito')) return situacoes.size > 1 ? 'misto' : 'feito';
-  return situacoes.has('previsto') || situacoes.size === 0 ? undefined : 'naoFeito';
 }

@@ -5,10 +5,12 @@ import type {
   Fase,
   RotuloDaSemana,
   Semana,
+  SemanaDaFaixa,
+  TipoDeDiaDaFaixa,
   VolumeDaSemana,
 } from '@app-corrida/rules-engine';
 
-import { dataCurta, intervalo } from './datas';
+import { dataCompleta, dataCurta, intervalo } from './datas';
 import { contar, distancia, minutos, NBSP, numero } from './formatos';
 
 const FASE_NO_ROTULO: Readonly<Record<Fase, string>> = {
@@ -156,7 +158,52 @@ export function resumoDaSemanaQueVem(
   return `${intervalo(inicio, fim)}. ${previsto}.`;
 }
 
+const DIAS_UMA_SEMANA_ANTES = 'Os treinos de cada dia aparecem uma semana antes.';
+
 export const NOTAS_DA_LISTA = [
-  'Os treinos de cada dia aparecem uma semana antes.',
+  DIAS_UMA_SEMANA_ANTES,
   'Feito soma a distância prevista dos treinos que você marcou.',
 ] as const;
+
+// --- Faixa do Hoje -------------------------------------------------------------------------------
+
+/**
+ * Entre as setas: "Semana 10, 8 a 14 mar", "Plano anterior, 4 a 10 jan" ou, na semana de dois planos e
+ * fora de qualquer um, só os dias.
+ */
+export function tituloNaFaixa({
+  segunda,
+  domingo,
+  plano,
+  numero: qual,
+}: Pick<SemanaDaFaixa, 'segunda' | 'domingo' | 'plano'> & {
+  readonly numero: number | null;
+}): string {
+  const dias = intervalo(segunda, domingo);
+  if (plano === 'atual' && qual !== null) return `Semana${NBSP}${qual}, ${dias}`;
+  return plano === 'anterior' ? `Plano anterior, ${dias}` : dias;
+}
+
+/** "Objetivo: 10 km, domingo, 11 abr". */
+export function objetivoNaFaixa(
+  { distanciaKm, data }: NonNullable<SemanaDaFaixa['objetivo']>,
+  hoje: DataISO,
+): string {
+  return `Objetivo: ${distancia(distanciaKm)}, ${dataCompleta(data, hoje)}`;
+}
+
+/** Por que a semana inteira não tem dias. */
+export const SEMANA_SEM_DIAS: Readonly<Record<NonNullable<SemanaDaFaixa['semDias']>, string>> = {
+  semDetalhe: DIAS_UMA_SEMANA_ANTES,
+  appFechado: 'O app ficou fechado nesta semana, e ela não tem treinos.',
+  semPlano: 'Sem plano nesta semana.',
+};
+
+/** Leitor de tela, num dia sem treino. */
+export const DIA_SEM_TREINO: Readonly<Record<TipoDeDiaDaFaixa, string>> = {
+  treino: 'Descanso',
+  descanso: 'Descanso',
+  semDetalhe: 'Ainda sem treinos',
+  appFechado: 'O app ficou fechado',
+  semPlano: 'Sem plano',
+};

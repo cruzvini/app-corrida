@@ -1,16 +1,19 @@
 // Perguntas ao estado que mais de uma tela faz.
 import {
+  detalharSemana,
   diasEntre,
   semanaDoDia,
   temSemanaSemTreinos,
+  volumeDaSemana,
   volumeDaSemanaDoDia,
   type DataISO,
   type Estado,
   type Plano,
+  type Semana,
   type Treino,
 } from '@app-corrida/rules-engine';
 
-import { ehCorrida, type ContaDaSemana } from '../../textos';
+import { ehCorrida, type ContaDaSemana, type TreinosPorTempo } from '../../textos';
 
 export interface TreinoDoPlano {
   readonly treino: Treino;
@@ -31,6 +34,29 @@ export function acharTreino({ plano, anteriores }: Estado, id: string): TreinoDo
 /** O que foi feito e o que falta na semana do calendário, com o trecho do plano anterior. */
 export function contaDaSemanaDoDia(estado: Estado, data: DataISO): ContaDaSemana {
   return { ...volumeDaSemanaDoDia(estado, data), porTempo: caminhaNaSemana(estado, data) };
+}
+
+/** O que foi feito e o que falta numa semana do plano. */
+export const contaDaSemana = (semana: Semana): ContaDaSemana => ({
+  ...volumeDaSemana(semana),
+  porTempo: semana.etapa !== null,
+});
+
+/**
+ * A duração dos treinos da semana de corrida e caminhada, com o objetivo à parte; nulo na corrida
+ * contínua. Semana ainda sem dias é detalhada só para saber isso: quem conhece as etapas é o motor.
+ */
+export function treinosPorTempo(
+  { semanas, respostas, id }: Plano,
+  semana: Semana,
+): TreinosPorTempo | null {
+  if (semana.etapa === null) return null;
+  const { treinos } = semana.treinos ? semana : detalharSemana(semana, semanas, respostas, id);
+  const porTempo = treinos?.find(({ tipo }) => tipo === 'corridaECaminhada');
+  return {
+    minutos: porTempo?.duracaoMin ?? null,
+    objetivoKm: treinos?.find(({ tipo }) => tipo === 'objetivo')?.distanciaKm ?? null,
+  };
 }
 
 /** `pausaDeHoje`: quanto a parada pesou no plano (RN-40). */

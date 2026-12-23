@@ -32,6 +32,7 @@ export type Motor = Pick<
   | 'pedidoDeRitmo'
   | 'prever'
   | 'respostasParaMudar'
+  | 'salvarRegistro'
   | 'voltarParaOPlano'
 >;
 

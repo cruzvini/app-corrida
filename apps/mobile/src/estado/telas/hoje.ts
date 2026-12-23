@@ -3,14 +3,12 @@
 import {
   ajusteDaSemana,
   balancoDoPlano,
-  diasComTreinos,
   momentoDoPlano,
   pausaDeHoje,
   pendentesRecentes,
   proximoTreino,
   rotuloDaSemana,
-  situacaoDoTreino,
-  somarDias,
+  treinosDoDia,
   volumeDaSemana,
   voltarParaOPlano,
   type Contexto,
@@ -20,13 +18,7 @@ import {
   type Treino,
 } from '@app-corrida/rules-engine';
 
-import type {
-  Atividade,
-  MedidaCurta,
-  NomeNaFaixa,
-  SituacaoComMarca,
-  Trecho,
-} from '../../componentes/tipos';
+import type { Atividade, Trecho } from '../../componentes/tipos';
 import * as textos from '../../textos';
 import {
   acharTreino,
@@ -36,7 +28,9 @@ import {
   emOrdemDeTela,
   FAIXA_DA_PAUSA,
 } from './consultas';
-import { atividadeDoTreino, marcaDoDia, trechosDoTreino } from './desenho';
+import { atividadeDoTreino, trechosDoTreino } from './desenho';
+import { montarFaixa, type FaixaDaTela } from './faixa';
+import { podeDesmarcar, registroDaTela, type RegistroDaTela } from './registro';
 
 /** Um treino para onde a pessoa pode ir: o próximo ou o primeiro. */
 export interface AtalhoDeTreino {
@@ -56,7 +50,9 @@ export interface CardDoTreino {
   readonly comSeta: boolean;
   /** Nula em outra atividade: o título fica no lugar do número. */
   readonly medida: textos.MedidaDoTreino | null;
-  /** "cerca de 50 min", só enquanto previsto. */
+  /** O que a linha desenha no dia sem corrida (ADR 0265). */
+  readonly atividade: Atividade | null;
+  /** "cerca de 50 min", só enquanto previsto. Em outra atividade, "Hoje não tem corrida." */
   readonly apoio: string | null;
   /** Vazios em outra atividade. */
   readonly trechos: readonly Trecho[];
@@ -71,6 +67,9 @@ export interface CardDoTreino {
   readonly proximo: string | null;
   /** Não feito: mostra "Voltar para o plano" (P-04). */
   readonly podeVoltar: boolean;
+  /** Nulo em treino previsto que nunca teve comentário. */
+  readonly registro: RegistroDaTela | null;
+  readonly rotuloDeDesmarcar: string;
   readonly rotuloDeAcessibilidade: string;
   readonly rotuloDeMudar: string;
 }
@@ -105,6 +104,8 @@ export interface OutraAtividade {
   readonly situacao: 'previsto' | 'feito' | 'naoFeito';
   /** "Marcar superiores como feito". */
   readonly rotuloDeMarcar: string;
+  readonly rotuloDeDesmarcar: string;
+  readonly registro: RegistroDaTela | null;
 }
 
 export interface AvisoDaSemana extends textos.AvisoDoAjuste {
@@ -118,8 +119,11 @@ export interface Pendente {
   readonly id: string;
   /** "Ontem, leve 5 km". */
   readonly texto: string;
-  /** Já respondido nesta visita: "Feito" ou "Não feito", com "Trocar". */
+  /** Já respondido nesta visita: "Feito" ou "Não feito", com "Desmarcar". */
   readonly resposta: 'feito' | 'naoFeito' | null;
+  /** Falso se o "não fiz" passou o treino para outro dia: aí vale desfazer a mudança (RN-82). */
+  readonly podeDesmarcar: boolean;
+  readonly rotuloDeDesmarcar: string;
   readonly rotuloDeFiz: string;
   readonly rotuloDeNaoFiz: string;
 }
@@ -127,22 +131,6 @@ export interface Pendente {
 export interface Pendentes {
   readonly titulo: string;
   readonly linhas: readonly Pendente[];
-}
-
-export interface DiaDaTela {
-  readonly chave: DataISO;
-  /** "Qua" ou "Hoje". */
-  readonly dia: string;
-  readonly numero: number;
-  readonly hoje: boolean;
-  /** A da corrida. Nula em outra atividade, no descanso e antes do início. */
-  readonly medida: MedidaCurta | null;
-  /** A corrida primeiro. Vazio antes do início do plano. */
-  readonly nomes: readonly NomeNaFaixa[];
-  readonly marca: SituacaoComMarca | undefined;
-  readonly rotuloDeAcessibilidade: string;
-  /** Um abre o detalhe; dois abrem a folha do dia; nenhum não é tocável. */
-  readonly treinos: readonly string[];
 }
 
 export interface TelaHoje {
@@ -158,7 +146,7 @@ export interface TelaHoje {
   readonly mudou: AvisoDaSemana | null;
   readonly pendentes: Pendentes | null;
   /** Nula no plano concluído. */
-  readonly faixa: readonly DiaDaTela[] | null;
+  readonly faixa: FaixaDaTela | null;
   readonly planoPronto: {
     readonly titulo: string;
     readonly texto: string;
@@ -205,6 +193,12 @@ export function cardDoTreino(estado: Estado, treino: Treino, contexto: Contexto)
         ].filter((linha) => linha !== null)
       : null;
   const texto = textoDoTreino(estado, treino, hoje);
+  const atividade = atividadeDoTreino(treino);
+  // A corrida de hoje que saiu do plano ainda está no dia: dizer que ele não tem corrida seria falso.
+  const semCorrida =
+    atividade && !treinosDoDia(estado, hoje).some(({ tipo }) => textos.ehCorrida(tipo))
+      ? textos.HOJE_SEM_CORRIDA
+      : null;
   const falado = previsto
     ? objetivo
       ? textos.falar(textos.juntar([`É hoje: ${textos.medidaEmTexto(treino)}`, ...objetivo]))
@@ -217,7 +211,8 @@ export function cardDoTreino(estado: Estado, treino: Treino, contexto: Contexto)
     titulo: ehObjetivo && previsto ? 'É hoje:' : textos.NOME_DO_TIPO[treino.tipo],
     comSeta: !ehObjetivo,
     medida: textos.medidaDoTreino(treino),
-    apoio: previsto && !ehObjetivo ? textos.apoioDaMedida(treino) : null,
+    atividade,
+    apoio: atividade ? semCorrida : previsto && !ehObjetivo ? textos.apoioDaMedida(treino) : null,
     trechos: trechosDoTreino(treino),
     blocos: comBlocos && !ehObjetivo ? textos.linhasNoHoje(treino) : [],
     nota: textos.notaDoQueEra(treino),
@@ -226,7 +221,16 @@ export function cardDoTreino(estado: Estado, treino: Treino, contexto: Contexto)
     proximo:
       situacao === 'feito' && !ehObjetivo && proximo ? textos.proximoTreino(proximo, hoje) : null,
     podeVoltar: situacao === 'naoFeito' && voltarParaOPlano(estado, treino.id, contexto).ok,
-    rotuloDeAcessibilidade: `${textos.maiuscula(falado)}. Abre o detalhe`,
+    registro: registroDaTela(estado, treino, hoje),
+    rotuloDeDesmarcar: textos.desmarcarFalado(treino),
+    rotuloDeAcessibilidade: atividade
+      ? textos.juntar([
+          textos.NOME_DO_TIPO[treino.tipo],
+          semCorrida,
+          textos.NOME_DA_SITUACAO[situacao],
+          'Abre o detalhe',
+        ])
+      : `${textos.maiuscula(falado)}. Abre o detalhe`,
     rotuloDeMudar: textos.mudarTreinoFalado(treino, hoje),
   };
 }
@@ -335,59 +339,13 @@ function pendentesDaTela(
       id: treino.id,
       texto: textos.treinoComDia(treino, hoje),
       resposta: treino.situacao === 'previsto' ? null : treino.situacao,
+      podeDesmarcar: podeDesmarcar(treino, hoje),
+      rotuloDeDesmarcar: textos.respostaFalada(textos.HOJE.desmarcar, treino, hoje),
       rotuloDeFiz: textos.respostaFalada('Fiz', treino, hoje),
       rotuloDeNaoFiz: textos.respostaFalada('Não fiz', treino, hoje),
     })),
   };
 }
-
-// --- Faixa ---------------------------------------------------------------------------------------
-
-const DIAS_DE_CADA_LADO = 3;
-
-/** O dia fica fora de qualquer plano, ou numa semana que passou inteira com o app fechado. */
-function semPlano({ plano, anteriores }: Estado, data: DataISO): boolean {
-  return [...anteriores, ...(plano ? [plano] : [])].every(({ semanas }) =>
-    semanas.every(({ inicio, fim, treinos }) => data < inicio || data > fim || treinos === null),
-  );
-}
-
-export function diaDaTela(
-  estado: Estado,
-  { data, treinos }: { data: DataISO; treinos: readonly Treino[] },
-  hoje: DataISO,
-): DiaDaTela {
-  // A corrida vem primeiro, mesmo não feita: a medida em cima dos nomes é dela.
-  const emOrdem = [...treinos].sort(
-    (a, b) => Number(textos.ehCorrida(b.tipo)) - Number(textos.ehCorrida(a.tipo)),
-  );
-  const [principal] = emOrdem;
-  const vazio = !principal && semPlano(estado, data);
-  const porComecar = estado.plano !== null && data < primeiroInicio(estado);
-  return {
-    chave: data,
-    dia: data === hoje ? 'Hoje' : textos.maiuscula(textos.diaCurto(data)),
-    numero: textos.numeroDoDia(data),
-    hoje: data === hoje,
-    medida: principal ? textos.medidaDoTreino(principal) : null,
-    nomes: principal
-      ? emOrdem.map(({ tipo }) => textos.NOME_NA_FAIXA[tipo])
-      : vazio
-        ? []
-        : [textos.NOME_NA_FAIXA.descanso],
-    marca: marcaDoDia(treinos, hoje),
-    rotuloDeAcessibilidade: textos.diaFalado(
-      data,
-      emOrdem.map((treino) => ({ treino, situacao: situacaoDoTreino(treino, hoje) })),
-      hoje,
-      vazio ? (porComecar ? textos.PLANO_POR_COMECAR : 'Sem plano') : 'Descanso',
-    ),
-    treinos: treinos.map(({ id }) => id),
-  };
-}
-
-const primeiroInicio = ({ plano, anteriores }: Estado): DataISO =>
-  (anteriores[0] ?? plano!).respostas.inicio;
 
 // --- A tela --------------------------------------------------------------------------------------
 
@@ -401,12 +359,7 @@ export function montarHoje(
   if (!plano) return null;
   const { hoje } = contexto;
   const momento = momentoDoPlano(estado, hoje);
-  const dias = diasComTreinos(
-    estado,
-    somarDias(hoje, -DIAS_DE_CADA_LADO),
-    somarDias(hoje, DIAS_DE_CADA_LADO),
-  );
-  const deHoje = emOrdemDeTela(dias[DIAS_DE_CADA_LADO]!.treinos);
+  const deHoje = emOrdemDeTela(treinosDoDia(estado, hoje));
   const [primeiro, ...outros] = deHoje;
   const pendentes = pendentesDaTela(estado, hoje, respondidos);
   const temAbertos = pendentes?.linhas.some(({ resposta }) => resposta === null) ?? false;
@@ -451,10 +404,12 @@ export function montarHoje(
             atividade: atividadeDoTreino(treino),
             situacao: treino.situacao,
             rotuloDeMarcar: textos.marcarComoFeitoFalado(treino),
+            rotuloDeDesmarcar: textos.desmarcarFalado(treino),
+            registro: registroDaTela(estado, treino, hoje),
           })),
     mudou: aviso && !aviso.volta ? aviso : null,
     pendentes,
-    faixa: momento === 'concluido' ? null : dias.map((dia) => diaDaTela(estado, dia, hoje)),
+    faixa: momento === 'concluido' ? null : montarFaixa(estado, contexto),
     planoPronto: planoPronto(estado, hoje),
   };
 }

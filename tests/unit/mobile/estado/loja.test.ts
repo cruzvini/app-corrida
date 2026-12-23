@@ -588,3 +588,102 @@ describe('dia, avisos e apagar', () => {
     expect(retrato().estado).toEqual(inicial);
   });
 });
+
+describe('gravar antes de mostrar (RN-84 e 1.7 do 2-ux.md da 003)', () => {
+  const HOJE = '2027-01-06';
+  /** Repositório que só responde quando o teste deixa. */
+  function comEspera(inicial: Estado) {
+    const memoria = repositorioNaMemoria(inicial);
+    const esperando: (() => void)[] = [];
+    return {
+      memoria,
+      soltar: async () => {
+        esperando.splice(0).forEach((seguir) => seguir());
+        await respirar();
+      },
+      repositorio: {
+        ...memoria,
+        gravar: async (estado: Estado) => {
+          await new Promise<void>((resolver) => esperando.push(resolver));
+          return memoria.gravar(estado);
+        },
+      },
+    };
+  }
+
+  test('o registro só aparece depois de salvo, e falhar não deixa rastro', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB();
+    const { id } = corridaDe(retrato().estado, HOJE);
+    acoes.marcarFeito(id);
+    await respirar();
+    const antes = retrato().estado;
+    repositorio.controle.falharAoGravar = true;
+    expect(await acoes.salvarRegistro(id, { comentario: 'Perna pesada' })).toBe(false);
+    expect(retrato()).toMatchObject({ estado: antes, erro: null });
+    repositorio.controle.falharAoGravar = false;
+    expect(await acoes.salvarRegistro(id, { comentario: 'Perna pesada' })).toBe(true);
+    expect(motor.registroDoTreino(retrato().estado, id).comentario).toBe('Perna pesada');
+    expect(repositorio.guardado()).toEqual(retrato().estado);
+    // O que o motor recusa também não salva, e o mesmo registro de novo não grava.
+    expect(await acoes.salvarRegistro('nao-existe', { comentario: 'x' })).toBe(false);
+    const { gravacoes } = repositorio.controle;
+    expect(await acoes.salvarRegistro(id, { comentario: 'Perna pesada' })).toBe(true);
+    expect(repositorio.controle.gravacoes).toBe(gravacoes);
+  });
+
+  test('outra marcação enquanto salva não perde nem o registro nem a marcação', async () => {
+    const inicial = viver(await comPlano(PLANO_B, HOJE), HOJE, HOJE);
+    const { repositorio, soltar, memoria } = comEspera(inicial);
+    const { acoes, retrato } = await aberta(`${HOJE}${MANHA}`, { inicial, repositorio });
+    const [corrida, outra] = motor.treinosDoDia(inicial, HOJE).map(({ id }) => id);
+    const salvando = acoes.salvarRegistro(corrida!, { comentario: 'Leve mesmo' });
+    acoes.desmarcar(outra!);
+    await soltar();
+    expect(await salvando).toBe(true);
+    await soltar();
+    const { estado } = retrato();
+    expect(motor.registroDoTreino(estado, corrida!).comentario).toBe('Leve mesmo');
+    expect(motor.treinosDoDia(estado, HOJE)[1]!.situacao).toBe('previsto');
+    expect(memoria.guardado()).toEqual(estado);
+  });
+
+  test('a marcação que falhou no meio não deixa a tela diferente do disco', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB();
+    const { id } = corridaDe(retrato().estado, HOJE);
+    repositorio.controle.falharAoGravar = true;
+    acoes.marcarFeito(id);
+    const salvando = acoes.salvarRegistro(id, { comentario: 'Leve mesmo' });
+    repositorio.controle.falharAoGravar = false;
+    await salvando;
+    await respirar();
+    expect(repositorio.guardado()).toEqual(retrato().estado);
+  });
+
+  test('apagar tudo enquanto salva: o registro não volta', async () => {
+    const inicial = viver(await comPlano(PLANO_B, HOJE), HOJE, HOJE);
+    const { repositorio, soltar } = comEspera(inicial);
+    const { acoes, retrato } = await aberta(`${HOJE}${MANHA}`, { inicial, repositorio });
+    const salvando = acoes.salvarRegistro(corridaDe(inicial, HOJE).id, { comentario: 'x' });
+    await acoes.apagarTudo();
+    await soltar();
+    expect(await salvando).toBe(false);
+    expect(retrato().estado).toEqual(motor.estadoInicial());
+  });
+
+  test('a prévia do plano só vale se salvou', async () => {
+    const { acoes, retrato, repositorio } = await comPlanoB();
+    acoes.comecarEdicao();
+    acoes.editar({ dataDoObjetivo: '2027-03-28' });
+    const prevista = await acoes.preverEdicao();
+    if (!prevista.ok) throw new Error(prevista.erro.tipo);
+    const antes = retrato().estado;
+    repositorio.controle.falharAoGravar = true;
+    expect(await acoes.aplicarESalvar(prevista.valor)).toEqual({ ok: false, erro: 'gravacao' });
+    expect(retrato()).toMatchObject({ estado: antes, confirmacao: null });
+    expect(retrato().edicao).not.toBeNull();
+    repositorio.controle.falharAoGravar = false;
+    const aplicada = await acoes.aplicarESalvar(prevista.valor);
+    expect(aplicada).toEqual({ ok: true, valor: retrato().estado.mudancas[0]!.id });
+    expect(retrato()).toMatchObject({ edicao: null, confirmacao: aplicada.ok && aplicada.valor });
+  });
+});

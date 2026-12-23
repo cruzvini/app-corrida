@@ -29,7 +29,7 @@ import { StyleSheet, View } from 'react-native';
 import { useEscalaDaLetra, useTheme, type NomeDaCor } from '../tema';
 import { FORA_DO_LEITOR } from './acessibilidade';
 import { useCor } from './superficie';
-import type { Atividade, Marca, SituacaoComMarca } from './tipos';
+import type { Atividade, Marca } from './tipos';
 
 type Desenho = { readonly Figura: Icon; readonly peso: IconWeight };
 
@@ -97,17 +97,9 @@ const corDaMarca: Readonly<Record<Marca, NomeDaCor>> = {
 
 /** Marca de situação da faixa e das listas (ADRs 0252 e 0264): a forma diz a situação, e não só a
  * cor. O verde do feito é o mesmo em todo lugar. */
-export function MarcaDaSituacao({
-  situacao,
-  tamanho,
-}: {
-  situacao: SituacaoComMarca;
-  tamanho: number;
-}) {
+export function MarcaDaSituacao({ situacao, tamanho }: { situacao: Marca; tamanho: number }) {
   const { cores } = useTheme();
   const { doIcone } = useEscalaDaLetra();
-  // Ninguém mais desenha dia misto: cada treino tem a sua marca (ADR 0260).
-  if (situacao === 'misto') return null;
   const icone = <Icone nome={situacao} tamanho={tamanho} cor={corDaMarca[situacao]} />;
   if (situacao !== 'feito') return icone;
   // O visto é um vão no ícone: o disco branco por baixo o deixa branco sobre qualquer fundo.

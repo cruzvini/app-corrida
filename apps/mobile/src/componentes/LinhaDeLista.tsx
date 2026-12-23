@@ -9,7 +9,7 @@ import { Icone, MarcaDaSituacao } from './Icone';
 import { MedidaEmLinha } from './Medida';
 import { useCorDoControle } from './superficie';
 import { Texto } from './Texto';
-import type { Acao, Atividade, Marca, MedidaCurta, SituacaoComMarca } from './tipos';
+import type { Acao, Atividade, Marca, MedidaCurta } from './tipos';
 
 type PropsDaLinha = {
   nome: string;
@@ -17,7 +17,7 @@ type PropsDaLinha = {
   peso?: 'forte' | 'leve' | 'secao';
   apoio?: string | undefined;
   /** Marca de situação antes do apoio: "Feito", "Não feito", "Sem resposta". */
-  marca?: SituacaoComMarca | undefined;
+  marca?: Marca | undefined;
   /** Coluna do dia. `null` deixa a coluna vazia, no segundo treino do mesmo dia. */
   dia?: { readonly nome: string; readonly numero: number } | null;
   /** À direita, em número grande: o nome não repete a medida (ADR 0252). */

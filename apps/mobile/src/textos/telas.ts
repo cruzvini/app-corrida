@@ -143,7 +143,6 @@ export const HOJE = {
   marcarNaLinha: 'Marcar',
   fiz: 'Fiz',
   naoFiz: 'Não fiz',
-  trocar: 'Trocar',
   planoNovo: 'Montar um plano novo',
   verOQueTerminou: 'Ver o plano que terminou',
 } as const;
