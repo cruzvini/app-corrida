@@ -106,7 +106,7 @@ describe('linhas dos blocos', () => {
       papel: 'repeticoes',
       vezes: 7,
       duracaoMin: 1.5,
-      recuperacao: { tipo: 'caminhada', vezes: 7, distanciaKm: null, duracaoMin: 2, pace: null },
+      recuperacao: { ...trote(0, 7), tipo: 'caminhada', distanciaKm: null, duracaoMin: 2 },
     });
     const tipo = 'corridaECaminhada';
     expect(linhas({ tipo, blocos: [caminhada, alternada, caminhada] })).toEqual([

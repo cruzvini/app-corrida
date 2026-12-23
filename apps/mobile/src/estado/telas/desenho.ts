@@ -2,6 +2,7 @@
 import {
   situacaoDoTreino,
   type DataISO,
+  type Intensidade,
   type Situacao as SituacaoDoMotor,
   type TipoDeAtividade,
   type Treino,
@@ -27,6 +28,15 @@ const ATIVIDADE: Readonly<Record<TipoDeAtividade, Atividade>> = {
   iogaOuPilates: 'iogaOuPilates',
 };
 
+/** O desenho da entrega 001 tem três alturas. As cinco raias entram com as telas da 002. */
+const ESFORCO: Readonly<Record<Intensidade, Trecho['esforco']>> = {
+  bemLeve: 'leve',
+  leve: 'leve',
+  moderado: 'moderado',
+  forte: 'forte',
+  muitoForte: 'forte',
+};
+
 const SITUACAO: Readonly<Record<SituacaoDoMotor, Situacao>> = {
   previsto: 'previsto',
   feito: 'feito',
@@ -39,7 +49,7 @@ export function corridaDoTreino({ tipo, blocos }: Pick<Treino, 'tipo' | 'blocos'
   if (ehAtividade(tipo)) return null;
   const trechos = blocos.flatMap((bloco): Trecho[] => {
     const principal: Trecho = {
-      esforco: bloco.papel === 'caminhada' ? 'caminhada' : bloco.intensidade,
+      esforco: bloco.papel === 'caminhada' ? 'caminhada' : ESFORCO[bloco.intensidade],
       tamanho: bloco.distanciaKm ?? bloco.duracaoMin ?? 0,
     };
     const { recuperacao } = bloco;
@@ -48,7 +58,8 @@ export function corridaDoTreino({ tipo, blocos }: Pick<Treino, 'tipo' | 'blocos'
         ? [
             principal,
             {
-              esforco: recuperacao.tipo === 'caminhada' ? 'caminhada' : 'leve',
+              esforco:
+                recuperacao.tipo === 'caminhada' ? 'caminhada' : ESFORCO[recuperacao.intensidade],
               tamanho: recuperacao.distanciaKm ?? recuperacao.duracaoMin ?? 0,
             },
           ]

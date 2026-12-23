@@ -792,6 +792,8 @@ function simular(estado: Estado, pedido: Pedido, hoje: DataISO): Resposta<Simula
   const plano = vigente.valor;
   if (pedido.tipo === 'semanaMaisLeve') return semanaMaisLeve(plano, hoje);
   if (pedido.tipo === 'mudarData') return mudarData(estado, plano, pedido.data, hoje);
+  // RN-68: chega nos próximos commits.
+  if (pedido.tipo === 'mudarRitmo') return nao('incoerente');
   if (pedido.tipo === 'planoNovo') return planoNovo(estado, pedido.plano, hoje);
 
   const treino = treinosDoPlano(plano).find(({ id }) => id === pedido.treinoId);

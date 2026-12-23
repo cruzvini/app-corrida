@@ -34,6 +34,7 @@ import type {
   TipoDeTreino,
   Treino,
   TreinoNoDia,
+  Zona,
 } from './tipos';
 
 /** Só circula dentro deste arquivo: quem chama recebe nulo ou um código. */
@@ -204,7 +205,7 @@ const respostasParciais = parcial<RespostasParciais>({
   historico,
 });
 
-const respostas = objeto<Respostas>({
+const respostasDoPlano = objeto<Omit<Respostas, 'tempoInformadoEm'>>({
   objetivo,
   distanciaKm: nulo(distancia),
   nivel,
@@ -220,6 +221,10 @@ const respostas = objeto<Respostas>({
   metaSugerida: booleano,
   historico: nulo(historico),
 });
+const respostas: Leitor<Respostas> = comOpcionais(
+  respostasDoPlano,
+  parcial<Pick<Respostas, 'tempoInformadoEm'>>({ tempoInformadoEm: data }),
+);
 
 /** Objetivo com data tem distância e data; sem objetivo, nenhuma das duas. */
 const respostasCoerentes: Leitor<Respostas> = (valor) => {
@@ -252,11 +257,17 @@ const etapa = nulo(inteiro(1, 9));
 
 const pace = objeto<FaixaDePace>({ rapido: numero(1, 10_000), lento: numero(1, 10_000) });
 
+const intensidade = umDe('bemLeve', 'leve', 'moderado', 'forte', 'muitoForte');
+const numeroDaZona = umDe(1, 2, 3, 4, 5);
+const zona = objeto<Zona>({ de: numeroDaZona, ate: numeroDaZona });
+
 const recuperacao = objeto<Recuperacao>({
   tipo: umDe('trote', 'caminhada'),
   vezes: inteiro(1, 100),
   distanciaKm: nulo(km),
   duracaoMin: nulo(minutos),
+  intensidade: novo(intensidade, 'leve'),
+  zona: novo(nulo(zona), null),
   pace: nulo(pace),
 });
 
@@ -265,7 +276,8 @@ const bloco = objeto<Bloco>({
   vezes: inteiro(1, 100),
   distanciaKm: nulo(km),
   duracaoMin: nulo(minutos),
-  intensidade: umDe('leve', 'moderado', 'forte'),
+  intensidade,
+  zona: novo(nulo(zona), null),
   pace: nulo(pace),
   recuperacao: nulo(recuperacao),
 });
@@ -450,6 +462,12 @@ const descricao = variante<'tipo', Descricao>('tipo', {
   }),
   semanaMaisLeve: objeto({ tipo: umDe('semanaMaisLeve'), semana: inteiro(1, 10_000) }),
   mudarData: objeto({ tipo: umDe('mudarData'), de: data, para: data }),
+  mudarRitmo: objeto({
+    tipo: umDe('mudarRitmo'),
+    tempo: nulo(objeto({ de: nulo(tempoRecente), para: nulo(tempoRecente) })),
+    meta: nulo(objeto({ de: nulo(segundos), para: segundos })),
+    data: nulo(objeto({ de: data, para: data })),
+  }),
   planoNovo: objeto({
     tipo: umDe('planoNovo'),
     objetivo,
@@ -465,6 +483,8 @@ const medidas = objeto<MedidaDoPlano>({
   distanciaKm: nulo(distancia),
   data: nulo(data),
   metaSegundos: nulo(segundos),
+  tempoRecente: novo(nulo(tempoRecente), null),
+  paceDoLeve: novo(nulo(pace), null),
   semanas: nulo(inteiro(0, 10_000)),
   maiorLongaoKm: nulo(km),
 });

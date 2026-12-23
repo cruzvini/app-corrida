@@ -13,9 +13,9 @@ import type {
 import { tituloDoAjuste } from './avisos';
 import { dataCompleta, dataCurta, diaEmFrase, quando } from './datas';
 import { falar } from './falar';
-import { contar, distancia, lista, maiuscula, NBSP } from './formatos';
+import { contar, distancia, lista, maiuscula, NBSP, tempo } from './formatos';
 import { NOME_DO_TIPO, nomeDoTreino, tipoNaFrase, treinoFalado, treinoNaFrase } from './treinos';
-import { objetivoEmTexto } from './setup';
+import { objetivoEmTexto, tempoEmTexto } from './setup';
 
 /** Como dizer um dia. No registro vai sempre a data, porque "ontem" muda de sentido depois. */
 export type DizerODia = (data: DataISO) => string;
@@ -48,6 +48,8 @@ export function fraseDaMudanca(
       return `A semana${NBSP}${descricao.semana} ficou mais leve.`;
     case 'mudarData':
       return `O objetivo passou para ${dataCurta(descricao.para, hoje)}.`;
+    case 'mudarRitmo':
+      return fraseDoRitmo(descricao, hoje);
     case 'planoNovo':
       if (descricao.data === null || descricao.distanciaKm === null) {
         return 'Plano novo, sem data final.';
@@ -56,6 +58,23 @@ export function fraseDaMudanca(
     case 'ajusteDaSemana':
       return `${tituloDoAjuste(descricao.motivos, dia)}.`;
   }
+}
+
+/** "O tempo recente agora é 5 km em 28:00. A meta agora é 55:40." */
+function fraseDoRitmo(
+  { tempo: tempoNovo, meta, data }: Extract<Descricao, { tipo: 'mudarRitmo' }>,
+  hoje: DataISO,
+): string {
+  return [
+    tempoNovo &&
+      (tempoNovo.para
+        ? `O tempo recente agora é ${tempoEmTexto(tempoNovo.para)}.`
+        : 'O tempo recente saiu do plano.'),
+    meta && `A meta agora é ${tempo(meta.para)}.`,
+    data && `O objetivo passou para ${dataCurta(data.para, hoje)}.`,
+  ]
+    .filter(Boolean)
+    .join(' ');
 }
 
 /** Título da folha: a frase, sem o ponto. */
@@ -229,6 +248,16 @@ export const SEM_MUDANCAS = {
 export const SO_A_MAIS_RECENTE = 'Só a mudança mais recente pode ser desfeita.';
 export const VOCE_NAO_MUDOU_NADA = 'Você ainda não mudou nada.';
 
+function botaoDoRitmo({
+  tempo: tempoNovo,
+  meta,
+  data,
+}: Extract<Descricao, { tipo: 'mudarRitmo' }>): string {
+  if ([tempoNovo, meta, data].filter(Boolean).length > 1) return 'Confirmar as mudanças';
+  if (tempoNovo) return tempoNovo.para ? 'Usar este tempo' : 'Tirar o tempo';
+  return 'Usar esta meta';
+}
+
 /** "Mudar para sexta", "Passar para sexta". */
 export function botaoDaMudanca(descricao: Descricao, hoje: DataISO): string {
   switch (descricao.tipo) {
@@ -243,6 +272,8 @@ export function botaoDaMudanca(descricao: Descricao, hoje: DataISO): string {
       return 'Deixar mais leve';
     case 'mudarData':
       return `Mudar para ${dataCurta(descricao.para, hoje)}`;
+    case 'mudarRitmo':
+      return botaoDoRitmo(descricao);
     case 'planoNovo':
     case 'ajusteDaSemana':
       return 'Confirmar o plano novo';

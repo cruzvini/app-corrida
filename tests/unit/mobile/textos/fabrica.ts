@@ -12,6 +12,7 @@ export const bloco = (mudancas: Partial<Bloco>): Bloco => ({
   distanciaKm: null,
   duracaoMin: null,
   intensidade: 'leve',
+  zona: null,
   pace: null,
   recuperacao: null,
   ...mudancas,
@@ -22,6 +23,8 @@ export const trote = (distanciaKm: number, vezes: number): Recuperacao => ({
   vezes,
   distanciaKm,
   duracaoMin: null,
+  intensidade: 'leve',
+  zona: null,
   pace: null,
 });
 

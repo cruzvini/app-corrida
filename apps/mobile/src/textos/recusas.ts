@@ -34,6 +34,7 @@ const RECUSA: Readonly<Record<MotivoDeRecusa, string>> = {
   jaNoMinimo: 'As corridas que faltam já são curtas.',
   antesDoInicio: 'O plano ainda não começou.',
   dataInvalida: 'Escolha outra data.',
+  tempoInvalido: 'Confira a distância e o tempo.',
   nadaMudou: 'Você ainda não mudou nada.',
   lugarOcupado: 'O lugar deste treino já foi ocupado.',
   semMudanca: 'Nenhuma mudança para desfazer.',

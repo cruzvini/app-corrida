@@ -5,6 +5,7 @@ import { lerProposta } from './leitura';
 import { somarDias } from './datas';
 import { quadrosAte } from './dias';
 import { somarKm } from './numeros';
+import { faixaDePace } from './pace';
 import { riscoDePrazo, riscosDoPlano } from './riscos';
 import { ehDeCorrida } from './treinos';
 import type {
@@ -106,7 +107,7 @@ export function medidaDoPlano(
   { respostas, semanas }: Plano,
   desde: DataISO = respostas.inicio,
 ): MedidaDoPlano {
-  const { objetivo, distanciaKm, dataDoObjetivo, metaSegundos } = respostas;
+  const { objetivo, distanciaKm, dataDoObjetivo, metaSegundos, tempoRecente } = respostas;
   const longoes = semanas.flatMap(({ longaoKm, fim }) =>
     longaoKm === null || fim < desde ? [] : [longaoKm],
   );
@@ -115,6 +116,8 @@ export function medidaDoPlano(
     distanciaKm,
     data: dataDoObjetivo,
     metaSegundos,
+    tempoRecente,
+    paceDoLeve: faixaDePace('leve', respostas),
     semanas: dataDoObjetivo === null ? null : quadrosAte(1, desde, dataDoObjetivo).length,
     maiorLongaoKm: longoes.length > 0 ? Math.max(...longoes) : null,
   };

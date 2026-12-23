@@ -145,6 +145,7 @@ function blocoDe(trecho: Trecho, respostas: Respostas): Bloco {
     intensidade: intensidadeDo(trecho.esforco),
     pace: faixaDePace(trecho.esforco, respostas),
     duracaoMin: null,
+    zona: null,
   };
   if ('m' in trecho) {
     return {
@@ -168,6 +169,8 @@ function blocoDe(trecho: Trecho, respostas: Respostas): Bloco {
             vezes: trecho.vezes - 1,
             distanciaKm: km(trecho.troteM),
             duracaoMin: null,
+            intensidade: 'leve',
+            zona: null,
             pace: faixaDePace('leve', respostas),
           },
   };
@@ -207,6 +210,7 @@ export function montarCaminhada(etapa: number, vezes = ETAPAS[etapa - 1]!.vezes)
     distanciaKm: null,
     duracaoMin: CAMINHADA.antesEDepoisMin,
     intensidade: 'leve',
+    zona: null,
     pace: null,
     recuperacao: null,
   };
@@ -218,7 +222,15 @@ export function montarCaminhada(etapa: number, vezes = ETAPAS[etapa - 1]!.vezes)
     duracaoMin: correMin,
     recuperacao: seguida
       ? null
-      : { tipo: 'caminhada', vezes, distanciaKm: null, duracaoMin: caminhaMin, pace: null },
+      : {
+          tipo: 'caminhada',
+          vezes,
+          distanciaKm: null,
+          duracaoMin: caminhaMin,
+          intensidade: 'leve',
+          zona: null,
+          pace: null,
+        },
   };
   const correndoMin = vezes * correMin;
   const caminhandoMin = 2 * CAMINHADA.antesEDepoisMin + (seguida ? 0 : vezes * caminhaMin);

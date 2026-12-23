@@ -193,16 +193,20 @@ export function comoFazer(treino: Pick<Treino, 'tipo' | 'blocos'>): string {
 // --- Blocos --------------------------------------------------------------------------------------
 
 const NOME_DA_INTENSIDADE: Readonly<Record<Intensidade, string>> = {
+  bemLeve: 'Bem leve',
   leve: 'Leve',
   moderado: 'Moderado',
   forte: 'Forte',
+  muitoForte: 'Muito forte',
 };
 
-/** RN-27: o esforço em palavras, quando o treino não tem pace. */
+/** RN-63: o esforço em palavras, que vale mais que a zona e o pace. */
 const COMO_SENTIR: Readonly<Record<Intensidade, string>> = {
+  bemLeve: 'dá para cantar',
   leve: 'dá para conversar',
   moderado: 'frases curtas',
   forte: 'só palavras soltas',
+  muitoForte: 'sem conversa',
 };
 
 /** "Leve, dá para conversar". */
@@ -256,7 +260,7 @@ function repeticoes(bloco: Bloco): LinhaDoBloco[] {
     bloco,
   );
   if (!recuperacao) return [principal];
-  const trote = { ...bloco, intensidade: 'leve', pace: recuperacao.pace } as const;
+  const trote = { ...bloco, intensidade: recuperacao.intensidade, pace: recuperacao.pace };
   return [
     principal,
     comEsforco(

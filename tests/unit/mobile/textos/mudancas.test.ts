@@ -177,6 +177,8 @@ describe('antes e depois', () => {
       distanciaKm: 10,
       data: '2027-03-14',
       metaSegundos: null,
+      tempoRecente: null,
+      paceDoLeve: null,
       semanas: 10,
       maiorLongaoKm: 12,
     } as const;
@@ -210,6 +212,8 @@ describe('antes e depois', () => {
       distanciaKm: 10,
       data: '2027-03-14',
       metaSegundos: null,
+      tempoRecente: null,
+      paceDoLeve: null,
       semanas: 10,
       maiorLongaoKm: 12,
     } as const;
