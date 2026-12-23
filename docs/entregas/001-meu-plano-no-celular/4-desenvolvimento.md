@@ -1,10 +1,42 @@
 # 4. Desenvolvimento: Meu plano no celular
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-22
 - **Etapa do SDLC:** desenvolvimento
 
 Parecer da etapa inteira. O detalhe de cada parte está em [`4a-motor.md`](4a-motor.md) (regras), [`4b-visual.md`](4b-visual.md) (componentes) e [`4c1-estado.md`](4c1-estado.md) (textos, dados e estado). Aqui entram as telas e o conjunto.
+
+## Rodada 2
+
+O motor está em [`4a-motor.md`](4a-motor.md). Aqui, a parte do app. Cada correção no código tem teste que cita a pendência.
+
+| Pendências | O que mudou | Teste, em `tests/unit/mobile` |
+|---|---|---|
+| P-72, P-75 | "Mudar a data" e "O que muda" dizem quantos dias mudam e mostram cada um, por semana. Depois de uma pausa, dizem por que a semana continua leve | `estado/telas`, `telas/replanejar` |
+| P-73 | "Semanas anteriores" de todos os planos, com título por plano. Treino antigo abre em 3 toques e se desmarca | `telas/historico` |
+| P-71, P-74 | Dois longões num aviso só. O aviso some quando o plano mudou | `telas/historico` |
+| P-84 | "Corri e não marquei" leva às semanas ou, se não há treinos para marcar, pergunta a corrida mais longa e refaz o plano | `telas/historico` |
+| P-70 | Recuperação no rótulo, na fase, no S4, em "O que muda" e na confirmação; primeiro longão no S2 e no resumo | `telas/recuperacao` |
+| P-79 | A folha só aceita toque 500 ms depois de abrir ou de trocar de passo. É a explicação mais provável da falha intermitente da rodada 1 | `componentes/folhas`, `telas/replanejar` |
+| P-44, P-80, P-81, P-99, P-100, P-110 | Textos e contas | `textos/`, `estado/telas` |
+| P-111 a P-115 | Chão, silhueta centrada, título antes do início, fio em todo rodapé, sem seta no objetivo | `componentes/`, `telas/hoje` |
+| P-90 a P-93, P-97 (licença) | Entraram antes desta parte | `estado/loja`, `telas/enderecos`, `telas/setup` |
+| P-94, P-95 | Avisos em "Como rodar no iPhone", abaixo | |
+| P-40 | O contorno na loja já tinha saído na rodada 1 | |
+
+**Resultado:** `lint`, `format:check` e `typecheck` sem erro; 1017 testes em 45 arquivos, com 97,7% das linhas e 93,7% dos branches. O pacote de iOS compila.
+
+**No navegador**, em 390 × 844 e 375 × 667, claro e escuro: os casos acima, com toque duplo de 60 a 400 ms, sem nenhum aviso no console. Catorze estados gravados com o motor da rodada 1 abrem no de agora, com o Plano e o registro.
+
+**Leituras adotadas:**
+
+- Em "O que muda", o risco também vem antes dos dias, como em "Mudar a data": agora são até duas semanas de dias, e ele ficaria no fim.
+- Só a data mudou em "Mudar outras respostas": a linha "Data" mostra o antes e o depois, e o resto são as frases de "Mudar a data". Sem mudança, o apoio e a primeira frase dizem o mesmo.
+- Mudar a data antes de o plano começar: "Primeiras semanas: {5} dias mudam", porque "esta semana" não tem treino.
+- Recusa nova do motor (`semanaDeVolta`): "Semana para voltar aos poucos."
+- [P-120](pendencias.md), para UX: com o foco no campo, o apoio de "Corri e não marquei" sai da tela.
+
+**Falta no iPhone:** a folha rolando até o que muda depois de escolher a data, e o teclado abrindo sozinho em "Corri e não marquei". Na web, o calendário é um campo comum e não há teclado.
 
 ## O que foi construído
 
@@ -72,11 +104,15 @@ Nenhuma nova nesta parte. As da etapa estão em 4b: Barlow, `expo-haptics` e `@r
 2. No iPhone, na mesma rede: abrir a câmera, ler o QR code e tocar em abrir no Expo Go, que precisa ser o do SDK 58.
 3. Os dados ficam dentro do Expo Go. Apagar o Expo Go apaga o plano.
 
+**Só em rede de confiança, e nunca com `--tunnel` (P-94).** Com o túnel, quem souber o endereço executa código no app aberto e lê o plano. Na rede local isso não acontece, mas o app vai do computador ao iPhone sem cifra: em casa, e não em rede pública.
+
+**Sempre no mesmo computador (P-95).** O plano fica preso ao computador que roda o servidor, por um código guardado em `~/.expo/state.json`. Em outro computador, ou se essa pasta for apagada, o app abre vazio. O plano antigo continua no iPhone, sem aparecer, e "Apagar tudo" não o alcança: para tirá-lo, só apagando o Expo Go. Entrar em uma conta Expo também pode mudar esse código. Nada disso vale no app instalado.
+
 ## O que não deu para verificar aqui
 
 - **iPhone:** calendário do sistema, teclado sobre "Continuar", arrastar a folha, abrir uma tela com a folha descendo, gesto de voltar em "Mudar o plano" com o diálogo de descarte, vibração, VoiceOver e corte da letra grande.
 - **Android:** só o pacote compila; P-42 pede um app instalado.
-- **Uma falha sem explicação no navegador:** em 1 de 38 execuções do roteiro de mudanças, um toque não achou o botão em 5 s. Não guardei em qual passo, e não se repetiu, nem com dez navegadores ao mesmo tempo. Suspeito do relógio simulado do roteiro, mas não provei. Vale o QA insistir em toques rápidos nas folhas.
+- **Uma falha no navegador, na rodada 1, provavelmente a P-79:** em 1 de 38 execuções do roteiro de mudanças, um toque não achou o botão em 5 s. Não guardei em qual passo, e não se repetiu, nem com dez navegadores ao mesmo tempo. Suspeito do relógio simulado do roteiro, mas não provei. Vale o QA insistir em toques rápidos nas folhas.
 - Uso em treinos de verdade, que é o que esta entrega existe para testar.
 
 VEREDITO: aprovado
