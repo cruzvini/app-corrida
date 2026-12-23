@@ -1,8 +1,40 @@
 # 5. QA: Blocos, .workout e cores
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** testes
+
+## Rodada 2
+
+**As oito correções estão certas, e nada de médio para cima apareceu.** Fechei P-240 a P-244, P-250, P-251 e P-260, e as que a rodada decidiu sem mexer no app. Fica um achado baixo, a [P-270](pendencias.md): em "Mudar o plano", trocar só a data mostra uma meta nova que o plano não adota. Não abre rodada.
+
+**N** navegador, **S** suíte, **V** varredura fora do repositório.
+
+| Pendência e critérios | O que tentei | Resultado |
+|---|---|---|
+| P-240; CA-67, 68; UX-36 | Voltar à sugestão, redigitar o tempo, trocar a distância e voltar, digitar a mesma meta, pelo Perfil e por "Mudar o plano" (N). 755 mudanças de tempo, meta e data sorteadas (V) | passa: nenhuma confirmação ou registro sem frase, nenhuma meta que muda calada, e desfazer devolve 55:00 |
+| CA-69 | Só a data (N) | o plano mantém 56:50; a tela de respostas diz outra (P-270) |
+| P-241; CA-70; UX-31, 34 | 5 km em 1:11:30 no setup, no Perfil, na prévia e no dia do objetivo; arquivo sem alerta (N). `mesmoTreino` sem exceção, com 1.500 planos (V) | passa: a mesma frase nos três lugares, e tela, desenho e arquivo iguais |
+| P-242; CA-71; UX-37 | Data e tempo juntos (N). 185 prévias com longão mudado, com a causa refeita por mim (V) | passa: nenhuma nota a mais nem a menos |
+| P-243; CA-72; DS-24 | Intervalado antigo, feito e desmarcado (N) | passa: sem a seção, e os blocos fecham a tela |
+| P-244; CA-73 | Abaixo | passa |
+| P-250; CA-74 | O caso da pendência, usado por três dias (N). 25 mil estados estragados, 4.370 aceitos na leitura, com todas as telas e 1 e 7 dias depois (V) | passa: nenhum preso na abertura, nenhuma tela quebrada |
+| P-251; CA-75; UX-35; DS-23 | Cópia presa, apagando pelo Perfil e pela tela de falha; plano e cópia presos juntos (N) | passa: o plano sai, o texto é o do `2-ux.md`, some ao sair do passo e ao reabrir. Bloco de 133, título e duas opções sem rolar |
+| P-260 | Leve feito e inferiores por fazer (N) | passa: meio cheio, e o leitor de tela diz os dois |
+| DS-20 a 22 | Frase 8 abaixo da ajuda, nos dois temas; teclado simulado em 375 × 407; troca com a nota da caminhada (N) | passa: inteira e 12 acima do rodapé, foco no campo, que fica em 345 |
+| DS-25; UX-33 | Letra em 200% (N) | passa: cresce sem corte, e a tela rola |
+
+**Quebrar a P-244.** Rodei o código do iPhone com disco e folha de mentira.
+
+- **Ao acaso:** 3.000 vidas e 75 mil passos de abrir, fechar, esperar, ir ao fundo, voltar e apagar, contra um modelo escrito por mim. A cópia nunca sumiu antes do minuto, nunca passou dele com o app aberto, e nunca houve duas.
+- **Pela tela:** segundo treino aos 55 s do primeiro, com a folha aberta além do minuto do primeiro; dois seguidos; 10 min no fundo, e a conta segue de onde parou; "Apagar tudo" com a cópia viva. Tudo certo.
+- **Não dá para provar aqui:** se 1 min basta para o app Exercício e como o iPhone suspende o app de verdade (P-200).
+
+**Comandos:** lint, formatação, tipos e 1.324 testes sem erro. A integração continua sem rodar, porque pede Docker. Regressão só no que as correções tocam: abertura, setup, tempo recente, faixa, marcar e apagar, sem erro no console.
+
+O veredito desta rodada é o da última linha. O da rodada 1 foi devolvido (P-240, P-244). O que está abaixo é dela.
+
+## Rodada 1
 
 **Nenhum treino errado e nenhum plano perdido.** O motor, a passagem do plano da 001 e a coerência entre tela, desenho e arquivo passaram em varreduras grandes. Devolvo por dois achados médios, os dois em volta do treino: uma mudança de meta que o app não sabe dizer e a cópia para o Apple Watch, apagada cedo demais.
 
@@ -96,4 +128,4 @@ A seção foi vista com a plataforma trocada numa cópia do código, fora do rep
 - **Só no iPhone:** P-200, P-211 e P-244; barra de status, VoiceOver, vibração e o vermelho no sol.
 - **Sugestão, sem regra por trás:** na semana 7 do Plano B, informar um tempo só um pouco melhor que 28:00 piora a meta sugerida, de 56:50 para perto de 57:40, porque faltam menos semanas. A conta é a da RN-68, mas a prévia não explica. Cabe junto da P-230.
 
-VEREDITO: devolvido (P-240, P-244)
+VEREDITO: aprovado
