@@ -1,11 +1,28 @@
 # 2. UX: Ajustes da validação
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** design (experiência)
 - **Base:** `2-ux.md` da [001](../001-meu-plano-no-celular/2-ux.md) e da [002](../002-blocos-workout-e-cores/2-ux.md). O que não aparece aqui continua valendo. Regras em [`1-produto.md`](1-produto.md).
 
 **Como ler:** texto entre aspas é o texto exato da interface. `{chaves}` são valores. Cor, ícone, fonte e espaço são do Design. Medidas em pt são conta minha sobre as capturas, ainda não medidas no app.
+
+## Rodada 2
+
+Sem pesquisa nova e sem escopo novo. O detalhe foi corrigido na seção indicada, e os critérios são os UX-63 a UX-71. Nada pede desenho novo: a coluna "Peça" diz o que já existe e serve.
+
+| Pendência | Decisão | Onde | Peça |
+|---|---|---|---|
+| P-330 | os dois textos valem como estão | 1.7 e 2 | as de hoje |
+| P-331 | os três textos valem como estão. "O app ficou fechado" passa a aparecer também na tela (P-344) | 1.6 e 4 | as de hoje |
+| P-340 | trocou a distância, o campo da meta mostra na hora a sugestão nova | 1.2 | campo da meta |
+| P-341 | a folha não fecha se não salvou, e diz isso acima dos botões | 1.3 e 1.7 | `MensagemDeErro`, como na prévia e em "Como foi?" |
+| P-342 | no Perfil, o botão vira "Montar um plano novo" | Regras do fluxo | o mesmo botão, com outro rótulo |
+| P-343 | o motivo aparece embaixo da data na tela única e na prévia, com a mesma frase da tela do objetivo | 1.1, 1.2 e 1.6 | a nota de `LinhaDeMudanca` |
+| P-344 | "App fechado" na coluna da faixa e "O app ficou fechado" na lista do Plano | 4 | as duas linhas de nome, como "Sem plano"; `LinhaDeLista` inativa, como "Descanso" |
+| P-345 | sair da tela com a meta vazia repõe a última válida | 1.2 e 1.4 | campo da meta |
+| P-346 | a seta no limite se diz indisponível também na web, e não perde o foco | 4 | a mesma seta |
+| P-350 | texto de Segurança, nos dois diálogos | 2 | o mesmo diálogo |
 
 ## Pesquisa e o que ela mudou
 
@@ -63,6 +80,7 @@ Conta do toque em "Mudar o plano" até confirmar, com a data no mês aberto do c
 3. **Voltar nunca joga fora.** Da prévia, volta à resposta; da resposta, à tela "Mudar o plano", com o que mudou guardado. Só **sair** do fluxo com algo mudado pergunta.
 4. **Várias mudanças juntas:** voltar, ou "Mudar outra coisa" na prévia, e tocar em outra linha. Continua sendo uma mudança só no registro.
 5. **O efeito aparece cedo.** Assim que algo muda, a linha acima do botão diz se o plano continua ou recomeça.
+6. **Plano concluído não se muda (P-342).** Do dia seguinte ao objetivo em diante, o botão do Perfil é "Montar um plano novo", no mesmo lugar, e abre o mesmo caminho da aba Plano. "Fechar", no primeiro passo, descarta e deixa o plano concluído igual. "Tempo recente", no Perfil, continua sem "Informar" nem "Editar". Se o dia virar com "Mudar o plano" aberto e o plano tiver terminado, o fluxo fecha no Hoje, que já mostra "Plano concluído" e o botão certo.
 
 ### 1.1 Tela "Mudar o plano"
 
@@ -81,6 +99,7 @@ Título: "Mudar o plano". Apoio: "Toque no que quer mudar. Nada vale antes de vo
 No fim: "Para mudar um treino só, toque nele e em Mudar treino."
 
 - **Linha que mudou:** o valor novo, e o de antes riscado, como hoje.
+- **Data que mudou porque a de antes não cabe mais (P-343):** embaixo da data nova, a frase da 1.2: "{24 jan}, a data de antes, ficou {antes do começo do plano novo}. Esta é a sugerida." Vale para qualquer resposta que a tenha trocado, e também na linha "Datas". Some se a pessoa escolher outra data ou voltar atrás.
 - **Antes do início do plano:** no lugar de "Data do objetivo", "Datas", que abre o passo com o início e o fim.
 - **Semana mais leve com algo mudado:** linha apagada, "Confirme ou descarte antes o que você mudou."
 
@@ -127,6 +146,18 @@ Uma tela com tudo o que pertence à decisão. Título "Qual é o seu objetivo?",
 
 É a oferta única da RN-79: fica na tela, não interrompe, e "Ver o que muda" funciona sem ela.
 
+**A meta, ao trocar a distância ou apagar**
+
+| Caso | O campo da meta |
+|---|---|
+| Outra distância, mesmo com uma meta recém-digitada (P-340) | mostra na hora a sugestão da distância nova, com a nota dela e sem "Voltar à sugestão". Sem aviso à parte: o rótulo já diz "Sua meta para {21,1 km}" |
+| De volta à distância do plano | a meta do plano, e não a que foi digitada no meio |
+| "Outra" aberta, sem distância válida ainda | nada muda. A troca vale quando a distância é válida e diferente |
+| Apagada ou incompleta, e "Ver o que muda" | o erro da 002, no campo |
+| Apagada ou incompleta, e voltar (P-345) | volta a última válida: a que estava no campo antes de a pessoa mexer nele. Sem nenhuma, a sugestão. Um número que passou pelo campo no meio da digitação não conta. Se só isso mudou, nada mudou: sem rodapé e sem pergunta ao sair |
+
+Leitor de tela: se a troca de distância tirou uma meta digitada, anuncia uma vez "Sua meta para 21,1 quilômetros, 2 horas, 6 minutos e 10 segundos." Em "Outra", só ao sair do campo da distância.
+
 **De "Sem objetivo" para outro:** se algum plano teve distância, ela vem marcada. Se nenhum teve, abaixo de "Distância": "Falta só a distância. A data vem sugerida, e você pode trocar."
 
 **Botão:** "Ver o que muda", sempre ativo, com a linha da 1.1 acima dele.
@@ -149,9 +180,11 @@ Folha "Data do objetivo", com o calendário.
 | Só a data está mudando | o efeito da 001, que se refaz a cada data | "Mudar para {17 jan}", que **confirma**, e "Cancelar" |
 | Já há outra mudança | só o calendário e "Entra junto com o que você já mudou." | "Usar esta data", que volta à tela 1.1, e "Cancelar" |
 
+"Mudar para {17 jan}" só fecha a folha depois de salvar. Se não salvou, vale a 1.7.
+
 ### 1.4 Tempo recente e meta
 
-A tela da 002, igual a partir daqui, do Perfil e do treino. Botão sempre "Ver o que muda". "Tirar o tempo" continua, e "Não tenho um tempo recente" sai: ninguém mais chega aqui sem pedir.
+A tela da 002, igual a partir daqui, do Perfil e do treino. Botão sempre "Ver o que muda". "Tirar o tempo" continua, e "Não tenho um tempo recente" sai: ninguém mais chega aqui sem pedir. Meta apagada segue a tabela da 1.2.
 
 ### 1.5 Corridas e atividades, e sua corrida hoje
 
@@ -172,13 +205,14 @@ Os passos S3 e S2 da 001, preenchidos, sem contagem e com "Ver o que muda". No S
 |---|---|
 | Começa amanhã | antes de tudo: "Hoje já tem treino marcado ou comentado." |
 | Corrida e caminhada | "…mas você não volta do zero: segue da etapa em que está. O que…" |
+| Passa a corrida e caminhada, e antes só corria (P-331) | "A contagem volta para a semana 1, com corrida e caminhada. O que…" |
 | 28 dias sem correr | "A contagem volta para a semana 1, com treinos leves, porque faz {30} dias que você não corre. O que…" |
 | Depois de um objetivo | soma a nota da recuperação da 001 |
 | Antes do início | só "O plano ainda não tinha começado." |
 
 **Ordem do conteúdo**
 
-1. **Antes e depois do que a pessoa pediu**, só o que mudou: "Objetivo", "Data", "Tempo recente", "Meta", "Corridas por semana", "Outras atividades", "Sua corrida hoje". Hoje, trocar de 3 para 4 corridas não aparece na prévia.
+1. **Antes e depois do que a pessoa pediu**, só o que mudou: "Objetivo", "Data", "Tempo recente", "Meta", "Corridas por semana", "Outras atividades", "Sua corrida hoje". Hoje, trocar de 3 para 4 corridas não aparece na prévia. Se a data mudou porque a de antes não cabe mais, a linha "Data" traz embaixo o motivo, com a frase da 1.1 (P-343).
 2. **O que isso causa:** "Pace do leve", "Semanas até o objetivo", "Maior longão", com as notas da 002.
 3. **"Não muda: {a data, as corridas por semana e as outras atividades}."** Só em "recomeça", e só com o que ficou.
 4. **Riscos**, com "Ver opções", que abre a resposta que resolve.
@@ -189,14 +223,15 @@ A meta mostrada é a que será gravada (P-270 da 002).
 ### 1.7 Confirmar, desfazer e sair
 
 - **Confirmou:** abre o Hoje, no alto, com "Pronto. {Frase da mudança}" e "Desfazer". Plano que começa amanhã soma: "Ele começa amanhã." Vale também para a data e a semana mais leve feitas por esta tela.
-- **Desfazer:** o diálogo da 001. Se há comentário guardado, o texto vira: "O plano volta a como estava antes, e os seus comentários ficam. Depois, não dá para refazer."
+- **Desfazer:** o diálogo da 001. Se há comentário guardado, o texto vira: "O plano volta a como estava antes, e os seus comentários ficam. Depois, não dá para refazer." Se desfazer tiraria um treino que já tem comentário, não desfaz e diz: "Não dá mais para desfazer: um treino afetado já tem comentário." (P-330)
 - **Sair com algo mudado**, pelo voltar, pelo gesto ou pelo botão do Android: "Descartar o que você mudou?" / "O plano continua como está." / "Continuar mudando" e "Descartar". Sem nada mudado, sai direto.
 - **App fechado no meio:** a edição se perde e o plano fica como estava.
 
 | Erro | Texto |
 |---|---|
 | Não montou | "Não consegui montar o plano novo" / "O seu plano continua como estava, e o que você mudou está aqui. Tente de novo." Botão "Tentar de novo". O texto de hoje diz "As suas respostas estão salvas", e aqui não estão |
-| Não salvou ao confirmar | acima do botão da prévia: "Não consegui salvar. Tente de novo." O plano fica o de antes |
+| Não salvou ao confirmar a prévia | acima do botão: "Não consegui salvar. Tente de novo." O plano fica o de antes |
+| Não salvou ao confirmar numa folha: data, semana mais leve ou "Mudar treino", aberta de qualquer tela (P-341) | a folha **não fecha**, a escolha fica, e acima dos botões: "Não consegui salvar. Tente de novo." O mesmo botão tenta de novo, e "Cancelar" sai sem mudar nada. O leitor de tela anuncia. O Hoje e o "Pronto." só aparecem depois de salvar. Enquanto salva, o botão fica ocupado e a folha não fecha |
 | O dia virou | a prévia se refaz, com "O dia virou. Confira antes de confirmar." |
 
 **Outras portas**
@@ -233,6 +268,8 @@ A meta mostrada é a que será gravada (P-270 da 002).
 
 - **"Não feito" que mudou outro treino ou passou para outro dia** não tem "Desmarcar". Vale o "Desfazer" da confirmação ou de "Mudanças no plano".
 - **Pendente respondido** se comenta tocando no nome, que abre o detalhe.
+- **Dia com corrida desmarcada e comentada**, em "Fazer em outro dia", quando o treino entraria no lugar dela: opção apagada, "Já tem corrida com comentário". Em "Fazer hoje": "Hoje já tem corrida com comentário." (P-330)
+- **"Apagar tudo?"** diz: "O plano, as marcações, os comentários e as suas respostas somem do app, e não dá para desfazer." A frase seguinte, sobre a cópia de segurança e, no iPhone, os treinos compartilhados, continua como está. Os grupos entram em "marcações". (P-350)
 
 **{registrar}, por caso**
 
@@ -348,6 +385,9 @@ O nome ("Inferiores"), com a mesma seta da corrida, o apoio **"Hoje não tem cor
 | Passou com o app fechado | "O app ficou fechado nesta semana, e ela não tem treinos." |
 | Inteira fora de um plano | "Sem plano nesta semana." |
 | Só alguns dias fora de um plano | "Sem plano" na coluna, em duas linhas |
+| Só alguns dias com o app fechado, na semana de hoje, em outra ou na faixa ao abrir (P-344) | "App fechado" na coluna, em duas linhas, igual a "Sem plano": sem marca, sem ícone e sem toque |
+
+**App fechado, fora da faixa:** na aba Plano, a linha desses dias diz "O app ficou fechado", no lugar de "Descanso", inativa como ela. Vale em "Esta semana" e depois, quando a semana passa para "Semanas anteriores". Descanso de verdade continua "Descanso": o app só diz que ficou fechado quando sabe. Num estado já salvo sem essa informação, o dia fica como está.
 
 Na letra padrão, a altura é a mesma nas semanas com e sem dias. A partir de 130%, o texto da semana sem dias pode crescer para baixo: as setas, em cima, não se mexem, então nada pula embaixo do dedo.
 
@@ -359,7 +399,9 @@ Na letra padrão, a altura é a mesma nas semanas com e sem dias. A partir de 13
 - **Movimento reduzido:** as setas trocam a semana sem animação.
 - **Letra a partir de 130%:** a semana não cabe na largura e rola por dentro, como hoje; as setas continuam andando por semana.
 
-**Leitor de tela:** "Semana anterior" e "Próxima semana", botões, com "indisponível" no limite. Depois do toque, o foco fica na seta e a semana é anunciada: "Semana 10, 8 a 14 de março. 27,5 quilômetros, longão de 9,5 quilômetros." Só os dias da parada atual entram na leitura. "Voltar a hoje" anuncia "De volta a hoje".
+**Leitor de tela:** "Semana anterior" e "Próxima semana", botões, com "indisponível" no limite. Depois do toque, o foco fica na seta e a semana é anunciada: "Semana 10, 8 a 14 de março. 27,5 quilômetros, longão de 9,5 quilômetros." Só os dias da parada atual entram na leitura. "Voltar a hoje" anuncia "De volta a hoje". Dia sem treino se lê com a data e "Descanso", "Sem plano", "Ainda sem treinos" (a semana ainda não tem dias) ou "O app ficou fechado" (P-331).
+
+**Seta no limite, em toda plataforma (P-346):** continua no lugar e na ordem de leitura, com o foco, e o toque não faz nada. Na web, isso é `aria-disabled="true"`, e não o botão desligado do navegador, que perderia o foco de quem acabou de chegar ao fim.
 
 ---
 
@@ -403,6 +445,15 @@ A seção "Apple Watch" do detalhe, no mesmo lugar, com o mesmo texto e o mesmo 
 | UX-60 | Com leitor de tela, a seta mantém o foco e anuncia a semana, e os dias de outras semanas não são lidos |
 | UX-61 | Na web, o toque no botão do Apple Watch mostra a frase da seção 5, sem aparência de erro |
 | UX-62 | A 200%, a tela "Mudar o plano", a prévia, a folha "Como foi?" e o cabeçalho da faixa não cortam nem sobrepõem |
+| UX-63 | Meta 55:00 digitada e distância trocada para 21,1 km: o campo mostra a sugestão nova antes de qualquer outro toque, e a tela única e a prévia mostram a mesma. De volta a 10 km, a meta do plano |
+| UX-64 | Com a gravação falhando, "Mudar para {data}", a semana mais leve e "Mudar treino" mantêm a folha aberta, com a escolha e "Não consegui salvar. Tente de novo." acima dos botões. Quando a gravação volta, o mesmo botão conclui |
+| UX-65 | Com o plano concluído, "Mudar o plano" não aparece em lugar nenhum. "Montar um plano novo", no Perfil, chega ao plano novo com os três objetivos, e "Fechar" deixa o concluído igual |
+| UX-66 | Data que não cabe mais, trocada só pelas corridas por semana: a frase do motivo está na tela única e na prévia, igual à da tela do objetivo, e o leitor de tela a lê junto com a linha |
+| UX-67 | App fechado de 12/01 a 12/02, uma sexta: na faixa, ao abrir e na semana, os dias de segunda a quinta que estão à vista dizem "App fechado". No Plano, "O app ficou fechado". Nenhum diz "Descanso", e um descanso de verdade continua dizendo |
+| UX-68 | Meta apagada, ou só "5" digitado, e voltar: a última válida, na linha e no campo, sem "0:00", sem rodapé e sem pergunta ao sair. "Ver o que muda" com o campo vazio mostra o erro |
+| UX-69 | Na web, a seta no limite tem `aria-disabled="true"` e mantém o foco. No iPhone e no Android, o leitor diz que está indisponível (com a P-312) |
+| UX-70 | "Apagar tudo?" cita os comentários, no texto comum e no do iPhone |
+| UX-71 | As duas recusas da P-330 aparecem com o texto exato, e o comentário continua lá |
 
 O UX-20 continua valendo: nada desta entrega tira "Marcar como feito" da primeira tela em 375 × 667.
 
@@ -411,5 +462,7 @@ O UX-20 continua valendo: nada desta entrega tira "Marcar como feito" da primeir
 - **Design:** respondido no [`3-design.md`](3-design.md), que conferi. Alinhei aqui o lugar das marcas, o desenho no alto do Hoje, a altura da faixa com letra grande e o lugar do contador. A P-320 está decidida na seção 3.
 - **Desenvolvedor:** a tela do objetivo reúne peças que já existem (opções, folha da data, oferta do tempo e meta). P-302, P-303 e as novas P-310 a P-313.
 - **Pendências:** a P-300 e a parte de UX da P-301 estão respondidas aqui.
+- **Rodada 2, Design:** só confirmar as peças da tabela "Rodada 2" e medir duas coisas em 375: "fechado" na coluna de 50 pt (se encostar no vizinho, a letra estreita de "Descanso") e a folha da data com a mensagem de erro acima dos botões.
+- **Rodada 2, Desenvolvedor:** P-340 a P-346 e P-350. Na P-344, o estado hoje não guarda quando o app foi aberto: como saber é decisão técnica, desde que nada salvo se perca (RN-93).
 
 VEREDITO: aprovado
