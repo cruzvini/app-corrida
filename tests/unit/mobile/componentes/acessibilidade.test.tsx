@@ -8,7 +8,9 @@ import {
   type AlvoDeFoco,
 } from '../../../../apps/mobile/src/componentes/acessibilidade';
 
-afterEach(() => jest.restoreAllMocks());
+afterEach(() => {
+  jest.restoreAllMocks();
+});
 
 function elemento() {
   const atributos = new Map<string, string>();
