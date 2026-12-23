@@ -22,6 +22,9 @@
 
 - As decisões visuais (cor e faixa de dias) são dele, escolhidas entre propostas. O desenvolvimento só começa depois da escolha.
 - Continua tudo no aparelho, sem login, Strava nem IA.
+- **Volume de cada dia: "Só texto"** (opção 2A, 23/12). A faixa mostra distância e nome do treino, sem desenho.
+- **Blocos do treino: "Raias"** (opção 3B, 23/12). A linha do treino corre em cinco raias, uma por zona cardíaca. Design recomendava a Planilha; vale a escolha dele.
+- **Cores: em aberto, com direção** (23/12). Gostou da C (Pista), mas a cor mais viva tem de ficar nos **10%**, não nos 30%. Pediu a Pista refeita assim, a mesma conferência nas demais, referências da internet e outras opções.
 
 ## Fora do pedido
 
