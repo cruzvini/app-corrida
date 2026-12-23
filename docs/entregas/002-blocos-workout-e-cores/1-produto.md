@@ -5,7 +5,7 @@
 - **Base:** [`1-produto.md` da 001](../001-meu-plano-no-celular/1-produto.md). O que não aparece aqui continua valendo. **(e)** = número escolhido por mim, num só lugar do motor.
 
 ## Escopo
-Toda corrida passa a dizer como ser feita, trecho a trecho, com esforço em palavras, zona cardíaca e, para quem informa um tempo recente, pace. A corrida pode ir para o Apple Watch em `.workout`. O usuário não via blocos por causa da regra, e não do estágio do projeto: o leve tinha um bloco só, e ele ocupa as duas primeiras semanas inteiras.
+Toda corrida passa a dizer como ser feita, trecho a trecho, com esforço em palavras, zona cardíaca e, para quem informa um tempo recente, pace. A corrida pode ir para o Apple Watch em `.workout`. O usuário não via blocos por causa da regra, e não do estágio do projeto: leve e longão tinham um bloco só, e quem já corre só tem esses dois nas duas primeiras semanas.
 
 ## Regras de negócio
 ### Blocos
@@ -39,7 +39,7 @@ Toda corrida passa a dizer como ser feita, trecho a trecho, com esforço em pala
 - **RN-66. Pace nos três objetivos**, com tempo recente informado (limites da RN-10). Sem ele, palavras e zona. "Completar" e "Sem objetivo" continuam **sem meta de tempo**: o pace é referência de treino. Pace nunca sai do nível. (revisa os ADRs 0103 e 0234; ADR 0248)
 - **RN-67. No setup**, em "Completar" e "Sem objetivo", o tempo recente é uma oferta opcional junto de "como você corre hoje", menos para o Não praticante. Quem não tem não vê passo, campo nem pergunta a mais. Como vem antes da data, e o ritmo define o teto do longão em horas (RN-18), mudá-lo refaz a data sugerida. Em "Melhorar o tempo", nada muda de lugar.
 - **RN-68. Informar depois.** O tempo recente também se informa, corrige e tira com o plano em andamento. **Mudou só data, tempo recente ou meta, em qualquer combinação: o plano continua de onde está**, e não recomeça na semana 1. (muda a RN-46; ADR 0248)
-  - As corridas de hoje em diante trocam de pace e de duração estimada. Dia, tipo e distância só mudam depois da semana atual e só se o teto em horas da RN-18 mudar o longão de pico. Exemplo: Iniciante, 42,2 km, informa 5 km em 28:00, e o pico vai de 26 para 29 km.
+  - As corridas de hoje em diante trocam de pace e de duração estimada. Se a data é a mesma, dia, tipo e distância só mudam depois da semana atual e só se o teto em horas da RN-18 mudar o longão de pico; se ela também mudou, vale o que a RN-46 já diz da data. Exemplo: Iniciante, 42,2 km, informa 5 km em 28:00, e o pico vai de 26 para 29 km.
   - A prévia mostra o pace do leve antes e depois, a meta e o maior longão, se mudarem. Não lista dia que só mudou de pace. Vale desfazer (RN-47) e o registro (RN-49).
   - Meta sugerida conta as semanas cheias que faltam. Meta posta à mão fica, e os riscos são refeitos. Data do objetivo não muda sozinha.
 - **RN-69. Plano já salvo.** Ao abrir a versão nova, toda corrida de hoje em diante não marcada como feita ganha os blocos e as zonas, com o mesmo dia, tipo, distância e repetições. Se a atualização falhar, o plano abre como estava: nunca se perde. (**nova**, ADR 0247)
@@ -63,17 +63,15 @@ Toda corrida passa a dizer como ser feita, trecho a trecho, com esforço em pala
   | Aquecimento, desaquecimento, recuperação e corrida e caminhada | nenhum | nenhum |
 
   Por quê: no leve, o que protege é o esforço, e no calor o mesmo pace pesa mais. No forte, o coração demora a responder, e o pace orienta melhor. O pace do alerta é o atual, não o médio.
-- **RN-73. Nomes.** No relógio: tipo, medida e repetições ("Limiar 7,5 km, 3 × 1 km"). Arquivo: `live-run-` e o mesmo, em minúsculas, sem acento e com hífen. Sem data, porque o treino pode mudar de dia, e sem nome de pessoa, meta ou objetivo escrito.
+- **RN-73. Nomes.** No relógio: tipo, medida e repetições ("Limiar 7,5 km, 3 × 1 km"). O longão com final moderado diz isso no nome, para não se confundir com o comum. Arquivo: `live-run-` e o mesmo, em minúsculas, sem acento e com hífen. Sem data, porque o treino pode mudar de dia, e sem nome de pessoa nem meta de tempo.
 - **RN-74. O que a pessoa sabe antes de enviar.** Precisa de iPhone pareado com um Apple Watch, e quem recebe é o app Exercício. Se o treino mudar no plano, o do relógio não muda: é preciso enviar de novo. **O app não promete** que o relógio vai aceitar (a Apple não documenta o formato) e não diz "enviado", "no relógio" nem "feito", porque não tem como saber. Marcar continua à mão (RN-36).
 - **RN-75. Onde não aparece.** Android e web: nem a ação nem explicação, e os blocos bastam (ADR 0232). iPhone sem Apple Watch: o app não tem como saber, então a condição vem junto da ação, antes do toque.
 - **RN-76. O arquivo.** Tem só nome, passos e alertas. É criado no toque e só sai quando a pessoa escolhe para onde. Não fica guardado no app, e "Apagar tudo" (RN-51) alcança qualquer resto. Cancelar não muda nada; falha avisa e deixa tentar de novo. Funciona sem internet. (RN-52)
 
 ### Faixa de dias
-
 - **RN-77.** A faixa precisa dizer, por dia: a data, qual é hoje, se tem corrida, outra atividade, objetivo ou nada, se a corrida é puxada, e a situação (previsto, feito, não feito ou pendente), sem depender só da cor. **Não precisa de volume**, que já está no Plano. A forma é escolha do usuário.
 
 ## Cruzamentos
-
 | Situação | Blocos e zona | Pace | .workout |
 |---|---|---|---|
 | Semana mais leve (RN-45) | refeitos pela distância nova: leve de 8 vira 5,5 (1 + 4 + 0,5); treino forte vira leve | continua | reflete o novo; o já enviado fica velho |
@@ -82,33 +80,28 @@ Toda corrida passa a dizer como ser feita, trecho a trecho, com esforço em pala
 | Pendente refeito | os novos, mesmo que o original seja antigo | o de hoje | só no dia novo |
 | Corrida e caminhada | três blocos, zona 2 correndo e 1 caminhando | nunca, mesmo com tempo recente; aparece depois da etapa 9 | por tempo, sem alerta |
 | Dia do objetivo | um bloco | meta; em "Completar", a faixa do moderado, **sem chamar de meta** | um passo |
-| Objetivo com data trocada | os da distância nova de cada dia | continua | idem |
 | Plano antigo salvo | RN-69 | só se já havia tempo recente | exporta com os blocos novos |
 | Tempo recente informado depois | não mudam | RN-68, também nas semanas ainda sem detalhe | o já enviado fica com o alerta antigo |
 | Desfazer | volta dia, tipo e distância, com blocos novos | o de antes, se a mudança desfeita foi o tempo | reflete o que voltou |
 
 ## Critérios de aceitação
-
 - **CA-50.** Dado um leve de 2 km, quando o abro, então vejo 0,5 km bem leve e 1,5 km leve, cada um com a zona, e o total continua 2 km.
 - **CA-51.** Dada qualquer corrida gerada ou mudada, fora o dia do objetivo, quando vejo os blocos, então são dois ou mais, somam a distância (ou o tempo) do treino, e no leve e no longão a parte principal tem 2/3 ou mais.
-- **CA-52.** Dado que não informei tempo recente, quando vejo os blocos, então cada um tem esforço e zona, nenhum pace, e nada me pede frequência cardíaca.
+- **CA-52.** Dado que não informei tempo recente, quando vejo os blocos, então cada um tem esforço e zona (o trote, só esforço), nenhum tem pace, e nada me pede frequência cardíaca.
 - **CA-53.** Dado "Completar 10 km" com 5 km em 28:00, quando o plano é gerado, então o aquecimento vai de 7:20 a 8:10/km, o leve de 6:45 a 7:35/km, e nenhuma tela fala em meta de tempo.
 - **CA-54.** Dado "Completar" ou "Sem objetivo" sem tempo recente, quando faço o setup, então passo pelo mesmo número de passos e de respostas de antes.
-- **CA-55.** Dado o Plano B na segunda 15/02/2027, quando informo 5 km em 27:00, então continuo na semana 7, com os mesmos dias, tipos e distâncias até o fim, o leve vai para 6:30 a 7:20/km, e a meta sugerida, de 56:50 para 55:40.
+- **CA-55.** Dado o Plano B, feito até ali, na segunda 15/02/2027, quando informo 5 km em 27:00, então continuo na semana 7, com os mesmos dias, tipos e distâncias até o fim, o leve vai para 6:30 a 7:20/km, e a meta sugerida, de 56:50 para 55:40.
 - **CA-56.** Dado um plano salvo na versão anterior, com treinos feitos, quando abro a nova, então os de hoje em diante têm os blocos novos nos mesmos dias e distâncias, os feitos e passados estão iguais, e nada aparece como mudança.
 - **CA-57.** Dado esse plano com uma mudança ainda desfazível, quando desfaço, então dias, tipos e distâncias voltam, com os blocos novos. O mesmo vale ao refazer um pendente em outro dia.
 - **CA-58.** Dado um primeiro plano, quando vejo as duas primeiras semanas, então não há treino forte, e toda corrida tem blocos.
 - **CA-59.** Dado um Avançado com 5 corridas que fez 42,2 km e aceitou as sugestões do plano seguinte, quando vejo as semanas 4 e 5, então elas têm longão e nenhum treino forte.
-- **CA-60.** Dado um limiar de 7,5 km com 3 × 1 km, quando abro o arquivo exportado, então ele tem 8 passos em sequência, nenhuma recuperação depois da última repetição e 7,5 km no total.
-- **CA-61.** Dado qualquer treino exportável, quando abro o arquivo, então nenhum passo tem mais de um alerta, e cada um segue a tabela da RN-72.
-- **CA-62.** Dada uma atividade que não é corrida, um treino feito, tirado ou passado, o Android ou a web, quando abro o treino, então não há como exportar.
-- **CA-63.** Dado que exportei ou cancelei, quando volto ao app, então o treino continua como estava, e nada diz que ele está no relógio.
-- **CA-64.** Dado um treino que exportei, quando a semana fica mais leve e exporto de novo, então o arquivo tem as medidas novas.
-- **CA-65.** Dado um arquivo exportado, quando leio o nome e o conteúdo, então não há data, nome de pessoa, idade nem tempo recente; e, depois de "Apagar tudo", não resta arquivo no app.
-- **CA-66.** Dada a faixa de dias, quando a vejo sem cores, então sei qual é hoje, o que há em cada dia e a situação de cada um.
+- **CA-60.** Dado um limiar de 7,5 km com 3 × 1 km, quando abro o arquivo exportado, então ele tem 8 passos em sequência, nenhuma recuperação depois da última repetição e 7,5 km no total. Em qualquer treino, nenhum passo tem mais de um alerta, e cada um segue a tabela da RN-72.
+- **CA-61.** Dada uma atividade que não é corrida, um treino feito, tirado ou passado, o Android ou a web, quando abro o treino, então não há como exportar.
+- **CA-62.** Dado que exportei ou cancelei, quando volto ao app, então o treino continua como estava, e nada diz que ele está no relógio. Se a semana fica mais leve e exporto de novo, o arquivo tem as medidas novas.
+- **CA-63.** Dado um arquivo exportado, quando leio o nome e o conteúdo, então não há data, nome de pessoa, idade nem tempo recente; e, depois de "Apagar tudo", não resta arquivo no app.
+- **CA-64.** Dada a faixa de dias, quando a vejo sem cores, então sei qual é hoje, o que há em cada dia e a situação de cada um.
 
 ## Exemplos para os testes
-
 Pessoa do Plano B da 001 (Intermediário, 5 km em 28:00, meta de 56:50 em 10 km). As semanas citadas são as dele; os leves de 2 e de 8 km e a corrida e caminhada estão fora dele. Paces: bem leve 7:20 a 8:10, leve 6:45 a 7:35, moderado 6:10 a 6:40, forte 5:50 a 6:10, muito forte 5:25 a 5:40. Entre colchetes, o alerta; "/" separa com e sem tempo recente; Z = zona, R = recuperação.
 
 | Treino | Blocos (km) e zona | Aprox. | Passos do .workout |
@@ -127,41 +120,29 @@ Pessoa do Plano B da 001 (Intermediário, 5 km em 28:00, meta de 56:50 em 10 km)
 Outros: Iniciante, progressivo de 5 km: 1 + 1,5 leve + 2 moderado + 0,5. Limiar de 5 km com 2 repetições: aquecimento de 1,75 km, sem bloco leve. Nomes: `live-run-leve-2-km.workout`, `live-run-limiar-7-5-km-3x1-km.workout`, `live-run-corrida-e-caminhada-8x1-min.workout` (com as repetições, porque as etapas 1 e 3 duram 34 min).
 
 ## O que muda na 001, e as contradições
-
 | Regra | O que muda |
 |---|---|
-| RN-10, 12 | tempo recente em qualquer objetivo, e o resumo o mostra; meta continua só em "Melhorar o tempo" |
+| RN-10, 12, 34, 50 | tempo recente em qualquer objetivo, mostrado no resumo e oferecido no Perfil; meta continua só em "Melhorar o tempo"; o Hoje mostra a zona |
 | RN-25 | as 2 semanas sem treino forte, depois de objetivo acima de 10 km (RN-65) |
 | RN-26 | leve e longão deixam de ter bloco único; aquecimento de 1,5 km (RN-60, 61) |
 | RN-27, 28 | cinco esforços. Limiar e fim do progressivo tinham o mesmo pace e palavras diferentes ("moderado" e "forte"): **vale "forte"** para os dois, e o intervalado passa a "muito forte". O "como fazer" do limiar acompanha. CA-06 e CA-07 continuam certos |
 | RN-31, item 6 | bloco sem esforço também é erro; treino antigo com bloco único não é |
-| RN-34, 50 | Hoje mostra a zona; o Perfil oferece o tempo recente nos três objetivos |
-| RN-46 | tempo recente e meta seguem a regra da data (RN-68) |
-| RN-47, CA-28 | "exatamente ao que era" vale para dia, tipo e distância (RN-69) |
+| RN-46, 47, CA-28 | tempo recente e meta seguem a regra da data (RN-68); desfazer volta "exatamente ao que era" em dia, tipo e distância (RN-69) |
 | ADRs 0024, 0103, 0216 | diziam bloco único no leve, sem pace em "Completar" e sem zona no MVP. **Vale o pedido do usuário**, registrado nos ADRs 0247 e 0248. O ADR 0009 continua: o app não lê nada do Apple Health |
 
 ## Fora desta entrega
-
-| O que | O que a pessoa vê no lugar |
-|---|---|
-| Ler frequência ou treino do relógio; envio automático | exporta à mão e marca à mão |
-| Faixas em bpm | a zona, que o relógio dela já conhece |
-| Escolher o alerta a cada treino | a regra da RN-72 |
-| Garmin, Wear OS e outros relógios | os blocos no app |
+Ler o relógio ou enviar sozinho (a pessoa exporta e marca à mão); faixas em bpm (vê a zona); escolher o alerta a cada treino (vale a RN-72); Garmin, Wear OS e outros relógios (vê os blocos no app).
 
 ## O que o usuário decide
-
 1. **Faixa de dias e cores**, entre as propostas.
 2. **Alerta do leve e do longão quando há pace: zona ou pace?** Recomendo zona, pelo motivo da RN-72. Para quem está começando, a zona 2 pode tocar demais; se incomodar no uso, troca-se só essa linha.
 3. **O arquivo leva os seus paces de treino para fora do app**, só quando você compartilha e para onde escolher. Recomendo aceitar.
 4. **Abrir um arquivo de teste no seu iPhone com Apple Watch antes de as telas serem feitas** (P-200). É a única prova de que o formato funciona.
 
 ## Depois desta entrega
-
 Escolher zona ou pace por treino; aquecimento antes da prova, fora da distância; acelerações curtas no leve; avisar que o tempo recente tem mais de 3 meses ou que veio antes de uma pausa longa; outros relógios.
 
 ## Para as próximas etapas
-
 Pendências P-200 a P-204 em [`pendencias.md`](pendencias.md). Zonas, multiplicadores e a exigência de iOS 17 e watchOS 10 são conhecimento corrente, sem conferência em fonte nesta etapa; o formato vem da pesquisa do [`pedido.md`](pedido.md). As contas dos exemplos foram feitas à mão, pelas fórmulas da RN-27: se o motor divergir, conferir antes de mudar a tabela.
 
 VEREDITO: aprovado

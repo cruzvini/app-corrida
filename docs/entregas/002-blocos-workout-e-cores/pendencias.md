@@ -8,7 +8,10 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-201 | 1 | produto | desenvolvedor | média | O código supõe que longão com mais de um bloco tem final moderado, e que objetivo com pace tem meta (RN-60 e RN-66) | aberta |
 | P-202 | 1 | produto | desenvolvedor | média | O plano salvo precisa ganhar os blocos sem virar mudança (RN-69) | aberta |
 | P-203 | 1 | produto | seguranca | média | Primeiro dado que sai do app: conteúdo do arquivo, resto no aparelho e textos da RN-52 (RN-76) | aberta |
-| P-204 | 1 | produto | ux | baixa | Onde oferecer o tempo recente a quem já tem plano, e como explicar zona sem alongar o treino (RN-64, 67 e 68) | aberta |
+| P-204 | 1 | produto | ux | baixa | Onde oferecer o tempo recente a quem já tem plano, e como explicar zona sem alongar o treino (RN-64, 67 e 68) | respondida em `2-ux.md`, falta passar pelas outras etapas |
+| P-210 | 1 | ux | produto | baixa | A RN-64 pede esforço, zona e pace de todo bloco no Hoje, e ali o aquecimento, o trote, o desaquecimento e a caminhada vão sem zona e sem pace | aberta: o Design segue com o `2-ux.md` |
+| P-211 | 1 | ux | desenvolvedor e usuário | média | O texto do Apple Watch supõe o que o iPhone mostra ao compartilhar. Conferir junto com a P-200 | aberta |
+| P-212 | 1 | ux | produto | baixa | A RN-10 não diz que o tempo recente precisa ser de esforço máximo, e a ajuda do campo passou a dizer | aberta |
 
 ## Detalhes
 
@@ -41,6 +44,25 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 
 - Quem já tem plano em "Completar" ou "Sem objetivo" precisa achar a oferta sem refazer o setup.
 - A explicação da zona e o "a palavra manda" valem uma vez, e não em cada bloco.
+- Resposta de UX: link no detalhe e linha no Perfil, com tela própria e prévia; zona explicada em duas frases, só embaixo dos blocos do detalhe (`2-ux.md`, "Detalhe do treino" e "Tempo recente").
+
+### P-210: zona e pace de todo bloco no Hoje
+
+- A RN-64 e o CA-52, lidos ao pé da letra, valem para o Hoje. Com os três dados em cada bloco, o progressivo passa de 375 × 667.
+- Leitura que adotei: no Hoje, zona e pace só onde há ritmo a manter, os mesmos blocos em que o relógio pode ter alerta. No detalhe, todos (menos a zona do trote, que a RN-63 já tira).
+- Esperado: Produto confirma, e o CA-52 passa a dizer que "cada um" vale no detalhe.
+
+### P-211: o que o iPhone mostra ao compartilhar
+
+- O texto manda "escolha o app Exercício". Conferir no teste da P-200: com que nome e ícone ele aparece na folha de compartilhar, em português; se aparece direto ou só depois de salvar em Arquivos; e quantos toques faltam até o treino estar pronto para usar.
+- Anotar o modelo do relógio e as versões do iOS e do watchOS: há relato de modelo antigo sem suporte (`2-ux.md`, Pesquisa).
+- Se o caminho for outro, muda só a segunda frase do texto. Se a pessoa não tiver como chegar ao app por ali, a exportação volta a Produto.
+
+### P-212: tempo recente de esforço máximo
+
+- A previsão da RN-10 e a `P60` da RN-27 supõem uma corrida no limite. Com um tempo de treino leve, os paces saem lentos demais.
+- A ajuda do campo passou a dizer: "Dos últimos 3 meses, de prova ou de treino em que você correu o mais rápido que conseguia." Não muda conta nem limite.
+- Esperado: Produto confirma e completa a RN-10.
 
 <!--
 ### P-01: título
