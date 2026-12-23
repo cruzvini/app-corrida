@@ -4,17 +4,18 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 
 | ID | Rodada | Aberta por | Responsável | Severidade | O que é | Estado |
 |----|--------|------------|-------------|------------|---------|--------|
-| P-300 | 1 | produto | ux | média | "Mudar o plano" tem entrada dupla, telas soltas e "Salvar" que não salva (RN-78 a 81) | aberta |
-| P-301 | 1 | produto | ux e design | média | Forma das marcas com dois treinos no dia, marca atrás da barra de abas e dia sem medida (RN-87 e 88) | aberta |
-| P-302 | 1 | produto | desenvolvedor | média | Comentário e grupos no estado salvo: caminhos em que se perderiam, se repetiriam ou voltariam depois de apagados (RN-85 e 93) | aberta |
-| P-303 | 1 | produto | desenvolvedor | média | O motor descarta a data sugerida ao mudar uma resposta com o plano em andamento, e a tela mostra uma meta que não será gravada (RN-78 e 81; traz a P-270 da 002) | aberta |
+| P-300 | 1 | produto | ux | média | "Mudar o plano" tem entrada dupla, telas soltas e "Salvar" que não salva (RN-78 a 81) | corrigida (rodada 1): tela única, objetivo com data e tempo, prévia. Falta o QA conferir |
+| P-301 | 1 | produto | ux e design | média | Forma das marcas com dois treinos no dia, marca atrás da barra de abas e dia sem medida (RN-87 e 88) | corrigida (rodada 1): uma marca por treino no alto da coluna e desenho da atividade. Falta o QA conferir |
+| P-302 | 1 | produto | desenvolvedor | média | Comentário e grupos no estado salvo: caminhos em que se perderiam, se repetiriam ou voltariam depois de apagados (RN-85 e 93) | corrigida (rodada 1), em [`4a-motor.md`](4a-motor.md). Falta o QA conferir |
+| P-303 | 1 | produto | desenvolvedor | média | O motor descarta a data sugerida ao mudar uma resposta com o plano em andamento, e a tela mostra uma meta que não será gravada (RN-78 e 81; traz a P-270 da 002) | corrigida (rodada 1), no motor e na tela. Falta o QA conferir |
 | P-304 | 1 | produto | seguranca | média | Primeiro texto livre do app, que pode ter dado de saúde (RN-84 e 86) | aberta |
-| P-310 | 1 | ux | desenvolvedor | média | A prévia não mostra corridas por semana, atividades nem "Sua corrida hoje" quando mudam, e não diz o que ficou igual (UX-44) | aberta |
-| P-311 | 1 | ux | desenvolvedor | média | A folha não trata teclado, diálogo por cima nem perda de texto ao fechar (UX-52 e 53) | aberta |
-| P-312 | 1 | ux | desenvolvedor e qa | média | O gesto da faixa só se confere em aparelho: borda do Android, rolagem vertical e impulso (UX-58 a 60) | aberta |
-| P-313 | 1 | ux | design | média | Medir em 375 × 667: a tela "Mudar o plano", a do objetivo com o rodapé e a faixa com o cabeçalho novo (UX-20, 42 e 55) | aberta |
-| P-320 | 1 | design | desenvolvedor | baixa | Superiores e inferiores são "Força" na faixa, com o mesmo ícone. UX decidiu: "Superior" e "Inferior" | aberta |
+| P-310 | 1 | ux | desenvolvedor | média | A prévia não mostra corridas por semana, atividades nem "Sua corrida hoje" quando mudam, e não diz o que ficou igual (UX-44) | corrigida (rodada 1): antes e depois de cada resposta, e "Não muda:". Falta o QA conferir |
+| P-311 | 1 | ux | desenvolvedor | média | A folha não trata teclado, diálogo por cima nem perda de texto ao fechar (UX-52 e 53) | corrigida (rodada 1) e testada com falha ao gravar; teclado real, no aparelho com a P-312 |
+| P-312 | 1 | ux | desenvolvedor e qa | média | O gesto da faixa só se confere em aparelho: borda do Android, rolagem vertical e impulso (UX-58 a 60) | aberta: setas e paradas conferidas; o gesto só no aparelho |
+| P-313 | 1 | ux | design | média | Medir em 375 × 667: a tela "Mudar o plano", a do objetivo com o rodapé e a faixa com o cabeçalho novo (UX-20, 42 e 55) | respondida pelo Design e repetida no app (rodada 1): as mesmas medidas |
+| P-320 | 1 | design | desenvolvedor | baixa | Superiores e inferiores são "Força" na faixa, com o mesmo ícone. UX decidiu: "Superior" e "Inferior" | corrigida (rodada 1): "Superior" e "Inferior", em letra estreita |
 | P-330 | 1 | desenvolvedor | ux | baixa | Dois textos de recusa que o `2-ux.md` não previa: corrida com comentário que sairia do dia, e desfazer que apagaria um comentário (RN-85). Estão no [`4a-motor.md`](4a-motor.md) | aberta |
+| P-331 | 1 | desenvolvedor | ux | baixa | Três textos que o `2-ux.md` não previa, já no app: "A contagem volta para a semana 1, com corrida e caminhada." (prévia de quem passa a essa etapa); "Ainda sem treinos" e "O app ficou fechado", só no leitor de tela, em dia da faixa sem detalhe | aberta |
 
 As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) continuam lá, porque só fecham no aparelho.
 
