@@ -251,6 +251,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0243 | [Azul-pista como única cor e Barlow no lugar da DM Sans](0243-azul-pista-e-barlow.md) | Aceita |
 | 0244 | [Telas sem card, com borda a borda e componentes redesenhados](0244-telas-sem-card-e-componentes-novos.md) | Aceita |
 | 0245 | [Motor com estado serializável, prévia antes de aplicar e geração por peças](0245-motor-com-estado-serializavel-e-previa.md) | Aceita |
+| 0246 | [Recuperação depois do objetivo e volta dos longões pelo teto do nível](0246-recuperacao-e-volta-dos-longoes.md) | Aceita |
 
 ## Como criar um novo ADR
 
