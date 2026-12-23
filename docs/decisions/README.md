@@ -29,7 +29,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0021 | [Pace alvo sugerido a partir do Strava](0021-pace-alvo-sugerido-pelo-strava.md) | Aceita (revisada pelo ADR 0103) |
 | 0022 | [IA propõe o plano, motor de regras valida](0022-ia-propoe-regras-validam-plano.md) | Aceita (revisada pelos ADRs 0106 e 0107) |
 | 0023 | [Plano inteiro com detalhe progressivo](0023-plano-inteiro-com-detalhe-progressivo.md) | Aceita (revisada pelo ADR 0139) |
-| 0024 | [Treinos estruturados por blocos com pace alvo](0024-treinos-estruturados-por-blocos.md) | Aceita |
+| 0024 | [Treinos estruturados por blocos com pace alvo](0024-treinos-estruturados-por-blocos.md) | Aceita (revisada pelo ADR 0247) |
 | 0025 | [Strava marca o treino como feito, e o usuário corrige](0025-strava-marca-treino-feito-usuario-corrige.md) | Aceita |
 | 0026 | [Treino não feito gera ajuste automático do plano, com aviso](0026-treino-nao-feito-ajuste-automatico.md) | Aceita (revisada pelos ADRs 0078 e 0107) |
 | 0027 | [Atividade fora do plano conta como carga e gera ajuste com aviso](0027-atividade-fora-do-plano-conta-como-carga.md) | Aceita (revisada pelo ADR 0107) |
@@ -108,7 +108,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0100 | [Boas-vindas só com uma frase e o campo de e-mail](0100-boas-vindas-so-com-frase-e-email.md) | Aceita (revisada pelo ADR 0239) |
 | 0101 | [Progresso do setup com barra e contagem de passos](0101-progresso-do-setup-com-passos.md) | Aceita (revisada pelo ADR 0239) |
 | 0102 | [Plano fica ativo direto depois de gerar, sem tela de revisão e aceite](0102-plano-ativo-direto-apos-gerar.md) | Aceita |
-| 0103 | [Objetivo em três opções: completar uma distância, melhorar o tempo ou sem objetivo definido](0103-objetivo-em-tres-opcoes.md) | Aceita (revisada pelo ADR 0214) |
+| 0103 | [Objetivo em três opções: completar uma distância, melhorar o tempo ou sem objetivo definido](0103-objetivo-em-tres-opcoes.md) | Aceita (revisada pelos ADRs 0214 e 0248) |
 | 0104 | [Prazo sugerido em "Completar uma distância" é calculado pelas regras](0104-prazo-sugerido-pelas-regras.md) | Aceita |
 | 0105 | [Integração com a API do Strava no backend, sem o Strava MCP](0105-api-do-strava-no-backend.md) | Aceita |
 | 0106 | [Dados do Strava nunca vão para a IA](0106-dados-do-strava-nunca-vao-para-a-ia.md) | Aceita |
@@ -221,7 +221,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0213 | ["Agora não" na conexão com o Strava, com o app em modo manual até conectar](0213-strava-opcional-com-agora-nao.md) | Aceita (revisada pelos ADRs 0234 e 0237) |
 | 0214 | ["Outro" em "Qual é o seu objetivo?", com o texto levado ao Piu para virar proposta](0214-outro-objetivo-combinado-com-o-piu.md) | Aceita (revisada pelo ADR 0234) |
 | 0215 | [Passos do setup completos, com o pace alvo na tela da distância e da data](0215-passos-do-setup-com-pace-na-tela-da-distancia.md) | Aceita (revisada pelos ADRs 0234 e 0239) |
-| 0216 | [Treino sem meta de pace com faixa de intensidade em palavras](0216-treino-sem-meta-de-pace.md) | Aceita |
+| 0216 | [Treino sem meta de pace com faixa de intensidade em palavras](0216-treino-sem-meta-de-pace.md) | Aceita (revisada pelo ADR 0247) |
 | 0217 | [Atividade fora do plano numa linha do Hoje e como ícone secundário na faixa](0217-atividade-fora-do-plano.md) | Aceita |
 | 0218 | [Confirmação de desconectar o Strava com o diálogo do "Sair"](0218-confirmacao-de-desconectar-o-strava.md) | Aceita |
 | 0219 | [E2E cobre o modo manual no fluxo 1 e a conexão com o Strava no fluxo 2](0219-e2e-cobre-o-modo-manual.md) | Aceita |
@@ -239,12 +239,12 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0231 | [Primeira entrega usável antes do backend, com os dados no aparelho](0231-primeira-entrega-no-aparelho.md) | Aceita |
 | 0232 | [Versão web do app só para validação](0232-versao-web-para-validacao.md) | Aceita |
 | 0233 | [Quatro níveis de corrida e a corrida mais longa recente no setup](0233-quatro-niveis-e-corrida-mais-longa.md) | Aceita |
-| 0234 | [Setup só com dado que uma regra usa, e tempo recente informado à mão](0234-setup-so-com-dado-usado.md) | Aceita |
+| 0234 | [Setup só com dado que uma regra usa, e tempo recente informado à mão](0234-setup-so-com-dado-usado.md) | Aceita (revisada pelo ADR 0248) |
 | 0235 | [Regras de geração do plano, com o longão como eixo](0235-regras-de-geracao-do-plano.md) | Aceita |
-| 0236 | [Replanejar por regras enquanto o Piu não existe](0236-replanejar-por-regras-sem-ia.md) | Aceita |
+| 0236 | [Replanejar por regras enquanto o Piu não existe](0236-replanejar-por-regras-sem-ia.md) | Aceita (revisada pelo ADR 0248) |
 | 0237 | [Treino sem resposta fica pendente, e a semana vira ao abrir o app](0237-pendente-e-virada-da-semana.md) | Aceita |
 | 0238 | [Três abas até o Piu e a caixa de entrada existirem](0238-tres-abas-ate-o-piu-e-a-caixa-de-entrada.md) | Aceita |
-| 0239 | [Setup em cinco passos, com o objetivo primeiro](0239-setup-em-cinco-passos-com-o-objetivo-primeiro.md) | Aceita |
+| 0239 | [Setup em cinco passos, com o objetivo primeiro](0239-setup-em-cinco-passos-com-o-objetivo-primeiro.md) | Aceita (revisada pelo ADR 0248) |
 | 0240 | [Marcar e mudar o treino onde ele aparece](0240-marcar-e-mudar-o-treino-onde-ele-aparece.md) | Aceita |
 | 0241 | [Plano em uma tela só, com a semana atual primeiro](0241-plano-em-uma-tela-com-a-semana-primeiro.md) | Aceita |
 | 0242 | [A linha do treino como identidade, com contorno para o previsto e cor cheia para o feito](0242-a-linha-do-treino.md) | Aceita |
@@ -252,6 +252,9 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0244 | [Telas sem card, com borda a borda e componentes redesenhados](0244-telas-sem-card-e-componentes-novos.md) | Aceita |
 | 0245 | [Motor com estado serializável, prévia antes de aplicar e geração por peças](0245-motor-com-estado-serializavel-e-previa.md) | Aceita |
 | 0246 | [Recuperação depois do objetivo e volta dos longões pelo teto do nível](0246-recuperacao-e-volta-dos-longoes.md) | Aceita |
+| 0247 | [Blocos em toda corrida, com cinco esforços e zona cardíaca](0247-blocos-em-toda-corrida-com-zona.md) | Aceita |
+| 0248 | [Pace em qualquer objetivo, com tempo recente opcional](0248-pace-em-qualquer-objetivo.md) | Aceita |
+| 0249 | [Exportar a corrida em `.workout` para o Apple Watch](0249-exportar-corrida-em-workout.md) | Aceita |
 
 ## Como criar um novo ADR
 

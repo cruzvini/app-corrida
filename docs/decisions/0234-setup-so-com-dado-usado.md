@@ -1,6 +1,6 @@
 # ADR 0234: Setup só com dado que uma regra usa, e tempo recente informado à mão
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0248)
 - **Data:** 2026-12-22
 - **Revisa:** [ADR 0039](0039-lesoes-e-limitacoes-no-setup.md), [ADR 0099](0099-nome-no-perfil.md), [ADR 0213](0213-strava-opcional-com-agora-nao.md), [ADR 0214](0214-outro-objetivo-combinado-com-o-piu.md) e [ADR 0215](0215-passos-do-setup-com-pace-na-tela-da-distancia.md)
 - **Complementa:** [ADR 0021](0021-pace-alvo-sugerido-pelo-strava.md) e [ADR 0231](0231-primeira-entrega-no-aparelho.md)

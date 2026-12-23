@@ -1,6 +1,6 @@
 # ADR 0239: Setup em cinco passos, com o objetivo primeiro
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0248)
 - **Data:** 2026-12-22
 - **Revisa:** [ADR 0037](0037-onboarding-e-setup-em-fluxo-linear.md), [ADR 0100](0100-boas-vindas-so-com-frase-e-email.md), [ADR 0101](0101-progresso-do-setup-com-passos.md), [ADR 0198](0198-contador-da-frequencia.md), [ADR 0208](0208-opcoes-de-escolha.md) (botão desativado), [ADR 0210](0210-risco-no-setup.md), [ADR 0212](0212-montando-o-plano.md) e [ADR 0215](0215-passos-do-setup-com-pace-na-tela-da-distancia.md)
 - **Complementa:** [ADR 0233](0233-quatro-niveis-e-corrida-mais-longa.md) e [ADR 0234](0234-setup-so-com-dado-usado.md)

@@ -1,6 +1,6 @@
 # ADR 0024: Treinos estruturados por blocos com pace alvo
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0247)
 - **Data:** 2026-10-20
 
 ## Contexto
