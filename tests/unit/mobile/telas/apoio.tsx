@@ -2,7 +2,7 @@
 // repositório injetados. Só o que é do aparelho (fonte e abertura) é de mentira.
 import type { Estado } from '@app-corrida/rules-engine';
 import { jest } from '@jest/globals';
-import { act, fireEvent, screen } from '@testing-library/react-native';
+import { act, fireEvent, screen, within } from '@testing-library/react-native';
 
 import * as motorDoApp from '../../../../apps/mobile/src/estado/motor';
 import type { Dependencias } from '../../../../apps/mobile/src/estado/loja';
@@ -98,4 +98,4 @@ export function textoDe(testID: string): string {
 
 export const existe = (testID: string) => screen.queryByTestId(testID) !== null;
 
-export { act, fireEvent, screen };
+export { act, fireEvent, screen, within };

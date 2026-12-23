@@ -15,6 +15,7 @@ import {
   textoDe,
   tocar,
   tocarEm,
+  within,
 } from './apoio';
 
 afterEach(() => {
@@ -133,9 +134,6 @@ describe('a semana vira', () => {
     await abrirApp(as7('2027-03-02'), { inicial });
     expect(textoDe('aviso-da-semana')).toContain('Faz 30 dias desde a sua última corrida');
     expect(textoDe('tela-hoje')).not.toContain('Longão');
-    await tocarEm('Corri e não marquei');
-    expect(textoDe('tela-plano')).toContain('Semana 1, 6 a 10 jan');
-    await tocar('aba-hoje');
     await tocarEm('Recomeçar do meu ponto de hoje');
     expect(textoDe('resposta-corrida')).toContain('sem corrida nas últimas 4 semanas');
     await tocar('ver-o-que-muda');
@@ -168,7 +166,10 @@ describe('outros dias', () => {
     await abrirApp(as7('2027-01-02'), { inicial });
     const hoje = textoDe('tela-hoje');
     expect(hoje).toContain('Faltam 4 dias');
-    expect(hoje).toContain('Seu plano começa quarta, 6 jan');
+    // P-113: duas linhas na tela, um cabeçalho só para o leitor.
+    expect(
+      screen.getByRole('header', { name: 'Seu plano começa quarta, 6 de janeiro' }),
+    ).toBeOnTheScreen();
     expect(hoje).toContain('Leve 5 km');
     await tocarEm('Mudar o plano');
     // P-02: antes de começar, dá para mudar também o início.
@@ -190,12 +191,28 @@ describe('outros dias', () => {
     expect(textoDe('tela-detalhe')).toContain('Sexta, 8 jan');
   });
 
+  test('P-111: no detalhe de outra atividade, o chão fica longe do texto', async () => {
+    await abrirApp(as7('2027-01-07'), { inicial: planoB });
+    await tocar('abrir-treino');
+    expect(textoDe('tela-detalhe')).toContain('O plano só reserva o dia');
+    expect(screen.getByTestId('acima-da-linha')).toHaveStyle({ height: 22 });
+    await tocar('voltar');
+    await tocar('dia-2027-01-08');
+    expect(screen.getByTestId('acima-da-linha')).toHaveStyle({ height: 4 });
+  });
+
   test('dia do objetivo: a meta, o conselho e a chegada', async () => {
     const inicial = viver(planoB, '2027-01-06', '2027-03-13');
     await abrirApp(as7('2027-03-14'), { inicial });
     const card = textoDe('treino-de-hoje-previsto');
     expect(card).toContain('É hoje:');
     expect(card).toContain('Meta de 56:50, ritmo de 5:41/km');
+    // P-115: a seta quebraria a frase. O toque continua abrindo o detalhe.
+    const abrir = within(screen.getByTestId('abrir-treino'));
+    expect(abrir.queryByTestId('icone-avancar', { includeHiddenElements: true })).toBeNull();
+    await tocar('abrir-treino');
+    expect(textoDe('tela-detalhe')).toContain('Objetivo');
+    await tocar('voltar');
     await tocar('marcar');
     expect(textoDe('campo-de-feito')).toContain('Você chegou aos 10 km.');
   });

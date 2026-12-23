@@ -27,7 +27,7 @@ import type {
   Descanso,
 } from '../../estado';
 import { espaco, medidas } from '../../tema';
-import { BOTOES, HOJE, NOME_DA_SITUACAO } from '../../textos';
+import { BOTOES, falar, HOJE, NOME_DA_SITUACAO } from '../../textos';
 
 const SEM_TRECHOS: readonly Trecho[] = [];
 
@@ -64,7 +64,7 @@ export function TreinoDeHoje({
       >
         {medida ? (
           <>
-            <TituloComSeta titulo={titulo} />
+            <TituloComSeta titulo={titulo} seta={card.comSeta} />
             <Medida {...medida} apoio={apoio ?? undefined} />
           </>
         ) : (
@@ -138,6 +138,8 @@ export function TreinoDeHoje({
 }
 
 type PropsDoGrande = {
+  /** Antes do título, menor: "Seu plano começa". */
+  sobre?: string;
   titulo: string;
   proximo: AtalhoDeTreino | null;
   /** Há um aviso em cima: o título sobe. */
@@ -147,11 +149,24 @@ type PropsDoGrande = {
 };
 
 /** Descanso e antes do início: o título grande, o chão e o treino que vem. */
-function DiaSemTreino({ titulo, proximo, comAviso, aoAbrir, children }: PropsDoGrande) {
+function DiaSemTreino({ sobre, titulo, proximo, comAviso, aoAbrir, children }: PropsDoGrande) {
   return (
     <View>
       <Margem style={[estilos.grande, comAviso && estilos.grandeComAviso]}>
-        <Texto estilo="grande">{titulo}</Texto>
+        {sobre ? (
+          // Um cabeçalho só para o leitor de tela: a frase inteira.
+          <View
+            accessible
+            accessibilityRole="header"
+            accessibilityLabel={falar(`${sobre} ${titulo}`)}
+            style={estilos.tituloComSobre}
+          >
+            <Texto estilo="tipo">{sobre}</Texto>
+            <Texto estilo="grande">{titulo}</Texto>
+          </View>
+        ) : (
+          <Texto estilo="grande">{titulo}</Texto>
+        )}
       </Margem>
       <LinhaDoTreino trechos={SEM_TRECHOS} situacao="previsto" />
       {proximo && (
@@ -173,6 +188,7 @@ function DiaSemTreino({ titulo, proximo, comAviso, aoAbrir, children }: PropsDoG
               corrida={proximo.corrida}
               situacao="previsto"
               escala={medidas.silhueta.noProximo}
+              justa
             />
           )}
           <Icone nome="avancar" tamanho={medidas.lista.seta} cor="textoSecundario" />
@@ -199,7 +215,7 @@ export function PlanoPorComecar({
   aoMudarOPlano: () => void;
 } & Pick<PropsDoGrande, 'comAviso' | 'aoAbrir'>) {
   return (
-    <DiaSemTreino titulo={dia.titulo} proximo={dia.primeiro} {...props}>
+    <DiaSemTreino sobre={dia.sobre} titulo={dia.titulo} proximo={dia.primeiro} {...props}>
       <Margem style={estilos.mudarOPlano}>
         <Botao
           rotulo={BOTOES.mudarOPlano}
@@ -241,15 +257,19 @@ export function PlanoConcluido({
 const estilos = StyleSheet.create({
   cabeca: { paddingHorizontal: medidas.margemDaTela, gap: 6, paddingBottom: espaco[1] },
   /** Só outra atividade: a composição do descanso, com o nome longe do chão. */
-  cabecaSemMedida: { paddingTop: espaco[6], paddingBottom: 22 },
+  cabecaSemMedida: {
+    paddingTop: espaco[6],
+    paddingBottom: medidas.linhaDoTreino.acimaDoChao,
+  },
   pressionado: { opacity: 0.6 },
   corpo: { paddingTop: 6 },
   acoes: { marginTop: 10 },
   naoFeito: { paddingTop: 14, gap: espaco[2] },
   situacao: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   voltar: { marginTop: 6 },
-  grande: { marginTop: 78, marginBottom: 22 },
+  grande: { marginTop: 78, marginBottom: medidas.linhaDoTreino.acimaDoChao },
   grandeComAviso: { marginTop: espaco[3] },
+  tituloComSobre: { gap: 6 },
   proximo: {
     flexDirection: 'row',
     alignItems: 'center',

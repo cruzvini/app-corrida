@@ -2,6 +2,7 @@
 import {
   diasEntre,
   semanaDoDia,
+  temSemanaSemTreinos,
   volumeDaSemanaDoDia,
   type DataISO,
   type Estado,
@@ -29,8 +30,15 @@ export function acharTreino({ plano, anteriores }: Estado, id: string): TreinoDo
 
 /** O que foi feito e o que falta na semana do calendário, com o trecho do plano anterior. */
 export function contaDaSemanaDoDia(estado: Estado, data: DataISO): ContaDaSemana {
-  const etapa = estado.plano && semanaDoDia(estado.plano, data)?.etapa;
-  return { ...volumeDaSemanaDoDia(estado, data), porTempo: (etapa ?? null) !== null };
+  return { ...volumeDaSemanaDoDia(estado, data), porTempo: caminhaNaSemana(estado, data) };
+}
+
+/** `pausaDeHoje`: quanto a parada pesou no plano (RN-40). */
+export const FAIXA_DA_PAUSA = { semTreinoForte: 1, longaoMenor: 2, parada: 3 } as const;
+
+/** A semana do dia é de corrida e caminhada. */
+export function caminhaNaSemana({ plano }: Estado, data: DataISO): boolean {
+  return plano !== null && (semanaDoDia(plano, data)?.etapa ?? null) !== null;
 }
 
 /** Desde a última corrida marcada como feita ou, sem nenhuma, desde o início do plano (P-03). */
@@ -44,6 +52,14 @@ export function diasDesdeAUltimaCorrida(
     .filter(({ tipo, situacao, data }) => ehCorrida(tipo) && situacao === 'feito' && data <= hoje)
     .reduce((maior, { data }) => (data > maior ? data : maior), plano.respostas.inicio);
   return diasEntre(ultima, hoje);
+}
+
+/**
+ * "Corri e não marquei": as semanas paradas têm treinos para marcar. Se alguma passou com o app
+ * fechado, sem treinos, o caminho é informar a corrida mais longa (RN-40).
+ */
+export function temOQueMarcar(estado: Estado, hoje: DataISO): boolean {
+  return !temSemanaSemTreinos(estado, hoje);
 }
 
 /** Corrida primeiro; não feito por último, porque deixou de valer. */

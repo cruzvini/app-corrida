@@ -15,6 +15,11 @@ export function distancia(km: number): string {
   return `${numero(km)}${NBSP}km`;
 }
 
+/** Com artigo: "os 10 km", "o 1 km". */
+export function osKm(km: number): string {
+  return `${km < 2 ? 'o' : 'os'} ${distancia(km)}`;
+}
+
 /** Repetição e trote abaixo de 1 km vão em metros: "800 m". */
 export function distanciaDeRepeticao(km: number): string {
   return km < 1 ? `${Math.round(km * 1000)}${NBSP}m` : distancia(km);

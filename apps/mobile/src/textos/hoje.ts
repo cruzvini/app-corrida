@@ -10,9 +10,9 @@ import {
   type Treino,
 } from '@app-corrida/rules-engine';
 
-import { dataCompleta, diaEmFrase } from './datas';
+import { dataCompleta, diaDeOrigem, diaEmFrase } from './datas';
 import { falar } from './falar';
-import { contar, distancia, maiuscula, NBSP, numero, pace, tempo } from './formatos';
+import { contar, distancia, maiuscula, NBSP, numero, osKm, pace, tempo } from './formatos';
 import type { ContaDaSemana } from './semanas';
 import { nomeDoTreino, treinoFalado, treinoNaFrase } from './treinos';
 
@@ -67,11 +67,6 @@ export function chegouAoObjetivo(distanciaKm: number): string {
   return `Você chegou ${osKm(distanciaKm).replace(/^o/, 'ao')}.`;
 }
 
-/** "os 10 km", "o 1 km". */
-function osKm(distanciaKm: number): string {
-  return `${distanciaKm < 2 ? 'o' : 'os'} ${distancia(distanciaKm)}`;
-}
-
 /** No treino não feito: "Tudo bem. O próximo é sexta, leve 5 km." */
 export function textoDoNaoFeito(proximo: NoDia | null, hoje: DataISO): string {
   return proximo ? `Tudo bem. O próximo é ${diaETreino(proximo, hoje)}.` : 'Tudo bem.';
@@ -88,10 +83,8 @@ export function metaDoDia({
 
 export const CONSELHO_DO_OBJETIVO = 'Comece mais devagar do que dá vontade.';
 
-/** "Seu plano começa segunda, 4 jan". */
-export function comecoDoPlano(inicio: DataISO, hoje: DataISO): string {
-  return `Seu plano começa ${dataCompleta(inicio, hoje)}`;
-}
+/** Em cima da data, maior: "Seu plano começa" / "segunda, 4 jan". */
+export const SEU_PLANO_COMECA = 'Seu plano começa';
 
 /** "Falta 1 dia" ou "Faltam 3 dias". */
 export function faltam(hoje: DataISO, data: DataISO): string {
@@ -169,6 +162,6 @@ export function notaDoQueEra(treino: Treino): string | null {
 /** "Veio de quarta." */
 export function notaDeOnde(treino: Treino, hoje: DataISO): string | null {
   return treino.antes && treino.antes.data !== treino.data
-    ? `Veio de ${diaEmFrase(treino.antes.data, hoje)}.`
+    ? `Veio de ${diaDeOrigem(treino.antes.data, hoje)}.`
     : null;
 }

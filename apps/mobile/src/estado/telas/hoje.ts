@@ -9,7 +9,6 @@ import {
   pendentesRecentes,
   proximoTreino,
   rotuloDaSemana,
-  semanaDoDia,
   somarDias,
   volumeDaSemana,
   voltarParaOPlano,
@@ -24,9 +23,11 @@ import type { Corrida, FiguraDoDia, SituacaoComMarca } from '../../componentes/t
 import * as textos from '../../textos';
 import {
   acharTreino,
+  caminhaNaSemana,
   contaDaSemanaDoDia,
   diasDesdeAUltimaCorrida,
   emOrdemDeTela,
+  FAIXA_DA_PAUSA,
 } from './consultas';
 import { corridaDoTreino, figuraDoTreino, marcaDoDia } from './desenho';
 
@@ -46,6 +47,8 @@ export interface CardDoTreino {
   readonly situacao: 'previsto' | 'feito' | 'naoFeito';
   /** "Intervalado" ou, no dia do objetivo, "É hoje:". */
   readonly titulo: string;
+  /** Sem ela no objetivo, porque quebraria a frase (P-115). O toque abre o detalhe do mesmo jeito. */
+  readonly comSeta: boolean;
   /** Nula em outra atividade: o título fica no lugar do número. */
   readonly medida: textos.MedidaDoTreino | null;
   /** "cerca de 50 min", só enquanto previsto. */
@@ -74,7 +77,8 @@ export interface Descanso {
 
 export interface AntesDoInicio {
   readonly tipo: 'antesDoInicio';
-  /** "Seu plano começa segunda, 4 jan". */
+  /** "Seu plano começa" e, maior, "segunda, 4 jan" (P-113). */
+  readonly sobre: string;
   readonly titulo: string;
   readonly primeiro: AtalhoDeTreino | null;
 }
@@ -212,6 +216,7 @@ export function cardDoTreino(estado: Estado, treino: Treino, contexto: Contexto)
     id: treino.id,
     situacao,
     titulo: ehObjetivo && previsto ? 'É hoje:' : textos.NOME_DO_TIPO[treino.tipo],
+    comSeta: !ehObjetivo,
     medida: textos.medidaDoTreino(treino),
     apoio: previsto && !ehObjetivo ? textos.apoioDaMedida(treino) : null,
     corrida: corridaDoTreino(treino),
@@ -245,8 +250,6 @@ function concluido(estado: Estado): Concluido {
 
 // --- Avisos --------------------------------------------------------------------------------------
 
-const PARADA_LONGA = 3;
-
 /**
  * O que explica a semana de hoje. O aviso de pausa conta os dias até hoje e some depois da primeira
  * corrida: "faz 9 dias desde a sua última corrida" deixaria de ser verdade.
@@ -261,7 +264,7 @@ function motivosDeHoje(
     if (motivo.tipo !== 'voltaAosPoucos' && motivo.tipo !== 'paradaLonga') return [motivo];
     return dias >= motivo.dias ? [{ ...motivo, dias }] : [];
   });
-  const parou = pausaDeHoje(estado, hoje).faixa === PARADA_LONGA;
+  const parou = pausaDeHoje(estado, hoje).faixa === FAIXA_DA_PAUSA.parada;
   const jaDiz = daMudanca.some(({ tipo }) => tipo === 'paradaLonga');
   // A pausa continua na semana seguinte, sem mudar mais nada no plano.
   return parou && !jaDiz && dias > 0 ? [{ tipo: 'paradaLonga', dias }, ...motivos] : motivos;
@@ -279,7 +282,7 @@ export function avisoDaSemana(
   const motivos = motivosDeHoje(estado, hoje, daMudanca);
   if (motivos.length === 0) return null;
   const chave = mudanca ? `${mudanca.id}@${mudanca.quando}` : 'parada';
-  const comCaminhada = (semanaDoDia(estado.plano, hoje)?.etapa ?? null) !== null;
+  const comCaminhada = caminhaNaSemana(estado, hoje);
   const aviso = textos.avisoDoAjuste(motivos, hoje, { comCaminhada, temPendentes });
   const dispensavel = aviso.acoes.includes('entendi');
   if (dispensavel && estado.dispensados.includes(chave)) return null;
@@ -412,7 +415,8 @@ export function montarHoje(
   } else if (momento === 'antesDoInicio') {
     principal = {
       tipo: 'antesDoInicio',
-      titulo: textos.comecoDoPlano(plano.respostas.inicio, hoje),
+      sobre: textos.SEU_PLANO_COMECA,
+      titulo: textos.dataCompleta(plano.respostas.inicio, hoje),
       primeiro: atalho(proximoTreino(estado, hoje), 'Primeiro treino', textos.nomeDoTreino),
     };
     rotulo = textos.faltam(hoje, plano.respostas.inicio);

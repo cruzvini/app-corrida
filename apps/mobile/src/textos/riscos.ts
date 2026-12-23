@@ -53,13 +53,17 @@ export function fraseDoRisco(risco: Risco, hoje: DataISO): string {
 function fraseDaSemanaPuxada(risco: Extract<Risco, { codigo: 'RK-7' }>, hoje: DataISO): string {
   switch (risco.motivo) {
     case 'puxadosSeguidos': {
-      const dias = risco.dias.map((dia) => diaEmFrase(dia, hoje));
-      return `${maiuscula(lista(dias))} ficam com treinos puxados seguidos.`;
+      const [primeiro, segundo] = risco.dias;
+      const [umDia, outroDia] = [diaEmFrase(primeiro, hoje), diaEmFrase(segundo, hoje)];
+      // O primeiro já passou, às vezes no plano anterior: a frase não diz que ele vai mudar (P-76).
+      return primeiro < hoje
+        ? `${maiuscula(umDia)} já tinha treino puxado, e ${outroDia} fica com outro.`
+        : `${maiuscula(lista([umDia, outroDia]))} ficam com treinos puxados seguidos.`;
     }
     case 'pernaNaVespera':
       return `${NOME_DO_TIPO[risco.atividade]} fica na véspera do ${tipoNaFrase(risco.puxado)}.`;
     case 'longaoAcimaDoPasso':
-      return `O longão fica ${distancia(risco.diferencaKm)} maior que a sua maior corrida das últimas 4${NBSP}semanas.`;
+      return `O longão fica ${distancia(risco.diferencaKm)} maior que qualquer corrida das 4${NBSP}semanas antes dele.`;
   }
 }
 

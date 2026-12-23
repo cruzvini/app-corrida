@@ -2,7 +2,7 @@
 import type { DataISO, MotivoDoAjuste } from '@app-corrida/rules-engine';
 
 import { dataCompleta, dataCurta, diaEmFrase } from './datas';
-import { contar, distancia, NBSP, numero } from './formatos';
+import { contar, distancia, lista, NBSP, numero } from './formatos';
 
 export type AcaoDoAviso =
   'recomecar' | 'corriENaoMarquei' | 'verAntesEDepois' | 'entendi' | 'mudarData';
@@ -23,19 +23,46 @@ export interface AvisoDoAjuste {
   readonly volta: boolean;
 }
 
-/** O prazo curto nunca vem sozinho nem dá o título. */
-function principais(motivos: readonly MotivoDoAjuste[]): MotivoDoAjuste[] {
-  return motivos.filter(({ tipo }) => tipo !== 'prazoCurto');
+type Dizer = (data: DataISO) => string;
+type LongaoMenor = Extract<MotivoDoAjuste, { tipo: 'longaoMenor' }>;
+
+/** Dois longões na mesma semana são um motivo só para quem lê (P-71). */
+type Parte =
+  | Exclude<MotivoDoAjuste, LongaoMenor>
+  | {
+      readonly tipo: 'longoesMenores';
+      readonly longoes: readonly [LongaoMenor, ...LongaoMenor[]];
+    };
+
+/** Na ordem de dizer: o prazo curto nunca vem sozinho nem dá o título. */
+function partesDe(motivos: readonly MotivoDoAjuste[]): Parte[] {
+  const [primeiro, ...outros] = motivos
+    .filter((motivo) => motivo.tipo === 'longaoMenor')
+    .sort((a, b) => a.data.localeCompare(b.data));
+  const juntos: Parte[] = primeiro
+    ? [{ tipo: 'longoesMenores', longoes: [primeiro, ...outros] }]
+    : [];
+  const lugar = motivos.findIndex(({ tipo }) => tipo === 'longaoMenor');
+  const partes = motivos.flatMap((motivo, i): Parte[] => {
+    if (motivo.tipo !== 'longaoMenor') return [motivo];
+    return i === lugar ? juntos : [];
+  });
+  const ehPrazo = ({ tipo }: Parte) => tipo === 'prazoCurto';
+  return [...partes.filter((parte) => !ehPrazo(parte)), ...partes.filter(ehPrazo)];
 }
 
-function titulo(motivo: MotivoDoAjuste, dia: (data: DataISO) => string): string {
+function titulo(motivo: Parte, dia: Dizer): string {
   switch (motivo.tipo) {
     case 'paradaLonga':
       return `Faz ${contar(motivo.dias, 'dia')} desde a sua última corrida`;
     case 'voltaAosPoucos':
       return 'Semana para voltar aos poucos';
-    case 'longaoMenor':
-      return `O longão de ${dia(motivo.data)} ficou menor`;
+    case 'longoesMenores': {
+      const [primeiro, ...outros] = motivo.longoes;
+      return outros.length === 0
+        ? `O longão de ${dia(primeiro.data)} ficou menor`
+        : `Os longões de ${lista(motivo.longoes.map(({ data }) => dia(data)))} ficaram menores`;
+    }
     case 'etapaRepetida':
       return 'Esta semana repete a anterior';
     case 'prazoCurto':
@@ -44,15 +71,36 @@ function titulo(motivo: MotivoDoAjuste, dia: (data: DataISO) => string): string 
 }
 
 /** O título do primeiro motivo. É também a frase do registro. */
-export function tituloDoAjuste(
-  motivos: readonly MotivoDoAjuste[],
-  dia: (data: DataISO) => string,
-): string {
-  const [primeiro] = [...principais(motivos), ...motivos];
+export function tituloDoAjuste(motivos: readonly MotivoDoAjuste[], dia: Dizer): string {
+  const [primeiro] = partesDe(motivos);
   return primeiro ? titulo(primeiro, dia) : 'O plano se ajustou';
 }
 
-function frase(motivo: MotivoDoAjuste, hoje: DataISO, comCaminhada: boolean): string {
+interface ComoDizer {
+  readonly hoje: DataISO;
+  readonly dia: Dizer;
+  readonly comCaminhada: boolean;
+}
+
+const deParaKm = ({ deKm, paraKm }: LongaoMenor) => `de ${numero(deKm)} para ${distancia(paraKm)}`;
+
+/** O título diz qual longão; numa segunda frase, é ela que precisa dizer (P-110). */
+function fraseDosLongoes(
+  longoes: readonly [LongaoMenor, ...LongaoMenor[]],
+  dia: Dizer,
+  temTitulo: boolean,
+): string {
+  const [primeiro, ...outros] = longoes;
+  const sujeito = `${temTitulo ? 'O' : 'O longão'} de ${dia(primeiro.data)} passou`;
+  const comeco = temTitulo && outros.length === 0 ? 'Passou' : sujeito;
+  const passaram = [
+    `${comeco} ${deParaKm(primeiro)}`,
+    ...outros.map((outro) => `e o de ${dia(outro.data)}, ${deParaKm(outro)}`),
+  ].join(', ');
+  return `${passaram}. A sua maior corrida das últimas 4${NBSP}semanas foi de ${distancia(primeiro.maiorCorridaKm)}, e um salto grande aumenta o risco de lesão.`;
+}
+
+function frase(motivo: Parte, temTitulo: boolean, { hoje, dia, comCaminhada }: ComoDizer): string {
   switch (motivo.tipo) {
     case 'paradaLonga': {
       const treinos = comCaminhada ? 'de corrida e caminhada' : `leves, de 3${NBSP}km`;
@@ -60,12 +108,17 @@ function frase(motivo: MotivoDoAjuste, hoje: DataISO, comCaminhada: boolean): st
     }
     case 'voltaAosPoucos': {
       const dias = `Faz ${contar(motivo.dias, 'dia')} desde a sua última corrida.`;
+      // "Sem treino forte" vale também na semana de recuperação, que não tinha nenhum; na corrida e
+      // caminhada, o que muda é a etapa (P-100).
+      if (comCaminhada || motivo.etapa != null) {
+        return `${dias} Os treinos desta semana voltam para uma etapa anterior.`;
+      }
       return motivo.longaoKm === null
-        ? `${dias} Os treinos fortes desta semana viraram leves.`
-        : `${dias} Os treinos fortes viraram leves, e o longão ficou em ${distancia(motivo.longaoKm)}.`;
+        ? `${dias} Esta semana fica sem treino forte.`
+        : `${dias} Esta semana fica sem treino forte, e o longão, em ${distancia(motivo.longaoKm)}.`;
     }
-    case 'longaoMenor':
-      return `Passou de ${numero(motivo.deKm)} para ${distancia(motivo.paraKm)}. A sua maior corrida das últimas 4${NBSP}semanas foi de ${distancia(motivo.maiorCorridaKm)}, e um salto grande aumenta o risco de lesão.`;
+    case 'longoesMenores':
+      return fraseDosLongoes(motivo.longoes, dia, temTitulo);
     case 'etapaRepetida':
       return `Você fez ${motivo.feitas} de${NBSP}${contar(motivo.total, 'treino')}. Repetir ajuda mais do que pular uma etapa.`;
     case 'prazoCurto':
@@ -76,14 +129,9 @@ function frase(motivo: MotivoDoAjuste, hoje: DataISO, comCaminhada: boolean): st
 const CORREU_E_NAO_MARCOU = 'Correu e não marcou? Responda abaixo, e a conta é refeita.';
 
 /** Só as frases, para o registro em "Mudanças no plano". */
-export function textoDoAjuste(
-  motivos: readonly MotivoDoAjuste[],
-  hoje: DataISO,
-  comCaminhada = false,
-): string {
-  const noFim = motivos.filter(({ tipo }) => tipo === 'prazoCurto');
-  return [...principais(motivos), ...noFim]
-    .map((motivo) => frase(motivo, hoje, comCaminhada))
+export function textoDoAjuste(motivos: readonly MotivoDoAjuste[], como: ComoDizer): string {
+  return partesDe(motivos)
+    .map((motivo, i) => frase(motivo, i === 0, como))
     .join(' ');
 }
 
@@ -103,13 +151,15 @@ export function avisoDoAjuste(
   const parada = motivos.some(({ tipo }) => tipo === 'paradaLonga');
   const volta = parada || motivos.some(({ tipo }) => tipo === 'voltaAosPoucos');
   const prazo = motivos.some(({ tipo }) => tipo === 'prazoCurto');
-  const texto = textoDoAjuste(motivos, hoje, comCaminhada);
+  const dia = (data: DataISO) => diaEmFrase(data, hoje);
+  const texto = textoDoAjuste(motivos, { hoje, dia, comCaminhada });
   const acoes: AcaoDoAviso[] = parada
     ? ['recomecar', 'corriENaoMarquei']
     : ['verAntesEDepois', 'entendi'];
-  if (prazo) acoes.push('mudarData');
+  // Com 28 dias ou mais, a data nova não muda os treinos: as ações são as que resolvem (P-100).
+  if (prazo && !parada) acoes.push('mudarData');
   return {
-    titulo: tituloDoAjuste(motivos, (data) => diaEmFrase(data, hoje)),
+    titulo: tituloDoAjuste(motivos, dia),
     texto: volta && temPendentes ? `${texto} ${CORREU_E_NAO_MARCOU}` : texto,
     acoes,
     volta,

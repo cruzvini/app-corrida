@@ -67,10 +67,17 @@ const DIAS_SO_COM_O_NOME = 6;
 
 /** `{dia}`: "hoje", "quarta" ou "quarta, 6 jan". */
 export function diaEmFrase(data: DataISO, hoje: DataISO): string {
-  const distancia = diasEntre(hoje, data);
-  const proximo = PROXIMOS[distancia];
-  if (proximo) return proximo;
-  return Math.abs(distancia) <= DIAS_SO_COM_O_NOME ? nomeDoDia(data) : dataCompleta(data, hoje);
+  return PROXIMOS[diasEntre(hoje, data)] ?? diaDeOrigem(data, hoje);
+}
+
+/**
+ * De onde um treino veio: "quarta" ou, a mais de 6 dias, "quarta, 6 jan". Nunca "amanhã": um treino
+ * adiantado de amanhã para hoje "veio de quarta" (P-80).
+ */
+export function diaDeOrigem(data: DataISO, hoje: DataISO): string {
+  return Math.abs(diasEntre(hoje, data)) <= DIAS_SO_COM_O_NOME
+    ? nomeDoDia(data)
+    : dataCompleta(data, hoje);
 }
 
 /** `{na sexta}`: "hoje", "na sexta", "no domingo", "na quarta, 6 jan". */
