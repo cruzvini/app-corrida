@@ -2,6 +2,7 @@
 import { useState, type ReactNode } from 'react';
 
 import { useAcoes } from '../../estado';
+import { ehIPhone } from '../../plataforma';
 import { DialogoDoApp } from './DialogoDoApp';
 
 export function useApagarTudo(): { readonly pedir: () => void; readonly dialogo: ReactNode } {
@@ -11,7 +12,7 @@ export function useApagarTudo(): { readonly pedir: () => void; readonly dialogo:
     pedir: () => setAberto(true),
     dialogo: (
       <DialogoDoApp
-        qual="apagar"
+        qual={ehIPhone() ? 'apagarNoIPhone' : 'apagar'}
         aberto={aberto}
         aoCancelar={() => setAberto(false)}
         aoConfirmar={() => {

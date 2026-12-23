@@ -22,7 +22,7 @@ import {
   useRetrato,
   type TelaHoje as Conteudo,
 } from '../../estado';
-import { espaco } from '../../tema';
+import { espaco, medidas } from '../../tema';
 import { HOJE, NOME_DA_SITUACAO, PLANO_PRONTO } from '../../textos';
 import { AvisoDaSemana } from '../comum/AvisoDaSemana';
 import { AvisoDeErro } from '../comum/AvisoDeErro';
@@ -35,7 +35,6 @@ import { useNavegar } from '../navegacao';
 import { FolhaDoDia } from './FolhaDoDia';
 import { DiaDeDescanso, PlanoConcluido, PlanoPorComecar, TreinoDeHoje } from './partes';
 import { TreinosSemResposta } from './Pendentes';
-import { textosDoDia } from './textosDoDia';
 
 export function TelaHoje() {
   const { estado, contexto, respondidos } = useRetrato();
@@ -98,7 +97,13 @@ function Hoje({ tela }: { tela: Conteudo }) {
 
   return (
     <>
-      <Tela testID="tela-hoje" comTopo refDaRolagem={rolagem} topo={<AvisoDeErro />}>
+      <Tela
+        testID="tela-hoje"
+        comTopo
+        refDaRolagem={rolagem}
+        topo={<AvisoDeErro />}
+        {...(faixa ? { respiroNoFim: medidas.faixa.acimaDaBarra } : null)}
+      >
         <Topo>
           {!semRotulo && (
             <Margem style={estilos.cabecalho}>
@@ -155,12 +160,12 @@ function Hoje({ tela }: { tela: Conteudo }) {
             />
           )}
         </View>
-        {outras.map(({ id, nome, figura, situacao, rotuloDeMarcar }) => (
+        {outras.map(({ id, nome, atividade, situacao, rotuloDeMarcar }) => (
           <View key={id} style={estilos.outra}>
             <LinhaComAcoes
               nome={nome}
               testID={`outra-${id}`}
-              {...(figura.tipo === 'atividade' ? { atividade: figura.atividade } : null)}
+              {...(atividade ? { atividade } : null)}
               aoTocar={() => abrirTreino(id)}
             >
               {situacao === 'previsto' ? (
@@ -182,12 +187,13 @@ function Hoje({ tela }: { tela: Conteudo }) {
           </Margem>
         )}
         {!semRotulo && semResposta}
+        {/* Se sobra tela, a faixa encosta na barra de abas. */}
+        <View style={estilos.sobra} />
         {faixa && (
           <View style={estilos.faixa}>
             <FaixaDeSeteDias
               dias={faixa.map(({ treinos, ...umDia }) => ({
                 ...umDia,
-                ...textosDoDia(estado, { treinos, ...umDia }),
                 aoTocar:
                   treinos.length === 0
                     ? undefined
@@ -227,5 +233,6 @@ const estilos = StyleSheet.create({
   principalComAviso: { height: espaco[3] },
   outra: { marginTop: 10 },
   bloco: { marginTop: espaco[4] },
+  sobra: { flex: 1 },
   faixa: { marginTop: 14 },
 });

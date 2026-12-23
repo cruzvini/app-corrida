@@ -7,6 +7,7 @@ export {
   type AlvoDeFoco,
 } from './acessibilidade';
 export { AntesEDepois, type DiaMudado, type LadoDaMudanca } from './AntesEDepois';
+export { Aparecer } from './Aparecer';
 export { Atalhos } from './Atalhos';
 export { BarraDeAbas, ROTA_DO_HOJE } from './BarraDeAbas';
 export { BlocoDeAviso } from './BlocoDeAviso';

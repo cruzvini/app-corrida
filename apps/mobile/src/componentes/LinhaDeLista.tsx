@@ -186,22 +186,37 @@ export function LinhaComAcoes({
   );
 }
 
+type PropsDoDado = {
+  rotulo: string;
+  valor: string;
+  /** "Editar", à direita do valor. O leitor de tela a encontra depois do dado. */
+  acao?: Acao | undefined;
+  testID?: string;
+};
+
 /** Dado do Perfil: rótulo de um lado e valor do outro; com letra grande, um sobre o outro. */
-export function LinhaDeDado({ rotulo, valor }: { rotulo: string; valor: string }) {
+export function LinhaDeDado({ rotulo, valor, acao, testID }: PropsDoDado) {
   const { grande } = useEscalaDaLetra();
   return (
-    <View
-      accessible
-      accessibilityLabel={`${rotulo}: ${valor}`}
-      style={grande ? estilos.dadoEmpilhado : estilos.dado}
-    >
-      <Texto cor="textoSecundario">{rotulo}</Texto>
-      <Texto
-        estilo="textoForte"
-        style={grande ? { textAlign: 'left' } : { flex: 1, textAlign: 'right' }}
+    <View testID={testID} style={grande ? estilos.dadoEmpilhado : estilos.dado}>
+      <View
+        accessible
+        accessibilityLabel={`${rotulo}: ${valor}`}
+        style={!grande && estilos.textosDoDado}
       >
-        {valor}
-      </Texto>
+        <Texto cor="textoSecundario">{rotulo}</Texto>
+        <Texto
+          estilo="textoForte"
+          style={grande ? { textAlign: 'left' } : { flex: 1, textAlign: 'right' }}
+        >
+          {valor}
+        </Texto>
+      </View>
+      {acao && (
+        <View style={!grande && estilos.acaoDoDado}>
+          <Link {...acao} {...(testID ? { testID: `${testID}-acao` } : null)} />
+        </View>
+      )}
     </View>
   );
 }
@@ -258,7 +273,7 @@ export function LinhaDeResposta({
       )}
       <View style={destaque ? estilos.destaque : estilos.valor}>
         <Texto
-          estilo={destaque ? 'grandeCompacto' : 'texto'}
+          estilo={destaque ? 'grandeCompacto' : antes ? 'textoForte' : 'texto'}
           {...(antes ? { accessibilityLabel: `Depois: ${valor}` } : null)}
         >
           {valor}
@@ -310,6 +325,9 @@ const estilos = StyleSheet.create({
     paddingVertical: 14,
     paddingHorizontal: margemDaTela,
   },
+  textosDoDado: { flex: 1, flexDirection: 'row', gap: medidas.lista.vao },
+  // O toque tem 44; a linha continua com a altura do texto.
+  acaoDoDado: { marginVertical: -10 },
   dadoEmpilhado: { paddingVertical: 14, paddingHorizontal: margemDaTela },
   resposta: { paddingVertical: 14, paddingHorizontal: margemDaTela },
   cabecaDaResposta: { flexDirection: 'row', alignItems: 'center' },

@@ -2,7 +2,6 @@
 // treinos são os da tabela de exemplos de 1-produto.md da entrega 002. Não são resultado das regras
 // do plano.
 import type {
-  Corrida,
   DiaDaFaixa,
   Esforco,
   MedidaCurta,
@@ -10,6 +9,8 @@ import type {
   Trecho,
 } from '../componentes/tipos';
 import { NOME_NA_FAIXA } from '../textos/nomesCurtos';
+
+export type Corrida = { readonly trechos: readonly Trecho[] };
 
 const ZONA: Readonly<Record<Esforco, NonNullable<Trecho['zona']>>> = {
   caminhada: { de: 1, ate: 1 },
@@ -94,7 +95,6 @@ export const objetivo = corrida(trecho('forte', 10));
 
 /** Etapa 1: 8 vezes de 1 min correndo e 2 min caminhando, com 5 min caminhando antes e depois. */
 export const caminhada: Corrida = {
-  porTempo: true,
   trechos: [
     trecho('caminhada', 5),
     ...Array.from({ length: 8 }, () => [repeticao('leve', 1), repeticao('caminhada', 2)]).flat(),
@@ -103,7 +103,6 @@ export const caminhada: Corrida = {
 };
 
 export const continua: Corrida = {
-  porTempo: true,
   trechos: [trecho('caminhada', 5), trecho('leve', 25), trecho('caminhada', 5)],
 };
 

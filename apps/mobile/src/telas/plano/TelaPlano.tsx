@@ -12,6 +12,7 @@ import {
   Medida,
   Tela,
   Texto,
+  Topo,
 } from '../../componentes';
 import {
   chaveDoPlanoPronto,
@@ -66,38 +67,44 @@ function Plano({ tela }: { tela: Conteudo }) {
   const { objetivo, estaSemana, semanaQueVem, grafico, anteriores, grupos, notas, mudancas } = tela;
   return (
     <>
-      <Tela testID="tela-plano" refDaRolagem={rolagem} topo={<AvisoDeErro />}>
-        {(confirmacao || recado) && (
-          <Margem style={estilos.aviso}>
-            <AvisoNoTopo confirmacao={confirmacao} recado={recado} aoDesfazer={pedirParaDesfazer} />
-          </Margem>
-        )}
-        <Margem style={estilos.objetivo}>
-          {objetivo.medida && <Medida {...objetivo.medida} />}
-          {objetivo.titulo && (
-            <Texto estilo="grandeCompacto" cabecalho>
-              {objetivo.titulo}
-            </Texto>
+      <Tela testID="tela-plano" comTopo refDaRolagem={rolagem} topo={<AvisoDeErro />}>
+        <Topo respiro={medidas.topo.respiroNoPlano} testID="alto-do-plano">
+          {(confirmacao || recado) && (
+            <Margem style={estilos.aviso}>
+              <AvisoNoTopo
+                confirmacao={confirmacao}
+                recado={recado}
+                aoDesfazer={pedirParaDesfazer}
+              />
+            </Margem>
           )}
-          <View style={estilos.dadosDoObjetivo}>
-            <Texto>{objetivo.data}</Texto>
-            {objetivo.meta && <Texto>{objetivo.meta}</Texto>}
-            {objetivo.riscos && (
-              <Texto estilo="apoio" cor="textoSecundario">
-                {objetivo.riscos}
+          <Margem style={estilos.objetivo}>
+            {objetivo.medida && <Medida {...objetivo.medida} />}
+            {objetivo.titulo && (
+              <Texto estilo="grandeCompacto" cabecalho>
+                {objetivo.titulo}
               </Texto>
             )}
-          </View>
-          <Botao
-            rotulo={tela.botao}
-            testID="mudar-o-plano"
-            variante="secundario"
-            tamanho="compacto"
-            aoTocar={() =>
-              tela.concluido ? comecarPlanoNovo('objetivo') : folha.abrir({ tipo: 'mudarPlano' })
-            }
-          />
-        </Margem>
+            <View style={estilos.dadosDoObjetivo}>
+              <Texto>{objetivo.data}</Texto>
+              {objetivo.meta && <Texto>{objetivo.meta}</Texto>}
+              {objetivo.riscos && (
+                <Texto estilo="apoio" cor="textoSecundario">
+                  {objetivo.riscos}
+                </Texto>
+              )}
+            </View>
+            <Botao
+              rotulo={tela.botao}
+              testID="mudar-o-plano"
+              variante="secundario"
+              tamanho="compacto"
+              aoTocar={() =>
+                tela.concluido ? comecarPlanoNovo('objetivo') : folha.abrir({ tipo: 'mudarPlano' })
+              }
+            />
+          </Margem>
+        </Topo>
         {estaSemana && (
           <View style={estilos.secao} testID="esta-semana">
             <Margem style={estilos.tituloDaSemana}>

@@ -7,13 +7,10 @@ import { ColunaDoDia } from './ColunaDoDia';
 import { Icone } from './Icone';
 import { ListaComDivisorias } from './ListaComDivisorias';
 import { Texto } from './Texto';
-import type { Corrida } from './tipos';
 
 export type LadoDaMudanca = {
   /** "Leve 5 km e inferiores", "Descanso". */
   readonly texto: string;
-  /** Não é mais desenhada (ADR 0252). Sai quando o estado deixar de mandar. */
-  readonly corrida?: Corrida | null;
 };
 
 export type DiaMudado = {

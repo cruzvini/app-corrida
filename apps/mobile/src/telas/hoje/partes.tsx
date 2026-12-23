@@ -48,13 +48,13 @@ export function TreinoDeHoje({
   aoMudar,
   aoVoltarParaOPlano,
 }: PropsDoTreino) {
-  const { titulo, medida, apoio, corrida, blocos, nota, objetivo, situacao } = card;
+  const { titulo, medida, apoio, trechos, blocos, nota, objetivo, situacao } = card;
   return (
     <View testID={`treino-de-hoje-${situacao}`}>
       <TreinoNoTopo
         // O treino de outro dia não herda a animação do anterior.
         key={card.id}
-        trechos={corrida?.trechos ?? SEM_TRECHOS}
+        trechos={trechos}
         situacao={situacao}
         aoTocar={aoAbrir}
         feito={
@@ -121,8 +121,9 @@ export function TreinoDeHoje({
               {blocos.map((bloco, i) => (
                 <LinhaDeBloco key={i} {...bloco} />
               ))}
-              {objetivo?.meta && <Texto>{objetivo.meta}</Texto>}
-              {objetivo && <Texto>{objetivo.conselho}</Texto>}
+              {objetivo?.map((linha) => (
+                <Texto key={linha}>{linha}</Texto>
+              ))}
               {nota && (
                 <Texto estilo="apoio" cor="textoSecundario">
                   {nota}
@@ -192,12 +193,7 @@ function DiaSemTreino({ sobre, titulo, proximo, comAviso, aoAbrir, children }: P
           onPress={() => aoAbrir(proximo.id)}
           style={({ pressed }) => [estilos.proximo, pressed && estilos.pressionado]}
         >
-          <View style={{ flex: 1 }}>
-            <Texto estilo="apoio" cor="textoSecundario">
-              {proximo.rotulo}
-            </Texto>
-            <Texto estilo="tipo">{proximo.texto}</Texto>
-          </View>
+          <Texto style={estilos.textoDoProximo}>{proximo.texto}</Texto>
           <Icone nome="avancar" tamanho={medidas.lista.seta} cor="textoSecundario" />
         </Pressable>
       )}
@@ -284,10 +280,11 @@ const estilos = StyleSheet.create({
   proximo: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 14,
+    gap: 6,
     paddingVertical: 14,
     paddingHorizontal: medidas.margemDaTela,
   },
+  textoDoProximo: { flexShrink: 1 },
   mudarOPlano: { marginTop: espaco[2] },
   concluido: { paddingTop: 26, paddingBottom: 26 },
   botoesDoConcluido: { marginTop: 22, gap: medidas.botao.entre },

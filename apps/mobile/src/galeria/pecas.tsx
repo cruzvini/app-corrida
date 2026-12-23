@@ -47,7 +47,6 @@ import {
   TituloComSeta,
   Topo,
   TreinoNoTopo,
-  type Corrida,
   type DiaDaFaixa,
   type Situacao,
 } from '../componentes';
@@ -160,7 +159,7 @@ type PropsDoHoje = {
   numero?: string;
   unidade?: string;
   apoio?: string;
-  corrida?: Corrida;
+  corrida?: ex.Corrida;
   situacao?: Situacao;
   blocos?: readonly Bloco[];
   dias?: readonly DiaDaFaixa[];
@@ -722,7 +721,7 @@ function Concluido() {
 }
 
 type PropsDoDetalhe = {
-  corrida?: Corrida;
+  corrida?: ex.Corrida;
   situacao?: Situacao;
   falhou?: boolean;
 };

@@ -1,5 +1,5 @@
 // Botão, link e par de ações (ADRs 0244 e 0251). A hierarquia vem da posição e da cor, e não da moldura.
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
 import {
@@ -11,6 +11,7 @@ import {
   useTheme,
   type NomeDaCor,
 } from '../tema';
+import type { AlvoDeFoco } from './acessibilidade';
 import { Icone, type NomeDoIcone } from './Icone';
 import { useCorDoControle, useSuperficie } from './superficie';
 import { Texto } from './Texto';
@@ -25,6 +26,8 @@ type PropsDoBotao = Acao & {
   ocupado?: boolean;
   /** "Apagar tudo": texto em âmbar, para não parecer uma ação comum. */
   destrutivo?: boolean;
+  /** Para devolver o foco do leitor de tela a ele (`focarNoLeitor`). */
+  ref?: Ref<AlvoDeFoco>;
   testID?: string;
 };
 
@@ -37,6 +40,7 @@ export function Botao({
   icone,
   ocupado = false,
   destrutivo = false,
+  ref,
   testID,
 }: PropsDoBotao) {
   const { cores } = useTheme();
@@ -49,6 +53,7 @@ export function Botao({
 
   return (
     <Pressable
+      {...(ref ? { ref } : null)}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={rotuloDeAcessibilidade ?? rotulo}
@@ -85,6 +90,7 @@ export function Botao({
 type PropsDoLink = Acao & {
   cor?: 'traco' | 'risco';
   icone?: NomeDoIcone;
+  ref?: Ref<AlvoDeFoco>;
   testID?: string;
 };
 
@@ -94,12 +100,14 @@ export function Link({
   rotuloDeAcessibilidade,
   cor = 'traco',
   icone,
+  ref,
   testID,
 }: PropsDoLink) {
   // Sobre o topo o link é branco como o texto: dentro do aviso, só o sublinhado o distingue.
   const sublinhado = useSuperficie() === 'avisoNoTopo';
   return (
     <Pressable
+      {...(ref ? { ref } : null)}
       testID={testID}
       accessibilityRole="button"
       accessibilityLabel={rotuloDeAcessibilidade ?? rotulo}

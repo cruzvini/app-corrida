@@ -14,7 +14,7 @@ type Props = {
 export function LinhasDeDia({ linhas, aoAbrir, semDia = false }: Props) {
   return (
     <View>
-      {linhas.map(({ chave, dia, treinoId, apoio, marca, figura, ...linha }) => (
+      {linhas.map(({ chave, dia, treinoId, apoio, marca, medida, atividade, ...linha }) => (
         <LinhaDeLista
           key={chave}
           testID={`linha-${chave}`}
@@ -22,7 +22,8 @@ export function LinhasDeDia({ linhas, aoAbrir, semDia = false }: Props) {
           {...(semDia ? null : { dia })}
           apoio={apoio ?? undefined}
           marca={marca}
-          atividade={figura?.tipo === 'atividade' ? figura.atividade : undefined}
+          medida={medida}
+          atividade={atividade ?? undefined}
           hoje={linha.hoje && !semDia}
           rotuloDeAcessibilidade={linha.rotuloDeAcessibilidade}
           inativa={treinoId === null}

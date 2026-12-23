@@ -24,13 +24,6 @@ export type Trecho = {
   readonly papel?: 'repeticao' | 'trote';
 };
 
-/** O desenho de uma corrida. */
-export type Corrida = {
-  readonly trechos: readonly Trecho[];
-  /** Corrida e caminhada: o tamanho está em minutos. */
-  readonly porTempo?: boolean;
-};
-
 /** O que se corre, em poucas letras: na faixa e à direita das linhas do Plano. */
 export type MedidaCurta = { readonly numero: string; readonly unidade: string };
 
@@ -50,11 +43,6 @@ export type SituacaoComMarca = Exclude<Situacao, 'previsto'> | 'misto';
 
 export type Atividade =
   'musculacao' | 'natacao' | 'ciclismo' | 'funcional' | 'esporteComBola' | 'iogaOuPilates';
-
-/** O que há num dia: a corrida ou a outra atividade, que tem ícone. */
-export type FiguraDoDia =
-  | { readonly tipo: 'corrida'; readonly corrida: Corrida; readonly situacao: Situacao }
-  | { readonly tipo: 'atividade'; readonly atividade: Atividade };
 
 /** Uma coluna da faixa de sete dias. */
 export type DiaDaFaixa = {

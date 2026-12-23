@@ -9,14 +9,15 @@ import {
   raiasUsadas,
   temRaias,
 } from '../../../../../apps/mobile/src/componentes/linha/geometriaDasRaias';
-import type { Corrida, Trecho } from '../../../../../apps/mobile/src/componentes/tipos';
+import type { Trecho } from '../../../../../apps/mobile/src/componentes/tipos';
 import * as exemplos from '../../../../../apps/mobile/src/galeria/exemplos';
 
 const EM_375 = { inicio: 126, fim: 353 };
 const COM_LETRA_GRANDE = { inicio: 48, fim: 353 };
 const FEITO = { ...EM_375, borda: 375 };
 
-const desenhar = ({ trechos }: Corrida, medidas = EM_375) => desenharRaias(trechos, medidas);
+const desenhar = ({ trechos }: exemplos.Corrida, medidas = EM_375) =>
+  desenharRaias(trechos, medidas);
 const numerosDe = (caminho: string) => (caminho.match(/-?\d+(\.\d+)?/g) ?? []).map(Number);
 const xs = (caminho: string) => numerosDe(caminho).filter((_, i) => i % 2 === 0);
 const ys = (caminho: string) => numerosDe(caminho).filter((_, i) => i % 2 === 1);
@@ -31,7 +32,7 @@ function esperarCaminhos(obtidos: readonly string[], esperados: readonly string[
   });
 }
 
-const alturas = (corrida: Corrida) => new Set(desenhar(corrida).grossos.flatMap(ys));
+const alturas = (corrida: exemplos.Corrida) => new Set(desenhar(corrida).grossos.flatMap(ys));
 
 describe('alturaNaRaia', () => {
   it('é o centro da raia, e a zona 1 ou 2 corre na divisa das duas', () => {
@@ -175,7 +176,7 @@ describe('feito', () => {
 });
 
 describe('raiasUsadas e temRaias', () => {
-  const usadas = ({ trechos }: Corrida) => [...raiasUsadas(trechos)].sort();
+  const usadas = ({ trechos }: exemplos.Corrida) => [...raiasUsadas(trechos)].sort();
 
   it('"1 a 2" acende as duas, e o trote, nenhuma', () => {
     expect(usadas(exemplos.leve(8))).toEqual([1, 2]);
