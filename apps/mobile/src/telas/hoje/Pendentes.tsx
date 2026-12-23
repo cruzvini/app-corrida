@@ -1,11 +1,11 @@
 // "Você fez este treino?": os dias que passaram sem resposta (RN-37). A linha respondida fica até a
-// pessoa sair da tela, para dar para trocar.
+// pessoa sair da tela, com "Desmarcar" no lugar dos botões, e nenhuma muda de lugar (UX-51).
 import { useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { Botao, LinhaComAcoes, Link, Margem, Texto } from '../../componentes';
 import type { Pendente, Pendentes } from '../../estado';
-import { espaco, medidas } from '../../tema';
+import { espaco } from '../../tema';
 import { HOJE, NOME_DA_SITUACAO, verMais } from '../../textos';
 
 const NO_COMECO = 3;
@@ -15,6 +15,7 @@ type Props = {
   aoAbrir: (id: string) => void;
   aoFazer: (id: string) => void;
   aoNaoFazer: (id: string) => void;
+  aoDesmarcar: (id: string) => void;
 };
 
 export function TreinosSemResposta({ pendentes: { titulo, linhas }, ...acoes }: Props) {
@@ -46,13 +47,23 @@ function Linha({
   resposta,
   rotuloDeFiz,
   rotuloDeNaoFiz,
+  podeDesmarcar,
+  rotuloDeDesmarcar,
   aoAbrir,
   aoFazer,
   aoNaoFazer,
+  aoDesmarcar,
 }: Pendente & Omit<Props, 'pendentes'>) {
   const testID = `pendente-${id}`;
   return (
-    <LinhaComAcoes nome={texto} leve aoTocar={() => aoAbrir(id)} testID={testID}>
+    <LinhaComAcoes
+      nome={texto}
+      leve
+      resposta={resposta && { situacao: resposta, texto: NOME_DA_SITUACAO[resposta] }}
+      respostaEmbaixo
+      aoTocar={() => aoAbrir(id)}
+      testID={testID}
+    >
       {resposta === null ? (
         <View style={estilos.respostas}>
           {/* O mesmo peso: a resposta honesta não pode ser a mais escondida. */}
@@ -74,15 +85,16 @@ function Linha({
           />
         </View>
       ) : (
-        <View style={estilos.respondido}>
-          <Texto estilo="apoioForte">{NOME_DA_SITUACAO[resposta]}</Texto>
-          <Link
-            rotulo={HOJE.trocar}
-            rotuloDeAcessibilidade={`${HOJE.trocar}. ${resposta === 'feito' ? rotuloDeNaoFiz : rotuloDeFiz}`}
-            aoTocar={() => (resposta === 'feito' ? aoNaoFazer(id) : aoFazer(id))}
-            testID={`${testID}-trocar`}
+        podeDesmarcar && (
+          <Botao
+            rotulo={HOJE.desmarcar}
+            rotuloDeAcessibilidade={rotuloDeDesmarcar}
+            variante="secundario"
+            tamanho="compacto"
+            aoTocar={() => aoDesmarcar(id)}
+            testID={`${testID}-desmarcar`}
           />
-        </View>
+        )
       )}
     </LinhaComAcoes>
   );
@@ -91,5 +103,4 @@ function Linha({
 const estilos = StyleSheet.create({
   grupo: { paddingTop: espaco[5] },
   respostas: { flexDirection: 'row', gap: espaco[2] },
-  respondido: { flexDirection: 'row', alignItems: 'center', gap: medidas.lista.vao },
 });
