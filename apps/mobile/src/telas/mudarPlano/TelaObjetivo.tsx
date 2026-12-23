@@ -26,7 +26,7 @@ import {
   useRetrato,
   type Edicao,
 } from '../../estado';
-import { espaco } from '../../tema';
+import { espaco, medidas } from '../../tema';
 import {
   ASSUNTOS,
   OBJETIVO_NO_PLANO,
@@ -127,31 +127,48 @@ export function TelaObjetivo({ edicao, respostas, hoje, moldura, mudar, trocar, 
         </GrupoDeOpcoes>
         <Divisoria deBorda />
         <ListaComDivisorias>
-          {data && (
-            <Campo nome="dataDoObjetivo" campos={campos} comMensagem naMargem>
-              <LinhaDeAssunto
-                testID="data-do-objetivo"
-                {...(data.escrita
-                  ? { rotulo: OBJETIVO_NO_PLANO.data, valor: data.escrita }
-                  : { valor: OBJETIVO_NO_PLANO.data })}
-                nota={data.nota}
-                acao={
-                  data.escrita
-                    ? {
-                        rotulo: OBJETIVO_NO_PLANO.trocar,
-                        rotuloDeAcessibilidade: OBJETIVO_NO_PLANO.trocarAData,
-                        aoTocar: () => setFolhaDaData(true),
+          {(data || tela.riscos.length > 0) && (
+            <View>
+              {data && (
+                <Campo nome="dataDoObjetivo" campos={campos} comMensagem naMargem>
+                  <LinhaDeAssunto
+                    testID="data-do-objetivo"
+                    {...(data.escrita
+                      ? { rotulo: OBJETIVO_NO_PLANO.data, valor: data.escrita }
+                      : { valor: OBJETIVO_NO_PLANO.data })}
+                    nota={data.nota}
+                    acao={
+                      data.escrita
+                        ? {
+                            rotulo: OBJETIVO_NO_PLANO.trocar,
+                            rotuloDeAcessibilidade: OBJETIVO_NO_PLANO.trocarAData,
+                            aoTocar: () => setFolhaDaData(true),
+                          }
+                        : null
+                    }
+                    link={
+                      data.voltarPara && {
+                        rotulo: data.voltarPara.rotulo,
+                        aoTocar: () => mudar({ dataDoObjetivo: data.voltarPara!.data }),
                       }
-                    : null
-                }
-                link={
-                  data.voltarPara && {
-                    rotulo: data.voltarPara.rotulo,
-                    aoTocar: () => mudar({ dataDoObjetivo: data.voltarPara!.data }),
-                  }
-                }
-              />
-            </Campo>
+                    }
+                  />
+                </Campo>
+              )}
+              {/* Embaixo da data, que é a causa: depois da meta, nasceria atrás do rodapé (P-360). */}
+              {tela.riscos.length > 0 && (
+                <Margem style={estilos.riscos}>
+                  <Riscos
+                    junto
+                    avisos={tela.riscos}
+                    trocar={(novas) => {
+                      metaDigitada.limpar();
+                      trocar(novas);
+                    }}
+                  />
+                </Margem>
+              )}
+            </View>
           )}
           {tempo && (
             <View>
@@ -191,17 +208,6 @@ export function TelaObjetivo({ edicao, respostas, hoje, moldura, mudar, trocar, 
             </View>
           )}
         </ListaComDivisorias>
-        {tela.riscos.length > 0 && (
-          <Margem>
-            <Riscos
-              avisos={tela.riscos}
-              trocar={(novas) => {
-                metaDigitada.limpar();
-                trocar(novas);
-              }}
-            />
-          </Margem>
-        )}
         <View style={estilos.fim} />
       </MolduraDoPasso>
       {data && (
@@ -261,6 +267,7 @@ function TempoAberto({
 const semContornoNaWeb = Platform.OS === 'web' ? ({ outlineStyle: 'none' } as object) : null;
 
 const estilos = StyleSheet.create({
+  riscos: { paddingBottom: medidas.mudanca.respiroDoAssunto },
   faltaSoIsso: { marginTop: espaco[2] },
   meta: { paddingTop: 6 },
   metaDepoisDosCampos: { paddingTop: espaco[5] },

@@ -17,10 +17,15 @@ export function RiscosDoPasso({ passo, respostas, hoje, trocar }: Props) {
 export function Riscos({
   avisos,
   trocar,
-}: Pick<PropsDoPasso, 'trocar'> & { avisos: readonly AvisoDoPasso[] }) {
+  junto = false,
+}: Pick<PropsDoPasso, 'trocar'> & {
+  avisos: readonly AvisoDoPasso[];
+  /** Colado na linha que é a causa, e não solto embaixo do passo. */
+  junto?: boolean;
+}) {
   if (avisos.length === 0) return null;
   return (
-    <View style={{ gap: espaco[2], marginTop: espaco[4] }}>
+    <View style={{ gap: espaco[2], marginTop: espaco[junto ? 2 : 4] }}>
       {avisos.map(({ chave, titulo, frase, botoes }) => (
         <BlocoDeAviso
           key={chave}

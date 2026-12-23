@@ -171,6 +171,19 @@ describe('P-345: meta apagada ou incompleta ao sair (RN-78, CA-108, UX-68)', () 
   });
 });
 
+test('P-360 e DS-47: o risco do prazo vem logo depois da data, e antes do tempo recente', async () => {
+  await abrirMudarOPlano('2027-01-25');
+  await tocar('resposta-objetivo');
+  await tocar('distanciaKm-21.1');
+  const tela = textoDe('passo-objetivo');
+  const [data, risco, tempo] = ['Data do objetivo', 'Prazo curto', 'Tempo recente'].map((texto) =>
+    tela.indexOf(texto),
+  );
+  expect(data).toBeGreaterThan(-1);
+  expect(risco).toBeGreaterThan(data!);
+  expect(tempo).toBeGreaterThan(risco!);
+});
+
 test.failing('P-341: a data que não salvou avisa no Hoje', async () => {
   const { repositorio } = await abrirMudarOPlano();
   await tocar('resposta-data');
