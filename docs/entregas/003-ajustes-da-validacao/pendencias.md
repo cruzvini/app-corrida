@@ -16,16 +16,18 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-320 | 1 | design | desenvolvedor | baixa | Superiores e inferiores são "Força" na faixa, com o mesmo ícone. UX decidiu: "Superior" e "Inferior" | corrigida (rodada 1): "Superior" e "Inferior", em letra estreita |
 | P-330 | 1 | desenvolvedor | ux | baixa | Dois textos de recusa que o `2-ux.md` não previa: corrida com comentário que sairia do dia, e desfazer que apagaria um comentário (RN-85). Estão no [`4a-motor.md`](4a-motor.md) | respondida por UX (rodada 2): os dois valem como estão (UX-71). Nada a corrigir |
 | P-331 | 1 | desenvolvedor | ux | baixa | Três textos que o `2-ux.md` não previa, já no app: "A contagem volta para a semana 1, com corrida e caminhada." (prévia de quem passa a essa etapa); "Ainda sem treinos" e "O app ficou fechado", só no leitor de tela, em dia da faixa sem detalhe | respondida por UX (rodada 2): os três valem como estão. O que muda na tela está na P-344 |
-| P-340 | 1 | qa | desenvolvedor | média | Na tela do objetivo, a meta digitada continua no campo depois de trocar a distância: "Sua meta para 21,1 km", 55:00. A prévia e o plano ficam com 2:06:10 (RN-78, RN-81) | decidida por Produto (rodada 2): vem a sugestão da distância nova (RN-78, CA-103). UX: na hora, no próprio campo (1.2, UX-63). Falta corrigir |
-| P-341 | 1 | qa | desenvolvedor | média | "Mudar para {data}" ou a semana mais leve, em "Mudar o plano", que não consegue salvar: abre o Hoje sem dizer nada (`2-ux.md`, 1.7) | decidida por Produto (rodada 2): a falha fica à vista (RN-81, CA-104). UX: a folha não fecha e diz acima dos botões, também em "Mudar treino" (1.7, UX-64). Falta corrigir |
-| P-342 | 1 | qa | desenvolvedor | média | Com o plano concluído, "Mudar o plano" do Perfil não leva a lugar nenhum: falta a data e não há como escolhê-la, ou "Ver o que muda" não responde (UX-46, RN-79) | decidida por Produto (rodada 2): vira "Montar um plano novo" em todo lugar (RN-80, CA-105). UX: mesmo botão do Perfil, com outro rótulo (Regras do fluxo, UX-65). Falta corrigir |
-| P-343 | 1 | qa | desenvolvedor | baixa | Data que deixou de caber muda sem dizer por quê, se a pessoa trocou outra resposta e não passou pela tela do objetivo (RN-78) | decidida por Produto (rodada 2): o motivo acompanha a data, inclusive na prévia (RN-78, CA-106). UX: a frase que já existe, embaixo da data, na tela única e na prévia (1.1 e 1.6, UX-66). Falta corrigir |
-| P-344 | 1 | qa | desenvolvedor | baixa | Na semana de hoje, os dias em que o app ficou fechado aparecem como "Descanso" na faixa (RN-89). É o limite conhecido do `4a-motor.md` | decidida por Produto (rodada 2): esses dias dizem que o app ficou fechado (RN-89, CA-107). UX: "App fechado" na coluna, e "O app ficou fechado" na lista do Plano, que tem o mesmo defeito (seção 4, UX-67). Falta corrigir |
-| P-345 | 1 | qa | desenvolvedor | baixa | Meta apagada e "voltar": a tela única mostra "Meta de 0:00" | decidida por Produto (rodada 2): volta a última meta válida, e não a sugestão (RN-78, CA-108). UX: ao sair da tela, sem contar como mudança (1.2, UX-68). Falta corrigir |
-| P-346 | 1 | qa | desenvolvedor | baixa | Na web, a seta no limite não se diz indisponível ao leitor de tela (`2-ux.md`, seção 4) | decidida por Produto (rodada 2): entra nesta rodada, sem regra nova. UX: `aria-disabled`, sem perder o foco (seção 4, UX-69). Falta corrigir |
-| P-350 | 1 | seguranca | ux e desenvolvedor | baixa | "Apagar tudo?" não diz que os comentários e os grupos também são apagados (RN-85) | decidida por Produto (rodada 2): vale o texto proposto por Segurança (RN-85, CA-109). UX confirma, nos dois diálogos (seção 2, UX-70). Falta corrigir |
-| P-351 | 1 | seguranca | desenvolvedor | baixa | O CLI do Supabase manda dados de uso para fora a cada comando. É ferramenta de desenvolvimento: nada do app nem de quem o usa | decidida por Produto (rodada 2): desligar em `globalSetup.ts` agora e no CI quando existir. A linha no `CLAUDE.md` espera o ok do usuário; o Expo fica para depois. Falta corrigir |
-| P-360 | 2 | design | desenvolvedor | média | Na tela do objetivo, o risco nasce atrás do rodapé, depois da meta: dá para recomeçar o plano sem ver "Prazo curto" (`3-design.md`, 4.3) | aberta |
+| P-340 | 1 | qa | desenvolvedor | média | Na tela do objetivo, a meta digitada continua no campo depois de trocar a distância: "Sua meta para 21,1 km", 55:00. A prévia e o plano ficam com 2:06:10 (RN-78, RN-81) | corrigida (rodada 2): outra distância válida troca a meta na hora, no campo, na prévia e no plano |
+| P-341 | 1 | qa | desenvolvedor | média | "Mudar para {data}" ou a semana mais leve, em "Mudar o plano", que não consegue salvar: abre o Hoje sem dizer nada (`2-ux.md`, 1.7) | corrigida (rodada 2): a folha da data, a da semana mais leve e "Mudar treino" só fecham depois de gravar |
+| P-342 | 1 | qa | desenvolvedor | média | Com o plano concluído, "Mudar o plano" do Perfil não leva a lugar nenhum: falta a data e não há como escolhê-la, ou "Ver o que muda" não responde (UX-46, RN-79) | corrigida (rodada 2): o Perfil diz "Montar um plano novo". Com o plano terminado, "Mudar o plano" fecha no Hoje, também pelo endereço |
+| P-343 | 1 | qa | desenvolvedor | baixa | Data que deixou de caber muda sem dizer por quê, se a pessoa trocou outra resposta e não passou pela tela do objetivo (RN-78) | corrigida (rodada 2): a mesma frase na linha da data, em "Datas" e na prévia |
+| P-344 | 1 | qa | desenvolvedor | baixa | Na semana de hoje, os dias em que o app ficou fechado aparecem como "Descanso" na faixa (RN-89). É o limite conhecido do `4a-motor.md` | corrigida (rodada 2): a semana guarda o dia em que ganhou treinos (ADR 0266). Estado salvo sem isso fica como está |
+| P-345 | 1 | qa | desenvolvedor | baixa | Meta apagada e "voltar": a tela única mostra "Meta de 0:00" | corrigida (rodada 2): volta a última válida, na tela do objetivo e na do tempo recente |
+| P-346 | 1 | qa | desenvolvedor | baixa | Na web, a seta no limite não se diz indisponível ao leitor de tela (`2-ux.md`, seção 4) | corrigida (rodada 2): `aria-disabled` direto no elemento, e o foco fica na seta. No iPhone e no Android, com a P-312 |
+| P-350 | 1 | seguranca | ux e desenvolvedor | baixa | "Apagar tudo?" não diz que os comentários e os grupos também são apagados (RN-85) | corrigida (rodada 2), nos dois diálogos |
+| P-351 | 1 | seguranca | desenvolvedor | baixa | O CLI do Supabase manda dados de uso para fora a cada comando. É ferramenta de desenvolvimento: nada do app nem de quem o usa | corrigida (rodada 2) em `globalSetup.ts`. Faltam o CI, quando existir, e a linha no `CLAUDE.md`, que espera o ok do usuário |
+| P-360 | 2 | design | desenvolvedor | média | Na tela do objetivo, o risco nasce atrás do rodapé, depois da meta: dá para recomeçar o plano sem ver "Prazo curto" (`3-design.md`, 4.3) | corrigida (rodada 2): o risco vem 8 abaixo da data. Em 375, o título termina em 533, e o rodapé começa em 559 |
+| P-361 | 2 | desenvolvedor | desenvolvedor | baixa | A prévia de uma data nova deixa de mostrar um dia que muda, num caso raro do sorteio (RN-42.2). Já existia na rodada 1 | aberta: fora do pedido desta rodada |
+| P-362 | 2 | desenvolvedor | ux | baixa | No primeiro passo do plano novo, o leitor de tela diz "Voltar para Fechar". Já existia na 001 | aberta |
 
 As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) continuam lá, porque só fecham no aparelho.
 
@@ -170,6 +172,19 @@ As P-200, P-211 e P-222 da [002](../002-blocos-workout-e-cores/pendencias.md) co
 - Esperado: o risco entre a linha da data e o tempo recente, 8 abaixo da linha (`3-design.md`, 4.3; DS-47). Com isso, o título aparece nas duas telas sem rolar.
 - Causa: em `TelaObjetivo.tsx`, `tela.riscos` vem depois da lista. O `2-ux.md` (1.2) lista os riscos por último, e o `3-design.md` já pedia embaixo da data: vale o do Design, que é quem decide o lugar.
 - A prévia fica como está: quem vem do objetivo já terá visto o risco. Nos passos "Corridas" e "Sua corrida hoje", o risco aparece no próprio passo.
+
+### P-361: um dia que muda e a prévia não mostra
+
+- Passos: `VIDAS=112 SEMENTE=9 npx jest rules-engine/propriedades -t "RN-31.7"`. Com o código da rodada 1 (66d27b6), falha igual.
+- Obtido: pessoa 111, em 12/02/2027, depois de mover um treino da mesma semana: "2027-02-17 muda e a prévia não mostra em mudarData".
+- Esperado: a prévia mostra todo dia que muda (RN-42.2).
+- Evidência: 1 caso em cerca de 3.200 vidas sorteadas, com sete sementes. Não investiguei a causa.
+
+### P-362: "Voltar para Fechar"
+
+- Passos: plano concluído, "Montar um plano novo", leitor de tela no botão do alto.
+- Obtido: "Voltar para Fechar", porque o voltar sempre monta "Voltar para {nome}". Na tela está escrito "Fechar".
+- Esperado: "Fechar".
 
 <!--
 ### P-01: título

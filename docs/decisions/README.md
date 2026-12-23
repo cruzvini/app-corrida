@@ -271,6 +271,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0263 | [Faixa que anda por semana com setas, e marca junto do número do dia](0263-faixa-que-anda-e-marca-junto-do-numero.md) | Aceita |
 | 0264 | [Verde só no sinal de feito, e amarelo sempre como fundo de alerta](0264-verde-no-sinal-e-amarelo-como-fundo.md) | Aceita |
 | 0265 | [No dia sem corrida, a linha do treino desenha a atividade, e a faixa usa o ícone](0265-a-linha-desenha-a-outra-atividade.md) | Aceita |
+| 0266 | [A semana guarda o dia em que ganhou treinos](0266-a-semana-guarda-quando-ganhou-treinos.md) | Aceita |
 
 ## Como criar um novo ADR
 

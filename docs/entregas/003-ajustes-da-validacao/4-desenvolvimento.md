@@ -1,10 +1,60 @@
 # 4. Desenvolvimento: Ajustes da validação
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** desenvolvimento
 - **Partes:** motor em [`4a-motor.md`](4a-motor.md), componentes em [`4b-visual.md`](4b-visual.md) e, aqui, estado e telas. O que está nos dois primeiros não se repete.
 - **Dependência nova:** nenhuma.
+
+## Rodada 2
+
+As dez pendências pedidas estão corrigidas: P-340 a P-346, P-350, P-351 e P-360. Nenhuma dependência nova.
+
+| Pendência | O que mudou | Onde |
+|---|---|---|
+| P-340 | A meta é da última distância **válida**. Outra válida a troca; "Outra" em branco ou com número que não vale, não. O leitor de tela ouve a meta nova depois da frase do rodapé, sem uma calar a outra | `edicao.ts` (motor), `loja.ts`, `TelaObjetivo.tsx` |
+| P-341 | `aplicar` e `naoFazer` agora gravam antes de mostrar, como a prévia do plano. A folha só fecha se salvou; senão, a tarja entra no rodapé e o mesmo botão tenta de novo. Enquanto salva, ela não fecha | `loja.ts`, `FolhaDeMudanca.tsx` |
+| P-342 | Perfil e Plano usam o mesmo rótulo e o mesmo caminho | `TelaPerfil.tsx`, `TelaMudarPlano.tsx` |
+| P-343 | O motivo sai da mesma conta nas três telas | `estado/telas/mudarPlano.ts` |
+| P-344 | A semana guarda o dia em que ganhou treinos ([ADR 0266](../../decisions/0266-a-semana-guarda-quando-ganhou-treinos.md)). Campo opcional, sem migração | `virada.ts`, `consultas.ts` (motor), `faixa.ts`, `plano.ts` |
+| P-345 | Ao sair da tela, meta apagada ou incompleta volta à última válida. Vale também no tempo recente | `metaAoSair` (motor), `loja.ts` |
+| P-346 | O atributo vai direto no elemento: o `Pressable` da web o apaga | `acessibilidade.ts` |
+| P-350, P-351 | Texto novo nos dois diálogos; variável no comando do Supabase | `textos/telas.ts`, `globalSetup.ts` |
+| P-360 | O risco fica embaixo da data | `TelaObjetivo.tsx` |
+
+**Testes.** Cada um falha com o código da rodada 1: conferi voltando `apps` e `packages` para 66d27b6.
+
+| Critério | Teste |
+|---|---|
+| CA-103 a CA-106, CA-108, DS-47 | `telas/mudarPlanoAchados`; o da P-341 mudou, porque agora a folha fica aberta em vez de o Hoje avisar |
+| CA-107 | `rules-engine/faixa` e `estado/telas`; e o sorteio de vidas compara cada dia da faixa com os dias em que o app abriu |
+| CA-109 | `telas/replanejar` e `telas/appleWatch` |
+| UX-69 | `componentes/acessibilidade`, e o navegador |
+| P-351 | **sem teste na suíte**: os de integração pedem Docker. Provei com um `npx` de mentira, que recebe a variável com a correção e não recebe sem ela |
+
+**No navegador**, em 375 × 667 e 390 × 844, claro e escuro, sem erro no console. Olhei as capturas:
+
+- P-360: em 375, o título do risco vai de 509 a 533, e o rodapé começa em 559.
+- P-341: a tarja vai de 558 a 589 na folha da data, em 375. Os botões não saem do lugar em nenhuma das três folhas.
+- P-344: "App fechado" em 11 não encosta no vizinho, com quatro dias seguidos.
+- P-346: `aria-disabled="true"` no limite, com o foco na seta, e o atributo sai quando ela volta a valer.
+
+**Leituras que adotei**
+
+| Ponto | Leitura |
+|---|---|
+| Meta de volta à distância do plano | se a pessoa só abriu "Outra" e voltou, a digitada continua, porque a distância não trocou |
+| "Última válida" | a que estava no campo quando ela começou a digitar. Sair do campo com uma meta inteira faz dela a última |
+| Distância que falta ou não vale | a linha da tela única não mostra meta |
+| Setup do primeiro plano | não mudou: lá não há plano de onde a meta voltar |
+
+**Limites:** o iPhone de verdade continua na P-312: leitor de tela, fila de anúncios e a folha da data com o calendário do sistema.
+
+**Achei e não mexi:** P-361 e P-362, baixas, que já existiam.
+
+**Comandos:** `lint`, `format:check`, `typecheck` e `test:unit` verdes, com 1.674 testes. Pacotes de iOS e web exportados, a web com `--clear`.
+
+Daqui para baixo, o parecer da rodada 1.
 
 ## O que mudou
 
@@ -67,7 +117,7 @@ Os textos que não estavam no `2-ux.md` são três, na P-331.
 ## Limites
 
 - **Nada em aparelho:** gesto, teclado, leitor de tela e vibração continuam na P-312. O gesto da faixa foi simulado na galeria (4b), e não de novo no Hoje.
-- **Folha da data e da semana mais leve:** fecham e gravam depois, como na 002. Se não salvar, a mudança volta e o Hoje diz.
+- **Folha da data e da semana mais leve:** fechavam e gravavam depois. Mudou na rodada 2 (P-341).
 - **Android:** o diálogo de data é do sistema e não mostra "Entra junto com o que você já mudou."
 - **Voltar do segundo plano no mesmo dia** mantém a semana em que a pessoa estava. Só abrir o app de novo ou virar o dia volta a hoje.
 - **Plano concluído** continua sem faixa, como antes: as semanas dele estão no Plano.
