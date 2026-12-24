@@ -1,0 +1,95 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Entrega 004, protótipo da faixa</title>
+<!-- Só a faixa do Hoje. Dados inventados. Ícones: Phosphor (MIT). Letras: Barlow. Os dois vêm dos pacotes do app: rode npm install antes. -->
+<style>
+@font-face{font-family:B;font-weight:500;src:url(../../../node_modules/@expo-google-fonts/barlow/500Medium/Barlow_500Medium.ttf)}
+@font-face{font-family:B;font-weight:600;src:url(../../../node_modules/@expo-google-fonts/barlow/600SemiBold/Barlow_600SemiBold.ttf)}
+@font-face{font-family:BC;font-weight:700;src:url(../../../node_modules/@expo-google-fonts/barlow-condensed/700Bold/BarlowCondensed_700Bold.ttf)}
+.claro{--fundo:#F7F5F3;--superficie:#E9E6E3;--texto:#1C191A;--sec:#5E5859;--traco:#C40D23;--borda:transparent}
+.escuro{--fundo:#121011;--superficie:#272426;--texto:#F7F4F3;--sec:#B3ADAD;--traco:#FF6B76;--borda:#857F81}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#9a9a9a;font:500 14px/20px B;color:#111;padding:24px}
+h1{font:600 24px/30px B}h2{font:600 19px/26px B;margin:32px 0 4px}p{max-width:760px}
+.fila{display:flex;flex-wrap:wrap;gap:24px;align-items:flex-start;margin-top:12px}figcaption{font:600 13px/18px B;margin-bottom:6px}
+/* A faixa. --e é a letra do aparelho, e nas sete colunas fica em 1 até a semana rolar por dentro (130%); --i, a dos ícones (até 1,6); --n, a da distância (até 1,5). */
+.fx{background:var(--fundo);color:var(--texto);--e:1;overflow:hidden}.fx,.dias{--i:min(var(--e),1.6);--n:min(var(--e),1.5)}
+.cab{display:flex;height:max(44px,calc(38px*var(--n)));padding:0 8px;align-items:center}
+.cab .se{width:44px;height:44px;display:grid;place-items:center}.cab .no{opacity:.35}
+.cab .nm{flex:1;text-align:center;white-space:nowrap;font:600 calc(15px*var(--n))/calc(21px*var(--n)) B}
+.cab .vo{display:block;color:var(--traco);font:600 calc(13px*var(--n))/calc(17px*var(--n)) B}
+.dias{display:flex;padding:0 12px}.rola{overflow-x:auto;scrollbar-width:none}
+.dia{flex:none;padding:7px 0;border-radius:12px;white-space:nowrap;display:flex;flex-direction:column;align-items:center}
+.dia[onclick]{cursor:pointer}.dia[onclick]:not(.hj):active{background:var(--superficie)}
+.hj{background:#2A2729;box-shadow:inset 0 0 0 1.5px var(--borda);--texto:#FFF;--sec:#D8D3D4;color:#FFF}
+.l1,.l3{font:500 calc(13px*var(--e))/calc(17px*var(--e)) B;height:calc(17px*var(--e))}
+.l1{color:var(--sec)}.l1 b{font-weight:600;color:var(--texto)}.apagado .l1 b{color:inherit}
+.l2{height:calc(30px*var(--n));margin-top:4px;display:flex;align-items:center;justify-content:center}
+.km{font:700 calc(28px*var(--n))/calc(30px*var(--n)) BC}.min{font:500 calc(11px*var(--e))/calc(17px*var(--e)) B;color:var(--sec);margin-left:2px}.med{display:flex;align-items:baseline}
+.l2 .ic{position:relative;top:1px}
+.l3{margin-top:1px}.forte{font-weight:600}.ap{color:var(--sec)}.l3.ap,.l4.pal{font-size:calc(11px*var(--e));letter-spacing:-.2px}
+.l4{height:max(calc(18px*var(--i)),calc(17px*var(--e)));margin-top:3px;display:flex;align-items:center;gap:3px}
+.l4.pal{align-items:flex-start;line-height:calc(17px*var(--e));position:relative;top:-3px}
+.ic{display:block;flex:none}.ic svg{display:block;width:100%;height:100%}
+.txt{height:69px;margin:0 12px 7px;text-align:center}.txt.livre{height:auto;min-height:69px}
+.txt b{display:block;font:600 calc(17px*var(--e))/calc(24px*var(--e)) B}.txt span{display:block;font:500 calc(15px*var(--e))/calc(21px*var(--e)) B}
+.cinza{filter:grayscale(1)}.lupa{zoom:3}.leg{font:500 12px/16px B;max-width:96px;text-align:center;margin-top:6px}
+.est{display:flex;flex-direction:column;align-items:center;width:104px}
+</style></head><body><div id="app"></div>
+<script>
+const IC={"dir":"m184.49 136.49-80 80a12 12 0 0 1-17-17L159 128 87.51 56.49a12 12 0 1 1 17-17l80 80a12 12 0 0 1-.02 17","esq":"M168.49 199.51a12 12 0 0 1-17 17l-80-80a12 12 0 0 1 0-17l80-80a12 12 0 0 1 17 17L97 128Z","feito":"M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24m45.66 85.66-56 56a8 8 0 0 1-11.32 0l-24-24a8 8 0 0 1 11.32-11.32L112 148.69l50.34-50.35a8 8 0 0 1 11.32 11.32","nao":"M168.49 104.49 145 128l23.52 23.51a12 12 0 0 1-17 17L128 145l-23.51 23.52a12 12 0 0 1-17-17L111 128l-23.49-23.51a12 12 0 0 1 17-17L128 111l23.51-23.52a12 12 0 0 1 17 17ZM236 128A108 108 0 1 1 128 20a108.12 108.12 0 0 1 108 108m-24 0a84 84 0 1 0-84 84 84.09 84.09 0 0 0 84-84","sem":"M128 24a104 104 0 1 0 104 104A104.11 104.11 0 0 0 128 24m0 168a12 12 0 1 1 12-12 12 12 0 0 1-12 12m8-48.72v.72a8 8 0 0 1-16 0v-8a8 8 0 0 1 8-8c13.23 0 24-9 24-20s-10.77-20-24-20-24 9-24 20v4a8 8 0 0 1-16 0v-4c0-19.85 17.94-36 40-36s40 16.15 40 36c0 17.38-13.76 31.93-32 35.28","barra":"M244 116V88a20 20 0 0 0-20-20h-16v-4a20 20 0 0 0-20-20h-24a20 20 0 0 0-20 20v52h-32V64a20 20 0 0 0-20-20H68a20 20 0 0 0-20 20v4H32a20 20 0 0 0-20 20v28a12 12 0 0 0 0 24v28a20 20 0 0 0 20 20h16v4a20 20 0 0 0 20 20h24a20 20 0 0 0 20-20v-52h32v52a20 20 0 0 0 20 20h24a20 20 0 0 0 20-20v-4h16a20 20 0 0 0 20-20v-28a12 12 0 0 0 0-24M36 164V92h12v72Zm52 24H72V68h16Zm96 0h-16V68h16Zm36-24h-12V92h12Z","nado":"m90.44 108.6 6.24-6.24A83.54 83.54 0 0 0 56.24 92H40a12 12 0 0 1 0-24h16.24a107.28 107.28 0 0 1 76.36 31.64l40.25 40.25c10.74.27 22.11-3.64 35.49-14.73a12 12 0 1 1 15.32 18.47C205.49 158.7 189.06 164 174.15 164c-19.76 0-36.86-9.29-51.88-17.45-25.06-13.61-44.86-24.36-74.61.31a12 12 0 1 1-15.32-18.48c21.73-18.02 40.96-22.06 58.1-19.78M140 72a36 36 0 1 1 36 36 36 36 0 0 1-36-36m24 0a12 12 0 1 0 12-12 12 12 0 0 0-12 12m44.34 109.16c-29.75 24.67-49.55 13.92-74.61.3-26.35-14.3-59.14-32.11-101.39 2.93a12 12 0 1 0 15.32 18.47c29.75-24.66 49.55-13.92 74.61-.3 15 8.15 32.12 17.44 51.88 17.44 14.91 0 31.34-5.29 49.51-20.36a12 12 0 0 0-15.32-18.48","bike":"M168 84a32 32 0 1 0-32-32 32 32 0 0 0 32 32m0-40a8 8 0 1 1-8 8 8 8 0 0 1 8-8m36 96a40 40 0 1 0 40 40 40 40 0 0 0-40-40m0 56a16 16 0 1 1 16-16 16 16 0 0 1-16 16M54 136a42 42 0 1 0 42 42 42 42 0 0 0-42-42m0 60a18 18 0 1 1 18-18 18 18 0 0 1-18 18m134-68h-36a12 12 0 0 1-8.49-3.51L120 101l-15 15 31.52 31.51A12 12 0 0 1 140 156v48a12 12 0 0 1-24 0v-43l-36.49-36.51a12 12 0 0 1 0-17l32-32a12 12 0 0 1 17 0L157 104h31a12 12 0 0 1 0 24","func":"M219.71 117.38a12 12 0 0 0-7.25-8.52l-51.18-20.47 10.59-70.61a12 12 0 0 0-20.64-10l-112 120a12 12 0 0 0 4.31 19.33l51.18 20.47-10.59 70.64a12 12 0 0 0 20.64 10l112-120a12 12 0 0 0 2.94-10.84M113.6 203.55l6.27-41.77a12 12 0 0 0-7.41-12.92l-43.72-17.49 73.66-78.92-6.27 41.77a12 12 0 0 0 7.41 12.92l43.72 17.49Z","bola":"M128 20a108 108 0 1 0 108 108A108.12 108.12 0 0 0 128 20m71.88 151.42h-24L166.1 158l11.3-32.94 15.75-5.06 18.6 14.26a83.4 83.4 0 0 1-11.87 37.16M44.25 134.21 62.85 120l15.75 5.11L89.9 158l-9.75 13.42h-24a83.4 83.4 0 0 1-11.9-37.21m67.6 13.79-9.54-27.77L128 102.56l25.69 17.67-9.54 27.77Zm80.66-73.73-6.78 22.85-15.81 5.14L140 81.69V65.46l21.22-14.59a84.3 84.3 0 0 1 31.29 23.4m-97.73-23.4L116 65.46v16.23l-29.92 20.57-15.81-5.14-6.78-22.85a84.3 84.3 0 0 1 31.29-23.4m13.58 158.79-8.62-24.37 9.65-13.29h37.22l9.65 13.29-8.62 24.37a83.6 83.6 0 0 1-39.28 0","ioga":"M128 84a36 36 0 1 0-36-36 36 36 0 0 0 36 36m0-48a12 12 0 1 1-12 12 12 12 0 0 1 12-12m100 72a12 12 0 0 1-12 12h-76v16.09L188.73 157a12 12 0 0 1 7.27 11v48a12 12 0 0 1-24 0v-40.09l-41.67-17.86L56 224.92a12 12 0 0 1-16-17.84l76-68.42V120H40a12 12 0 0 1 0-24h176a12 12 0 0 1 12 12","corre":"M152 92a36 36 0 1 0-36-36 36 36 0 0 0 36 36m0-48a12 12 0 1 1-12 12 12 12 0 0 1 12-12m76 93.4a12 12 0 0 1-7 10.91 66 66 0 0 1-21.47 3.78c-14 0-34.25-3.82-59.77-19a177 177 0 0 1-10.27 21C153.12 162.83 188 183.8 188 232a12 12 0 0 1-24 0c0-18.69-6.95-33.06-21.26-43.94-9.16-7-19.55-11-27.43-13.34-.81 1-1.64 2-2.5 2.95-20 22.87-44.82 34.76-72.25 34.76a97 97 0 0 1-9.75-.49 12 12 0 1 1 2.39-23.88c52.3 5.22 77.48-45.92 85.79-67.75-34.19-17.85-55.25-1.53-55.48-1.31a12 12 0 0 1-15-18.72C50.08 99 88 69.44 142.75 106.62c43.1 29.31 68.1 19.92 68.5 19.76a12 12 0 0 1 16.75 11Z"};
+// Peças ------------------------------------------------------------------------------------------
+const ic=(n,t,cor)=>`<i class="ic" data-i="${n}" style="width:calc(${t}px*var(--i));height:calc(${t}px*var(--i));color:${cor}"><svg viewBox="0 0 256 256" fill="currentColor">${n==='feito'?'<circle cx="128" cy="128" r="77" fill="#FFF"/>':''}<path d="${IC[n]}"/></svg></i>`;
+const COR={feito:'#0E9448',nao:'var(--sec)',sem:'var(--texto)'},SINAL={v:'feito',x:'nao','?':'sem'};
+const sinal=(s,t)=>ic(SINAL[s],t,COR[SINAL[s]]);
+// [nome, tom, desenho]. Tom: c corrida, p puxada, a outra atividade.
+const T={Leve:['Leve','c'],Longao:['Longão','p'],Acelera:['Acelera','p'],Limiar:['Limiar','p'],Tiros:['Tiros','p'],Ritmo:['Ritmo','p'],Corrida:['Corrida','c'],Objetivo:['Objetivo','p'],
+ Superior:['Superior','a','barra'],Inferior:['Inferior','a','barra'],Natacao:['Natação','a','nado'],Bike:['Bike','a','bike'],Funcional:['Funcional','a','func'],Bola:['Bola','a','bola'],Ioga:['Ioga','a','ioga']};
+const CL={c:'',p:'forte',a:'ap'};
+// "Longao 12,5 x": tipo, medida e situação. O primeiro é o principal (RN-95).
+const ler=s=>{const m=s.match(/^(\S+?)(?: ([\d,]+)( min)?)?(?: ([vx?]))?$/);return {t:T[m[1]],km:m[2],min:m[3],s:m[4]}};
+function coluna(d,larg){
+ const {dia,n,hoje,tr=[],vazio}=d;const [a,b]=tr.map(ler);let l2='',l3='',l4='',c4='l4';
+ if(a){l2=a.s?sinal(a.s,28):a.km?`<span class="med"><span class="km">${a.km}</span>${a.min?'<span class="min">min</span>':''}</span>`:ic(a.t[2],30,'var(--sec)');
+  l3=`<div class="l3 ${CL[a.t[1]]}">${a.t[0]}</div>`;
+  if(b)l4=ic(b.t[2]??'corre',18,'var(--sec)')+(b.s?sinal(b.s,16):'')}
+ else if(vazio==='sem'){l3='<div class="l3 ap">Sem</div>';l4='plano';c4+=' pal ap'}
+ else if(vazio==='app'){l3='<div class="l3 ap">App</div>';l4='fechado';c4+=' pal ap'}
+ else if(vazio==='apagado')return `<div class="dia apagado" style="width:${larg}px;padding-bottom:0"><div class="l1">${dia} <b>${n}</b></div><div style="height:4px"></div></div>`;
+ else if(vazio!=='nada')l3='<div class="l3 ap">Descanso</div>';
+ return `<div class="dia ${hoje?'hj':''}" ${hoje&&tr[0]&&d.troca?'onclick="trocar(this)"':''} style="width:${larg}px"><div class="l1">${hoje?'<b>Hoje</b>':`${dia} <b>${n}</b>`}</div><div class="l2">${l2}</div>${l3||'<div class="l3"></div>'}<div class="${c4}">${l4}</div></div>`}
+// Dias de exemplo.
+const D=['Seg','Ter','Qua','Qui','Sex','Sáb','Dom'];
+function faixa({titulo,dias,hoje=3,de=21,txt,volta,noFim},{larg=375,tema='claro',e=1,cinza,troca}={}){
+ const gde=e>=1.3,col=gde?Math.max(100,56*e):(larg-24)/7,h=hoje;
+ const cs=dias.map((x,i)=>coluna({dia:D[i],n:de+i>31?de+i-31:de+i,hoje:i===h,troca,...(typeof x==='string'?(x[0]==='!'?{vazio:x.slice(1)}:{tr:x?x.split(' + '):[]}):x)},col)).join('');
+ return `<div class="fx ${tema} ${gde?'gde':''} ${cinza?'cinza':''}" style="width:${larg}px;--e:${e}"><div class="cab"><span class="se">${ic('esq',20,'var(--texto)')}</span><span class="nm">${titulo}${volta?'<span class="vo">Voltar a hoje</span>':''}</span><span class="se ${noFim?'no':''}">${ic('dir',20,'var(--texto)')}</span></div><div class="${gde?'rola':''}"><div class="dias" style="--e:${gde?e:1};${gde?`width:${col*7+24}px`:''}">${cs}</div></div>${txt?`<div class="txt ${e>1?'livre':''}">${txt}</div>`:''}</div>`}
+function trocar(el){const f=el.closest('figure');f.dataset.feito=f.dataset.feito?'':'1';f.querySelector('.alvo').innerHTML=interativa(f.dataset.feito)}
+// Semanas ----------------------------------------------------------------------------------------
+const COMUM={titulo:'Semana 10, 21 a 27 dez',dias:['Leve 7 x + Superior v','Tiros 7 v','Leve 5,5 ? + Natacao x','Limiar 7,5 + Superior v','Inferior','','Longao 12,5']};
+const CHEIA={titulo:'Semana 12, 21 a 27 dez',dias:['Longao 12,5 x','Leve 10,5 ? + Inferior v','Acelera 10,5 v + Superior x','Longao 32,5 + Superior x','Superior x','Objetivo 42,2','Corrida 34 min + Inferior']};
+const RARA={titulo:'Semana 11, 21 a 27 dez',dias:['Superior v + Natacao ?','Bike ?','Leve 7 x + Tiros 5 v','Limiar 7,5 v + Superior','Longao 12,5 + Leve x','Superior + Natacao','Ritmo 22,5 + Ioga']};
+const LARGA={titulo:'Semana 13, 21 a 27 dez',dias:['Longao 32,5 + Superior','Longao 28,5 + Superior','Longao 30,5 + Superior','Longao 26,5 + Superior','Longao 24,5 + Superior','Objetivo 42,2','Longao 32,5 + Superior'],hoje:-1};
+const SEGUIDOS={titulo:'Semana 3, 21 a 27 dez',hoje:4,dias:['Corrida 40 min','Corrida 40 min','','','','Funcional','Natacao']};
+const SEM={titulo:'21 a 27 dez',dias:['!sem','!sem','!sem','Leve 5','','Leve 6,5','Longao 8']};
+const APP={titulo:'Semana 9, 14 a 20 dez',de:14,hoje:-1,volta:1,dias:['Leve 7 v','Tiros 7 ?','!app','!app','!app','!app','!app']};
+const MISTA={titulo:'28 dez a 3 jan',de:28,hoje:-1,volta:1,dias:['Leve 7','','Limiar 7,5','','!nada','!nada','!nada']};
+const FUT={titulo:'Semana 11, 11 a 17 jan',de:11,hoje:-1,volta:1,noFim:1,dias:Array(7).fill('!apagado'),txt:'<b>27,5 km, longão de 9,5 km</b><span>Objetivo: 10 km, domingo, 17 jan</span><span class="ap">Os treinos de cada dia aparecem uma semana antes.</span>'};
+const interativa=f=>['claro','escuro'].map(tema=>faixa({...COMUM,dias:COMUM.dias.map((x,i)=>i===3&&f?'Limiar 7,5 v + Superior v':x)},{tema,troca:1,larg:390})).join('<div style="height:12px"></div>');
+const ESTADOS=[['Corrida prevista','Limiar 7,5'],['Corrida e caminhada','Corrida 34 min'],['Outra atividade','Superior'],['Feito','Tiros 7 v'],['Não feito','Leve 7 x'],['Sem resposta','Leve 7 ?'],['Atividade feita','Natacao v'],['Prevista e outra prevista','Longao 32,5 + Superior'],['Prevista e outra feita','Longao 32,5 + Superior v'],['Dois não feitos','Leve 7 x + Superior x'],['Feita e outra sem resposta','Acelera 10,5 v + Inferior ?'],['Duas atividades','Superior + Natacao'],['Longão no dia do leve não feito','Longao 12,5 + Leve x'],['O mesmo, com superiores','Longao 12,5 + Superior'],['Objetivo','Objetivo 42,2'],['Descanso',''],['Fora de um plano','!sem'],['App fechado','!app'],['Ainda sem detalhe','!nada'],['Hoje, previsto','h:Limiar 7,5 + Superior'],['Hoje, feito','h:Limiar 7,5 v + Superior'],['Hoje, não feito','h:Leve 7 x + Superior v'],['Hoje, descanso','h:']];
+const fig=(t,h)=>`<figure><figcaption>${t}</figcaption><div class="alvo">${h}</div></figure>`;
+const duas=(s,t,o={})=>['claro','escuro'].flatMap(tema=>[375,390].map(larg=>fig(`${t}, ${larg}, ${tema}`,faixa(s,{tema,larg,...o})))).join('');
+const estados=tema=>`<div class="fx ${tema}" style="padding:16px;display:flex;flex-wrap:wrap;gap:18px 4px;width:900px">${ESTADOS.map(([l,x],i)=>{const h=x.startsWith('h:');x=h?x.slice(2):x;return `<div class="est">${coluna({dia:D[i%7],n:21+i%7,hoje:h,...(x[0]==='!'?{vazio:x.slice(1)}:{tr:x?x.split(' + '):[]})},50.14)}<div class="leg ap">${l}</div></div>`}).join('')}</div>`;
+const pares=(tema,cinza)=>`<div class="fx ${tema} ${cinza?'cinza':''}" style="padding:12px;display:grid;grid-template-columns:repeat(4,auto);gap:10px 18px;width:max-content">${['corre','ioga','nado','bike','barra','func','bola'].map(n=>['','v','x','?'].map(s=>`<div class="l4" style="margin:0">${ic(n,18,'var(--sec)')}${s?sinal(s,16):''}</div>`).join('')).join('')}</div>`;
+app.innerHTML=`<h1>Faixa de dias mais limpa</h1><p>Uma coluna por dia: data, destaque, nome e o segundo treino. Toque em "Hoje" na primeira faixa para marcar e desmarcar.</p>
+<h2>Marcar o treino de hoje</h2><div class="fila">${fig('390, claro e escuro',interativa(''))}</div>
+<h2>Semana comum</h2><div class="fila">${duas(COMUM,'Comum')}</div>
+<h2>Semana mais cheia</h2><div class="fila">${duas(CHEIA,'Mais cheia')}</div>
+<h2>Casos raros</h2><div class="fila">${duas(RARA,'Raros')}</div>
+<h2>O pior caso em largura</h2><div class="fila">${duas(LARGA,'Dezenas com decimal')}${duas(SEGUIDOS,'Iguais em seguida')}${fig('360, Android estreito',faixa(LARGA,{larg:360}))}${fig('360, Android estreito',faixa(SEGUIDOS,{larg:360}))}</div>
+<h2>Dias sem treino</h2><div class="fila">${duas(SEM,'Antes do plano')}${duas(APP,'App fechado')}${duas(MISTA,'Fim ainda sem detalhe')}${duas(FUT,'Semana sem os dias')}</div>
+<h2>Todos os estados</h2><div class="fila">${estados('claro')}${estados('escuro')}</div>
+<h2>O segundo treino, três vezes maior</h2><p>Colunas: previsto, feito, não feito e sem resposta. A primeira linha é a corrida; a segunda, ioga ou pilates.</p><div class="fila">${['claro','escuro'].flatMap(t=>[0,1].map(c=>`<div class="lupa">${pares(t,c)}</div>`)).join('')}</div>
+<h2>Sem cor</h2><div class="fila">${duas(CHEIA,'Mais cheia',{cinza:1})}</div>
+<h2>Letra do aparelho</h2><div class="fila">${[1.12,1.24,1.3,2].flatMap(e=>[COMUM,SEM,APP,FUT].map(s=>fig(`${Math.round(e*100)}%, 375`,faixa(s,{e})))).join('')}</div>`;
+// Com letra grande, a semana abre em hoje.
+document.querySelectorAll('.rola').forEach(r=>{const h=r.querySelector('.hj');if(h)r.scrollLeft=h.offsetLeft-r.offsetLeft+h.offsetWidth/2-r.clientWidth/2});
+</script></body></html>
