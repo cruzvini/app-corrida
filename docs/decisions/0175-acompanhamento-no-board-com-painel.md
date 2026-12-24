@@ -1,6 +1,6 @@
 # ADR 0175: Acompanhamento do projeto no board do GitHub, com painel em artifact
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0268)
 - **Data:** 2026-11-13
 
 ## Contexto

@@ -180,8 +180,8 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0172 | [Adiar objetivo com o seletor de data do sistema](0172-adiar-objetivo-com-seletor-nativo.md) | Aceita |
 | 0173 | [Cabeçalho do detalhe do plano igual ao card do objetivo](0173-cabecalho-do-detalhe-do-plano.md) | Aceita (revisada pelo ADR 0241) |
 | 0174 | [Contexto do plano no Piu com o ícone da aba Plano](0174-contexto-do-plano-no-piu.md) | Aceita |
-| 0175 | [Acompanhamento do projeto no board do GitHub, com painel em artifact](0175-acompanhamento-no-board-com-painel.md) | Aceita |
-| 0176 | [Coluna Revisão para issue com PR aguardando merge](0176-coluna-revisao-para-pr-aberto.md) | Aceita |
+| 0175 | [Acompanhamento do projeto no board do GitHub, com painel em artifact](0175-acompanhamento-no-board-com-painel.md) | Aceita (revisada pelo ADR 0268) |
+| 0176 | [Coluna Revisão para issue com PR aguardando merge](0176-coluna-revisao-para-pr-aberto.md) | Aceita (revisada pelo ADR 0268) |
 | 0177 | [Linha de mensagem com ponto de não lida, sem avatar](0177-linha-de-mensagem.md) | Aceita |
 | 0178 | [Propostas aguardando você com a mesma linha, numa seção no topo](0178-propostas-aguardando-na-mesma-linha.md) | Aceita |
 | 0179 | [Cabeçalho da mensagem com a assinatura do Piu acima do título](0179-cabecalho-da-mensagem.md) | Aceita |
@@ -273,6 +273,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0265 | [No dia sem corrida, a linha do treino desenha a atividade, e a faixa usa o ícone](0265-a-linha-desenha-a-outra-atividade.md) | Aceita |
 | 0266 | [A semana guarda o dia em que ganhou treinos](0266-a-semana-guarda-quando-ganhou-treinos.md) | Aceita |
 | 0267 | [CI com cinco checks agora, e o E2E com o card dele](0267-ci-com-cinco-checks-e-e2e-depois.md) | Aceita |
+| 0268 | [Board do projeto no Trello](0268-board-no-trello.md) | Aceita |
 
 ## Como criar um novo ADR
 

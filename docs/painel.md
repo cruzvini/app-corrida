@@ -1,5 +1,7 @@
 # Painel do projeto
 
+> **Parado desde 2026-12-24.** O andamento passou para o Trello, e o painel ainda lê o board antigo do GitHub. Falta decidir se ele passa a ler o Trello ou se sai ([ADR 0268](decisions/0268-board-no-trello.md)).
+
 Painel com o status geral do App Corrida (ADR 0175): https://claude.ai/artifact/7jmp7fw9ffnpsSktXgfDkY (privado).
 
 Ele mostra:
