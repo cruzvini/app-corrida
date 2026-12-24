@@ -275,6 +275,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0267 | [CI com cinco checks agora, e o E2E com o card dele](0267-ci-com-cinco-checks-e-e2e-depois.md) | Aceita |
 | 0268 | [Board do projeto no Trello](0268-board-no-trello.md) | Aceita |
 | 0269 | [Na faixa, o que passou mostra só o sinal, e o que vem mostra a distância](0269-o-que-passou-mostra-so-o-sinal.md) | Aceita |
+| 0270 | [Só o merge pede a aprovação do usuário](0270-so-o-merge-pede-aprovacao.md) | Aceita |
 
 ## Como criar um novo ADR
 
