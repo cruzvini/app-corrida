@@ -1,6 +1,6 @@
 # ADR 0123: Todos os quality gates rodam e bloqueiam o merge em todo PR
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0267)
 - **Data:** 2026-10-29
 - **Complementa:** [ADR 0011](0011-estrategia-de-testes-piramide.md), [ADR 0122](0122-repositorio-publico.md)
 

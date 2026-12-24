@@ -49,6 +49,7 @@ tests/                  Testes (pasta dedicada)
 docs/decisions/         ADRs
 docs/entregas/          Pedido, pareceres e pendências de cada entrega
 .claude/agents/         Os sete agentes da esteira
+.github/                CI (GitHub Actions)
 ```
 
 ## Comandos
@@ -66,3 +67,4 @@ Todos rodam na raiz, com o Node 24 (ADR 0130). O `.npmrc` tem `engine-strict`, e
 - Supabase local: com o Docker Desktop no ar, `npx supabase start` sobe o ambiente, `npx supabase status` mostra as URLs e as chaves locais, e `npx supabase stop` derruba tudo. O CLI é uma devDependency fixada (ADR 0227). Migrations: TBD (épico #4).
 - Testes de integração: `npm run test:integration`, com o Supabase local no ar. Os testes ficam em `tests/integration/` e usam o `criarClienteAdmin()` de `tests/integration/supabase.ts` (ADR 0228). A URL e a chave vêm de `SUPABASE_URL` e `SUPABASE_SECRET_KEY` ou, sem elas, do `supabase status` (ADR 0229).
 - Testes E2E: TBD (card #20)
+- CI: `.github/workflows/ci.yml` roda em todo PR para a `main` o lint com a formatação, o typecheck, a busca de segredos, os testes unitários e os de integração (ADR 0267). A cobertura por pacote sai no resumo da execução. O E2E entra com o card #20.

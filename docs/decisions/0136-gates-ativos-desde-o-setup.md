@@ -1,6 +1,6 @@
 # ADR 0136: Todos os quality gates ativos desde o setup, com testes de fumaça
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0267)
 - **Data:** 2026-10-29
 - **Complementa:** [ADR 0123](0123-gates-obrigatorios-em-todo-pr.md), [ADR 0125](0125-fluxos-cobertos-pelo-e2e.md)
 

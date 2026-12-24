@@ -67,7 +67,8 @@ const config = {
     '!apps/mobile/src/**/index.ts',
     '!**/*.d.ts',
   ],
-  coverageReporters: ['text', 'text-summary'],
+  // O json-summary alimenta o resumo da CI (scripts/ci/resumo-cobertura.mjs).
+  coverageReporters: ['text', 'text-summary', 'json-summary'],
 
   // Mínimo de linhas e de branches por pacote (ADR 0124). A chave é uma pasta, então o Jest
   // soma os arquivos dela, em vez de cobrar o mínimo de cada arquivo.
