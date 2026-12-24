@@ -1,4 +1,5 @@
-// A faixa do Hoje: situação de cada treino (RN-87) e as semanas para os dois lados (RN-89).
+// A faixa do Hoje: situação de cada treino (RN-87), quem aparece primeiro (RN-95 e RN-96) e as semanas
+// para os dois lados (RN-89).
 import { describe, expect, it } from '@jest/globals';
 
 import {
@@ -13,8 +14,10 @@ import {
   marcarNaoFeito,
   montarPlano,
   somarDias,
+  treinosDoDia,
   type DiaDaFaixa,
   type Estado,
+  type Treino,
 } from '@app-corrida/rules-engine';
 
 import {
@@ -74,6 +77,71 @@ describe('ao abrir', () => {
     ]);
     const feito = valor(marcarFeito(tirada, superiores, em(HOJE)));
     expect(deHoje(feito)).toEqual(['leve naoFeito', 'superiores feito']);
+  });
+});
+
+describe('quem aparece no dia (RN-95 e RN-96)', () => {
+  /** "leve naoFeito": troca os treinos de hoje pelos descritos, nesta ordem. */
+  const comTreinos = (...descritos: string[]): Estado => {
+    const estado = comecar(BASE);
+    const modelo = treinoEm(estado, HOJE);
+    const treinos = descritos.map((descrito, i): Treino => {
+      const [tipo, situacao] = descrito.split(' ') as [Treino['tipo'], Treino['situacao']];
+      return { ...modelo, id: `t${i}`, tipo, situacao };
+    });
+    const plano = estado.plano!;
+    const semanas = plano.semanas.map((semana, i) => (i === 0 ? { ...semana, treinos } : semana));
+    return { ...estado, plano: { ...plano, semanas } };
+  };
+  const naFaixa = (estado: Estado, data = HOJE, hoje = HOJE) =>
+    situacoes(
+      faixaDoHoje(estado, hoje)
+        .semanas.flatMap(({ dias }) => dias)
+        .find((dia) => dia.data === data)!,
+    );
+
+  it.each([
+    ['corrida antes, mesmo não feita', ['superiores feito', 'leve naoFeito'], [1, 0]],
+    ['entre duas corridas, a que vale', ['leve naoFeito', 'longao previsto'], [1, 0]],
+    ['entre duas atividades, a que vale', ['superiores naoFeito', 'natacao feito'], [1, 0]],
+    ['no empate, a ordem do plano', ['natacao previsto', 'superiores previsto'], [0, 1]],
+    ['duas não feitas também empatam', ['leve naoFeito', 'longao naoFeito'], [0, 1]],
+    [
+      'o segundo é o que ainda vale, mesmo que não seja corrida',
+      ['leve naoFeito', 'longao previsto', 'superiores previsto'],
+      [1, 2, 0],
+    ],
+    [
+      'com a única corrida não feita, a atividade que vale vem antes da outra',
+      ['natacao naoFeito', 'superiores feito', 'leve naoFeito'],
+      [2, 1, 0],
+    ],
+  ] as const)('%s', (_, treinos, ordem) => {
+    expect(naFaixa(comTreinos(...treinos))).toEqual(ordem.map((i) => treinos[i]));
+  });
+
+  it('CA-119 e CA-120: o longão no dia de um leve que saiu, com superiores', () => {
+    const inicial = viver(
+      comecar({ ...PLANO_B, atividades: { superiores: 7 } }),
+      HOJE,
+      '2027-01-11',
+    );
+    const hoje = '2027-01-11';
+    const longao = treinoEm(inicial, '2027-01-17', 'longao');
+    const leve = treinoEm(inicial, '2027-01-15', 'leve');
+    const semLeve = mudar(inicial, { tipo: 'tirar', treinoId: leve.id, encaixar: false }, hoje);
+    const trocado = mudar(semLeve, { tipo: 'mover', treinoId: longao.id, para: leve.data }, hoje);
+    expect(naFaixa(trocado, leve.data, hoje)).toEqual([
+      'longao previsto',
+      'superiores previsto',
+      'leve naoFeito',
+    ]);
+    // A folha do dia segue a ordem do plano.
+    expect(treinosDoDia(trocado, leve.data).map(({ tipo }) => tipo)).toEqual([
+      'leve',
+      'longao',
+      'superiores',
+    ]);
   });
 });
 
