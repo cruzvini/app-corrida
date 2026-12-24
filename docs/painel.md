@@ -1,43 +1,43 @@
 # Painel do projeto
 
-> **Parado desde 2026-12-24.** O andamento passou para o Trello, e o painel ainda lê o board antigo do GitHub. Falta decidir se ele passa a ler o Trello ou se sai ([ADR 0268](decisions/0268-board-no-trello.md)).
+Painel com o andamento do Live Run (ADR [0272](decisions/0272-painel-le-o-trello.md)): https://claude.ai/artifact/QUuXtYCCmnMTFUxWPNUndG (privado).
 
-Painel com o status geral do App Corrida (ADR 0175): https://claude.ai/artifact/7jmp7fw9ffnpsSktXgfDkY (privado).
+Ele lê o [board do Trello](https://trello.com/b/CTSU0zLf) quando abre, pelo conector do Trello, e o botão "Atualizar" lê de novo. O board é a fonte da verdade: nada é decidido ou mudado pelo painel.
 
 Ele mostra:
 
-- a etapa atual e a próxima;
-- os épicos na ordem do README;
-- o board por coluna, sem os épicos;
-- os ADRs por dia;
-- os ADRs e os PRs mais recentes;
-- o estado do CI.
+- as etapas do projeto, numa pista em que uma volta é o projeto inteiro;
+- o que pede atenção, quando houver;
+- o board, com busca e filtro por etiqueta;
+- os cards concluídos por semana;
+- o que mudou no board.
 
-O board do GitHub é a fonte da verdade, e o painel é só uma foto dele. Nada é decidido ou mudado pelo painel.
+## O que os cards precisam ter
 
-## Como atualizar
-
-Peça ao Claude "atualiza o painel". Isso também acontece em todo fechamento de tópico. Os passos são:
-
-1. Gerar os dados (requer o `gh` autenticado):
-
-   ```bash
-   node scripts/painel/gerar-dados.mjs <pasta-de-saida>
-   ```
-
-   O script escreve `itens.json`, `prs.json`, `adrs.json` e `ci.json` no formato `{rows, meta}`.
-
-2. Anexar os quatro arquivos ao artifact como assets. Cada upload gera um endereço `/_blob/<id>` novo.
-3. Atualizar os datasets `itens`, `prs`, `adrs` e `ci` do artifact com o novo `source.url` e o novo `updated`.
-4. Apagar os assets antigos que nenhum dataset usa mais.
-
-A página (`files/index.html` no artifact) só muda quando o desenho do painel mudar.
-
-## De onde vem cada dado
-
-| Dataset | Origem |
+| Texto na descrição | Para que serve |
 | --- | --- |
-| `itens` | Issues do repositório com status no GitHub Project "App Corrida". A etapa de cada épico é lida da ordem no `README.md`, e o progresso vem das sub-issues e das listas de tarefas (`- [ ]`) das issues. |
-| `prs` | `gh pr list`, com todos os estados |
-| `adrs` | Arquivos de `docs/decisions/`: número, título, status e data |
-| `ci` | `gh run list` (vazio até o pipeline do card #21) |
+| `Etapa N da ordem do projeto`, no épico | põe o épico na etapa N |
+| `Parte do épico #N`, no card | conta o card no progresso do épico |
+
+## Quando aparece em "Pede atenção"
+
+- Card em Revisão: espera o seu merge.
+- Prazo vencido.
+- Card em andamento sem atividade há 7 dias ou mais. Épico não conta.
+- Épico com todos os cards prontos, que já pode ser fechado.
+- Card em Concluído sem a marca de concluído no Trello.
+
+## Como mudar o painel
+
+O código fica em `scripts/painel/`:
+
+| Arquivo | O que tem |
+| --- | --- |
+| `dados.json` | título e as três leituras do Trello |
+| `dados.js` | como as respostas viram linhas, e as contas |
+| `painel.js`, `painel.css`, `index.html` | o desenho |
+| `montar.mjs` | gera os documentos do artifact, com as fontes do app embutidas |
+
+1. Se alguém editou um texto direto no artifact, trazer a mudança para cá antes.
+2. Gerar os documentos: `node scripts/painel/montar.mjs <pasta-de-saida>`.
+3. Pedir ao Claude para gravar no artifact os que mudaram.

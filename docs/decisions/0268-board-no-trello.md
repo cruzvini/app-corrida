@@ -22,4 +22,4 @@ O ADR 0175 pôs a fonte da verdade no GitHub Project "App Corrida". Na prática,
 
 - O merge não move mais o card sozinho, como fazia o `Closes #n`. Quem abre o PR move para Revisão, e quem faz o merge ou o fechamento move para Concluído.
 - O GitHub Project fica parado. Apagar ou não é decisão do usuário.
-- O painel em artifact lê o GitHub Project (`scripts/painel/gerar-dados.mjs`) e deixa de refletir o andamento. Falta decidir se ele passa a ler o Trello ou se sai.
+- O painel em artifact lê o GitHub Project (`scripts/painel/gerar-dados.mjs`) e deixa de refletir o andamento. Falta decidir se ele passa a ler o Trello ou se sai. Resolvido pelo [ADR 0272](0272-painel-le-o-trello.md).
