@@ -1,6 +1,6 @@
 # ADR 0260: Situação de cada treino na faixa, com feito em verde e alerta em amarelo
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0269)
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** concepção e requisitos
 - **Revisa:** [ADR 0251](0251-paleta-pista.md) (cor do feito e do alerta) e [ADR 0252](0252-faixa-e-listas-so-com-texto.md) (marca do dia com dois treinos)

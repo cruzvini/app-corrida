@@ -4,7 +4,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 
 | ID | Rodada | Aberta por | Responsável | Severidade | O que é | Estado |
 |----|--------|------------|-------------|------------|---------|--------|
-| P-200 | 1 | produto | desenvolvedor e usuário | média | O `.workout` nunca foi aberto num Apple Watch de verdade (RN-71 a 74) | arquivos gerados pelo app prontos para o teste (rodada 1); falta o usuário conferir passos e alertas no relógio. Só fecha no aparelho: não abre rodada e trava o merge (Tech Lead, rodada 2) |
+| P-200 | 1 | produto | desenvolvedor e usuário | média | O `.workout` nunca foi aberto num Apple Watch de verdade (RN-71 a 74) | aberta: o usuário validou em 2026-12-24 que o arquivo **abre corretamente no Apple Watch**. Falta ele dizer se conferiu passos e alertas (Detalhes). Arquivos gerados pelo app prontos para o teste (rodada 1). Só fecha no aparelho: não abre rodada e trava o merge (Tech Lead, rodada 2) |
 | P-201 | 1 | produto | desenvolvedor | média | O código supõe que longão com mais de um bloco tem final moderado, e que objetivo com pace tem meta (RN-60 e RN-66) | **fechada** no QA (rodada 2). Corrigida (rodada 1). Produto confirma (rodada 2): vale o esforço dos blocos e a existência da meta, nunca a contagem (RN-60 e RN-66). A parte da P-241 foi corrigida (rodada 2) |
 | P-202 | 1 | produto | desenvolvedor | média | O plano salvo precisa ganhar os blocos sem virar mudança (RN-69) | **fechada** no QA (rodada 2). Corrigida (rodada 1). Produto confirma (rodada 2): blocos novos não contam como mudança, e as repetições são as salvas (RN-69). A parte da P-250 foi corrigida (rodada 2) |
 | P-203 | 1 | produto | seguranca | média | Primeiro dado que sai do app: conteúdo do arquivo, resto no aparelho e textos da RN-52 (RN-76) | **fechada** em Segurança (rodada 2). Conteúdo, nome, identificador e textos passaram na rodada 1; o momento de apagar, na 2, com a P-244. No aparelho, conferir junto da P-200 |
@@ -35,6 +35,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - Arquivos para testar: limiar de 7,5 km (repetições, zona e pace) e corrida e caminhada, etapa 1 (tempo e 18 passos).
 - Se o relógio recusar, a exportação sai da entrega. Os blocos não dependem dela.
 - Conferir também a versão mínima do iOS e do watchOS.
+- **2026-12-24, validação do usuário:** o `.workout` abre corretamente no Apple Watch. O formato, que era o risco maior, está provado. Antes de fechar, falta confirmar se os passos e os alertas são os do treino.
 
 ### P-201: mais de um bloco não quer dizer final moderado
 

@@ -1,27 +1,28 @@
-// Um dia da faixa (ADRs 0252, 0263 e 0265): as marcas no alto, a distância ou o ícone da atividade,
-// e os nomes curtos. Hoje é a coluna na cor do topo.
+// Um dia da faixa (ADR 0269), em quatro linhas: a data, o destaque, o nome e o segundo treino. As
+// quatro existem em todo dia, com ou sem conteúdo, e por isso ficam alinhadas em qualquer semana.
+// Hoje é a coluna na cor do topo.
 import { memo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 
-import { medidas, raio, useEscalaDaLetra, useTheme } from '../../tema';
+import { LetraFixa, medidas, raio, useEscalaDaLetra, useTheme } from '../../tema';
 import { FORA_DO_LEITOR } from '../acessibilidade';
 import { Icone, MarcaDaSituacao } from '../Icone';
-import { MedidaEmLinha, Riscado } from '../Medida';
+import { MedidaEmLinha } from '../Medida';
 import { ContextoDaSuperficie } from '../superficie';
 import { aumentoMaximoDo, Texto } from '../Texto';
-import type { DiaDaFaixa, Marca, MedidaCurta, NomeNaFaixa } from '../tipos';
+import type { DestaqueDoDia, DiaDaFaixa, NomeNaFaixa, SegundoTreino } from '../tipos';
 
 const { faixa } = medidas;
 
-const COR_DO_NOME = {
-  corrida: 'texto',
-  puxada: 'texto',
-  apoio: 'textoSecundario',
-} as const satisfies Record<NomeNaFaixa['tom'], string>;
+const LETRA_DO_NOME = {
+  corrida: { estilo: 'legenda', cor: 'texto' },
+  puxada: { estilo: 'legendaForte', cor: 'texto' },
+  apoio: { estilo: 'legendaEstreita', cor: 'textoSecundario' },
+} as const satisfies Record<NomeNaFaixa['tom'], object>;
 
 type Props = DiaDaFaixa & {
   largura: number;
-  /** De uma semana sem os dias: só o dia e o número, apagados e sem toque. */
+  /** De uma semana sem os dias: só a data, apagada e sem toque. */
   semDetalhe?: boolean;
   /** Fora da parada atual, ou dito de outro jeito: o leitor de tela pula. */
   foraDoLeitor?: boolean;
@@ -29,26 +30,17 @@ type Props = DiaDaFaixa & {
 
 export const ColunaDaFaixa = memo(function ColunaDaFaixa({
   chave,
-  dia,
-  numero,
   hoje = false,
-  medida,
-  atividade,
-  nomes,
-  marcas = [],
   rotuloDeAcessibilidade,
   aoTocar,
   largura,
   semDetalhe = false,
   foraDoLeitor = false,
+  ...dia
 }: Props) {
   const { cores, esquema } = useTheme();
-  const { grande, escala, doIcone } = useEscalaDaLetra();
+  const { grande } = useEscalaDaLetra();
   const tocavel = aoTocar !== undefined && !semDetalhe;
-  const alturaDaMedida =
-    faixa.alturaDaMedida * Math.min(escala, aumentoMaximoDo('medidaDaFaixa') ?? escala);
-  /** A distância é da corrida; sem ela, quem fica riscado é o nome. */
-  const naoFeito = (i: number) => marcas[i] === 'naoFeito';
   return (
     <Pressable
       testID={`dia-${chave}`}
@@ -71,98 +63,111 @@ export const ColunaDaFaixa = memo(function ColunaDaFaixa({
         <View testID="borda-de-hoje" style={[estilos.borda, { borderColor: cores.contorno }]} />
       )}
       <ContextoDaSuperficie value={hoje ? 'topo' : 'fundo'}>
-        <Marcas marcas={marcas} tamanho={faixa.marca * doIcone} />
-        <Texto estilo={hoje ? 'legendaForte' : 'legenda'} cor={hoje ? 'texto' : 'textoSecundario'}>
-          {dia}
-        </Texto>
-        <View style={semDetalhe ? estilos.numeroSemDetalhe : estilos.numero}>
-          <Texto estilo="valor" cor={semDetalhe ? 'textoSecundario' : 'texto'}>
-            {numero}
-          </Texto>
-        </View>
-        {!semDetalhe && (
-          <>
-            <View
-              style={[
-                estilos.medida,
-                { height: alturaDaMedida },
-                !medida && atividade && estilos.icone,
-              ]}
-            >
-              {medida ? (
-                <MedidaEmLinha
-                  naFaixa
-                  riscada={naoFeito(0)}
-                  numero={medida.numero}
-                  unidade={grande || cabeAUnidade(medida) ? medida.unidade : ''}
-                />
-              ) : (
-                atividade && (
-                  <Icone
-                    nome={atividade}
-                    tamanho={faixa.icone}
-                    peso="bold"
-                    // Não feito, esmaece junto com o nome riscado.
-                    cor={naoFeito(0) ? 'contorno' : 'textoSecundario'}
-                  />
-                )
-              )}
-            </View>
-            <View style={estilos.primeiroNome}>
-              <Nome nome={nomes[0]} riscado={!medida && naoFeito(0)} />
-            </View>
-            <Nome nome={nomes[1]} riscado={naoFeito(1)} />
-          </>
-        )}
+        {/* Sete colunas na largura da tela não têm para onde crescer: só crescem quando a semana
+            rola por dentro (DS-57). */}
+        <LetraFixa value={!grande}>
+          <Linhas {...dia} hoje={hoje} semDetalhe={semDetalhe} />
+        </LetraFixa>
       </ContextoDaSuperficie>
     </Pressable>
   );
 });
 
-/**
- * Uma marca por treino, na ordem dos nomes. A do previsto deixa o lugar vazio, para a outra não
- * trocar de lado. A linha existe em todo dia, e os números ficam alinhados.
- */
-function Marcas({
-  marcas,
-  tamanho,
-}: {
-  marcas: readonly (Marca | null | undefined)[];
-  tamanho: number;
-}) {
+type PropsDasLinhas = Pick<DiaDaFaixa, 'dia' | 'numero' | 'destaque' | 'nome' | 'segundo'> & {
+  hoje: boolean;
+  semDetalhe: boolean;
+};
+
+function Linhas({ dia, numero, destaque, nome, segundo, hoje, semDetalhe }: PropsDasLinhas) {
+  const { escala, doIcone } = useEscalaDaLetra();
+  const daDistancia = Math.min(escala, aumentoMaximoDo('medidaDaFaixa') ?? escala);
+  const doTexto = faixa.alturaDaLinha * escala;
   return (
-    <View style={[estilos.marcas, { minHeight: tamanho }]}>
-      {marcas.map((marca, i) => (
-        <View key={i} testID={marca ? `marca-${i}-${marca}` : undefined} style={{ width: tamanho }}>
-          {marca && <MarcaDaSituacao situacao={marca} tamanho={faixa.marca} />}
-        </View>
-      ))}
+    <>
+      <View testID="linha-data" style={[estilos.data, { height: doTexto }]}>
+        {hoje ? (
+          <Texto estilo="legendaForte" numberOfLines={1}>
+            {dia}
+          </Texto>
+        ) : (
+          <Texto estilo="legenda" cor="textoSecundario" numberOfLines={1}>
+            {`${dia} `}
+            <Texto estilo="legendaForte" cor={semDetalhe ? 'textoSecundario' : 'texto'}>
+              {numero}
+            </Texto>
+          </Texto>
+        )}
+      </View>
+      {!semDetalhe && (
+        <>
+          <View
+            testID="linha-destaque"
+            style={[estilos.destaque, { height: faixa.alturaDoDestaque * daDistancia }]}
+          >
+            {destaque && <Destaque destaque={destaque} />}
+          </View>
+          <View testID="linha-nome" style={[estilos.nome, { height: doTexto }]}>
+            {nome && <Nome tom={nome.tom}>{nome.texto}</Nome>}
+          </View>
+          <View
+            testID="linha-segundo"
+            // A maior das duas alturas: com ícone, com texto ou vazia, a coluna é a mesma.
+            style={[
+              estilos.segundo,
+              { height: Math.max(faixa.iconeDoSegundo * doIcone, doTexto) },
+              nome?.continuacao !== undefined && estilos.continuacao,
+            ]}
+          >
+            {nome?.continuacao !== undefined ? (
+              <Nome tom={nome.tom}>{nome.continuacao}</Nome>
+            ) : (
+              segundo && <Segundo {...segundo} />
+            )}
+          </View>
+        </>
+      )}
+    </>
+  );
+}
+
+/** Como foi, ou o que vem: nunca os dois (RN-94). */
+function Destaque({ destaque }: { destaque: DestaqueDoDia }) {
+  if ('medida' in destaque) {
+    const { numero, unidade } = destaque.medida;
+    // "min" é a exceção, e por isso fica. "km" não aparece com letra nenhuma.
+    return <MedidaEmLinha naFaixa numero={numero} unidade={unidade === 'km' ? '' : unidade} />;
+  }
+  return (
+    <View testID="desenho-do-destaque" style={estilos.desenho}>
+      {'marca' in destaque ? (
+        <MarcaDaSituacao forte situacao={destaque.marca} tamanho={faixa.sinal} />
+      ) : (
+        <Icone nome={destaque.atividade} tamanho={faixa.icone} peso="bold" cor="textoSecundario" />
+      )}
     </View>
   );
 }
 
-/** Dezena com decimal ("12,5") enche a coluna sozinha. "min" aparece sempre. */
-function cabeAUnidade({ numero, unidade }: MedidaCurta): boolean {
-  return unidade !== 'km' || !/^\d{2,},/.test(numero);
+/** O desenho vem sempre junto: um sinal pequeno sozinho pareceria do treino principal (UX-73). */
+function Segundo({ desenho, marca }: SegundoTreino) {
+  return (
+    <>
+      <Icone nome={desenho} tamanho={faixa.iconeDoSegundo} peso="bold" cor="textoSecundario" />
+      {marca && <MarcaDaSituacao forte situacao={marca} tamanho={faixa.marca} />}
+    </>
+  );
 }
 
-/** O lugar do segundo nome existe sempre: a altura não muda de uma semana para outra. */
-const LINHA_VAZIA = '\u00A0';
-
-function Nome({ nome, riscado }: { nome: NomeNaFaixa | undefined; riscado: boolean }) {
-  const estilo =
-    nome?.tom === 'puxada' ? 'legendaForte' : nome?.estreito ? 'legendaEstreita' : 'legenda';
-  const texto: ReactNode = (
-    <Texto estilo={estilo} cor={COR_DO_NOME[nome?.tom ?? 'apoio']} numberOfLines={1}>
-      {nome?.texto ?? LINHA_VAZIA}
+function Nome({ tom, children }: { tom: NomeNaFaixa['tom']; children: ReactNode }) {
+  return (
+    <Texto {...LETRA_DO_NOME[tom]} numberOfLines={1}>
+      {children}
     </Texto>
   );
-  return (
-    <View style={estilos.nome}>
-      {riscado && nome ? <Riscado testID="risco-no-nome">{texto}</Riscado> : texto}
-    </View>
-  );
 }
+
+/** Numa letra mais larga, o texto encosta no vizinho em vez de virar "…". */
+const PASSA_DA_COLUNA = { marginHorizontal: -6 } as const;
 
 const estilos = StyleSheet.create({
   dia: {
@@ -175,13 +180,18 @@ const estilos = StyleSheet.create({
     borderRadius: raio.controle,
     borderWidth: faixa.bordaDeHoje,
   },
-  marcas: { flexDirection: 'row', gap: faixa.entreMarcas, marginBottom: faixa.abaixoDasMarcas },
-  numero: { marginBottom: faixa.abaixoDoNumero },
-  numeroSemDetalhe: { marginBottom: faixa.acimaDoTexto },
-  // Altura fixa: o ícone cresce um pouco mais que o número, e passa dela sem empurrar o nome.
-  medida: { justifyContent: 'flex-end' },
-  icone: { justifyContent: 'center' },
-  // Passa um pouco da coluna: numa letra mais larga, o nome encosta no vizinho em vez de virar "…".
-  nome: { marginHorizontal: -6 },
-  primeiroNome: { marginTop: faixa.acimaDoNome },
+  data: { ...PASSA_DA_COLUNA, marginBottom: faixa.abaixoDaData },
+  // O ícone cresce um pouco mais que a distância, e passa da altura sem empurrar o nome.
+  destaque: { justifyContent: 'center' },
+  desenho: { top: faixa.descidaDoDesenho },
+  nome: { ...PASSA_DA_COLUNA, marginTop: faixa.acimaDoNome },
+  segundo: {
+    ...PASSA_DA_COLUNA,
+    marginTop: faixa.acimaDoSegundo,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: faixa.entreIconeEMarca,
+  },
+  // Sobe o vão: as duas palavras ficam a uma linha uma da outra, como um texto só (DS-52).
+  continuacao: { alignItems: 'flex-start', top: -faixa.acimaDoSegundo },
 });

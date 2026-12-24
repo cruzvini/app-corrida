@@ -370,7 +370,7 @@ const estilos = StyleSheet.create({
   tira: { marginHorizontal: faixa.margem },
   dias: { flexDirection: 'row' },
   semanaQueRola: { paddingHorizontal: faixa.margem },
-  // Com o dia e o número em cima, dá a mesma altura de uma semana com os dias.
+  // Com a data em cima, dá a mesma altura de uma semana com os dias.
   texto: {
     minHeight: faixa.alturaDoTexto,
     marginBottom: faixa.respiro,

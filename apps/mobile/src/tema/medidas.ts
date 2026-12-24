@@ -173,18 +173,24 @@ export const faixa = {
   /** Nome da semana e "Voltar a hoje", um embaixo do outro. */
   linhasDoCabecalho: 38,
   respiro: 7,
-  marca: 16,
-  entreMarcas: 3,
-  abaixoDasMarcas: 3,
-  /** Entre o número do dia e a medida. */
-  abaixoDoNumero: 7,
-  alturaDaMedida: 30,
-  /** Da atividade, no lugar da distância. */
+  /** Da data e do nome. */
+  alturaDaLinha: 17,
+  /** Entre a data e o destaque ou, na semana sem os dias, o texto. */
+  abaixoDaData: espaco[1],
+  alturaDoDestaque: 30,
+  /** O sinal e o ícone da atividade, no lugar da distância. */
+  sinal: 28,
   icone: 30,
+  /** Centrados pela conta, ficam mais altos que os números ao lado. */
+  descidaDoDesenho: 1,
   acimaDoNome: 1,
-  /** Na semana sem os dias, entre os números e o texto. */
-  acimaDoTexto: espaco[1],
-  alturaDoTexto: 68,
+  acimaDoSegundo: 3,
+  /** O segundo treino, e o sinal dele. */
+  iconeDoSegundo: 18,
+  marca: 16,
+  entreIconeEMarca: 3,
+  /** Na semana sem os dias. */
+  alturaDoTexto: 69,
   bordaDeHoje: 1.5,
   /** Da última linha à barra de abas, quando a faixa encosta nela. */
   acimaDaBarra: 10,

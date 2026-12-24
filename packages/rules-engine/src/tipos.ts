@@ -821,7 +821,7 @@ export type TipoDeDiaDaFaixa = 'treino' | 'descanso' | 'semDetalhe' | 'appFechad
 export interface DiaDaFaixa {
   readonly data: DataISO;
   readonly tipo: TipoDeDiaDaFaixa;
-  /** A corrida primeiro: uma marca para cada um, na ordem dos nomes. */
+  /** O principal, o segundo e os que a faixa não mostra, nesta ordem (RN-95 e RN-96). */
   readonly treinos: readonly TreinoDaFaixa[];
 }
 

@@ -111,7 +111,7 @@ test('CA-64: cada dia da faixa diz a data, o que há, se é puxado e a situaçã
     'Domingo, 17 de janeiro. Longão, 8 quilômetros, treino puxado. Feito',
   );
   expect(rotulo('2027-01-23')).toBe('Sábado, 23 de janeiro. Descanso');
-  expect(textoDe('dia-2027-01-20')).toMatch(/^Hoje \| 20 \| 5,5 \| km \| Acelera/);
+  expect(textoDe('dia-2027-01-20')).toBe('Hoje | 5,5 | Acelera');
 });
 
 describe('CA-56: plano salvo pela versão anterior', () => {

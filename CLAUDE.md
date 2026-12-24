@@ -23,8 +23,18 @@ App Corrida: app para reunir dados de treinos de corrida e interagir com eles pa
 - O painel do projeto (artifact no Claude) está parado: ele lê o board antigo do GitHub. Não atualizar até o usuário decidir se ele passa a ler o Trello (ADR 0268).
 - Seguir a pirâmide de testes: unitários na base, integração no meio, E2E no topo. Respeitar os quality gates de CI antes de qualquer merge.
 - Nunca commitar segredos, chaves ou tokens. Usar variáveis de ambiente (`.env*` está no `.gitignore`; documentar as variáveis em `.env.example`).
-- Antes de qualquer ação irreversível ou que publique algo (push, criar recursos no GitHub/Supabase, etc.), mostrar o comando e pedir confirmação.
+- **Só o merge pede aprovação do usuário** (ADR 0270): uma vez para cada PR, com a CI verde. Push de branch, abrir ou atualizar PR e mover card não pedem confirmação: fazer e contar o que foi feito. Continua com o usuário o que o ADR 0230 reserva a ele: gasto de dinheiro, dado pessoal saindo do aparelho, ação irreversível (apagar dado, reescrever histórico enviado) e mudança no foco do app.
 - Ao fim de cada épico ou grande entrega, fazer um fechamento de tópico: atualizar o board, resumir o que foi entregue (ADRs, PRs, board), listar o que ficou pendente e qual é o próximo épico, e indicar se é um bom momento para iniciar um novo contexto. O usuário decide quando trocar de contexto. Tudo o que for necessário para retomar deve estar no repositório, no board ou nos PRs, nunca só na conversa.
+
+## Onde cada coisa acontece
+
+| Onde | O quê |
+|---|---|
+| Project do Claude | conversa, comparação de opções visuais e decisões |
+| Claude Code, neste repositório | ADR, código, testes e PR |
+| Trello | andamento (ADR 0268) |
+
+Decisão tomada fora daqui entra no `pedido.md` da entrega ou num ADR **antes** do código. Nada que só exista na conversa do Project vale como especificação.
 
 ## Stack
 

@@ -6,7 +6,7 @@ import {
   contaDesde,
   oQueMudou,
   temMudanca,
-} from '../../../../../apps/mobile/src/componentes/comoFoi/registro';
+} from '../../../../../apps/mobile/src/componentes/comoFoi/funcoesDoRegistro';
 
 const contar = (texto: string) => texto.trim().length;
 const VAZIO = { comentario: null, grupos: [] };

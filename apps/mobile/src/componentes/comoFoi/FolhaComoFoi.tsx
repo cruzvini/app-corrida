@@ -21,7 +21,7 @@ import {
   temMudanca,
   type MudancaDoRegistro,
   type RegistroNaFolha,
-} from './registro';
+} from './funcoesDoRegistro';
 
 const TEXTOS = {
   titulo: 'Como foi?',

@@ -44,6 +44,7 @@ import {
   type Previa,
   type RespostasParciais,
   type Treino,
+  type TreinoDaFaixa,
 } from '@app-corrida/rules-engine';
 
 import { em, planoDe, type Sorteio } from './apoio';
@@ -267,6 +268,19 @@ function comentarioSumiu(antes: Estado, depois: Estado, livre?: string): string[
     .map(({ treinoId }) => `RN-85: sumiu o comentário de ${treinoId}`);
 }
 
+/** RN-95 e RN-96: ninguém tem mais direito que o principal, e o não feito fica por último nos outros. */
+function foraDeOrdem([principal, ...outros]: readonly TreinoDaFaixa[]): boolean {
+  if (!principal) return false;
+  const corrida = ({ treino }: TreinoDaFaixa) => treino.blocos.length > 0;
+  const tirado = ({ situacao }: TreinoDaFaixa) => situacao === 'naoFeito';
+  const passa = (outro: TreinoDaFaixa) =>
+    corrida(outro) === corrida(principal)
+      ? tirado(principal) && !tirado(outro)
+      : corrida(outro) && !corrida(principal);
+  const primeiroTirado = outros.findIndex(tirado);
+  return outros.some(passa) || (primeiroTirado >= 0 && !outros.slice(primeiroTirado).every(tirado));
+}
+
 /** RN-89: todo treino está na faixa, uma vez, e dia sem detalhe nunca vira descanso. */
 function problemasDaFaixa(estado: Estado, hoje: DataISO, abertos: ReadonlySet<DataISO>): string[] {
   const { semanas } = faixaDoHoje(estado, hoje);
@@ -276,6 +290,9 @@ function problemasDaFaixa(estado: Estado, hoje: DataISO, abertos: ReadonlySet<Da
   const naFaixa = dias.flatMap(({ treinos }) => treinos.map(({ treino }) => treino.id)).sort();
   const todos = treinosDe(estado).map(({ id }) => id);
   if (!isDeepStrictEqual(naFaixa, todos.sort())) erros.push('RN-89: treino fora da faixa');
+  for (const { data, treinos } of dias) {
+    if (foraDeOrdem(treinos)) erros.push(`RN-95: ordem errada em ${data}`);
+  }
   const semDetalhe = (estado.plano?.semanas ?? []).filter(({ treinos }) => treinos === null);
   const errado = dias.find(
     ({ data, tipo }) =>

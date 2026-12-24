@@ -1,6 +1,6 @@
 # ADR 0265: No dia sem corrida, a linha do treino desenha a atividade, e a faixa usa o ícone
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0269)
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** design (interface)
 - **Revisa:** [ADR 0242](0242-a-linha-do-treino.md) (outra atividade sem linha) e [ADR 0252](0252-faixa-e-listas-so-com-texto.md) (faixa só com texto)

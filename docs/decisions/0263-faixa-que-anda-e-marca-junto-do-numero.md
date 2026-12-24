@@ -1,6 +1,6 @@
 # ADR 0263: Faixa que anda por semana com setas, e marca junto do número do dia
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0269)
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** design (experiência)
 - **Revisa:** [ADR 0252](0252-faixa-e-listas-so-com-texto.md) (lugar da marca, meio círculo, dia sem medida e nome curto da musculação)

@@ -1,9 +1,9 @@
-// A faixa do Hoje (RN-87 e RN-89): a situação de cada treino e as semanas para os dois lados, do primeiro
-// plano guardado ao objetivo. Só lê o estado; quem anda é a tela.
+// A faixa do Hoje (RN-87, RN-89 e RN-95): os treinos de cada dia, na ordem dela e com a situação, e as
+// semanas para os dois lados, do primeiro plano guardado ao objetivo. Só lê o estado; quem anda é a tela.
 import { passouComOAppFechado, situacaoDoTreino } from './consultas';
 import { diasDe, domingoDe, maiorData, menorData, segundaDe, somarDias } from './datas';
 import { horizonteSemData } from './estrutura';
-import { agrupar, todosOsTreinos } from './treinos';
+import { agrupar, ativo, ehDeCorrida, todosOsTreinos } from './treinos';
 import type {
   DataISO,
   DiaDaFaixa,
@@ -26,6 +26,23 @@ interface Lugar {
 
 type OQueHa = (data: DataISO) => { readonly dia: DiaDaFaixa; readonly lugar: Lugar | null };
 
+/**
+ * Quem aparece na faixa, e em que lugar (RN-95 e RN-96). É uma ordem só dela: a folha do dia e o Plano
+ * seguem a do plano, que é também a que vale no empate.
+ *
+ * - O principal: corrida antes de outra atividade, mesmo não feita; entre dois do mesmo tipo, o que não
+ *   está "não feito".
+ * - Depois dele, o que não está "não feito". A faixa mostra os dois primeiros.
+ */
+function emOrdemDaFaixa(treinos: readonly Treino[]): Treino[] {
+  const deCorrida = treinos.filter(ehDeCorrida);
+  const candidatos = deCorrida.length > 0 ? deCorrida : treinos;
+  const principal = candidatos.find(ativo) ?? candidatos[0];
+  if (!principal) return [];
+  const outros = treinos.filter((treino) => treino !== principal);
+  return [principal, ...outros.filter(ativo), ...outros.filter((treino) => !ativo(treino))];
+}
+
 /** Cada dia com o plano e a semana dele. Dois planos nunca dividem um dia. */
 function lerDias(estado: Estado, hoje: DataISO): OQueHa {
   const { plano, anteriores } = estado;
@@ -44,7 +61,7 @@ function lerDias(estado: Estado, hoje: DataISO): OQueHa {
     return lugar.semana.treinos === null ? 'semDetalhe' : 'descanso';
   };
   return (data) => {
-    const treinos = porDia.get(data) ?? [];
+    const treinos = emOrdemDaFaixa(porDia.get(data) ?? []);
     const lugar = lugares.get(data) ?? null;
     return {
       dia: {

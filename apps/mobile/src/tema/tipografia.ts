@@ -114,8 +114,13 @@ export const tipografia = {
   apoioForte: { fontFamily: familias.textoForte, fontSize: 15, lineHeight: 21 },
   legenda: { fontFamily: familias.texto, fontSize: 13, lineHeight: 17 },
   legendaForte: { fontFamily: familias.textoForte, fontSize: 13, lineHeight: 17 },
-  /** "Descanso" e "Funcional" na faixa: com 13, passam da coluna em 375. */
-  legendaEstreita: { fontFamily: familias.texto, fontSize: 11, lineHeight: 17 },
+  /** Na faixa, tudo o que não é corrida: outra atividade, "Descanso" e "min" (DS-56). */
+  legendaEstreita: {
+    fontFamily: familias.texto,
+    fontSize: 11,
+    lineHeight: 17,
+    letterSpacing: -0.2,
+  },
   /** Em cima da faixa, entre as setas: crescem só até caber numa linha em 375. */
   nomeDaSemana: {
     fontFamily: familias.textoForte,
@@ -129,14 +134,13 @@ export const tipografia = {
     lineHeight: 17,
     aumentoMaximo: 1.5,
   },
-  /** A distância na faixa e a unidade ao lado dela. */
+  /** A distância na faixa. */
   medidaDaFaixa: {
     fontFamily: familias.condensadaForte,
     fontSize: 28,
     lineHeight: 30,
     aumentoMaximo: 1.5,
   },
-  unidadeDaFaixa: { fontFamily: familias.texto, fontSize: 12, lineHeight: 16 },
   /** Número e nome de cada raia; os fortes são os das zonas do treino. A raia não cresce. */
   raia: { fontFamily: familias.condensada, fontSize: 24, lineHeight: 26, aumentoMaximo: 1.3 },
   raiaForte: {

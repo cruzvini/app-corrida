@@ -23,6 +23,7 @@ import {
   textoDaSemanaMaisLeve,
   trechosDoTreino,
   type CardDoTreino,
+  type DiaDaTela,
   type FolhaDaPrevia,
 } from '../../../../apps/mobile/src/estado';
 import {
@@ -43,6 +44,23 @@ const certo = <T,>(resultado: motor.Resultado<T, unknown>): T => {
 };
 const hojeEm = (estado: Estado, data: string, respondidos?: string[]) =>
   montarHoje(motor.abrirODia(estado, contexto(data)), contexto(data), respondidos)!;
+/** "Limiar 7,5 + musculacao feito": o nome, o destaque e o segundo treino de um dia da faixa. */
+const naFaixa = ({ destaque, nome, segundo }: DiaDaTela) =>
+  [
+    nome && [nome.texto, nome.continuacao].filter(Boolean).join(' '),
+    destaque && lerDestaque(destaque),
+    segundo && ['+', segundo.desenho, segundo.marca].filter(Boolean).join(' '),
+  ]
+    .filter(Boolean)
+    .join(' ');
+const lerDestaque = (destaque: NonNullable<DiaDaTela['destaque']>) =>
+  'medida' in destaque
+    ? `${destaque.medida.numero} ${destaque.medida.unidade}`
+    : 'marca' in destaque
+      ? destaque.marca
+      : destaque.atividade;
+const diaDaFaixa = (estado: Estado, data: string, hoje: string) =>
+  hojeEm(estado, hoje).faixa!.aoAbrir.dias.find(({ chave }) => chave === data)!;
 const cardDe = (estado: Estado, data: string) => hojeEm(estado, data).principal as CardDoTreino;
 const diasDaFolha = ({ dias }: Pick<FolhaDaPrevia, 'dias'>) => dias.flatMap((grupo) => grupo.dias);
 const aplicar = (estado: Estado, pedido: motor.Pedido, data: string): Estado => {
@@ -137,18 +155,15 @@ describe('Hoje', () => {
       'Próximo treino: amanhã, leve 5 quilômetros. Abre o detalhe',
     );
     const { dias } = faixa!.aoAbrir;
-    expect(
-      dias.map(({ dia, numero, medida, nomes }) =>
-        [dia, numero, medida?.numero ?? '-', ...nomes.map(({ texto }) => texto)].join(' '),
-      ),
-    ).toEqual([
-      'Qua 6 5 Leve Inferior',
-      'Qui 7 - Superior',
-      'Sex 8 5 Leve',
-      'Hoje 9 - Descanso',
-      'Dom 10 5 Leve',
-      'Seg 11 5 Leve Inferior',
-      'Ter 12 - Superior',
+    // CA-110, CA-112 e CA-121: antes de hoje, o sinal; depois, a distância ou o ícone.
+    expect(dias.map((dia) => `${dia.dia} ${dia.numero} ${naFaixa(dia)}`)).toEqual([
+      'Qua 6 Leve feito + musculacao feito',
+      'Qui 7 Superior feito',
+      'Sex 8 Leve feito',
+      'Hoje 9 Descanso',
+      'Dom 10 Leve 5 km',
+      'Seg 11 Leve 5 km + musculacao',
+      'Ter 12 Superior musculacao',
     ]);
     // P-220: o leitor de tela diz o nome inteiro, e não o da coluna.
     expect(dias[0]?.rotuloDeAcessibilidade).toBe(
@@ -170,8 +185,9 @@ describe('Hoje', () => {
     );
     expect(comum(tela.rotulo)).toBe('Faltam 4 dias');
     expect(tela.faixa?.aoAbrir.dias[0]).toMatchObject({
-      medida: null,
-      nomes: [{ texto: 'Sem' }, { texto: 'plano' }],
+      destaque: null,
+      nome: { texto: 'Sem', continuacao: 'plano' },
+      segundo: null,
       treinos: [],
       rotuloDeAcessibilidade: 'Segunda, 28 de dezembro. O plano ainda não começou',
     });
@@ -192,9 +208,7 @@ describe('Hoje', () => {
       rotuloDeFiz: 'Fiz, leve 5 quilômetros de ontem',
       rotuloDeNaoFiz: 'Não fiz, leve 5 quilômetros de ontem',
     });
-    expect(tela.faixa?.aoAbrir.dias[2]).toMatchObject({
-      marcas: ['semResposta', 'semResposta'],
-    });
+    expect(naFaixa(tela.faixa!.aoAbrir.dias[2]!)).toBe('Leve semResposta + musculacao semResposta');
 
     const respondido = certo(motor.marcarFeito(estado, leve!.id, contexto('2027-01-07')));
     expect(hojeEm(respondido, '2027-01-07', [leve!.id]).pendentes?.linhas).toMatchObject([
@@ -209,28 +223,81 @@ describe('Hoje', () => {
     const respondidos = certo(
       motor.marcarNaoFeito(respondido, inferiores.id, contexto('2027-01-07')),
     );
-    expect(hojeEm(respondidos, '2027-01-07').faixa?.aoAbrir.dias[2]).toMatchObject({
-      marcas: ['feito', 'naoFeito'],
-    });
+    expect(naFaixa(diaDaFaixa(respondidos, '2027-01-06', '2027-01-07'))).toBe(
+      'Leve feito + musculacao naoFeito',
+    );
   });
 
-  test('CA-94 e UX-56: uma marca por treino, e o não feito aparece com qualquer outro ao lado', async () => {
+  test('CA-94, CA-113, CA-116 e CA-117: o sinal toma o lugar da distância, e o segundo leva o dele', async () => {
     const hoje = '2027-01-06';
     const estado = await comPlano(PLANO_B, hoje);
     const [corrida, outra] = motor.treinosDoDia(estado, hoje).map(({ id }) => id);
-    const marcasDeHoje = (atual: Estado, em = hoje) =>
-      hojeEm(atual, em).faixa?.aoAbrir.dias.find(({ chave }) => chave === hoje)?.marcas;
+    const deHoje = (atual: Estado, em = hoje) => naFaixa(diaDaFaixa(atual, hoje, em));
     const feito = (atual: Estado, id: string, em = hoje) =>
       certo(motor.marcarFeito(atual, id, contexto(em)));
-    expect(marcasDeHoje(estado)).toEqual([null, null]);
-    expect(marcasDeHoje(feito(estado, corrida!))).toEqual(['feito', null]);
-    expect(marcasDeHoje(feito(estado, outra!))).toEqual([null, 'feito']);
+    expect(deHoje(estado)).toBe('Leve 5 km + musculacao');
+    const corri = feito(estado, corrida!);
+    expect(deHoje(corri)).toBe('Leve feito + musculacao');
+    expect(deHoje(certo(motor.desmarcar(corri, corrida!, contexto(hoje))))).toBe(
+      'Leve 5 km + musculacao',
+    );
+    expect(deHoje(feito(estado, outra!))).toBe('Leve 5 km + musculacao feito');
     const tirada = aplicar(estado, { tipo: 'tirar', treinoId: corrida!, encaixar: false }, hoje);
-    expect(marcasDeHoje(tirada)).toEqual(['naoFeito', null]);
-    expect(marcasDeHoje(feito(tirada, outra!))).toEqual(['naoFeito', 'feito']);
-    expect(marcasDeHoje(tirada, '2027-01-07')).toEqual(['naoFeito', 'semResposta']);
+    expect(deHoje(tirada)).toBe('Leve naoFeito + musculacao');
+    expect(deHoje(feito(tirada, outra!))).toBe('Leve naoFeito + musculacao feito');
+    expect(deHoje(tirada, '2027-01-07')).toBe('Leve naoFeito + musculacao semResposta');
     // A corrida que saiu continua no dia: o alto do Hoje não diz que ele não tem corrida.
     expect(cardDe(tirada, hoje)).toMatchObject({ titulo: 'Inferiores', apoio: null });
+  });
+
+  test('CA-112: corrida e caminhada mostra o tempo, com a unidade', async () => {
+    const estado = await comPlano(PLANO_A, '2027-01-04');
+    expect(naFaixa(diaDaFaixa(estado, '2027-01-04', '2027-01-04'))).toBe('Corrida 34 min');
+  });
+
+  test('CA-114: um treino futuro que saiu mostra não feito, e a distância volta com ele', async () => {
+    const [hoje, sexta] = ['2027-01-06', '2027-01-08'];
+    const estado = await comPlano(PLANO_B, hoje);
+    const treinoId = corridaDe(estado, sexta).id;
+    const tirado = aplicar(estado, { tipo: 'tirar', treinoId, encaixar: false }, hoje);
+    expect(naFaixa(diaDaFaixa(tirado, sexta, hoje))).toBe('Leve naoFeito');
+    const devolvido = certo(motor.voltarParaOPlano(tirado, treinoId, contexto(hoje)));
+    expect(naFaixa(diaDaFaixa(devolvido, sexta, hoje))).toBe('Leve 5 km');
+  });
+
+  test('CA-119, CA-120, UX-73 e UX-78: o longão no dia de um leve que saiu', async () => {
+    const [segunda, sexta] = ['2027-01-11', '2027-01-15'];
+    const trocarEm = async (atividades: RespostasParciais['atividades']) => {
+      const inicial = viver(
+        await comPlano({ ...PLANO_B, atividades: atividades! }, '2027-01-06'),
+        '2027-01-06',
+        '2027-01-10',
+      );
+      const estado = motor.abrirODia(inicial, contexto(segunda));
+      const leve = corridaDe(estado, sexta).id;
+      const longao = corridaDe(estado, '2027-01-17').id;
+      const semLeve = aplicar(estado, { tipo: 'tirar', treinoId: leve, encaixar: false }, segunda);
+      return aplicar(semLeve, { tipo: 'mover', treinoId: longao, para: sexta }, segunda);
+    };
+    const doDia = (estado: Estado) =>
+      hojeEm(estado, segunda)
+        .faixa!.semanaEm(1)
+        .dias.find(({ chave }) => chave === sexta)!;
+
+    const dois = doDia(await trocarEm({}));
+    expect(naFaixa(dois)).toBe('Longão 8 km + corrida naoFeito');
+    expect(dois.treinos).toHaveLength(2);
+
+    const estado = await trocarEm({ superiores: 7 });
+    const tres = doDia(estado);
+    expect(naFaixa(tres)).toBe('Longão 8 km + musculacao');
+    expect(tres.treinos).toHaveLength(3);
+    expect(tres.rotuloDeAcessibilidade).toBe(
+      'Sexta, 15 de janeiro. Longão, 8 quilômetros, treino puxado, previsto. Superiores, previsto. Leve, 5 quilômetros, não feito',
+    );
+    // A folha do dia tem os três, na ordem do plano.
+    const { linhas } = montarDia(estado, contexto(segunda), sexta);
+    expect(linhas.map(({ nome }) => nome)).toEqual(['Leve', 'Longão', 'Superiores']);
   });
 
   test('CA-19: 30 dias parado propõe recomeçar, e o aviso continua na semana seguinte', async () => {
@@ -552,19 +619,15 @@ describe('CA-107 e UX-67: app fechado de 12/01 a 12/02, uma sexta', () => {
     ]);
     for (const fechado of fechados) {
       expect(fechado).toMatchObject({
-        nomes: [
-          { texto: 'App', estreito: true },
-          { texto: 'fechado', estreito: true },
-        ],
-        medida: null,
-        atividade: null,
-        marcas: [],
+        nome: { texto: 'App', continuacao: 'fechado', tom: 'apoio' },
+        destaque: null,
+        segundo: null,
         treinos: [],
       });
       expect(fechado.rotuloDeAcessibilidade).toMatch(/O app ficou fechado$/);
     }
     const deHoje = [...faixa!.aoAbrir.dias.slice(3), ...daSemana.slice(4)];
-    expect(deHoje.flatMap(({ nomes }) => nomes.map(({ texto }) => texto))).toContain('Descanso');
+    expect(deHoje.map(naFaixa)).toContain('Descanso');
   });
 
   test('o Plano diz "O app ficou fechado", nesta semana e depois, e o descanso de verdade fica', async () => {
