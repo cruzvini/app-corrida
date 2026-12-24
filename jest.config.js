@@ -24,6 +24,12 @@ const noNode = {
 
 /** @type {Config} */
 const config = {
+  // Os 5 s padrão do Jest são pouco em dois casos: o primeiro teste de cada arquivo de tela, que
+  // carrega o app inteiro, e a primeira chamada ao Supabase. Quando o primeiro teste de tela estoura,
+  // os outros do arquivo caem juntos. Fica aqui na raiz porque o Jest ignora o testTimeout dentro de
+  // um projeto.
+  testTimeout: 30_000,
+
   projects: [
     {
       ...noNode,
@@ -53,8 +59,6 @@ const config = {
       testMatch: ['<rootDir>/tests/integration/**/*.test.ts'],
       // Preenche a URL e a chave do Supabase local quando não vêm do ambiente (ADR 0229).
       globalSetup: '<rootDir>/tests/integration/globalSetup.ts',
-      // Rede e Docker: 5 s, o padrão do Jest, é pouco na primeira chamada.
-      testTimeout: 30_000,
     },
   ],
 
