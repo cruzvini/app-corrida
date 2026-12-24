@@ -7,4 +7,4 @@ Cada pasta guarda uma entrega feita pela [esteira de agentes](../../.claude/skil
 | 001 | [Meu plano no celular](001-meu-plano-no-celular/) | Liberada em 2026-12-23, na terceira rodada. Na `main` pelo PR #43. Falta a validação no iPhone |
 | 002 | [Blocos, `.workout` e cores](002-blocos-workout-e-cores/) | Liberada para validação em 2026-12-23, na segunda rodada. Na `main` pelo PR #44. Falta o teste no iPhone com Apple Watch |
 | 003 | [Ajustes da validação](003-ajustes-da-validacao/) | Liberada para validação em 2026-12-23, na segunda rodada. Na `main` pelo PR da issue #42. Falta o teste de teclado e gesto no iPhone |
-| 004 | [Faixa de dias mais limpa](004-faixa-mais-limpa/) | Em andamento |
+| 004 | [Faixa de dias mais limpa](004-faixa-mais-limpa/) | Liberada para validação em 2026-12-24, na primeira rodada. Falta o teste no iPhone |
