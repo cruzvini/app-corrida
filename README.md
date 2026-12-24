@@ -26,4 +26,4 @@ A partir da etapa 5, cada épico entrega também as próprias telas do app e o f
 - Regras de trabalho: [`CLAUDE.md`](CLAUDE.md)
 - Decisões de arquitetura (ADRs): [`docs/decisions/`](docs/decisions/README.md)
 - Entregas: [`docs/entregas/`](docs/entregas/README.md), feitas pela esteira de agentes (ADR 0230)
-- Andamento: [board no GitHub](https://github.com/users/cruzvini/projects/1) e [painel do projeto](docs/painel.md)
+- Andamento: [board no Trello](https://trello.com/b/CTSU0zLf), privado (ADR 0268)

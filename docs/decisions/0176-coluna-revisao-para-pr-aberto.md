@@ -1,6 +1,6 @@
 # ADR 0176: Coluna Revisão para issue com PR aguardando merge
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0268)
 - **Data:** 2026-11-13
 - **Complementa:** [ADR 0175](0175-acompanhamento-no-board-com-painel.md)
 

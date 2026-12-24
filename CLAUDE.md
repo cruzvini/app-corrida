@@ -19,12 +19,12 @@ App Corrida: app para reunir dados de treinos de corrida e interagir com eles pa
 - O usuário atua em todo o projeto e é dono dos critérios de aceitação e da decisão final.
 - Fazer commits pequenos, no padrão Conventional Commits (`feat:`, `fix:`, `docs:`, `chore:`, `test:`, `refactor:`...), com mensagens claras para que o usuário consiga ler cada entrega.
 - Descrever nos PRs o que mudou e por quê.
-- Acompanhar o andamento no GitHub Project "App Corrida" (https://github.com/users/cruzvini/projects/1), que é a fonte da verdade (ADR 0175). Toda entrega tem issue e branch e entra por PR com `Closes #n`, inclusive lotes de ADRs. Nada de commit direto na `main`. Ao abrir o PR que fecha a issue, movê-la para "Revisão" (ADR 0176).
-- O painel do projeto é um artifact no Claude, só para leitura e gerado a partir do board e do repositório. Atualizá-lo quando o usuário pedir e em todo fechamento de tópico, seguindo [`docs/painel.md`](docs/painel.md).
+- Acompanhar o andamento no board "App corrida live run" do Trello (https://trello.com/b/CTSU0zLf), que é a fonte da verdade (ADR 0268). Toda entrega tem card e branch e entra por PR com o link do card na descrição, inclusive lotes de ADRs. Nada de commit direto na `main`. Mover o card a cada passo: "Em andamento" ao começar, "Revisão" ao abrir o PR e "Concluído" quando ele entrar na `main`. Não criar issue nova no GitHub.
+- O painel do projeto (artifact no Claude) está parado: ele lê o board antigo do GitHub. Não atualizar até o usuário decidir se ele passa a ler o Trello (ADR 0268).
 - Seguir a pirâmide de testes: unitários na base, integração no meio, E2E no topo. Respeitar os quality gates de CI antes de qualquer merge.
 - Nunca commitar segredos, chaves ou tokens. Usar variáveis de ambiente (`.env*` está no `.gitignore`; documentar as variáveis em `.env.example`).
 - Antes de qualquer ação irreversível ou que publique algo (push, criar recursos no GitHub/Supabase, etc.), mostrar o comando e pedir confirmação.
-- Ao fim de cada épico ou grande entrega, fazer um fechamento de tópico: atualizar o board e o painel, resumir o que foi entregue (ADRs, PRs, board), listar o que ficou pendente e qual é o próximo épico, e indicar se é um bom momento para iniciar um novo contexto. O usuário decide quando trocar de contexto. Tudo o que for necessário para retomar deve estar no repositório, no board ou nos PRs, nunca só na conversa.
+- Ao fim de cada épico ou grande entrega, fazer um fechamento de tópico: atualizar o board, resumir o que foi entregue (ADRs, PRs, board), listar o que ficou pendente e qual é o próximo épico, e indicar se é um bom momento para iniciar um novo contexto. O usuário decide quando trocar de contexto. Tudo o que for necessário para retomar deve estar no repositório, no board ou nos PRs, nunca só na conversa.
 
 ## Stack
 
@@ -49,6 +49,7 @@ tests/                  Testes (pasta dedicada)
 docs/decisions/         ADRs
 docs/entregas/          Pedido, pareceres e pendências de cada entrega
 .claude/agents/         Os sete agentes da esteira
+.github/                CI (GitHub Actions)
 ```
 
 ## Comandos
@@ -66,3 +67,4 @@ Todos rodam na raiz, com o Node 24 (ADR 0130). O `.npmrc` tem `engine-strict`, e
 - Supabase local: com o Docker Desktop no ar, `npx supabase start` sobe o ambiente, `npx supabase status` mostra as URLs e as chaves locais, e `npx supabase stop` derruba tudo. O CLI é uma devDependency fixada (ADR 0227). Migrations: TBD (épico #4).
 - Testes de integração: `npm run test:integration`, com o Supabase local no ar. Os testes ficam em `tests/integration/` e usam o `criarClienteAdmin()` de `tests/integration/supabase.ts` (ADR 0228). A URL e a chave vêm de `SUPABASE_URL` e `SUPABASE_SECRET_KEY` ou, sem elas, do `supabase status` (ADR 0229).
 - Testes E2E: TBD (card #20)
+- CI: `.github/workflows/ci.yml` roda em todo PR para a `main` o lint com a formatação, o typecheck, a busca de segredos, os testes unitários e os de integração (ADR 0267). A cobertura por pacote sai no resumo da execução. O E2E entra com o card #20.

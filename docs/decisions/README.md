@@ -128,7 +128,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0120 | [E2E com Maestro no Android](0120-e2e-com-maestro.md) | Aceita |
 | 0121 | [CI no GitHub Actions](0121-ci-no-github-actions.md) | Aceita |
 | 0122 | [Repositório público para os quality gates bloquearem o merge](0122-repositorio-publico.md) | Aceita |
-| 0123 | [Todos os quality gates rodam e bloqueiam o merge em todo PR](0123-gates-obrigatorios-em-todo-pr.md) | Aceita |
+| 0123 | [Todos os quality gates rodam e bloqueiam o merge em todo PR](0123-gates-obrigatorios-em-todo-pr.md) | Aceita (revisada pelo ADR 0267) |
 | 0124 | [Cobertura mínima de testes por pacote](0124-cobertura-minima-por-pacote.md) | Aceita |
 | 0125 | [Fluxos cobertos pelo E2E do MVP](0125-fluxos-cobertos-pelo-e2e.md) | Aceita (revisada pelo ADR 0219) |
 | 0126 | [Gitleaks na CI e push protection do GitHub](0126-scanner-de-segredos.md) | Aceita |
@@ -141,7 +141,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0133 | [StyleSheet com módulo de tokens para os estilos do app](0133-stylesheet-com-tokens.md) | Aceita |
 | 0134 | [Pacotes internos consumidos como TypeScript fonte, sem build](0134-pacotes-internos-sem-build.md) | Aceita |
 | 0135 | [Pasta `tests/` organizada por camada da pirâmide](0135-pasta-tests-por-camada.md) | Aceita |
-| 0136 | [Todos os quality gates ativos desde o setup, com testes de fumaça](0136-gates-ativos-desde-o-setup.md) | Aceita |
+| 0136 | [Todos os quality gates ativos desde o setup, com testes de fumaça](0136-gates-ativos-desde-o-setup.md) | Aceita (revisada pelo ADR 0267) |
 | 0137 | [Outras atividades declaradas no setup, só como registro de carga](0137-outras-atividades-como-registro-de-carga.md) | Aceita |
 | 0138 | [Identidade visual do Live Run](0138-identidade-visual.md) | Aceita (revisada pelo ADR 0243) |
 | 0139 | [Detalhamento semanal pela IA, sem dados do Strava](0139-detalhamento-semanal-sem-dados-do-strava.md) | Aceita |
@@ -180,8 +180,8 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0172 | [Adiar objetivo com o seletor de data do sistema](0172-adiar-objetivo-com-seletor-nativo.md) | Aceita |
 | 0173 | [Cabeçalho do detalhe do plano igual ao card do objetivo](0173-cabecalho-do-detalhe-do-plano.md) | Aceita (revisada pelo ADR 0241) |
 | 0174 | [Contexto do plano no Piu com o ícone da aba Plano](0174-contexto-do-plano-no-piu.md) | Aceita |
-| 0175 | [Acompanhamento do projeto no board do GitHub, com painel em artifact](0175-acompanhamento-no-board-com-painel.md) | Aceita |
-| 0176 | [Coluna Revisão para issue com PR aguardando merge](0176-coluna-revisao-para-pr-aberto.md) | Aceita |
+| 0175 | [Acompanhamento do projeto no board do GitHub, com painel em artifact](0175-acompanhamento-no-board-com-painel.md) | Aceita (revisada pelo ADR 0268) |
+| 0176 | [Coluna Revisão para issue com PR aguardando merge](0176-coluna-revisao-para-pr-aberto.md) | Aceita (revisada pelo ADR 0268) |
 | 0177 | [Linha de mensagem com ponto de não lida, sem avatar](0177-linha-de-mensagem.md) | Aceita |
 | 0178 | [Propostas aguardando você com a mesma linha, numa seção no topo](0178-propostas-aguardando-na-mesma-linha.md) | Aceita |
 | 0179 | [Cabeçalho da mensagem com a assinatura do Piu acima do título](0179-cabecalho-da-mensagem.md) | Aceita |
@@ -272,6 +272,8 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0264 | [Verde só no sinal de feito, e amarelo sempre como fundo de alerta](0264-verde-no-sinal-e-amarelo-como-fundo.md) | Aceita |
 | 0265 | [No dia sem corrida, a linha do treino desenha a atividade, e a faixa usa o ícone](0265-a-linha-desenha-a-outra-atividade.md) | Aceita |
 | 0266 | [A semana guarda o dia em que ganhou treinos](0266-a-semana-guarda-quando-ganhou-treinos.md) | Aceita |
+| 0267 | [CI com cinco checks agora, e o E2E com o card dele](0267-ci-com-cinco-checks-e-e2e-depois.md) | Aceita |
+| 0268 | [Board do projeto no Trello](0268-board-no-trello.md) | Aceita |
 
 ## Como criar um novo ADR
 
