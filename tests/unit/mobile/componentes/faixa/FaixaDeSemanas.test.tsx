@@ -1,18 +1,23 @@
-// A faixa do Hoje: uma marca por treino, o dia sem medida e as outras semanas (UX-55 a UX-60).
+// A faixa do Hoje: as quatro linhas de cada dia (UX-72 a UX-81) e as outras semanas (UX-58 a UX-60).
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { createRef } from 'react';
-import { AccessibilityInfo } from 'react-native';
+import { AccessibilityInfo, StyleSheet, type ViewStyle } from 'react-native';
 
 import {
   FaixaDeSemanas,
+  MarcaDaSituacao,
   vibrar,
   type DiaDaFaixa,
   type RefDaFaixa,
 } from '../../../../../apps/mobile/src/componentes';
 import * as ex from '../../../../../apps/mobile/src/galeria/exemplos';
 import { cores } from '../../../../../apps/mobile/src/tema';
-import { NOME_NA_FAIXA } from '../../../../../apps/mobile/src/textos/nomesCurtos';
+import {
+  APP_FECHADO_NA_FAIXA,
+  NOME_NA_FAIXA,
+  SEM_PLANO_NA_FAIXA,
+} from '../../../../../apps/mobile/src/textos/nomesCurtos';
 import { usarAparelho } from '../../aparelho';
 
 const OCULTOS = { includeHiddenElements: true };
@@ -35,8 +40,8 @@ const LEVE: DiaDaFaixa = {
   chave: '2026-12-21',
   dia: 'Seg',
   numero: 21,
-  medida: { numero: '7', unidade: 'km' },
-  nomes: [NOME_NA_FAIXA.leve],
+  destaque: { medida: { numero: '7', unidade: 'km' } },
+  nome: NOME_NA_FAIXA.leve,
   rotuloDeAcessibilidade: 'Segunda, 21 de dezembro, leve, 7 quilômetros',
 };
 
@@ -58,8 +63,8 @@ describe('um dia', () => {
     const descanso = {
       ...LEVE,
       chave: 'd',
-      medida: null,
-      nomes: [NOME_NA_FAIXA.descanso],
+      destaque: null,
+      nome: NOME_NA_FAIXA.descanso,
       rotuloDeAcessibilidade: 'Terça, 22 de dezembro, descanso',
     };
     await render(soAbertura({ ...LEVE, aoTocar }, descanso));
@@ -70,58 +75,194 @@ describe('um dia', () => {
     expect(screen.queryByTestId('cabecalho-da-faixa')).toBeNull();
   });
 
-  // Tabela "Uma marca por treino" do 2-ux.md (UX-56, DS-33).
-  it.each([
-    ['naoFeito', null, ['marca-0-naoFeito'], 'risco-na-medida'],
-    ['naoFeito', 'feito', ['marca-0-naoFeito', 'marca-1-feito'], 'risco-na-medida'],
-    [null, 'feito', ['marca-1-feito'], null],
-    ['semResposta', 'naoFeito', ['marca-0-semResposta', 'marca-1-naoFeito'], 'risco-no-nome'],
-  ] as const)('corrida %s e força %s', async (corrida, forca, marcas, risco) => {
-    const nomes = [NOME_NA_FAIXA.leve, NOME_NA_FAIXA.superiores];
-    await render(soAbertura({ ...LEVE, nomes, marcas: [corrida, forca] }));
-    expect(screen.queryAllByTestId(/^marca-/).map(({ props }) => props.testID)).toEqual(marcas);
-    expect(screen.queryAllByTestId(/^risco-/).map(({ props }) => props.testID)).toEqual(
-      risco ? [risco] : [],
-    );
-    // As marcas vêm antes do dia da semana, no alto da coluna.
-    const [primeiro] = screen.getByTestId('dia-2026-12-21').children;
-    expect(primeiro).toHaveStyle({ minHeight: 16, marginBottom: 3 });
+  /** O que há em cada linha da coluna: textos e desenhos, com o tamanho. */
+  const linhas = (coluna = screen.getByTestId('dia-2026-12-21')) =>
+    ['data', 'destaque', 'nome', 'segundo'].map((linha) => {
+      const achado = within(coluna).queryByTestId(`linha-${linha}`);
+      const partes: string[] = [];
+      const andar = (no: unknown): void => {
+        if (typeof no === 'string') partes.push(no);
+        else if (Array.isArray(no)) no.forEach(andar);
+        else if (no && typeof no === 'object' && 'props' in no) {
+          const { testID, width } = no.props as { testID?: string; width?: number };
+          if (testID?.startsWith('icone-')) partes.push(`${testID.slice(6)} ${width}`);
+          else if ('children' in no) andar(no.children);
+        }
+      };
+      andar(achado?.toJSON());
+      return partes.join('');
+    });
+  const comDestaque = (dia: Partial<DiaDaFaixa>) => soAbertura({ ...LEVE, ...dia });
+
+  // Tabela "Todos os estados" do 2-ux.md (UX-72 a UX-74, DS-50).
+  it.each<[string, Partial<DiaDaFaixa>, string[]]>([
+    ['corrida prevista', {}, ['Seg 21', '7', 'Leve', '']],
+    [
+      'corrida e caminhada',
+      {
+        destaque: { medida: { numero: '34', unidade: 'min' } },
+        nome: NOME_NA_FAIXA.corridaECaminhada,
+      },
+      ['Seg 21', '34min', 'Corrida', ''],
+    ],
+    [
+      'só outra atividade',
+      { destaque: { atividade: 'natacao' }, nome: NOME_NA_FAIXA.natacao },
+      ['Seg 21', 'natacao 30', 'Natação', ''],
+    ],
+    ['feito', { destaque: { marca: 'feito' } }, ['Seg 21', 'feito 28', 'Leve', '']],
+    [
+      'sem resposta',
+      { destaque: { marca: 'semResposta' } },
+      ['Seg 21', 'semResposta 28', 'Leve', ''],
+    ],
+    [
+      'não feito com outra atividade feita',
+      { destaque: { marca: 'naoFeito' }, segundo: { desenho: 'musculacao', marca: 'feito' } },
+      ['Seg 21', 'naoFeito 28', 'Leve', 'musculacao 18feito 16'],
+    ],
+    [
+      'com outra atividade prevista',
+      { segundo: { desenho: 'musculacao', marca: null } },
+      ['Seg 21', '7', 'Leve', 'musculacao 18'],
+    ],
+    [
+      'com outra corrida, não feita',
+      { nome: NOME_NA_FAIXA.longao, segundo: { desenho: 'corrida', marca: 'naoFeito' } },
+      ['Seg 21', '7', 'Longão', 'corrida 18naoFeito 16'],
+    ],
+    ['descanso', { destaque: null, nome: NOME_NA_FAIXA.descanso }, ['Seg 21', '', 'Descanso', '']],
+    ['sem plano', { destaque: null, nome: SEM_PLANO_NA_FAIXA }, ['Seg 21', '', 'Sem', 'plano']],
+    [
+      'app fechado',
+      { destaque: null, nome: APP_FECHADO_NA_FAIXA },
+      ['Seg 21', '', 'App', 'fechado'],
+    ],
+    ['ainda sem detalhe', { destaque: null, nome: null }, ['Seg 21', '', '', '']],
+    ['hoje, sem o número', { dia: 'Hoje', hoje: true }, ['Hoje', '7', 'Leve', '']],
+  ])('%s', async (_, dia, esperado) => {
+    await render(comDestaque(dia));
+    expect(linhas()).toEqual(esperado);
   });
 
-  it('sem corrida, o ícone ocupa o lugar da distância, na cor do texto de apoio (DS-32)', async () => {
-    const dia: DiaDaFaixa = {
-      ...LEVE,
-      medida: null,
-      atividade: 'natacao',
-      nomes: [NOME_NA_FAIXA.natacao],
-    };
+  it.each([
+    [1, 104],
+    // Abaixo de 130%, as colunas ficam no tamanho padrão (DS-57).
+    [0.85, 104],
+    [1.24, 104],
+    [1.3, 128.6],
+    [2, 169],
+  ])(
+    'com a letra em %d, a coluna tem %d com qualquer conteúdo (DS-49, DS-58)',
+    async (letra, altura) => {
+      usarAparelho({ largura: 375, altura: 667, letra });
+      const conteudos: Partial<DiaDaFaixa>[] = [
+        {},
+        { destaque: { marca: 'naoFeito' }, segundo: { desenho: 'corrida', marca: 'feito' } },
+        { destaque: { atividade: 'natacao' }, nome: NOME_NA_FAIXA.natacao },
+        { destaque: null, nome: SEM_PLANO_NA_FAIXA },
+        { destaque: null, nome: null },
+      ];
+      await render(soAbertura(...conteudos.map((dia, i) => ({ ...LEVE, ...dia, chave: `d${i}` }))));
+      const medidaDe = (
+        elemento: ReturnType<typeof screen.getByTestId>,
+        ...campos: (keyof ViewStyle)[]
+      ) => {
+        const estilo: ViewStyle = StyleSheet.flatten(elemento.props['style']);
+        return campos.reduce((soma, campo) => soma + Number(estilo[campo] ?? 0), 0);
+      };
+      const alturas = conteudos.map((_, i) => {
+        const coluna = screen.getByTestId(`dia-d${i}`);
+        return ['data', 'destaque', 'nome', 'segundo'].reduce(
+          (soma, linha) =>
+            soma +
+            medidaDe(
+              within(coluna).getByTestId(`linha-${linha}`),
+              'height',
+              'marginTop',
+              'marginBottom',
+            ),
+          2 * medidaDe(coluna, 'paddingVertical'),
+        );
+      });
+      for (const total of alturas) expect(total).toBeCloseTo(altura);
+    },
+  );
+
+  it('entre 100 e 130%, a letra e os ícones da coluna não crescem; a partir daí, sim (DS-57)', async () => {
+    const dia = { ...LEVE, segundo: { desenho: 'musculacao', marca: 'feito' } } as const;
+    const nome = () => screen.getByText('Leve');
+    const icone = () => screen.getByTestId('icone-musculacao', OCULTOS);
+    usarAparelho({ largura: 375, letra: 1.24 });
     await render(soAbertura(dia));
-    const icone = () => screen.getByTestId('icone-natacao', OCULTOS);
-    expect(icone()).toHaveProp('color', cores.claro.textoSecundario);
-    expect(icone()).toHaveProp('width', 30);
-    expect(screen.queryByText('km')).toBeNull();
-    await screen.rerender(soAbertura({ ...dia, marcas: ['naoFeito'] }));
-    expect(icone()).toHaveProp('color', cores.claro.contorno);
-    expect(screen.getByTestId('risco-no-nome')).toBeOnTheScreen();
+    expect(nome()).toHaveProp('allowFontScaling', false);
+    expect(icone()).toHaveProp('width', 18);
+    await screen.unmount();
+    usarAparelho({ largura: 375, letra: 1.3 });
+    await render(soAbertura(dia));
+    expect(nome()).toHaveProp('allowFontScaling', true);
+    expect(icone().props['width']).toBeCloseTo(23.4);
   });
 
-  it.each([
-    [1, '12,5', 'km', false],
-    [1, '42,2', 'km', false],
-    [1, '7,5', 'km', true],
-    [1, '12', 'km', true],
-    [1, '34', 'min', true],
-    [1.3, '12,5', 'km', true],
-  ])('com a letra em %d, "%s %s" mostra a unidade: %p', async (letra, numero, unidade, mostra) => {
-    usarAparelho({ letra });
-    await render(soAbertura({ ...LEVE, medida: { numero, unidade } }));
-    expect(screen.queryByText(unidade) !== null).toBe(mostra);
+  it.each([1, 1.3, 2])(
+    'com a letra em %d, "km" não aparece, e "min" sim (UX-75)',
+    async (letra) => {
+      usarAparelho({ letra });
+      await render(
+        soAbertura({ ...LEVE, destaque: { medida: { numero: '12,5', unidade: 'km' } } }),
+      );
+      expect(screen.getByText('12,5')).toBeOnTheScreen();
+      expect(screen.queryByText('km')).toBeNull();
+      await screen.rerender(
+        soAbertura({ ...LEVE, destaque: { medida: { numero: '34', unidade: 'min' } } }),
+      );
+      expect(screen.getByText('min')).toHaveStyle({ fontSize: 11, letterSpacing: -0.2 });
+    },
+  );
+
+  it('o X é forte nos dois tamanhos da faixa, e fino no resto do app (DS-54)', async () => {
+    const tracos = () =>
+      screen
+        .getAllByTestId('icone-naoFeito', OCULTOS)
+        .map((icone) => JSON.stringify(icone.toJSON()).match(/"d":"([^"]+)"/)?.[1]);
+    await render(
+      soAbertura({
+        ...LEVE,
+        destaque: { marca: 'naoFeito' },
+        segundo: { desenho: 'musculacao', marca: 'naoFeito' },
+      }),
+    );
+    const naFaixa = tracos();
+    expect(naFaixa).toHaveLength(2);
+    expect(naFaixa[0]).toBeTruthy();
+    expect(new Set(naFaixa).size).toBe(1);
+    await screen.unmount();
+    await render(<MarcaDaSituacao situacao="naoFeito" tamanho={16} />);
+    expect(tracos()[0]).toBeTruthy();
+    expect(tracos()[0]).not.toBe(naFaixa[0]);
   });
 
-  it('o lugar do segundo nome existe sempre, para a altura não mudar', async () => {
-    await render(soAbertura(LEVE));
-    expect(screen.getByText('Leve')).toBeOnTheScreen();
-    expect(screen.getAllByText('\u00A0')).toHaveLength(1);
+  it('só nome de corrida usa 13; o puxado é mais forte, e o resto é menor e apagado (DS-56)', async () => {
+    const semLetra = { destaque: null, segundo: null };
+    await render(
+      soAbertura(
+        { ...LEVE, ...semLetra, chave: 'a' },
+        { ...LEVE, ...semLetra, chave: 'b', nome: NOME_NA_FAIXA.intervalado },
+        { ...LEVE, ...semLetra, chave: 'c', nome: NOME_NA_FAIXA.ciclismo },
+        { ...LEVE, ...semLetra, chave: 'd', nome: SEM_PLANO_NA_FAIXA },
+      ),
+    );
+    const { texto, textoSecundario } = cores.claro;
+    const forte = 'Barlow_600SemiBold';
+    expect(screen.getByText('Leve')).toHaveStyle({ fontSize: 13, color: texto });
+    expect(screen.getByText('Tiros')).toHaveStyle({
+      fontSize: 13,
+      color: texto,
+      fontFamily: forte,
+    });
+    for (const nome of ['Bike', 'Sem', 'plano']) {
+      expect(screen.getByText(nome)).toHaveStyle({ fontSize: 11, color: textoSecundario });
+    }
   });
 
   it.each([

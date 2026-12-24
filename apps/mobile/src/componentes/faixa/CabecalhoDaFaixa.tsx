@@ -1,5 +1,5 @@
 // As setas e o nome da semana, em cima da faixa. A altura é a mesma em toda parada: as setas não
-// saem de baixo do dedo (UX-59 e DS-34).
+// saem de baixo do dedo (UX-59 e DS-49).
 import { useRef } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 

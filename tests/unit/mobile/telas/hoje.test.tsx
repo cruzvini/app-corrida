@@ -197,6 +197,66 @@ describe('outros dias', () => {
     expect(textoDe('tela-detalhe')).toContain('Sexta, 8 jan');
   });
 
+  test('CA-113 e UX-77: marcar hoje troca a distância pelo sinal na faixa, e desmarcar a devolve', async () => {
+    await abrirApp(as7('2027-01-06'), { inicial: planoB });
+    const hoje = () => within(screen.getByTestId('dia-2027-01-06'));
+    const sinal = () => hoje().queryByTestId('icone-feito', { includeHiddenElements: true });
+    expect(textoDe('dia-2027-01-06')).toBe('Hoje | 5 | Leve');
+    expect(sinal()).toBeNull();
+    await tocar('marcar');
+    expect(textoDe('dia-2027-01-06')).toBe('Hoje | Leve');
+    expect(sinal()).toBeTruthy();
+    expect(screen.getByTestId('dia-2027-01-06').props['accessibilityLabel']).toBe(
+      'Hoje, quarta, 6 de janeiro. Leve, 5 quilômetros, feito. Inferiores, previsto',
+    );
+    await tocarEm('Desmarcar leve 5 quilômetros');
+    expect(textoDe('dia-2027-01-06')).toBe('Hoje | 5 | Leve');
+  });
+
+  test('CA-111, CA-115 e CA-124: quando o dia vira, a distância some da faixa e fica a um toque', async () => {
+    const inicial = await comPlano({ ...PLANO_B, atividades: {} }, '2027-01-06');
+    const { relogio } = await abrirApp('2027-01-06T23:59:30', { inicial });
+    expect(textoDe('dia-2027-01-06')).toBe('Hoje | 5 | Leve');
+    relogio.irPara('2027-01-07T00:00:05');
+    await passar(35_000);
+    expect(textoDe('dia-2027-01-06')).toBe('Qua  | 6 | Leve');
+    const ontem = within(screen.getByTestId('dia-2027-01-06'));
+    expect(ontem.getByTestId('icone-semResposta', { includeHiddenElements: true })).toBeTruthy();
+    await tocar('dia-2027-01-06');
+    expect(textoDe('tela-detalhe')).toContain('5 | km');
+    await tocar('voltar');
+    await tocar('aba-plano');
+    expect(textoDe('esta-semana')).toMatch(/Leve \| 5 \| km/);
+  });
+
+  test('CA-120 e UX-80: com três treinos no dia, a folha mostra os três', async () => {
+    const dia = '2027-01-08';
+    const comSuperiores = await comPlano(
+      { ...PLANO_B, atividades: { superiores: 7 } },
+      '2027-01-06',
+    );
+    const mudar = (estado: Estado, pedido: motor.Pedido) => {
+      const previa = motor.prever(estado, pedido, contexto('2027-01-06'));
+      if (!previa.ok) throw new Error(previa.erro);
+      const depois = motor.aplicar(estado, previa.valor, contexto('2027-01-06'));
+      if (!depois.ok) throw new Error(depois.erro);
+      return depois.valor;
+    };
+    const [leve, domingo] = [dia, '2027-01-10'].map((data) => corridaDe(comSuperiores, data).id);
+    const semLeve = mudar(comSuperiores, { tipo: 'tirar', treinoId: leve!, encaixar: false });
+    const inicial = mudar(semLeve, { tipo: 'mover', treinoId: domingo!, para: dia });
+    await abrirApp(as7('2027-01-06'), { inicial });
+    const icones = { includeHiddenElements: true } as const;
+    const naFaixa = within(screen.getByTestId(`dia-${dia}`));
+    expect(naFaixa.getByTestId('icone-musculacao', icones)).toBeTruthy();
+    expect(naFaixa.queryByTestId('icone-naoFeito', icones)).toBeNull();
+    await tocar(`dia-${dia}`);
+    const folha = textoDe('folha-do-dia');
+    expect(folha.match(/Leve/g)).toHaveLength(2);
+    expect(folha).toContain('Superiores');
+    expect(folha).toContain('Não feito');
+  });
+
   test('CA-96 e UX-57: dia só com outra atividade diz o que é, no Hoje e no detalhe, sem número', async () => {
     await abrirApp(as7('2027-01-07'), { inicial: planoB });
     const card = textoDe('treino-de-hoje-previsto');

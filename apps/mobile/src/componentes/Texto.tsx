@@ -46,9 +46,9 @@ export type PropsDoTexto = Omit<
 };
 
 /** Estilo de letra pronto para o Text ou o TextInput, com a letra simulada da web, se houver. */
-export function letraDo(nome: NomeDoEstilo): TextStyle {
+export function letraDo(nome: NomeDoEstilo, fixa = false): TextStyle {
   const { aumentoMaximo, ...letra }: EstiloDeTexto = tipografia[nome];
-  if (escalaSimulada === null) return letra;
+  if (escalaSimulada === null || fixa) return letra;
   const aumento = Math.min(escalaSimulada, aumentoMaximo ?? Infinity);
   return {
     ...letra,
@@ -95,13 +95,17 @@ export function Texto({
   ...props
 }: PropsDoTexto) {
   const valorDaCor = useCor(cor);
-  const { escala } = useEscalaDaLetra();
-  const letra = useMemo(() => [letraDo(estilo), respiroDaLetra(estilo, escala)], [estilo, escala]);
+  const { escala, fixa } = useEscalaDaLetra();
+  const letra = useMemo(
+    () => [letraDo(estilo, fixa), respiroDaLetra(estilo, escala)],
+    [estilo, escala, fixa],
+  );
 
   return (
     <Text
       accessibilityRole={cabecalho ? 'header' : undefined}
       {...props}
+      allowFontScaling={!fixa}
       maxFontSizeMultiplier={aumentoMaximoDo(estilo)}
       style={[letra, { color: valorDaCor }, style]}
     >

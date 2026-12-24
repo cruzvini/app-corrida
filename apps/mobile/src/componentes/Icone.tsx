@@ -15,6 +15,7 @@ import { CheckCircle } from 'phosphor-react-native/src/icons/CheckCircle';
 import { Lightning } from 'phosphor-react-native/src/icons/Lightning';
 import { Minus } from 'phosphor-react-native/src/icons/Minus';
 import { PersonSimpleBike } from 'phosphor-react-native/src/icons/PersonSimpleBike';
+import { PersonSimpleRun } from 'phosphor-react-native/src/icons/PersonSimpleRun';
 import { PersonSimpleSwim } from 'phosphor-react-native/src/icons/PersonSimpleSwim';
 import { PersonSimpleTaiChi } from 'phosphor-react-native/src/icons/PersonSimpleTaiChi';
 import { Plus } from 'phosphor-react-native/src/icons/Plus';
@@ -57,6 +58,8 @@ const desenhos = {
   funcional: { Figura: Lightning, peso: 'regular' },
   esporteComBola: { Figura: SoccerBall, peso: 'regular' },
   iogaOuPilates: { Figura: PersonSimpleTaiChi, peso: 'regular' },
+  /** Só como segundo treino, na faixa (ADR 0269). */
+  corrida: { Figura: PersonSimpleRun, peso: 'bold' },
 } as const satisfies Record<string, Desenho> & Record<Atividade | Marca, Desenho>;
 
 export type NomeDoIcone = keyof typeof desenhos;
@@ -97,10 +100,26 @@ const corDaMarca: Readonly<Record<Marca, NomeDaCor>> = {
 
 /** Marca de situação da faixa e das listas (ADRs 0252 e 0264): a forma diz a situação, e não só a
  * cor. O verde do feito é o mesmo em todo lugar. */
-export function MarcaDaSituacao({ situacao, tamanho }: { situacao: Marca; tamanho: number }) {
+export function MarcaDaSituacao({
+  situacao,
+  tamanho,
+  forte = false,
+}: {
+  situacao: Marca;
+  tamanho: number;
+  /** Na faixa, o X do não feito tem traço grosso (ADR 0269). As outras duas já são cheias. */
+  forte?: boolean;
+}) {
   const { cores } = useTheme();
   const { doIcone } = useEscalaDaLetra();
-  const icone = <Icone nome={situacao} tamanho={tamanho} cor={corDaMarca[situacao]} />;
+  const icone = (
+    <Icone
+      nome={situacao}
+      tamanho={tamanho}
+      cor={corDaMarca[situacao]}
+      {...(forte && situacao === 'naoFeito' ? { peso: 'bold' } : null)}
+    />
+  );
   if (situacao !== 'feito') return icone;
   // O visto é um vão no ícone: o disco branco por baixo o deixa branco sobre qualquer fundo.
   const disco = tamanho * doIcone * PARTE_DO_DISCO;

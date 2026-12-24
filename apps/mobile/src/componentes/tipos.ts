@@ -30,10 +30,10 @@ export type MedidaCurta = { readonly numero: string; readonly unidade: string };
 /** Um treino na faixa. Os nomes curtos estão em `textos/nomesCurtos`. */
 export type NomeNaFaixa = {
   readonly texto: string;
-  /** `puxada` fica em negrito; `apoio` é outra atividade e descanso. */
+  /** `puxada` fica em negrito; `apoio` é outra atividade e dia sem treino, em letra menor. */
   readonly tom: 'corrida' | 'puxada' | 'apoio';
-  /** Letra menor, para o nome que não cabe na coluna. */
-  readonly estreito?: boolean;
+  /** O resto da frase, no lugar do segundo treino: "Sem plano" e "App fechado". */
+  readonly continuacao?: string;
 };
 
 export type Situacao = 'previsto' | 'feito' | 'naoFeito' | 'semResposta';
@@ -44,22 +44,29 @@ export type Marca = Exclude<Situacao, 'previsto'>;
 export type Atividade =
   'musculacao' | 'natacao' | 'ciclismo' | 'funcional' | 'esporteComBola' | 'iogaOuPilates';
 
+/** A resposta do dia (RN-94): a medida ou o ícone do que ainda vem, ou o sinal de como foi. */
+export type DestaqueDoDia =
+  { readonly medida: MedidaCurta } | { readonly atividade: Atividade } | { readonly marca: Marca };
+
+/** O segundo treino do dia, só com o desenho e o sinal. Sem sinal, ainda vem (RN-96). */
+export type SegundoTreino = {
+  readonly desenho: Atividade | 'corrida';
+  readonly marca?: Marca | null | undefined;
+};
+
 /** Uma coluna da faixa do Hoje. */
 export type DiaDaFaixa = {
   /** Data em AAAA-MM-DD, ou outro valor único. */
   readonly chave: string;
-  /** "Qua". Em hoje, "Hoje". */
+  /** "Qua". Em hoje, "Hoje", que fica sem o número. */
   readonly dia: string;
   readonly numero: number;
   readonly hoje?: boolean;
-  /** O que se corre no dia. Nula em outra atividade, no descanso e antes do início. */
-  readonly medida?: MedidaCurta | null;
-  /** Num dia sem corrida, o ícone no lugar da medida. */
-  readonly atividade?: Atividade | null | undefined;
-  /** Um ou dois, com a corrida primeiro. "Sem plano" ocupa as duas linhas. */
-  readonly nomes: readonly NomeNaFaixa[];
-  /** Uma por treino, na ordem dos nomes. A do previsto é nula e guarda o lugar (ADR 0260). */
-  readonly marcas?: readonly (Marca | null | undefined)[];
+  /** Nulo em dia sem treino. */
+  readonly destaque?: DestaqueDoDia | null | undefined;
+  /** O do treino principal, "Descanso", ou o que o dia sem treino diz. */
+  readonly nome?: NomeNaFaixa | null | undefined;
+  readonly segundo?: SegundoTreino | null | undefined;
   /** "Hoje, terça, 22 de dezembro. Leve, 5 quilômetros. Previsto." */
   readonly rotuloDeAcessibilidade: string;
   /** Sem função, o dia não é tocável (descanso). */

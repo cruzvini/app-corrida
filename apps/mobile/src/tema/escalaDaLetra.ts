@@ -3,6 +3,7 @@
 // No aparelho, o React Native já aumenta o texto sozinho; aqui só se descobre quanto, para a tela
 // se reorganizar. A web não tem essa configuração, então a versão de conferência aceita `?letra=2`
 // no endereço e o componente Texto aumenta por conta própria.
+import { createContext, useContext } from 'react';
 import { Platform, useWindowDimensions } from 'react-native';
 
 import { MODO_DE_CONFERENCIA } from '../conferencia';
@@ -25,20 +26,27 @@ export const escalaSimulada: number | null =
     ? lerEscalaDoEndereco(window.location.search)
     : null;
 
+/** Verdadeiro onde a letra e os ícones ficam no tamanho padrão, com qualquer letra no sistema. */
+export const LetraFixa = createContext(false);
+
 export type EscalaDaLetra = {
   readonly escala: number;
   readonly grande: boolean;
   readonly muitoGrande: boolean;
   readonly doIcone: number;
+  /** Dentro de `LetraFixa`: o texto também não pode crescer por conta do sistema. */
+  readonly fixa: boolean;
 };
 
 export function useEscalaDaLetra(): EscalaDaLetra {
   const { fontScale } = useWindowDimensions();
-  const escala = escalaSimulada ?? fontScale;
+  const fixa = useContext(LetraFixa);
+  const escala = fixa ? 1 : (escalaSimulada ?? fontScale);
   return {
     escala,
     grande: escala >= LETRA_GRANDE,
     muitoGrande: escala >= LETRA_MUITO_GRANDE,
     doIcone: Math.min(Math.max(escala, 1), AUMENTO_MAXIMO_DO_ICONE),
+    fixa,
   };
 }

@@ -1,5 +1,5 @@
 // Nomes que cabem em espaço contado: a coluna da faixa de sete dias, de cerca de 50 pt em 375, e as
-// raias do detalhe (3-design.md da entrega 002, seções 2 e 3). Na faixa, é uma palavra do dia a dia,
+// raias do detalhe (3-design.md da entrega 004, seção 1, e da 002, seção 3). Na faixa, é uma palavra do dia a dia,
 // e nunca abreviação. O nome completo continua nas outras telas e no leitor de tela.
 import type { TipoDeTreino } from '@app-corrida/rules-engine';
 
@@ -18,24 +18,20 @@ export const NOME_NA_FAIXA: Readonly<Record<TipoDeTreino | 'descanso', NomeNaFai
   ritmoDoObjetivo: puxada('Ritmo'),
   corridaECaminhada: corrida('Corrida'),
   objetivo: puxada('Objetivo'),
-  superiores: { ...apoio('Superior'), estreito: true },
-  inferiores: { ...apoio('Inferior'), estreito: true },
+  superiores: apoio('Superior'),
+  inferiores: apoio('Inferior'),
   natacao: apoio('Natação'),
   ciclismo: apoio('Bike'),
-  funcional: { ...apoio('Funcional'), estreito: true },
+  funcional: apoio('Funcional'),
   esporteComBola: apoio('Bola'),
   iogaOuPilates: apoio('Ioga'),
-  descanso: { ...apoio('Descanso'), estreito: true },
+  descanso: apoio('Descanso'),
 };
 
-/** Dia fora de um plano, numa semana com outros dias: as duas linhas da coluna. */
-export const SEM_PLANO_NA_FAIXA: readonly NomeNaFaixa[] = [apoio('Sem'), apoio('plano')];
+/** Dia fora de um plano, numa semana com outros dias. Numa linha só, não cabe na coluna. */
+export const SEM_PLANO_NA_FAIXA: NomeNaFaixa = { ...apoio('Sem'), continuacao: 'plano' };
 
-/** Estreito: em 13, quatro dias seguidos viram uma frase só em 375 (DS-45). */
-export const APP_FECHADO_NA_FAIXA: readonly NomeNaFaixa[] = [
-  { ...apoio('App'), estreito: true },
-  { ...apoio('fechado'), estreito: true },
-];
+export const APP_FECHADO_NA_FAIXA: NomeNaFaixa = { ...apoio('App'), continuacao: 'fechado' };
 
 /** O que se lê nas raias: a legenda em cima e o esforço de cada zona ao lado. */
 export const ROTULOS_DAS_RAIAS: {

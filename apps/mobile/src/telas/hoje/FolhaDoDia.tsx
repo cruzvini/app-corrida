@@ -1,4 +1,4 @@
-// Um dia da faixa com dois treinos: uma linha para cada (ADR 0069).
+// Um dia da faixa com dois treinos ou mais: uma linha para cada (ADR 0069).
 import { View } from 'react-native';
 
 import { Botao, Folha } from '../../componentes';

@@ -11,7 +11,6 @@ import {
   type NomeDoEstilo,
 } from '../tema';
 import { Icone } from './Icone';
-import { useCor } from './superficie';
 import { aumentoMaximoDo, Texto } from './Texto';
 import type { MedidaCurta } from './tipos';
 
@@ -124,20 +123,13 @@ export function NomeDaAtividade({
 type PropsDaCurta = MedidaCurta & {
   /** `naFaixa` tem a letra e o vão da faixa de sete dias; sem ele, os da linha do Plano. */
   naFaixa?: boolean;
-  /** Treino não feito, na faixa: o número riscado e apagado. */
-  riscada?: boolean;
 };
 
 /** Número grande com a unidade pequena na mesma base: "7 km". */
-export function MedidaEmLinha({ numero, unidade, naFaixa = false, riscada = false }: PropsDaCurta) {
+export function MedidaEmLinha({ numero, unidade, naFaixa = false }: PropsDaCurta) {
   const { escala } = useEscalaDaLetra();
   const letra = naFaixa ? 'medidaDaFaixa' : 'secao';
-  const letraDaUnidade = naFaixa ? 'unidadeDaFaixa' : 'legenda';
-  const doNumero = (
-    <Texto estilo={letra} cor={riscada ? 'textoSecundario' : 'texto'} numberOfLines={1}>
-      {numero}
-    </Texto>
-  );
+  const letraDaUnidade = naFaixa ? 'legendaEstreita' : 'legenda';
   return (
     <View
       style={[
@@ -146,7 +138,9 @@ export function MedidaEmLinha({ numero, unidade, naFaixa = false, riscada = fals
       ]}
     >
       <NaBase estilo={letra}>
-        {riscada ? <Riscado testID="risco-na-medida">{doNumero}</Riscado> : doNumero}
+        <Texto estilo={letra} numberOfLines={1}>
+          {numero}
+        </Texto>
       </NaBase>
       {unidade !== '' && (
         <NaBase estilo={letraDaUnidade}>
@@ -155,17 +149,6 @@ export function MedidaEmLinha({ numero, unidade, naFaixa = false, riscada = fals
           </Texto>
         </NaBase>
       )}
-    </View>
-  );
-}
-
-/** Um traço de 2 no meio da letra: o `line-through` do iPhone não deixa escolher a grossura. */
-export function Riscado({ children, testID }: { children: ReactNode; testID?: string }) {
-  const cor = useCor('textoSecundario');
-  return (
-    <View>
-      {children}
-      <View testID={testID} style={[estilos.risco, { backgroundColor: cor }]} />
     </View>
   );
 }
@@ -197,5 +180,4 @@ const estilos = StyleSheet.create({
     maxWidth: '100%',
   },
   curta: { flexDirection: 'row', alignItems: 'flex-end' },
-  risco: { position: 'absolute', left: -1, right: -1, top: '50%', height: 2 },
 });

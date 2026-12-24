@@ -1,5 +1,5 @@
 export { cores, type Cores, type NomeDaCor } from './cores';
-export { useEscalaDaLetra } from './escalaDaLetra';
+export { LetraFixa, useEscalaDaLetra } from './escalaDaLetra';
 export * as medidas from './medidas';
 export { alvoDeToque, espaco, margemDaTela, raio } from './medidas';
 export { curva, duracao } from './movimento';

@@ -3,15 +3,17 @@
 // do plano.
 import type {
   Atividade,
+  DestaqueDoDia,
   DiaDaFaixa,
   Esforco,
   Marca,
   MedidaCurta,
   NomeNaFaixa,
+  SegundoTreino,
   SemanaDaFaixa,
   Trecho,
 } from '../componentes/tipos';
-import { NOME_NA_FAIXA } from '../textos/nomesCurtos';
+import { APP_FECHADO_NA_FAIXA, NOME_NA_FAIXA, SEM_PLANO_NA_FAIXA } from '../textos/nomesCurtos';
 
 export type Corrida = { readonly trechos: readonly Trecho[] };
 
@@ -143,7 +145,9 @@ type Tipo = Exclude<keyof typeof NOME_NA_FAIXA, 'descanso'>;
 
 /** "leve 7 naoFeito": o tipo, a medida em km ou min e a situação de cada treino do dia. */
 type TreinoDoExemplo = readonly [tipo: Tipo, medida?: string | null, marca?: Marca];
-type DiaDoExemplo = readonly TreinoDoExemplo[] | 'descanso' | 'semPlano';
+type SemTreino = 'descanso' | 'semPlano' | 'appFechado' | 'semDetalhe';
+/** O primeiro é o principal (RN-95). */
+type DiaDoExemplo = readonly TreinoDoExemplo[] | SemTreino;
 
 const ATIVIDADE: Readonly<Partial<Record<Tipo, Atividade>>> = {
   superiores: 'musculacao',
@@ -155,10 +159,12 @@ const ATIVIDADE: Readonly<Partial<Record<Tipo, Atividade>>> = {
   iogaOuPilates: 'iogaOuPilates',
 };
 
-const SEM_PLANO: readonly NomeNaFaixa[] = ['Sem', 'plano'].map((texto) => ({
-  texto,
-  tom: 'apoio',
-}));
+const NOME_SEM_TREINO: Readonly<Record<SemTreino, NomeNaFaixa | null>> = {
+  descanso: NOME_NA_FAIXA.descanso,
+  semPlano: SEM_PLANO_NA_FAIXA,
+  appFechado: APP_FECHADO_NA_FAIXA,
+  semDetalhe: null,
+};
 
 const DIAS = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'] as const;
 const MESES = 'jan fev mar abr mai jun jul ago set out nov dez'.split(' ');
@@ -179,24 +185,29 @@ const medidaDe = (texto: string | null | undefined): MedidaCurta | null => {
   return numero ? { numero, unidade } : null;
 };
 
+const destaqueDe = ([tipo, texto, marca]: TreinoDoExemplo): DestaqueDoDia | null => {
+  const atividade = ATIVIDADE[tipo];
+  const medida = medidaDe(texto);
+  return marca ? { marca } : atividade ? { atividade } : medida && { medida };
+};
+
+const segundoDe = ([tipo, , marca]: TreinoDoExemplo): SegundoTreino => ({
+  desenho: ATIVIDADE[tipo] ?? 'corrida',
+  marca,
+});
+
 function umDia(data: string, dia: DiaDoExemplo, hoje: boolean): DiaDaFaixa {
   const { semana, numero } = partes(data);
   const treinos = typeof dia === 'string' ? [] : dia;
-  const [primeiro] = treinos;
+  const [primeiro, segundo] = treinos;
   return {
     chave: data,
     dia: hoje ? 'Hoje' : semana,
     numero,
     hoje,
-    medida: medidaDe(primeiro?.[1]),
-    atividade: primeiro && ATIVIDADE[primeiro[0]],
-    nomes:
-      dia === 'semPlano'
-        ? SEM_PLANO
-        : dia === 'descanso'
-          ? [NOME_NA_FAIXA.descanso]
-          : dia.map(([tipo]) => NOME_NA_FAIXA[tipo]),
-    marcas: treinos.map(([, , marca]) => marca ?? null),
+    destaque: primeiro && destaqueDe(primeiro),
+    nome: typeof dia === 'string' ? NOME_SEM_TREINO[dia] : primeiro && NOME_NA_FAIXA[primeiro[0]],
+    segundo: segundo && segundoDe(segundo),
     rotuloDeAcessibilidade: `${hoje ? 'Hoje, ' : ''}${semana}, ${numero}. ${
       typeof dia === 'string' ? dia : dia.map(([tipo]) => tipo).join(', ')
     }`,
@@ -225,7 +236,7 @@ const comDias = ({
     'semPlano',
     'semPlano',
   ],
-  // Um sinal por treino, com todas as combinações.
+  // Tudo respondido, um ou dois treinos por dia.
   7: [
     [
       ['leve', '7', 'naoFeito'],
@@ -294,39 +305,163 @@ export function semanaDoExemplo(posicao: number, hoje: Hoje = {}): SemanaDaFaixa
 export const diasDaAbertura = (hoje?: Hoje): readonly DiaDaFaixa[] =>
   [7, 8].flatMap((posicao) => semanaDoExemplo(posicao, hoje).dias).slice(4, 11);
 
-/** As combinações mais largas, todos os nomes, ícones e marcas, para conferir a coluna (DS-35). */
+const SEGUNDA_DO_PROTOTIPO = '2026-12-21';
+
+/** As semanas do protótipo da 004: as combinações mais largas, todos os nomes, desenhos e sinais, para conferir a coluna (DS-51). */
 export const FAIXAS: readonly (readonly [string, readonly DiaDaFaixa[]])[] = [
   ['Ao abrir', diasDaAbertura()],
   ['Só musculação, feita', diasDaAbertura({ marca: 'feito', soMusculacao: true })],
-  ['Um sinal por treino', semanaDoExemplo(7).dias],
+  ['Tudo respondido', semanaDoExemplo(7).dias],
   [
-    'O mais largo',
-    seteDias('2027-02-22', [
+    'Semana comum',
+    seteDias(SEGUNDA_DO_PROTOTIPO, [
+      [
+        ['leve', '7', 'naoFeito'],
+        ['superiores', null, 'feito'],
+      ],
+      [['intervalado', '7', 'feito']],
+      [
+        ['leve', '5,5', 'semResposta'],
+        ['natacao', null, 'naoFeito'],
+      ],
+      [
+        ['limiar', '7,5'],
+        ['superiores', null, 'feito'],
+      ],
+      [['inferiores']],
+      'descanso',
+      [['longao', '12,5']],
+    ]),
+  ],
+  [
+    'Mais cheia',
+    seteDias(SEGUNDA_DO_PROTOTIPO, [
       [['longao', '12,5', 'naoFeito']],
       [
         ['leve', '10,5', 'semResposta'],
         ['inferiores', null, 'feito'],
       ],
-      [['progressivo', '10,5', 'feito'], ['superiores']],
       [
-        ['longao', '32,5', 'naoFeito'],
+        ['progressivo', '10,5', 'feito'],
+        ['superiores', null, 'naoFeito'],
+      ],
+      [
+        ['longao', '32,5'],
         ['superiores', null, 'naoFeito'],
       ],
       [['superiores', null, 'naoFeito']],
       [['objetivo', '42,2']],
-      [['corridaECaminhada', '34 min', 'feito'], ['funcional']],
+      [['corridaECaminhada', '34 min'], ['inferiores']],
     ]),
+  ],
+  [
+    'Casos raros',
+    seteDias(SEGUNDA_DO_PROTOTIPO, [
+      [
+        ['superiores', null, 'feito'],
+        ['natacao', null, 'semResposta'],
+      ],
+      [['ciclismo', null, 'semResposta']],
+      [
+        ['intervalado', '5', 'feito'],
+        ['leve', '7', 'naoFeito'],
+      ],
+      [['limiar', '7,5', 'feito'], ['superiores']],
+      // O longão que veio para o dia de um leve não feito (CA-119).
+      [
+        ['longao', '12,5'],
+        ['leve', '5', 'naoFeito'],
+      ],
+      [['superiores'], ['natacao']],
+      [['ritmoDoObjetivo', '22,5'], ['iogaOuPilates']],
+    ]),
+  ],
+  [
+    'Dezenas com decimal',
+    seteDias(
+      SEGUNDA_DO_PROTOTIPO,
+      [
+        [['longao', '32,5'], ['superiores']],
+        [['longao', '28,5'], ['superiores']],
+        [['longao', '30,5'], ['superiores']],
+        [['longao', '26,5'], ['superiores']],
+        [['longao', '24,5'], ['superiores']],
+        [['objetivo', '42,2']],
+        [['longao', '32,5'], ['superiores']],
+      ],
+      null,
+    ),
+  ],
+  [
+    'Iguais em seguida',
+    seteDias(
+      SEGUNDA_DO_PROTOTIPO,
+      [
+        [['corridaECaminhada', '40 min']],
+        [['corridaECaminhada', '40 min']],
+        'descanso',
+        'descanso',
+        'descanso',
+        [['funcional']],
+        [['natacao']],
+      ],
+      4,
+    ),
+  ],
+  [
+    'Antes do plano',
+    seteDias(SEGUNDA_DO_PROTOTIPO, [
+      'semPlano',
+      'semPlano',
+      'semPlano',
+      [['leve', '5']],
+      'descanso',
+      [['leve', '6,5']],
+      [['longao', '8']],
+    ]),
+  ],
+  [
+    'App fechado',
+    seteDias(
+      '2026-12-14',
+      [
+        [['leve', '7', 'feito']],
+        [['intervalado', '7', 'semResposta']],
+        'appFechado',
+        'appFechado',
+        'appFechado',
+        'appFechado',
+        'appFechado',
+      ],
+      null,
+    ),
+  ],
+  [
+    'Fim ainda sem detalhe',
+    seteDias(
+      '2026-12-28',
+      [
+        [['leve', '7']],
+        'descanso',
+        [['limiar', '7,5']],
+        'descanso',
+        'semDetalhe',
+        'semDetalhe',
+        'semDetalhe',
+      ],
+      null,
+    ),
   ],
   [
     'Os outros nomes e ícones',
     seteDias('2027-02-22', [
-      [['natacao', null, 'feito']],
-      [['ciclismo', null, 'naoFeito']],
-      [['funcional', null, 'semResposta']],
-      [['esporteComBola']],
+      [['natacao'], ['ciclismo']],
+      [['ciclismo'], ['funcional']],
+      [['funcional'], ['esporteComBola']],
+      [['esporteComBola'], ['iogaOuPilates']],
       [['iogaOuPilates'], ['superiores']],
-      [['ritmoDoObjetivo', '5']],
-      'semPlano',
+      [['ritmoDoObjetivo', '5'], ['natacao']],
+      [['progressivo', '6']],
     ]),
   ],
   ['Hoje não feito', diasDaAbertura({ marca: 'naoFeito', soMusculacao: true })],

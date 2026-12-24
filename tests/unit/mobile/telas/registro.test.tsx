@@ -302,7 +302,7 @@ describe('outras semanas', () => {
     expect(faixa).toMatch(
       /\d km, longão de [\d,]+ km \| Os treinos de cada dia aparecem uma semana antes\./,
     );
-    expect(textoDe('dia-2027-01-20')).toBe('Qua | 20');
+    expect(textoDe('dia-2027-01-20')).toBe('Qua  | 20');
     await tocar('dia-2027-01-20');
     expect(existe('tela-detalhe')).toBe(false);
   });
