@@ -18,7 +18,7 @@ export { CampoDeNumero, CampoDeTempo, type RefDoCampo } from './CampoDeNumero';
 export { FolhaComoFoi } from './comoFoi/FolhaComoFoi';
 export { type OpcaoDeMarcar } from './comoFoi/GradeDeMarcar';
 export { Registro } from './comoFoi/Registro';
-export { type MudancaDoRegistro, type RegistroNaFolha } from './comoFoi/registro';
+export { type MudancaDoRegistro, type RegistroNaFolha } from './comoFoi/funcoesDoRegistro';
 export { Contador } from './Contador';
 export { Dialogo } from './Dialogo';
 export { escreverNumero, escreverTempo, lerNumero, lerTempo } from './entradaDeNumero';
