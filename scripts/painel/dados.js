@@ -5,16 +5,20 @@
 dash.loader('cards', {
   description:
     'Uma linha por card aberto do board, com o que a descrição diz de etapa, épico e datas.',
-  fn: ({ answer }) => {
-    if (!answer || !Array.isArray(answer.lists))
-      throw new Error('O Trello não devolveu as listas.');
+  fn: ({ answer, items }) => {
+    // O Trello manda a resposta duas vezes, e só uma das cópias traz os cards por lista.
+    const board = [answer, ...items].find((r) => r && Array.isArray(r.lists));
+    if (!board) {
+      const chaves = [answer, ...items].map((r) => Object.keys(Object(r)).slice(0, 8).join(' '));
+      throw new Error(`A resposta do Trello veio sem as listas (${chaves.join(' | ')})`);
+    }
     const iso = (br) => (br ? br.split('/').reverse().join('-') : null);
     const local = (d) =>
       [d.getFullYear(), d.getMonth() + 1, d.getDate()]
         .map((n) => String(n).padStart(2, '0'))
         .join('-');
     const rows = [];
-    for (const lista of answer.lists) {
+    for (const lista of board.lists) {
       lista.cards.forEach((c, ordem) => {
         const texto = c.description || '';
         const achar = (re) => (texto.match(re) || [])[1] || null;
@@ -54,7 +58,7 @@ dash.loader('cards', {
         });
       });
     }
-    return { data: rows, truncated: Boolean(answer.hasNextPage) };
+    return { data: rows, truncated: Boolean(board.hasNextPage) };
   },
 });
 

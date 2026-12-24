@@ -79,7 +79,7 @@ const ler = (el, id) => {
   if (fonte.status === 'ok') return fonte.data;
   el.replaceChildren(
     fonte.status === 'error'
-      ? no('p', { classe: 'lr-vazio', texto: 'O Trello não respondeu. Use o botão Atualizar.' })
+      ? no('p', { classe: 'lr-vazio', texto: 'Não deu para ler o Trello. Use o botão Atualizar.' })
       : '—',
   );
   return null;
