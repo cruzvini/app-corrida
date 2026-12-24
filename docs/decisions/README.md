@@ -180,7 +180,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0172 | [Adiar objetivo com o seletor de data do sistema](0172-adiar-objetivo-com-seletor-nativo.md) | Aceita |
 | 0173 | [Cabeçalho do detalhe do plano igual ao card do objetivo](0173-cabecalho-do-detalhe-do-plano.md) | Aceita (revisada pelo ADR 0241) |
 | 0174 | [Contexto do plano no Piu com o ícone da aba Plano](0174-contexto-do-plano-no-piu.md) | Aceita |
-| 0175 | [Acompanhamento do projeto no board do GitHub, com painel em artifact](0175-acompanhamento-no-board-com-painel.md) | Aceita (revisada pelo ADR 0268) |
+| 0175 | [Acompanhamento do projeto no board do GitHub, com painel em artifact](0175-acompanhamento-no-board-com-painel.md) | Aceita (revisada pelos ADRs 0268 e 0272) |
 | 0176 | [Coluna Revisão para issue com PR aguardando merge](0176-coluna-revisao-para-pr-aberto.md) | Aceita (revisada pelo ADR 0268) |
 | 0177 | [Linha de mensagem com ponto de não lida, sem avatar](0177-linha-de-mensagem.md) | Aceita |
 | 0178 | [Propostas aguardando você com a mesma linha, numa seção no topo](0178-propostas-aguardando-na-mesma-linha.md) | Aceita |
@@ -277,6 +277,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0269 | [Na faixa, o que passou mostra só o sinal, e o que vem mostra a distância](0269-o-que-passou-mostra-so-o-sinal.md) | Aceita |
 | 0270 | [Só o merge pede a aprovação do usuário](0270-so-o-merge-pede-aprovacao.md) | Aceita |
 | 0271 | [Leitura enxuta no começo da sessão](0271-leitura-enxuta-no-comeco-da-sessao.md) | Aceita |
+| 0272 | [Painel do projeto lê o Trello direto](0272-painel-le-o-trello.md) | Aceita |
 
 ## Como criar um novo ADR
 
