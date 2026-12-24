@@ -257,7 +257,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0249 | [Exportar a corrida em `.workout` para o Apple Watch](0249-exportar-corrida-em-workout.md) | Aceita (revisada pelo ADR 0259) |
 | 0250 | [Hoje resume os blocos, e o detalhe explica](0250-hoje-resume-os-blocos-e-o-detalhe-explica.md) | Aceita |
 | 0251 | [Paleta Pista, com o vermelho só em ação, linha do treino e feito](0251-paleta-pista.md) | Aceita (revisada pelos ADRs 0260 e 0264) |
-| 0252 | [Faixa de 7 dias e listas só com texto, sem silhueta](0252-faixa-e-listas-so-com-texto.md) | Aceita (revisada pelos ADRs 0260, 0263 e 0265) |
+| 0252 | [Faixa de 7 dias e listas só com texto, sem silhueta](0252-faixa-e-listas-so-com-texto.md) | Aceita (revisada pelos ADRs 0260, 0263, 0265 e 0269) |
 | 0253 | [No detalhe, a linha do treino corre em cinco raias, uma por zona](0253-raias-no-detalhe.md) | Aceita |
 | 0254 | [Compartilhar o treino com `expo-sharing` e cópia temporária no cache](0254-compartilhar-com-expo-sharing.md) | Aceita |
 | 0255 | [Mudar o plano mantém o que o app já sabe](0255-mudar-o-plano-mantem-o-que-o-app-sabe.md) | Aceita |
@@ -268,12 +268,13 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0260 | [Situação de cada treino na faixa, com feito em verde e alerta em amarelo](0260-situacao-por-treino-verde-e-amarelo.md) | Aceita |
 | 0261 | [Mudar o plano com uma entrada só, e a prévia que diz se continua ou recomeça](0261-mudar-o-plano-em-uma-entrada.md) | Aceita |
 | 0262 | [Registro do treino numa folha só, que nunca abre sozinha](0262-registro-numa-folha-que-nao-abre-sozinha.md) | Aceita |
-| 0263 | [Faixa que anda por semana com setas, e marca junto do número do dia](0263-faixa-que-anda-e-marca-junto-do-numero.md) | Aceita |
+| 0263 | [Faixa que anda por semana com setas, e marca junto do número do dia](0263-faixa-que-anda-e-marca-junto-do-numero.md) | Aceita (revisada pelo ADR 0269) |
 | 0264 | [Verde só no sinal de feito, e amarelo sempre como fundo de alerta](0264-verde-no-sinal-e-amarelo-como-fundo.md) | Aceita |
-| 0265 | [No dia sem corrida, a linha do treino desenha a atividade, e a faixa usa o ícone](0265-a-linha-desenha-a-outra-atividade.md) | Aceita |
+| 0265 | [No dia sem corrida, a linha do treino desenha a atividade, e a faixa usa o ícone](0265-a-linha-desenha-a-outra-atividade.md) | Aceita (revisada pelo ADR 0269) |
 | 0266 | [A semana guarda o dia em que ganhou treinos](0266-a-semana-guarda-quando-ganhou-treinos.md) | Aceita |
 | 0267 | [CI com cinco checks agora, e o E2E com o card dele](0267-ci-com-cinco-checks-e-e2e-depois.md) | Aceita |
 | 0268 | [Board do projeto no Trello](0268-board-no-trello.md) | Aceita |
+| 0269 | [Na faixa, o que passou mostra só o sinal, e o que vem mostra a distância](0269-o-que-passou-mostra-so-o-sinal.md) | Aceita |
 
 ## Como criar um novo ADR
 
