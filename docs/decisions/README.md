@@ -265,7 +265,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0257 | [Um comentário por treino, editável e só no aparelho](0257-comentario-livre-por-treino.md) | Aceita |
 | 0258 | [Outras semanas na faixa do Hoje, do primeiro plano ao objetivo](0258-outras-semanas-no-hoje.md) | Aceita |
 | 0259 | [Ação do `.workout` na web só como demonstração](0259-workout-na-web-como-demonstracao.md) | Aceita |
-| 0260 | [Situação de cada treino na faixa, com feito em verde e alerta em amarelo](0260-situacao-por-treino-verde-e-amarelo.md) | Aceita |
+| 0260 | [Situação de cada treino na faixa, com feito em verde e alerta em amarelo](0260-situacao-por-treino-verde-e-amarelo.md) | Aceita (revisada pelo ADR 0269) |
 | 0261 | [Mudar o plano com uma entrada só, e a prévia que diz se continua ou recomeça](0261-mudar-o-plano-em-uma-entrada.md) | Aceita |
 | 0262 | [Registro do treino numa folha só, que nunca abre sozinha](0262-registro-numa-folha-que-nao-abre-sozinha.md) | Aceita |
 | 0263 | [Faixa que anda por semana com setas, e marca junto do número do dia](0263-faixa-que-anda-e-marca-junto-do-numero.md) | Aceita (revisada pelo ADR 0269) |
