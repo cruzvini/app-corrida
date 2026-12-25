@@ -1,7 +1,6 @@
-# Quality gates de todo PR para a main (ADRs 0121, 0123, 0126 e 0267).
+# Quality gates de todo PR para a main (ADRs 0121, 0123, 0126, 0267 e 0273).
 #
 # O nome de cada job é o nome do check no ruleset da main: ao renomear um job, trocar também lá.
-# O sexto check, o E2E com o Maestro, entra com o card #20.
 name: CI
 
 on:
@@ -98,3 +97,34 @@ jobs:
       - name: Subir o Supabase local
         run: npx supabase start --exclude realtime,storage-api,imgproxy,mailpit,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
       - run: npm run test:integration
+
+  e2e:
+    name: E2E
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      MAESTRO_VERSAO: 2.14.0
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: ./.github/actions/preparar
+      - name: Instalar o Maestro
+        run: |
+          curl -sSfL --retry 3 -o "$RUNNER_TEMP/maestro.zip" \
+            "https://github.com/mobile-dev-inc/maestro/releases/download/cli-${MAESTRO_VERSAO}/maestro.zip"
+          sha256sum "$RUNNER_TEMP/maestro.zip"
+          curl -sSfL "https://api.github.com/repos/mobile-dev-inc/maestro/releases/tags/cli-${MAESTRO_VERSAO}" | grep -E '"(name|digest)"'
+          unzip -q "$RUNNER_TEMP/maestro.zip" -d "$RUNNER_TEMP"
+          echo "$RUNNER_TEMP/maestro/bin" >> "$GITHUB_PATH"
+      - name: Ligar o emulador Android
+        run: scripts/ci/ligar-emulador.sh
+      - run: npm run test:e2e
+      - name: Guardar as capturas e os registros
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        with:
+          name: e2e
+          path: test-results/e2e
+          retention-days: 7
+          if-no-files-found: ignore
