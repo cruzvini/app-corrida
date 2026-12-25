@@ -58,12 +58,12 @@ name: Montar um plano e ver as três abas
     id: aba-plano
 - assertVisible:
     id: tela-plano
+# Os 10 km ficam acima do botão. O childOf não serve: no Android, o React Native põe os filhos de
+# uma View simples ao lado dela, e não dentro.
 - assertVisible:
     text: '10'
-    childOf:
-      id: alto-do-plano
-- assertVisible:
-    id: mudar-o-plano
+    above:
+      id: mudar-o-plano
 - takeScreenshot: plano
 - scrollUntilVisible:
     element:
