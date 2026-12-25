@@ -137,6 +137,22 @@ function rodarMaestro(emulador, tentativa) {
   return status === 0;
 }
 
+/** O que estava na tela e os erros do app, no próprio log: o motivo aparece sem baixar as capturas. */
+function mostrarFalha(emulador) {
+  const pedir = (...args) => {
+    try {
+      return adb('-s', emulador, ...args);
+    } catch (erro) {
+      return `(sem resposta do emulador: ${erro.message})`;
+    }
+  };
+  const tela = pedir('exec-out', 'uiautomator', 'dump', '/dev/tty');
+  const nomes = [...tela.matchAll(/ (?:text|resource-id|content-desc)="([^"]+)"/g)];
+  console.log('Na tela:', [...new Set(nomes.map(([, nome]) => nome))].join(' | ') || tela);
+  const erros = pedir('logcat', '-d', '-t', '40', '-s', 'ReactNativeJS:W', 'AndroidRuntime:E');
+  console.log(`Erros do app:\n${erros}`);
+}
+
 async function rodar() {
   const emulador = acharEmulador();
   conferirMaestro();
@@ -155,6 +171,7 @@ async function rodar() {
         }
         return;
       }
+      mostrarFalha(emulador);
     }
     throw new Falha('O E2E falhou nas duas tentativas. Capturas e registros em test-results/e2e.');
   } finally {
