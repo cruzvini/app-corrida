@@ -83,7 +83,8 @@ name: Montar um plano e ver as três abas
 - assertVisible:
     id: tela-perfil
 - assertVisible: 'Nível: Iniciante'
-- assertVisible: 'Idade: 34 anos'
+# O ponto é o espaço que não quebra linha, entre o número e a unidade.
+- assertVisible: 'Idade: 34.anos'
 - assertVisible:
     id: perfil-tempo-recente
 - takeScreenshot: perfil
