@@ -141,7 +141,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0133 | [StyleSheet com módulo de tokens para os estilos do app](0133-stylesheet-com-tokens.md) | Aceita |
 | 0134 | [Pacotes internos consumidos como TypeScript fonte, sem build](0134-pacotes-internos-sem-build.md) | Aceita |
 | 0135 | [Pasta `tests/` organizada por camada da pirâmide](0135-pasta-tests-por-camada.md) | Aceita |
-| 0136 | [Todos os quality gates ativos desde o setup, com testes de fumaça](0136-gates-ativos-desde-o-setup.md) | Aceita (revisada pelo ADR 0267) |
+| 0136 | [Todos os quality gates ativos desde o setup, com testes de fumaça](0136-gates-ativos-desde-o-setup.md) | Aceita (revisada pelos ADRs 0267 e 0273) |
 | 0137 | [Outras atividades declaradas no setup, só como registro de carga](0137-outras-atividades-como-registro-de-carga.md) | Aceita |
 | 0138 | [Identidade visual do Live Run](0138-identidade-visual.md) | Aceita (revisada pelo ADR 0243) |
 | 0139 | [Detalhamento semanal pela IA, sem dados do Strava](0139-detalhamento-semanal-sem-dados-do-strava.md) | Aceita |
@@ -277,6 +277,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0269 | [Na faixa, o que passou mostra só o sinal, e o que vem mostra a distância](0269-o-que-passou-mostra-so-o-sinal.md) | Aceita |
 | 0270 | [Só o merge pede a aprovação do usuário](0270-so-o-merge-pede-aprovacao.md) | Aceita |
 | 0271 | [Leitura enxuta no começo da sessão](0271-leitura-enxuta-no-comeco-da-sessao.md) | Aceita |
+| 0273 | [O primeiro E2E monta um plano e passa pelas três abas](0273-e2e-monta-o-plano-e-passa-pelas-abas.md) | Aceita |
 
 ## Como criar um novo ADR
 
