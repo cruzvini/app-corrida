@@ -1,0 +1,20 @@
+# Abre o app no Expo Go sem nenhum dado guardado, até o primeiro passo do setup.
+appId: host.exp.exponent
+---
+- clearState
+- openLink: ${URL}
+# Com os dados apagados, o Expo Go apresenta o menu dele, por cima do app. O texto é do Expo Go,
+# que não tem identificador para este botão.
+- extendedWaitUntil:
+    visible: Continue
+    timeout: 90000
+    optional: true
+- runFlow:
+    when:
+      visible: Continue
+    commands:
+      - tapOn: Continue
+- extendedWaitUntil:
+    visible:
+      id: passo-objetivo
+    timeout: 60000
