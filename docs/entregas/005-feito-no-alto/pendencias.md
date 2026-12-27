@@ -8,6 +8,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-501 | 1 | Design | UX | Baixa | "Ioga ou pilates" e "Esporte com bola" não cumprem a UX-83: "Feito" não fica ao lado da primeira linha do nome | Aberta |
 | P-502 | 1 | Desenvolvedor | Design | Baixa | "Corrida e caminhada" com "Não feito" e letra pouco abaixo de 130% não cabe em nenhum dos lugares 1 a 3, e a linha do treino desce cerca de 40 | Aberta |
 | P-503 | 1 | QA | UX | Baixa | No Hoje, quem rola para achar "Marcar como feito" pode não ver o "Feito" entrar: ele fica acima da tela | Aberta |
+| P-504 | 1 | Segurança | Quem conduz (`pedido.md`), UX (`2-ux.md`) e Design (imagens) | Baixa | Os docs e as imagens levam para o repositório público o treino que o usuário marcou no próprio iPhone. **Corrigir antes do primeiro push** | Aberta |
 
 ## Detalhes
 
@@ -62,6 +63,23 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - **Esperado:** nenhuma regra ou critério trata disso. A `2-ux.md` (seção 2) resolveu o mesmo problema no detalhe, com a barra que não rola, e não falou do Hoje.
 - **Por que é baixa:** o treino fica marcado, e a linha cheia, "Desmarcar", a vibração e o leitor de tela confirmam.
 - **Sugestão para UX:** aceitar, ou levar o Hoje ao alto quando a linha acaba de encher e o nome está fora da vista, como já acontece depois de uma mudança.
+
+### P-504: o treino real do usuário nos docs e nas imagens
+
+- **Onde:**
+  1. `pedido.md`, "O que a captura mostra": transcreve a tela do iPhone, com data, semana, treino, duração e resposta (commit `8899c42`);
+  2. `2-ux.md`, seção 1: a tabela das linhas do Hoje usa a mesma data e a mesma duração (`55c0655`);
+  3. `antes-e-depois.png`, nas quatro telas, e `outros-casos.png`, em "Não feito" e "Tema escuro" (`ae18b4b`). O plano por trás é inventado, mas a data e o treino coincidem com os da captura.
+- **Como alcançar:** abrir o repositório, que é público e está ligado à conta do usuário. O `pedido.md` diz que a tela é do iPhone dele. Lê-se que treino uma pessoa identificável fez e em que dia.
+- **Esperado:** requisito permanente 9, nenhum dado pessoal real em doc ou captura.
+- **Por que é baixa:** é um treino só, sem nome, local, idade, peso ou lesão. Pode até ser um plano de teste, o que só o usuário sabe.
+- **Por que antes do push:** depois de publicado, não há como garantir que saiu.
+- **Correção proposta:**
+  1. No `pedido.md`, descrever a tela sem valores: "a data à esquerda e a semana à direita; o nome do treino com a seta; a duração em destaque; a linha cheia...".
+  2. Na `2-ux.md`, usar uma data inventada, como as de 2027 dos testes.
+  3. Gerar as duas imagens de novo com um plano em 2027.
+  4. Levar as correções para dentro dos três commits. Um commit novo por cima não basta, porque o push publica todos. A branch ainda não foi enviada, então nenhum histórico publicado é reescrito.
+- **Como conferir:** `git log -p origin/main..HEAD` sem a data da captura nos textos, as imagens abertas e os PNG antigos fora do histórico da branch.
 
 <!--
 ### P-01: título
