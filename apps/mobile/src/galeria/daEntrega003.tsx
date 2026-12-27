@@ -25,6 +25,7 @@ import {
   Registro,
   Rodape,
   RodapeDoEfeito,
+  SituacaoNaBarra,
   Tela,
   Texto,
   Topo,
@@ -34,6 +35,7 @@ import {
   type Situacao,
 } from '../componentes';
 import { espaco } from '../tema';
+import { NOMES_DAS_SITUACOES } from '../textos';
 import { nada } from './exemplos';
 
 const COMENTARIO = 'Vento contra na volta. Segurei o ritmo e terminei inteiro.';
@@ -167,7 +169,12 @@ export function DetalheComRegistro({ situacao = 'feito' }: { situacao?: Situacao
     <Tela
       testID="peca"
       comTopo
-      topo={<NavegacaoDoTopo voltar={{ rotulo: 'Hoje', aoTocar: nada }} />}
+      topo={
+        <NavegacaoDoTopo
+          voltar={{ rotulo: 'Hoje', aoTocar: nada }}
+          situacao={<SituacaoNaBarra situacao={situacao} nomes={NOMES_DAS_SITUACOES} />}
+        />
+      }
       rodape={
         <Rodape>
           <Botao rotulo="Desmarcar" variante="secundario" aoTocar={nada} />
@@ -178,6 +185,7 @@ export function DetalheComRegistro({ situacao = 'feito' }: { situacao?: Situacao
         trechos={[]}
         atividade="musculacao"
         situacao={situacao}
+        mostrada={situacao}
         cabeca={
           <Margem>
             <Texto estilo="apoioForte">Segunda, 22 fev</Texto>

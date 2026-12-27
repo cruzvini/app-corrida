@@ -13,10 +13,10 @@ import {
   type Treino,
 } from '@app-corrida/rules-engine';
 
-import type { Atividade, Marca, Situacao, Trecho } from '../../componentes/tipos';
+import type { Atividade, Situacao, Trecho } from '../../componentes/tipos';
 import * as textos from '../../textos';
 import { acharTreino } from './consultas';
-import { atividadeDoTreino, marcaDoTreino, situacaoNaTela, trechosDoTreino } from './desenho';
+import { atividadeDoTreino, situacaoNaTela, trechosDoTreino } from './desenho';
 import { podeDesmarcar, registroDaTela, type RegistroDaTela } from './registro';
 
 /** Os botões do rodapé, na ordem. O primeiro é o principal. */
@@ -37,11 +37,11 @@ export interface TelaDetalhe {
   readonly id: string;
   /** "Intervalado". */
   readonly titulo: string;
+  /** "Intervalado, sem resposta": no leitor de tela, a situação vem com o nome (RN-111). */
+  readonly rotuloDoTitulo: string;
   /** "Quarta, 6 jan. Semana 3 de 10, fase de base". */
   readonly subtitulo: string;
   readonly situacao: Situacao;
-  readonly nomeDaSituacao: string;
-  readonly marca: Marca | undefined;
   readonly apoioDaSituacao: string | null;
   readonly medida: textos.MedidaDoTreino | null;
   readonly apoio: string | null;
@@ -140,17 +140,17 @@ export function montarDetalhe(estado: Estado, contexto: Contexto, id: string): T
   const semana = rotuloDaSemana(plano, treino.data);
   const mudaPlano = plano === estado.plano && !planoConcluido(plano, hoje);
   const ehObjetivoFeito = treino.tipo === 'objetivo' && situacao === 'feito';
+  const titulo = textos.NOME_DO_TIPO[treino.tipo];
   return {
     id,
-    titulo: textos.NOME_DO_TIPO[treino.tipo],
+    titulo,
+    rotuloDoTitulo: `${titulo}, ${textos.NOME_DA_SITUACAO[situacao].toLocaleLowerCase('pt-BR')}`,
     subtitulo: textos.juntar([
       textos.maiuscula(textos.dataCompleta(treino.data, hoje)),
       // No trecho de um plano que já foi trocado, "semana 3 de 10" não quer dizer mais nada.
       plano === estado.plano && semana && textos.rotuloEmTexto(semana),
     ]),
     situacao: situacaoNaTela(treino, hoje),
-    nomeDaSituacao: textos.NOME_DA_SITUACAO[situacao],
-    marca: marcaDoTreino(treino, hoje),
     apoioDaSituacao: ehObjetivoFeito
       ? textos.chegouAoObjetivo(treino.distanciaKm ?? 0)
       : textos.apoioDaSituacao(situacao, treino.data > hoje),

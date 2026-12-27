@@ -24,6 +24,12 @@ export const NOME_DA_SITUACAO: Readonly<Record<Situacao, string>> = {
   pendente: 'Sem resposta',
 };
 
+/** As mesmas palavras, pelas situações que a tela usa. */
+export const NOMES_DAS_SITUACOES = {
+  ...NOME_DA_SITUACAO,
+  semResposta: NOME_DA_SITUACAO.pendente,
+} as const;
+
 /** Embaixo da situação, no detalhe. */
 export function apoioDaSituacao(situacao: Situacao, futuro: boolean): string | null {
   if (situacao === 'pendente') return 'O dia passou e o plano não sabe se você fez.';

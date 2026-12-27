@@ -246,9 +246,10 @@ export const linhaDoTreino = {
   chaoDoDescanso: 8,
   /** Do último texto ao chão, no descanso. */
   acimaDoChao: 22,
-  /** Antes e depois do desenho da outra atividade (ADR 0265). */
+  /** Antes do desenho da outra atividade (ADR 0265). */
   acimaDaAtividade: 14,
-  abaixoDaAtividade: 6,
+  /** Do fim do topo ao texto do chão, depois da resposta. */
+  acimaDoTexto: 18,
 } as const;
 
 /** Uma raia para cada zona, no detalhe (ADR 0253). */
@@ -275,10 +276,17 @@ export const nomeDaAtividade = {
   vaoDaSeta: 10,
 } as const;
 
-export const campoDeFeito = {
-  altura: 54,
-  icone: 28,
-  vao: 8,
+/** O sinal e a palavra no alto do treino (ADR 0274). */
+export const situacaoDoTreino = {
+  sinal: 22,
+  /** Do centro do sinal à linha de base da palavra: metade da letra maiúscula. */
+  centroDoSinal: 9,
+  vao: espaco[1],
+  /** Do que está escrito na linha até ela. Sem a seta, precisa ser mais que um espaço da letra. */
+  depoisDaSeta: espaco[2],
+  depoisDoTexto: espaco[3],
+  /** "Sem resposta", com um ponto de sobra para a diferença entre aparelhos. */
+  maisLarga: 153,
 } as const;
 
 /** Linhas de bloco, no Hoje e no detalhe. */

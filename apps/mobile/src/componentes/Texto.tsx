@@ -78,6 +78,14 @@ export function respiroDaLetra(
   };
 }
 
+/** Do fim da caixa do texto até a linha de base da letra. */
+export function sobraAbaixoDaBase(estilo: NomeDoEstilo, escala: number): number {
+  const { fontSize, lineHeight } = tipografia[estilo];
+  const abaixoDaBase = fontSize * (ALTURA_NATURAL - 1);
+  const folga = (lineHeight - fontSize * ALTURA_NATURAL) / 2;
+  return (abaixoDaBase + folga) * Math.min(escala, aumentoMaximoDo(estilo) ?? Infinity);
+}
+
 /** Junta os pedaços do JSX (`{km} km`) antes de procurar número e unidade. */
 function comUnidadesJuntas(children: ReactNode): ReactNode {
   const partes = Children.toArray(children);
