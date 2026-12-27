@@ -220,7 +220,7 @@ describe('um dia', () => {
     },
   );
 
-  it('o X é forte nos dois tamanhos da faixa, e fino no resto do app (DS-54)', async () => {
+  it('o X é forte nos dois tamanhos da faixa, e fino nas listas (DS-54 e DS-66)', async () => {
     const tracos = () =>
       screen
         .getAllByTestId('icone-naoFeito', OCULTOS)
