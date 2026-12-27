@@ -41,4 +41,12 @@ describe('useSituacaoMostrada', () => {
     await mudar('feito', 'b');
     expect(agora()).toEqual({ mostrada: 'feito', animar: false });
   });
+
+  it('a linha que acaba de encher depois de desmarcar não traz "Feito" de volta', async () => {
+    const { agora, encher, mudar } = await abrir('previsto');
+    await mudar('feito');
+    await mudar('previsto');
+    await encher();
+    expect(agora()).toEqual({ mostrada: 'previsto', animar: false });
+  });
 });

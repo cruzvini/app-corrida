@@ -68,4 +68,35 @@ describe('escolherVaga', () => {
     expect(escolherVaga({}, LARGURA, FEITO)).toBeNull();
     expect(escolherVaga({ medida: linha(200) }, LARGURA, FEITO)).toBeNull();
   });
+
+  it('em qualquer largura, nunca encosta no vizinho, e só desce quando não cabe', () => {
+    const DURACAO_EMBAIXO = { y: 112, height: 21 };
+    for (let livreNoNome = 0; livreNoNome <= 200; livreNoNome += 1) {
+      for (let livreNaMedida = 0; livreNaMedida <= 200; livreNaMedida += 4) {
+        for (const daSituacao of [FEITO, NAO_FEITO, 1.5 * NAO_FEITO]) {
+          for (const comDuracao of [false, true]) {
+            const linhas = {
+              nome: nome(livreNoNome),
+              medida: linha(livreNaMedida, { height: 96 }),
+              ...(comDuracao ? { duracao: linha(200, DURACAO_EMBAIXO) } : null),
+            };
+            const caberia = {
+              nome: livreNoNome >= daSituacao + 8,
+              medida: livreNaMedida >= daSituacao + 12,
+              duracao: comDuracao,
+              propria: true,
+            };
+            const esperada = (['nome', 'medida', 'duracao', 'propria'] as const).find(
+              (vaga) => caberia[vaga],
+            );
+            // Um `expect` por combinação custa caro: só o que errar chega a ele.
+            const vaga = escolherVaga(linhas, LARGURA, daSituacao);
+            if (vaga !== esperada) {
+              expect({ livreNoNome, livreNaMedida, daSituacao, vaga }).toEqual({ vaga: esperada });
+            }
+          }
+        }
+      }
+    }
+  });
 });

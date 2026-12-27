@@ -7,6 +7,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-500 | 1 | UX | Produto | Baixa | Outra atividade de nome largo não cumpre à risca a RN-107 (letra grande) nem a CA-140 ("Não feito") | Aberta |
 | P-501 | 1 | Design | UX | Baixa | "Ioga ou pilates" e "Esporte com bola" não cumprem a UX-83: "Feito" não fica ao lado da primeira linha do nome | Aberta |
 | P-502 | 1 | Desenvolvedor | Design | Baixa | "Corrida e caminhada" com "Não feito" e letra pouco abaixo de 130% não cabe em nenhum dos lugares 1 a 3, e a linha do treino desce cerca de 40 | Aberta |
+| P-503 | 1 | QA | UX | Baixa | No Hoje, quem rola para achar "Marcar como feito" pode não ver o "Feito" entrar: ele fica acima da tela | Aberta |
 
 ## Detalhes
 
@@ -41,6 +42,26 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - **Fora disso:** "Feito" não tem o problema. A 100, 112, 130 e 200%, "Não feito" cabe sem mover nada.
 - **O que vale nesta entrega:** o lugar 4 serve de último recurso também para a corrida.
 - **Sugestão para Design:** aceitar como exceção, ou diminuir a folga de 12 depois do número, o que resolve só em 390.
+- **Medido pelo QA (rodada 1), de 2 em 2%:** 112 a 114% em 360, 116 a 120% em 375, 124 a 128% em 390, 126 a 128% em 393 e nunca em 402 ou 430. Dos tamanhos de letra do iPhone, só 123,5% em 390 cai no caso.
+
+### P-503: "Feito" entra fora da vista, no Hoje
+
+- **Passos:** Hoje em 375 × 667, letra padrão, corrida e caminhada na volta de uma pausa de 14 dias. O aviso ocupa o alto, e é preciso rolar cerca de 110 para tocar em "Marcar como feito". Tocar.
+- **Obtido:** o aviso sai, a tela continua rolada, e o nome do treino com o "Feito" fica acima dela. A pessoa vê a linha cheia, "Na semana: …" e "Desmarcar", mas não o "Feito".
+- **Antes desta entrega:** no mesmo caminho, a faixa "Feito" ficava à vista, embaixo da linha.
+- **Onde acontece:** 15 treinos, com a altura útil do iPhone (647 em 375 e 763 em 390).
+
+| Largura | Letra | Treinos em que o "Feito" fica fora da vista |
+|---|---|---|
+| 375 | 100% | 1, com aviso de volta |
+| 375 | 111,8 e 123,5% | 2, com aviso de volta |
+| 375 | 135,3% | 6. Três sem aviso: progressivo, limiar e intervalado |
+| 390 | 100 e 123,5% | nenhum |
+| 390 | 111,8 e 135,3% | 1 e 2, com aviso de volta |
+
+- **Esperado:** nenhuma regra ou critério trata disso. A `2-ux.md` (seção 2) resolveu o mesmo problema no detalhe, com a barra que não rola, e não falou do Hoje.
+- **Por que é baixa:** o treino fica marcado, e a linha cheia, "Desmarcar", a vibração e o leitor de tela confirmam.
+- **Sugestão para UX:** aceitar, ou levar o Hoje ao alto quando a linha acaba de encher e o nome está fora da vista, como já acontece depois de uma mudança.
 
 <!--
 ### P-01: título
