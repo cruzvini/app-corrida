@@ -6,6 +6,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 |----|--------|------------|-------------|------------|---------|--------|
 | P-500 | 1 | UX | Produto | Baixa | Outra atividade de nome largo não cumpre à risca a RN-107 (letra grande) nem a CA-140 ("Não feito") | Aberta |
 | P-501 | 1 | Design | UX | Baixa | "Ioga ou pilates" e "Esporte com bola" não cumprem a UX-83: "Feito" não fica ao lado da primeira linha do nome | Aberta |
+| P-502 | 1 | Desenvolvedor | Design | Baixa | "Corrida e caminhada" com "Não feito" e letra pouco abaixo de 130% não cabe em nenhum dos lugares 1 a 3, e a linha do treino desce cerca de 40 | Aberta |
 
 ## Detalhes
 
@@ -31,6 +32,15 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - **Esperado (UX-83):** "Feito" ao lado da primeira linha do nome, em toda outra atividade.
 - **O que vale nesta entrega (`3-design.md`, seção 2):** o lugar 1 é ao lado da **última** linha do nome, a que tem a seta. "Ioga ou pilates" usa o lugar 2.
 - **Sugestão para UX:** trocar "primeira linha" por "última linha" na lista e na UX-83, com "Ioga ou pilates" como exceção.
+
+### P-502: "Corrida e caminhada" não feita, com letra pouco abaixo de 130%
+
+- **Caminho:** Hoje, "Corrida e caminhada" com duração de dois dígitos, "Não vou fazer". Medido na web em 390 a 124% e em 375 a 118%.
+- **Obtido:** a duração estimada fica ao lado do número, então não há espaço embaixo dele (lugar 3). "Não feito" não cabe ao lado do nome nem do número: em 390, faltam cerca de 2. O app abre uma linha própria, e a linha do treino desce 41 (390) ou 39 (375). Nada é cortado nem sobreposto.
+- **Esperado:** o `3-design.md` diz que a linha não sai do lugar em nenhuma corrida, de 100 a 200%, e que o lugar 4 é só de outra atividade.
+- **Fora disso:** "Feito" não tem o problema. A 100, 112, 130 e 200%, "Não feito" cabe sem mover nada.
+- **O que vale nesta entrega:** o lugar 4 serve de último recurso também para a corrida.
+- **Sugestão para Design:** aceitar como exceção, ou diminuir a folga de 12 depois do número, o que resolve só em 390.
 
 <!--
 ### P-01: título
