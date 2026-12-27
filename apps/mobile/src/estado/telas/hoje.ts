@@ -52,7 +52,10 @@ export interface CardDoTreino {
   readonly medida: textos.MedidaDoTreino | null;
   /** O que a linha desenha no dia sem corrida (ADR 0265). */
   readonly atividade: Atividade | null;
-  /** "cerca de 50 min", só enquanto previsto. Em outra atividade, "Hoje não tem corrida." */
+  /**
+   * "cerca de 50 min". Depois da resposta, só o espaço dele fica na tela (RN-107). Em outra
+   * atividade, "Hoje não tem corrida."
+   */
   readonly apoio: string | null;
   /** Vazios em outra atividade. */
   readonly trechos: readonly Trecho[];
@@ -181,7 +184,7 @@ export function cardDoTreino(estado: Estado, treino: Treino, contexto: Contexto)
   const ehObjetivo = treino.tipo === 'objetivo';
   const previsto = situacao === 'previsto';
   const proximo = proximoTreino(estado, hoje);
-  // Os blocos continuam no feito: ficam na tela até a linha encher, e só então dão lugar ao campo.
+  // Os blocos continuam no feito: ficam na tela até a linha encher.
   const comBlocos = situacao !== 'naoFeito';
   const objetivo =
     ehObjetivo && comBlocos
@@ -212,7 +215,7 @@ export function cardDoTreino(estado: Estado, treino: Treino, contexto: Contexto)
     comSeta: !ehObjetivo,
     medida: textos.medidaDoTreino(treino),
     atividade,
-    apoio: atividade ? semCorrida : previsto && !ehObjetivo ? textos.apoioDaMedida(treino) : null,
+    apoio: atividade ? semCorrida : ehObjetivo ? null : textos.apoioDaMedida(treino),
     trechos: trechosDoTreino(treino),
     blocos: comBlocos && !ehObjetivo ? textos.linhasNoHoje(treino) : [],
     nota: textos.notaDoQueEra(treino),

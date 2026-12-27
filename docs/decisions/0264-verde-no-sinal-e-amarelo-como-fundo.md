@@ -1,6 +1,6 @@
 # ADR 0264: Verde só no sinal de feito, e amarelo sempre como fundo de alerta
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0274)
 - **Data:** 2026-12-23
 - **Etapa do SDLC:** design (interface)
 - **Revisa:** [ADR 0251](0251-paleta-pista.md) (cor de risco, erro e "Apagar tudo") e [ADR 0244](0244-telas-sem-card-e-componentes-novos.md) (campo de feito)

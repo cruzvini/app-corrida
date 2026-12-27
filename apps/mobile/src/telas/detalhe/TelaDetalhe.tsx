@@ -8,7 +8,6 @@ import {
   Botao,
   GrupoDeLinks,
   Link,
-  MarcaDaSituacao,
   Margem,
   Medida,
   NavegacaoDoTopo,
@@ -16,9 +15,11 @@ import {
   ParDeAcoes,
   Registro,
   Rodape,
+  SituacaoNaBarra,
   Tela,
   Texto,
   TreinoNoTopo,
+  useSituacaoMostrada,
   vibrar,
 } from '../../componentes';
 import {
@@ -37,6 +38,7 @@ import {
   DETALHE,
   lerOrigem,
   nomeDaOrigem,
+  NOMES_DAS_SITUACOES,
   REGISTRO,
   ROTULOS_DAS_RAIAS,
   type Origem,
@@ -120,6 +122,7 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
   };
 
   const { situacao, trechos, atividade, blocos, nota, zona, relogio, registro } = treino;
+  const { mostrada, animar, aoEncher } = useSituacaoMostrada(id, situacao);
   const temAviso = confirmacao !== null || recado !== null || avisoNovo !== null;
   return (
     <>
@@ -129,7 +132,12 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
         refDaRolagem={rolagem}
         topo={
           <>
-            <NavegacaoDoTopo voltar={{ rotulo: nomeDaOrigem(origem), aoTocar: navegar.voltar }} />
+            <NavegacaoDoTopo
+              voltar={{ rotulo: nomeDaOrigem(origem), aoTocar: navegar.voltar }}
+              situacao={
+                <SituacaoNaBarra situacao={mostrada} nomes={NOMES_DAS_SITUACOES} animar={animar} />
+              }
+            />
             <AvisoDeErro />
           </>
         }
@@ -146,6 +154,8 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
           trechos={trechos}
           atividade={atividade ?? undefined}
           situacao={situacao}
+          mostrada={mostrada}
+          aoEncher={aoEncher}
           raias={ROTULOS_DAS_RAIAS}
           feito={
             treino.apoioDaSituacao && (
@@ -173,28 +183,23 @@ function Detalhe({ treino, origem }: { treino: Conteudo; origem: Origem | undefi
                 {atividade ? (
                   <>
                     <Texto estilo="apoioForte">{treino.subtitulo}</Texto>
-                    <View accessible accessibilityRole="header" accessibilityLabel={treino.titulo}>
+                    <View
+                      accessible
+                      accessibilityRole="header"
+                      accessibilityLabel={treino.rotuloDoTitulo}
+                    >
                       <NomeDaAtividade nome={treino.titulo} seta={false} />
                     </View>
                   </>
                 ) : (
                   <>
-                    <Texto estilo="titulo" cabecalho>
+                    <Texto estilo="titulo" cabecalho accessibilityLabel={treino.rotuloDoTitulo}>
                       {treino.titulo}
                     </Texto>
                     <Texto estilo="apoio" cor="textoSecundario">
                       {treino.subtitulo}
                     </Texto>
                   </>
-                )}
-                {/* Feito, quem diz a situação é o campo de cor embaixo da linha. */}
-                {situacao !== 'feito' && (
-                  <View style={estilos.situacao} testID={`situacao-${situacao}`}>
-                    {treino.marca && (
-                      <MarcaDaSituacao situacao={treino.marca} tamanho={medidas.faixa.marca} />
-                    )}
-                    <Texto estilo="apoioForte">{treino.nomeDaSituacao}</Texto>
-                  </View>
                 )}
                 {situacao !== 'feito' && treino.apoioDaSituacao && (
                   <Texto estilo="apoio" cor="textoSecundario">
@@ -350,9 +355,8 @@ function Acoes({ acoes, fazer, rotuloDeMudar }: PropsDasAcoes) {
 const estilos = StyleSheet.create({
   aviso: { marginTop: espaco[2], marginBottom: espaco[2] },
   cabeca: { marginTop: 6, gap: 2 },
-  situacao: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   medida: { marginTop: espaco[3] },
-  apoioDoFeito: { marginTop: 14 },
+  apoioDoFeito: { marginTop: medidas.linhaDoTreino.acimaDoTexto },
   blocos: { marginTop: espaco[5] },
   comoFoi: { marginTop: espaco[5] },
   registro: { marginTop: 6 },

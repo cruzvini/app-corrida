@@ -5,9 +5,9 @@ import { Easing } from 'react-native';
 export const duracao = {
   /** A cor enche a linha do treino. */
   encher: 700,
-  /** O campo de feito desce. */
+  /** A folha sobe e desce. */
   descer: 260,
-  /** Os campos de uma opção abrem; a folha sobe. */
+  /** Os campos de uma opção abrem; "Feito" entra no alto do treino. */
   abrir: 220,
   /** "Continua" vira "recomeça", em cima do botão. */
   trocarOEfeito: 150,

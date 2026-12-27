@@ -2,13 +2,14 @@
 import * as motor from '@app-corrida/rules-engine';
 import type { Estado } from '@app-corrida/rules-engine';
 import { afterEach, beforeAll, describe, expect, jest, test } from '@jest/globals';
-import { AppState, BackHandler } from 'react-native';
+import { AppState, BackHandler, StyleSheet } from 'react-native';
 
 import { comPlano, contexto, corridaDe, PLANO_A, PLANO_B, treinosDe, viver } from '../estado/apoio';
 import {
   abrirApp,
   act,
   existe,
+  fireEvent,
   passar,
   reabrirApp,
   screen,
@@ -49,6 +50,70 @@ describe('marcar', () => {
     await abrirApp(as7('2027-01-06'), { inicial: planoB });
     await tocarEm('Marcar inferiores como feito');
     expect(textoDe('tela-hoje')).toMatch(/Inferiores \| Feito/);
+  });
+});
+
+// O Jest não tem layout: "Feito" fica no lugar dele depois que as larguras chegam.
+const medirONome = async () => {
+  const layout = { x: 0, y: 0, width: 80, height: 30 };
+  for (const testID of ['vaga-nome', 'situacao-escondida']) {
+    await fireEvent(screen.getByTestId(testID, { includeHiddenElements: true }), 'layout', {
+      nativeEvent: { layout },
+    });
+  }
+};
+const naLinhaDoNome = () => textoDe('vaga-nome');
+
+describe('a situação no alto do treino', () => {
+  let soCorrida: Estado;
+  beforeAll(async () => {
+    soCorrida = await comPlano({ ...PLANO_B, atividades: {} }, '2027-01-06');
+  });
+
+  test('CA-131, CA-134 e CA-141: "Feito" ao lado do nome; tocar nele abre o detalhe e não desmarca', async () => {
+    const { repositorio } = await abrirApp(as7('2027-01-06'), { inicial: soCorrida });
+    expect(naLinhaDoNome()).toBe('Leve');
+    await tocar('marcar');
+    await medirONome();
+    expect(naLinhaDoNome()).toBe('Leve | Feito');
+    const treino = screen.getByRole('button', {
+      name: 'Leve, 5 quilômetros, feito. Abre o detalhe',
+    });
+    expect(
+      within(treino).getByTestId('situacao-do-treino', { includeHiddenElements: true }),
+    ).toBeOnTheScreen();
+
+    await tocar('situacao-do-treino');
+    expect(existe('tela-detalhe')).toBe(true);
+    expect(corridaDe(repositorio.guardado()!, '2027-01-06').situacao).toBe('feito');
+  });
+
+  test('CA-140 e UX-90: "Não feito" ao lado do nome, uma vez só, e o chão começa em "Tudo bem."', async () => {
+    await abrirApp(as7('2027-01-06'), { inicial: soCorrida });
+    await tocar('mudar');
+    await tocar('opcao-naoVouFazer');
+    await tocarEm('Tirar este treino');
+    await medirONome();
+    expect(naLinhaDoNome()).toBe('Leve | Não feito');
+    const tudo = textoDe('treino-de-hoje-naoFeito');
+    expect(tudo.match(/Não feito/g)).toHaveLength(1);
+    expect(tudo).toContain('Tudo bem. O próximo é sexta, leve 5 km.');
+    expect(tudo).toContain('Voltar para o plano');
+  });
+
+  test('CA-136: com a corrida feita, inferiores continua com o botão de marcar', async () => {
+    await abrirApp(as7('2027-01-06'), { inicial: planoB });
+    await tocar('marcar');
+    await medirONome();
+    expect(naLinhaDoNome()).toBe('Leve | Feito');
+    expect(screen.getByRole('button', { name: 'Marcar inferiores como feito' })).toBeOnTheScreen();
+  });
+
+  test('UX-91: "Próximo treino" tem a cor de "Na semana"', async () => {
+    await abrirApp(as7('2027-01-06'), { inicial: soCorrida });
+    await tocar('marcar');
+    const corDe = (texto: RegExp) => StyleSheet.flatten(screen.getByText(texto).props.style).color;
+    expect(corDe(/^Próximo treino/)).toBe(corDe(/^Na semana/));
   });
 });
 
@@ -337,7 +402,7 @@ describe('sistema', () => {
     repositorio.controle.falharAoGravar = false;
     await tocar('marcar');
     expect(existe('nao-salvou')).toBe(false);
-    expect(existe('campo-de-feito')).toBe(true);
+    expect(existe('depois-de-feito')).toBe(true);
   });
 
   test('se não lê, a tela cheia deixa tentar de novo ou apagar tudo', async () => {

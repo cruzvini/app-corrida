@@ -1,19 +1,22 @@
-// Marcar como feito: a linha enche, a cor desce e os blocos dão lugar a "Feito" (ADRs 0242 e 0253).
+// Marcar como feito: a linha enche e só então "Feito" entra, no alto, e o chão troca (ADRs 0242, 0253
+// e 0274).
 import { afterEach, beforeEach, describe, expect, it, jest } from '@jest/globals';
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, within } from '@testing-library/react-native';
 import { useState } from 'react';
 import { AccessibilityInfo, Animated, StyleSheet } from 'react-native';
 
 import {
   Botao,
   LinhaDoTreino,
-  Texto,
+  SituacaoNaBarra,
   TreinoNoTopo,
+  useSituacaoMostrada,
   type Atividade,
   type Trecho,
 } from '../../../../../apps/mobile/src/componentes';
 import { antigo, limiar } from '../../../../../apps/mobile/src/galeria/exemplos';
 import { cores, duracao } from '../../../../../apps/mobile/src/tema';
+import { NOMES_DAS_SITUACOES } from '../../../../../apps/mobile/src/textos';
 import { ROTULOS_DAS_RAIAS } from '../../../../../apps/mobile/src/textos/nomesCurtos';
 import { usarAparelho } from '../../aparelho';
 
@@ -63,12 +66,16 @@ type Props = {
 
 function Treino({ comecaFeito = false, trechos = LEVE, raias = false, atividade }: Props) {
   const [feito, setFeito] = useState(comecaFeito);
+  const situacao = feito ? 'feito' : 'previsto';
+  const { mostrada, animar, aoEncher } = useSituacaoMostrada('leve', situacao);
   return (
     <TreinoNoTopo
-      cabeca={<Texto>Leve</Texto>}
+      cabeca={<SituacaoNaBarra situacao={mostrada} nomes={NOMES_DAS_SITUACOES} animar={animar} />}
       trechos={trechos}
       atividade={atividade}
-      situacao={feito ? 'feito' : 'previsto'}
+      situacao={situacao}
+      mostrada={mostrada}
+      aoEncher={aoEncher}
       {...(raias ? { raias: ROTULOS_DAS_RAIAS } : null)}
       feito={<Botao rotulo="Desmarcar" aoTocar={() => setFeito(false)} />}
     >
@@ -84,18 +91,18 @@ describe('TreinoNoTopo', () => {
 
     // O estado já mudou; a aparência espera a linha.
     expect(screen.getByTestId('linha-do-treino-feito', OCULTOS)).toBeOnTheScreen();
-    expect(screen.queryByText('Feito')).toBeNull();
+    expect(screen.queryByText('Feito', OCULTOS)).toBeNull();
     expect(animacoes.map(({ duracao: tempo }) => tempo)).toEqual([duracao.encher]);
 
     await animacoes[0]?.terminar();
-    expect(screen.getByText('Feito')).toBeOnTheScreen();
+    expect(screen.getByText('Feito', OCULTOS)).toBeOnTheScreen();
     expect(screen.queryByRole('button', { name: 'Marcar como feito' })).toBeNull();
   });
 
   it('desmarcar volta na hora, sem percurso', async () => {
     await render(<Treino comecaFeito />);
     await fireEvent.press(screen.getByRole('button', { name: 'Desmarcar' }));
-    expect(screen.queryByText('Feito')).toBeNull();
+    expect(screen.queryByText('Feito', OCULTOS)).toBeNull();
     expect(screen.getByRole('button', { name: 'Marcar como feito' })).toBeOnTheScreen();
   });
 
@@ -105,9 +112,9 @@ describe('TreinoNoTopo', () => {
     await animacoes.at(-1)?.terminar();
     await fireEvent.press(screen.getByRole('button', { name: 'Desmarcar' }));
     await fireEvent.press(screen.getByRole('button', { name: 'Marcar como feito' }));
-    expect(screen.queryByText('Feito')).toBeNull();
+    expect(screen.queryByText('Feito', OCULTOS)).toBeNull();
     await animacoes.at(-1)?.terminar();
-    expect(screen.getByText('Feito')).toBeOnTheScreen();
+    expect(screen.getByText('Feito', OCULTOS)).toBeOnTheScreen();
   });
 
   it('o sinal entra em 220 ms, depois da linha, e no movimento reduzido só aparece', async () => {
@@ -117,8 +124,8 @@ describe('TreinoNoTopo', () => {
       await fireEvent.press(screen.getByRole('button', { name: 'Marcar como feito' }));
       await animacoes.at(-1)?.terminar();
       const { duracao: tempo } = animacoes.at(-1)!;
-      const sinal = screen.getByTestId('icone-feito', OCULTOS).parent?.parent?.parent;
-      const crescendo = StyleSheet.flatten(sinal?.props.style).transform.length > 0;
+      const sinal = screen.getByTestId('sinal-da-situacao', OCULTOS);
+      const crescendo = StyleSheet.flatten(sinal.props.style).transform.length > 0;
       await screen.unmount();
       return { tempo, crescendo };
     };
@@ -127,18 +134,19 @@ describe('TreinoNoTopo', () => {
     expect(await entrada()).toEqual({ tempo: duracao.abrir, crescendo: false });
   });
 
-  it('"Feito" fica no grafite do topo: o verde só no disco do sinal (DS-27 e DS-29)', async () => {
+  it('CA-131: com o treino feito, a linha é a última coisa do topo', async () => {
     await render(<Treino comecaFeito />);
-    expect(screen.getByText('Feito')).toHaveStyle({ color: cores.claro.sobreTopo });
-    expect(screen.getByTestId('campo-de-feito')).not.toHaveStyle({
-      backgroundColor: cores.claro.cor,
-    });
-    expect(screen.getByTestId('icone-feito', OCULTOS)).toHaveProp('color', cores.claro.feito);
+    const linha = screen.getByTestId('linha-do-treino-feito', OCULTOS);
+    const doTopo = linha.parent?.parent?.parent;
+    const ultimo = doTopo?.children.at(-1);
+    expect(
+      typeof ultimo === 'object' && within(ultimo).getByTestId('linha-do-treino-feito', OCULTOS),
+    ).toBe(linha);
   });
 
   it('treino que já estava feito abre parado, com "Feito" na tela', async () => {
     await render(<Treino comecaFeito />);
-    expect(screen.getByText('Feito')).toBeOnTheScreen();
+    expect(screen.getByText('Feito', OCULTOS)).toBeOnTheScreen();
     expect(animacoes).toHaveLength(0);
   });
 });
@@ -181,9 +189,11 @@ describe('no detalhe', () => {
     expect(screen.getByTestId('raias-previsto', OCULTOS)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Marcar como feito' }));
     expect(screen.getByTestId('raias-feito', OCULTOS)).toBeOnTheScreen();
-    expect(screen.queryByText('Feito')).toBeNull();
+    // A barra continua com a situação anterior até a linha encher.
+    expect(screen.getByText('Previsto', OCULTOS)).toBeOnTheScreen();
+    expect(screen.queryByText('Feito', OCULTOS)).toBeNull();
     await animacoes[0]?.terminar();
-    expect(screen.getByText('Feito')).toBeOnTheScreen();
+    expect(screen.getByText('Feito', OCULTOS)).toBeOnTheScreen();
   });
 
   it('treino de antes da entrega 002, sem zona, usa a linha solta e não tem legenda (RN-69)', async () => {
@@ -197,10 +207,10 @@ describe('no detalhe', () => {
     await render(<Treino trechos={[]} atividade="musculacao" raias />);
     expect(screen.getByTestId('linha-da-atividade-previsto', OCULTOS)).toBeOnTheScreen();
     await fireEvent.press(screen.getByRole('button', { name: 'Marcar como feito' }));
-    expect(screen.queryByText('Feito')).toBeNull();
+    expect(screen.queryByText('Feito', OCULTOS)).toBeNull();
     await animacoes[0]?.terminar();
     expect(screen.getByTestId('linha-da-atividade-feito', OCULTOS)).toBeOnTheScreen();
-    expect(screen.getByText('Feito')).toBeOnTheScreen();
+    expect(screen.getByText('Feito', OCULTOS)).toBeOnTheScreen();
   });
 
   it('com corrida no dia, a atividade não muda a linha', async () => {
