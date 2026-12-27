@@ -5,6 +5,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | ID | Rodada | Aberta por | Responsável | Severidade | O que é | Estado |
 |----|--------|------------|-------------|------------|---------|--------|
 | P-500 | 1 | UX | Produto | Baixa | Outra atividade de nome largo não cumpre à risca a RN-107 (letra grande) nem a CA-140 ("Não feito") | Aberta |
+| P-501 | 1 | Design | UX | Baixa | "Ioga ou pilates" e "Esporte com bola" não cumprem a UX-83: "Feito" não fica ao lado da primeira linha do nome | Aberta |
 
 ## Detalhes
 
@@ -17,6 +18,19 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - **Por que não dá para cumprir tudo:** reservar o espaço no previsto quebraria a CA-144, e reduzir o nome também.
 - **O que vale nesta entrega (`2-ux.md`, seção 1):** a lista de lugares. No efeito 2, a linha abre no toque, antes de a linha encher, para o desenho não pular depois.
 - **Sugestão para Produto:** aceitar os dois como exceção da RN-107 e da CA-140.
+- **Medido por Design no app (rodada 1):** em 375, sobram 83 ao lado de "Superiores"; "Feito" usa 71, e "Não feito", 110.
+  1. "Não feito" desce em "Superiores", "Inferiores" e "Funcional", em 375. Em 390, só em "Superiores".
+  2. A linha própria começa perto de 140% de letra e desce o desenho em 49. "Esporte com bola" não precisa dela. As corridas não se movem em nenhum tamanho de letra.
+
+### P-501: o lugar 1 em nomes de várias palavras, no Hoje
+
+- **Caminho:** dia só com "Ioga ou pilates" ou "Esporte com bola", letra padrão.
+- **Obtido, medido no app:**
+  - "Ioga ou pilates" ocupa a linha inteira em 375 e em 390, e "Feito" fica ao lado de "Hoje não tem corrida.";
+  - "Esporte com bola" quebra em duas linhas. Em 375, "Feito" cabe ao lado de "Esporte com" com 8 de folga, menos que um espaço da letra, e lê-se "Esporte com feito".
+- **Esperado (UX-83):** "Feito" ao lado da primeira linha do nome, em toda outra atividade.
+- **O que vale nesta entrega (`3-design.md`, seção 2):** o lugar 1 é ao lado da **última** linha do nome, a que tem a seta. "Ioga ou pilates" usa o lugar 2.
+- **Sugestão para UX:** trocar "primeira linha" por "última linha" na lista e na UX-83, com "Ioga ou pilates" como exceção.
 
 <!--
 ### P-01: título
