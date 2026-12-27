@@ -3,7 +3,7 @@
 - **Rodada:** 1
 - **Data:** 2026-12-27
 - **Etapa do SDLC:** segurança
-- **Código analisado:** `origin/main..783d767`, 8 commits. A branch ainda não está no GitHub.
+- **Código analisado:** `origin/main..5d0b54f`, 8 commits (hashes de depois da correção da P-504). A branch ainda não está no GitHub.
 
 **Não fazer o push antes de corrigir a P-504.** O código não tem vulnerabilidade. O problema está nos docs: o pedido e as imagens mostram o treino que o usuário marcou no próprio iPhone, e o repositório é público.
 

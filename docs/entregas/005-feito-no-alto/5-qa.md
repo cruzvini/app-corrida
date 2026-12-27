@@ -3,7 +3,7 @@
 - **Rodada:** 1
 - **Data:** 2026-12-27
 - **Etapa do SDLC:** testes
-- **Código testado:** `7d8a7b9`, exportado para a web de novo e comparado com a `main` (`origin/main`), exportada do mesmo jeito
+- **Código testado:** `4de1a76`, exportado para a web de novo e comparado com a `main` (`origin/main`), exportada do mesmo jeito
 
 **Os critérios passam, fora as exceções já registradas na P-500 à P-502.** Achei um problema novo, de severidade baixa, que não segura a liberação. Nada do que é salvo mudou.
 
