@@ -11,12 +11,12 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-604 | 1 | Desenvolvedor | Produto | Baixa | Os números da CA-145 e da tabela por nível valem para um prazo folgado; com a data sugerida, a 2ª e a 3ª semanas têm mais longão | Aberta, texto corrigido na rodada 2: a tabela e a CA-145 dizem o prazo. Fecha no fim da rodada |
 | P-605 | 1 | Desenvolvedor | Desenvolvedor | Baixa | Três sequências sorteadas, em 1.500, quebram a prévia ou a coerência do motor. Já acontecia na `main` | Aberta, para depois da entrega. Baixa confirmada pelo QA: nenhum treino a fazer sai errado |
 | P-606 | 1 | Desenvolvedor | Design | Baixa | Em 390, "Corrida e caminhada" não feita abre linha própria com letra de 127 a 129% (34 min) e de 125 a 129% (40 min); o `3-design.md` e o ADR 0278 dizem que não abre | Aberta, medida corrigida na rodada 2: seção 2 do `3-design.md` e ADR 0278. Nada muda no app. Fecha no fim da rodada |
-| P-607 | 1 | QA | Produto, depois Desenvolvedor | **Média** | Depois de um objetivo acima de 30 km, quem perde ou adia o primeiro longão da volta fica com longões de 5,5 km, e o plano de 42,2 km não passa de 8,5. Na `main`, 12 e 19,5 (RN-112 e RN-113) | Aberta, decidida na rodada 2: no limite do longão, a leve conta sem o teto (RN-122, CA-162 a CA-166). Textos prontos na `2-ux.md`, rodada 2 (UX-101 a UX-106). Falta o código |
+| P-607 | 1 | QA | Produto, depois Desenvolvedor | **Média** | Depois de um objetivo acima de 30 km, quem perde ou adia o primeiro longão da volta fica com longões de 5,5 km, e o plano de 42,2 km não passa de 8,5. Na `main`, 12 e 19,5 (RN-112 e RN-113) | Aberta, decidida na rodada 2: no limite do longão, a leve conta sem o teto (RN-122, CA-162 a CA-166). Textos prontos na `2-ux.md`, rodada 2 (UX-101 a UX-106, UX-108 e UX-109). Falta o código |
 | P-608 | 1 | QA | Design | Baixa | Com letra acima de 200%, "Não feito" pode ficar fora da vista depois de "Não vou fazer" (CA-160) | Aberta, decidida na rodada 2: limite aceito, sem código. "Não feito" garantido até 215%, e a confirmação até 300% (DS-70). Fecha no fim da rodada |
 | P-609 | 1 | QA | Desenvolvedor | Baixa | No dia do objetivo, já feito, "Mudar o plano" diz que o plano continua, e a prévia recusa por plano concluído (RN-80). Igual na `main` | Aberta, para depois da entrega |
 | P-610 | 1 | Segurança | Desenvolvedor | Baixa | A proposta de um provedor traz `leveSemTetoKm` sem conferência com a leve da semana. Hoje não é explorável: o único provedor é o local | Aberta, entra na rodada 2: a proposta é recusada fora dos limites (RN-124, CA-170). Falta o código |
 | P-611 | 2 | UX | UX | Baixa | O aviso de salto do longão (RK-7) diz "maior que qualquer corrida das 4 semanas antes dele", mas a conta deixa o objetivo de fora | Aberta, para depois da entrega. Já existia |
-| P-612 | 2 | Design | UX | Baixa | Ao recomeçar o plano, a prévia dirá "o primeiro longão é de 11 km, a partir do que você já corre" a quem correu 5 (RN-122) | Aberta. Falta o texto, de preferência antes do código da RN-122 |
+| P-612 | 2 | Design | UX | Baixa | Ao recomeçar o plano, a prévia dirá "o primeiro longão é de 11 km, a partir do que você já corre" a quem correu 5 (RN-122) | Aberta, texto decidido na rodada 2: `2-ux.md`, "Prévia de recomeçar o plano" (UX-108 e UX-109). Falta o código, junto com o da RN-122 |
 
 ## Detalhes
 
@@ -153,6 +153,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - Esperado (RN-122): o app não diz que a pessoa correu o que não correu. Este lugar não está entre os três da regra nem na `2-ux.md`.
 - Sugestão: quando o número vem da RN-122, a frase terminar em "o primeiro longão é de 11 km."
 - Por que é baixa: a frase não cita a maior corrida, e a nota do campo já terá explicado o número.
+- **Rodada 2 (UX):** vale a sugestão. A busca por outros textos achou mais um, na mesma prévia: o "Antes" de "Sua corrida hoje" diria "corrida mais longa de 11 km", porque `efeitoNoPlano` (`edicao.ts`) o monta sem a origem do número. Achado na leitura do código. Os outros textos continuam verdadeiros, e a lista está na `2-ux.md`.
 
 <!--
 ### P-01: título

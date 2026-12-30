@@ -13,6 +13,7 @@
 2. **"Mudar o plano":** a linha passa a dizer "plano a partir de 11 km", e a nota conta a maior corrida de verdade, 5 km.
 3. **Aviso de salto do longão (RK-7):** a frase não muda. Muda a conta por trás dela.
 4. **P-601:** a seção 4 agora descreve o que o app faz. Nada muda no código.
+5. **Prévia de recomeçar (P-612):** a frase termina em "o primeiro longão é de 11 km.". A busca pelos textos achou mais um lugar, o "Antes" da mesma prévia.
 
 A RN-123, a RN-124 e a P-603 não pedem texto novo: a nota do início, "… só com treinos leves", é verdadeira nos dias antes da volta, e a distância da leve trocada já aparece antes de confirmar. Não pesquisei de novo, porque são textos de uma regra só do app.
 
@@ -48,6 +49,28 @@ Vale quando o número preenchido veio de uma leve contada sem o teto **e** é ma
 - **"Corri e não marquei"** abre o campo vazio, com a ajuda dela, como hoje.
 - O rótulo do campo não muda: é a pergunta que a pessoa responde se corrigir.
 
+### Prévia de recomeçar o plano (P-612)
+
+Na mesma condição da seção acima: o número veio de uma leve sem o teto e passa da maior corrida marcada.
+
+| Onde | Era | Passa a ser |
+|---|---|---|
+| Apoio, embaixo do título | "A contagem volta para a semana 1, mas você não volta do zero: o primeiro longão é de {11} km, a partir do que você já corre." | "A contagem volta para a semana 1, mas você não volta do zero: o primeiro longão é de {11} km." |
+| "Antes" e "Depois" da linha "Sua corrida hoje", também no leitor de tela | "{Avançado}, corrida mais longa de {11} km, {34} anos" | "{Avançado}, plano a partir de {11} km, {34} anos" |
+
+- **Sem explicar de novo:** a nota de "Sua corrida hoje", na tela anterior, já diz de onde vêm os 11 km.
+- **Cada lado pela origem do próprio número:** quem corrige 11 para 5 lê "Antes: … plano a partir de 11 km" e "Depois: … corrida mais longa de 5 km", e o apoio volta ao texto de hoje.
+
+**O que a busca conferiu**, em `textos`, `estado`, `telas` e motor (que não tem frase de tela sobre isso). Estes ficam como estão:
+
+| Texto | Por que continua verdadeiro |
+|---|---|
+| "Sugerida: … para subir aos poucos a partir de {11} km" | fala do plano, e não do que a pessoa correu |
+| "Voltar direto aos {30} km de antes…", "Correr {30} km uma vez não é o mesmo…" e "O primeiro longão é de {12} km…" | só aparecem se o número passa do teto do nível, de 12 ou 18 km. A leve sem o teto vai no máximo a 8 ou 11 |
+| "Não muda: … a sua corrida hoje" | não cita distância |
+| "Recomeçar do meu ponto de hoje" | só depois de 28 dias sem correr, quando nenhuma leve conta mais |
+| Pontos de atenção de prazo, distância e meta | falam de semanas, nível e tempo |
+
 ### Aviso de salto do longão (RK-7)
 
 - "O longão de {domingo} fica {13} km maior que qualquer corrida das 4 semanas antes dele." continua igual.
@@ -70,6 +93,8 @@ As duas tabelas da seção 4 e o ADR [0277](../../decisions/0277-quem-marca-ve-a
 | UX-105 | Depois de desfazer o ajuste de 18 para 12, o RK-7 diz 13 km. Sem desfazer, não aparece |
 | UX-106 | Depois da CA-165, se um longão do plano novo baixar, o aviso não diz que a maior corrida foi de 11 km |
 | UX-107 | "Não vou fazer" termina com a confirmação inteira à vista e, até 200%, com "Não feito" também |
+| UX-108 | Na CA-165, a prévia diz "o primeiro longão é de 11 km." e não diz "a partir do que você já corre". Com 11 trocado por 5, ou fora da volta, a frase é a de antes, palavra por palavra |
+| UX-109 | Na CA-165, "Antes" e "Depois" de "Sua corrida hoje" dizem "plano a partir de 11 km", na tela e no leitor de tela. Em nenhuma tela aparece "corrida mais longa de 11 km" |
 
 ### Para as próximas etapas da rodada 2
 
@@ -77,7 +102,10 @@ As duas tabelas da seção 4 e o ADR [0277](../../decisions/0277-quem-marca-ve-a
 - **Desenvolvedor:**
   - o motivo do longão menor precisa guardar qual texto usar, e registro salvo sem isso abre com o de hoje;
   - o número de que o plano parte também entra na conta da maior corrida, nas 4 primeiras semanas do plano. Se veio da RN-122, não pode sair num texto como corrida feita (UX-106);
-  - `limiteRecusadoKm` hoje serve de base para a diferença do RK-7 (UX-105).
+  - `limiteRecusadoKm` hoje serve de base para a diferença do RK-7 (UX-105);
+  - `efeitoNoPlano` (`edicao.ts`) monta o "Antes" com as respostas do plano atual e só troca a corrida mais longa. A origem do número precisa ir junto, senão o "Antes" diz "corrida mais longa de 11 km" (UX-109). O contrário também: a origem guardada num plano não vale para outro número;
+  - `historico.maiorCorridaKm` continua sendo a corrida real, porque as notas a citam. A distância sem o teto fica em outro campo;
+  - uma pergunta só, "este número veio da RN-122 e passa da maior marcada?", decide linha, nota, ajuda e prévia.
 - **Depois desta entrega:** P-611, baixa. O RK-7 diz "qualquer corrida" e não conta o objetivo.
 
 ---
