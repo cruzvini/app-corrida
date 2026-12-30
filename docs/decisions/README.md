@@ -251,7 +251,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0243 | [Azul-pista como única cor e Barlow no lugar da DM Sans](0243-azul-pista-e-barlow.md) | Aceita (revisada pelo ADR 0251) |
 | 0244 | [Telas sem card, com borda a borda e componentes redesenhados](0244-telas-sem-card-e-componentes-novos.md) | Aceita (revisada pelos ADRs 0251, 0264 e 0274) |
 | 0245 | [Motor com estado serializável, prévia antes de aplicar e geração por peças](0245-motor-com-estado-serializavel-e-previa.md) | Aceita |
-| 0246 | [Recuperação depois do objetivo e volta dos longões pelo teto do nível](0246-recuperacao-e-volta-dos-longoes.md) | Aceita |
+| 0246 | [Recuperação depois do objetivo e volta dos longões pelo teto do nível](0246-recuperacao-e-volta-dos-longoes.md) | Aceita (revisada pelo ADR 0275) |
 | 0247 | [Blocos em toda corrida, com cinco esforços e zona cardíaca](0247-blocos-em-toda-corrida-com-zona.md) | Aceita |
 | 0248 | [Pace em qualquer objetivo, com tempo recente opcional](0248-pace-em-qualquer-objetivo.md) | Aceita (revisada pelo ADR 0255) |
 | 0249 | [Exportar a corrida em `.workout` para o Apple Watch](0249-exportar-corrida-em-workout.md) | Aceita (revisada pelo ADR 0259) |
@@ -280,6 +280,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0272 | [Painel do projeto lê o Trello direto](0272-painel-le-o-trello.md) | Aceita |
 | 0273 | [O primeiro E2E monta um plano e passa pelas três abas](0273-e2e-monta-o-plano-e-passa-pelas-abas.md) | Aceita |
 | 0274 | [A situação do treino fica no alto, à direita, e a linha cheia fecha o topo](0274-situacao-no-alto-do-treino.md) | Aceita |
+| 0275 | [Depois de um objetivo longo, as corridas leves voltam em duas semanas](0275-leves-voltam-em-duas-semanas.md) | Aceita |
 
 ## Como criar um novo ADR
 

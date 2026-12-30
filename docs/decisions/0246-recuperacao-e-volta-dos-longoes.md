@@ -1,6 +1,6 @@
 # ADR 0246: Recuperação depois do objetivo e volta dos longões pelo teto do nível
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0275)
 - **Data:** 2026-12-23
 - **Complementa:** [ADR 0235](0235-regras-de-geracao-do-plano.md) e [ADR 0237](0237-pendente-e-virada-da-semana.md)
 

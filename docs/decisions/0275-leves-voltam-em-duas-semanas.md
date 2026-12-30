@@ -1,0 +1,37 @@
+# ADR 0275: Depois de um objetivo longo, as corridas leves voltam em duas semanas
+
+- **Status:** Aceita
+- **Data:** 2026-12-30
+- **Etapa do SDLC:** concepção e requisitos
+- **Revisa:** [ADR 0246](0246-recuperacao-e-volta-dos-longoes.md) (volume na volta dos longões)
+- **Complementa:** [ADR 0235](0235-regras-de-geracao-do-plano.md) e [ADR 0247](0247-blocos-em-toda-corrida-com-zona.md)
+
+## Contexto
+
+Depois de um objetivo acima de 10 km, o plano tem 2 ou 3 semanas só de leves de até 5 km. Na semana seguinte, o longão e todas as leves voltavam juntos ao tamanho do nível: o Avançado com 5 corridas ia de 25 para 62 km (P-140 da entrega 001). O ADR 0247 já tirou os treinos fortes das duas primeiras semanas da volta, mas o volume continuou saltando.
+
+## Decisão
+
+- Nas **duas primeiras semanas depois da recuperação**, a corrida leve tem um teto: **5 km** na primeira e, na segunda, **o meio entre 5 km e a leve que a semana teria**, para baixo, em passos de 0,5 km. Da terceira em diante, nada muda.
+- Vale só depois de objetivo **acima de 10 km**. O teto só reduz.
+- **Longões, dias, datas sugeridas e semanas sem treino forte não mudam.**
+- As duas semanas são **do calendário**: mudar o plano no meio delas não tira nem recomeça o teto.
+- O passo de 0,5 km por semana conta da leve sem o teto. Descarga e polimento usam a leve que a semana teve.
+- **Plano já salvo não muda sozinho.** A regra vale para as semanas calculadas depois da atualização.
+
+Descartado:
+
+- **subir 0,5 km por semana a partir de 5 km**, que levaria meses até as leves de 11 km do Avançado;
+- **dividir a subida em três partes iguais** (7, 9 e 11 km), que ainda daria 46 km na primeira semana;
+- **baixar também o longão**, que mudaria as datas sugeridas e reabriria o ADR 0246;
+- **aplicar ao plano salvo**, que mudaria treinos sem a pessoa ver o antes e o depois.
+
+Os números estão nas RN-112 a RN-115 de [`1-produto.md`](../entregas/006-pendencias-do-app/1-produto.md).
+
+## Consequências
+
+- O Avançado com 5 corridas faz 25, 38, 50 e 63,5 km. O Intermediário, 25, 32, 39 e 45. Não praticante e Iniciante não mudam, porque a leve deles já é de até 5 km.
+- Volta uma coisa por vez: o longão, metade das leves e, por fim, o resto com os treinos fortes.
+- O app precisa lembrar do objetivo por mais duas semanas depois da recuperação.
+- Os números são ponto de partida. A fonte usada no ADR 0235 liga lesão ao salto de uma corrida, e não ao volume semanal: a regra é prudência, e não proteção comprovada.
+- O primeiro longão da volta continua em até 12 ou 18 km depois de semanas de 5 km. Fica para rever em entrega própria.
