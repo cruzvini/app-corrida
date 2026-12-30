@@ -16,7 +16,8 @@
     "format:check": "prettier --check .",
     "typecheck": "tsc -p tsconfig.json && npm run typecheck --workspaces --if-present",
     "test:unit": "jest --selectProjects unit:pacotes unit:app --coverage",
-    "test:integration": "jest --selectProjects integration"
+    "test:integration": "jest --selectProjects integration",
+    "test:e2e": "node scripts/e2e/rodar.mjs"
   },
   "devDependencies": {
     "@app-corrida/ai-provider": "^0.0.0",
