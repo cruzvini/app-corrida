@@ -62,7 +62,7 @@ Os dois motores viveram as mesmas ações, e comparei os longões das semanas e 
 
 **Limites:** os da rodada 1. Nada em aparelho nem em Android, a letra é simulada na web, e não testei com o teclado aberto.
 
-VEREDITO: aprovado
+Veredito da rodada 2: aprovado.
 
 ---
 
@@ -144,4 +144,6 @@ Quebrei o código de seis formas, e em todas algum teste acusou. `lint`, `format
 - A letra grande é simulada na web.
 - Leitor de tela: conferi os textos, e não a leitura.
 
-VEREDITO: devolvido (P-607)
+Veredito da rodada 1: devolvido (P-607). O da rodada 2 está na última linha.
+
+VEREDITO: aprovado
