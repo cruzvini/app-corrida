@@ -2,6 +2,7 @@
 import {
   detalharSemana,
   diasEntre,
+  longaoDaSemana,
   planoConcluido,
   semanaDoDia,
   temSemanaSemTreinos,
@@ -15,7 +16,12 @@ import {
   type Treino,
 } from '@app-corrida/rules-engine';
 
-import { ehCorrida, type ContaDaSemana, type TreinosPorTempo } from '../../textos';
+import {
+  ehCorrida,
+  previstoDaSemana,
+  type ContaDaSemana,
+  type TreinosPorTempo,
+} from '../../textos';
 
 /** Do dia seguinte ao objetivo em diante: o plano só se vê, e não se muda (RN-80). */
 export const planoTerminou = ({ plano }: Estado, { hoje }: Contexto): boolean =>
@@ -64,6 +70,15 @@ export function treinosPorTempo(
     objetivoKm: treinos?.find(({ tipo }) => tipo === 'objetivo')?.distanciaKm ?? null,
   };
 }
+
+/** "25 km, longão de 9 km", com o longão que está na semana (RN-116). O plano é o da semana. */
+export const previstoEmTexto = (plano: Plano, semana: Semana): string =>
+  previstoDaSemana(
+    semana,
+    contaDaSemana(semana),
+    treinosPorTempo(plano, semana),
+    longaoDaSemana(plano, semana),
+  );
 
 /** `pausaDeHoje`: quanto a parada pesou no plano (RN-40). */
 export const FAIXA_DA_PAUSA = { semTreinoForte: 1, longaoMenor: 2, parada: 3 } as const;

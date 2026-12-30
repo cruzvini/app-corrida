@@ -342,21 +342,21 @@ describe('semanas', () => {
     expect(
       comum(progressoDaSemana({ ...conta, corridas: 1, corridasFeitas: 0, porTempo: true })),
     ).toBe('0 de 1 treino feito');
-    expect(comum(previstoDaSemana(semana({ longaoKm: 9.5 }), conta, null))).toBe(
-      '27,5 km, longão de 9,5 km',
-    );
-    expect(comum(previstoDaSemana(semana({ tipo: 'descarga' }), conta, null))).toBe(
+    expect(comum(previstoDaSemana(semana(), conta, null, 9.5))).toBe('27,5 km, longão de 9,5 km');
+    expect(comum(previstoDaSemana(semana({ tipo: 'descarga' }), conta, null, 8.5))).toBe(
       '27,5 km, longão de 8,5 km, de recuperação',
     );
-    expect(comum(previstoDaSemana(semana({ tipo: 'objetivo', longaoKm: null }), conta, null))).toBe(
+    expect(comum(previstoDaSemana(semana({ tipo: 'objetivo' }), conta, null, null))).toBe(
       '27,5 km, contando o objetivo',
     );
-    const leves = semana({ tipo: 'recuperacao', longaoKm: null });
-    expect(comum(previstoDaSemana(leves, { ...conta, previstoKm: 20 }, null))).toBe(
+    // Longão que mudou de semana: só o volume (UX-96).
+    expect(comum(previstoDaSemana(semana(), conta, null, null))).toBe('27,5 km');
+    const leves = semana({ tipo: 'recuperacao' });
+    expect(comum(previstoDaSemana(leves, { ...conta, previstoKm: 20 }, null, null))).toBe(
       '20 km, de recuperação',
     );
     const de38 = { minutos: 38, objetivoKm: null };
-    expect(comum(previstoDaSemana(semana(), { ...conta, corridas: 3 }, de38))).toBe(
+    expect(comum(previstoDaSemana(semana(), { ...conta, corridas: 3 }, de38, null))).toBe(
       '3 treinos de 38 min',
     );
     expect(comum(resumoDaSemanaQueVem(semana(), conta, null))).toBe(
@@ -374,7 +374,9 @@ describe('semanas', () => {
   test('P-80: na corrida e caminhada, o objetivo é contado à parte', () => {
     const doObjetivo = semana({ tipo: 'objetivo', etapa: 2 });
     const previsto = (corridas: number, minutos: number | null) =>
-      comum(previstoDaSemana(doObjetivo, { previstoKm: 4, corridas }, { minutos, objetivoKm: 1 }));
+      comum(
+        previstoDaSemana(doObjetivo, { previstoKm: 4, corridas }, { minutos, objetivoKm: 1 }, null),
+      );
     expect(previsto(2, 34)).toBe('1 treino de 34 min e o objetivo de 1 km');
     expect(previsto(3, 34)).toBe('2 treinos de 34 min e o objetivo de 1 km');
     expect(previsto(1, null)).toBe('Só o objetivo, de 1 km');

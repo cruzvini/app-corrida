@@ -16,6 +16,8 @@ type PropsDaLinha = {
   /** `leve` é linha só de informação; `secao`, um título que abre e fecha. */
   peso?: 'forte' | 'leve' | 'secao';
   apoio?: string | undefined;
+  /** `texto` quando o apoio corrige o nome: "Desfeita hoje às 9:10". */
+  corDoApoio?: 'texto' | 'textoSecundario';
   /** Marca de situação antes do apoio: "Feito", "Não feito", "Sem resposta". */
   marca?: Marca | undefined;
   /** Coluna do dia. `null` deixa a coluna vazia, no segundo treino do mesmo dia. */
@@ -44,6 +46,7 @@ export function LinhaDeLista({
   nome,
   peso = 'forte',
   apoio,
+  corDoApoio = 'textoSecundario',
   marca,
   dia,
   medida,
@@ -71,7 +74,7 @@ export function LinhaDeLista({
         {apoio && (
           <View style={estilos.apoio}>
             {marca && <MarcaDaSituacao situacao={marca} tamanho={medidas.lista.marca} />}
-            <Texto estilo="apoio" cor="textoSecundario" style={estilos.textoDoApoio}>
+            <Texto estilo="apoio" cor={corDoApoio} style={estilos.textoDoApoio}>
               {apoio}
             </Texto>
           </View>
