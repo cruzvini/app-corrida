@@ -9,4 +9,4 @@ Cada pasta guarda uma entrega feita pela [esteira de agentes](../../.claude/skil
 | 003 | [Ajustes da validação](003-ajustes-da-validacao/) | Liberada para validação em 2026-12-23, na segunda rodada. Na `main` pelo PR da issue #42. Falta o teste de teclado e gesto no iPhone |
 | 004 | [Faixa de dias mais limpa](004-faixa-mais-limpa/) | Liberada para validação em 2026-12-24, na primeira rodada. Na `main` pelo PR #47. Falta o teste no iPhone |
 | 005 | ["Feito" no alto do treino](005-feito-no-alto/) | Liberada para validação em 2026-12-27, na primeira rodada. Falta o teste no iPhone |
-| 006 | [Pendências do app](006-pendencias-do-app/) | Em andamento |
+| 006 | [Pendências do app](006-pendencias-do-app/) | Liberada para validação em 2026-12-30, na segunda rodada, com a condição de a CI do PR ficar verde. Falta o teste no iPhone |

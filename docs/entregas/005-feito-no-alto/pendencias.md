@@ -4,10 +4,10 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 
 | ID | Rodada | Aberta por | Responsável | Severidade | O que é | Estado |
 |----|--------|------------|-------------|------------|---------|--------|
-| P-500 | 1 | UX | Produto | Baixa | Outra atividade de nome largo não cumpre à risca a RN-107 (letra grande) nem a CA-140 ("Não feito") | fechada na entrega [006](../006-pendencias-do-app/4-desenvolvimento.md): aceita como exceção (RN-119) |
-| P-501 | 1 | Design | UX | Baixa | "Ioga ou pilates" e "Esporte com bola" não cumprem a UX-83: "Feito" não fica ao lado da primeira linha do nome | fechada na entrega [006](../006-pendencias-do-app/4-desenvolvimento.md): vale a última linha do nome (RN-119, UX-83 corrigida) |
-| P-502 | 1 | Desenvolvedor | Design | Baixa | "Corrida e caminhada" com "Não feito" e letra pouco abaixo de 130% não cabe em nenhum dos lugares 1 a 3, e a linha do treino desce cerca de 40 | corrigida na entrega [006](../006-pendencias-do-app/4-desenvolvimento.md): folga de 8 ao lado do número, e linha própria como último recurso (RN-119, ADR 0278) |
-| P-503 | 1 | QA | UX | Baixa | No Hoje, quem rola para achar "Marcar como feito" pode não ver o "Feito" entrar: ele fica acima da tela | corrigida na entrega [006](../006-pendencias-do-app/4-desenvolvimento.md): a tela rola até a resposta (RN-120, ADR 0277) |
+| P-500 | 1 | UX | Produto | Baixa | Outra atividade de nome largo não cumpre à risca a RN-107 (letra grande) nem a CA-140 ("Não feito") | fechada na entrega [006](../006-pendencias-do-app/7-tech-lead.md): aceita como exceção (RN-119) |
+| P-501 | 1 | Design | UX | Baixa | "Ioga ou pilates" e "Esporte com bola" não cumprem a UX-83: "Feito" não fica ao lado da primeira linha do nome | fechada na entrega [006](../006-pendencias-do-app/7-tech-lead.md): vale a última linha do nome (RN-119, UX-83 corrigida) |
+| P-502 | 1 | Desenvolvedor | Design | Baixa | "Corrida e caminhada" com "Não feito" e letra pouco abaixo de 130% não cabe em nenhum dos lugares 1 a 3, e a linha do treino desce cerca de 40 | fechada na entrega [006](../006-pendencias-do-app/7-tech-lead.md): folga de 8 ao lado do número, e linha própria como último recurso (RN-119, ADR 0278) |
+| P-503 | 1 | QA | UX | Baixa | No Hoje, quem rola para achar "Marcar como feito" pode não ver o "Feito" entrar: ele fica acima da tela | fechada na entrega [006](../006-pendencias-do-app/7-tech-lead.md): a tela rola até a resposta (RN-120, ADR 0277) |
 | P-504 | 1 | Segurança | Quem conduz (`pedido.md`), UX (`2-ux.md`) e Design (imagens) | Baixa | Os docs e as imagens levam para o repositório público o treino que o usuário marcou no próprio iPhone. **Corrigir antes do primeiro push** | Corrigida antes do primeiro push |
 
 ## Detalhes
