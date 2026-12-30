@@ -280,7 +280,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0272 | [Painel do projeto lê o Trello direto](0272-painel-le-o-trello.md) | Aceita |
 | 0273 | [O primeiro E2E monta um plano e passa pelas três abas](0273-e2e-monta-o-plano-e-passa-pelas-abas.md) | Aceita |
 | 0274 | [A situação do treino fica no alto, à direita, e a linha cheia fecha o topo](0274-situacao-no-alto-do-treino.md) | Aceita |
-| 0275 | [O plano que já está no aparelho vai para a conta, com confirmação](0275-plano-do-aparelho-vai-para-a-conta-com-confirmacao.md) | Aceita |
+| 0279 | [O plano que já está no aparelho vai para a conta, com confirmação](0279-plano-do-aparelho-vai-para-a-conta-com-confirmacao.md) | Aceita |
 
 ## Como criar um novo ADR
 

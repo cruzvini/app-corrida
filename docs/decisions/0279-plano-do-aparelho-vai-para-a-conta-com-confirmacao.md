@@ -1,4 +1,4 @@
-# ADR 0275: O plano que já está no aparelho vai para a conta, com confirmação
+# ADR 0279: O plano que já está no aparelho vai para a conta, com confirmação
 
 - **Status:** Aceita
 - **Data:** 2026-12-30
