@@ -99,11 +99,13 @@ function sortearComData(s: ReturnType<typeof sorteio>): RespostasParciais {
 function sortearDepoisDeOutro(s: ReturnType<typeof sorteio>): RespostasParciais {
   const respostas = sortearComData(s);
   const feito = {
-    data: somarDias(HOJE, -s.inteiro(1, 24)),
+    data: somarDias(HOJE, -s.inteiro(1, 45)),
     distanciaKm: s.um([1, 5, 10, 10.1, 21.1, 30, 30.1, 42.2, 100]),
   };
   const objetivo =
     s.chance(0.8) && noPrazoDeRecuperacao(feito, HOJE) ? { objetivo: feito } : undefined;
+  // RN-114: o app lembra do objetivo longo também depois da recuperação.
+  const longo = feito.distanciaKm > 10 ? { objetivoLongo: feito } : undefined;
   const marcadas = Array.from({ length: s.inteiro(0, 6) }, () => ({
     data: somarDias(HOJE, -s.inteiro(0, 45)),
     km: s.um([0.9, 2.9, 4, 5, 8, 12.5, 17, 21, 27.5, 32]),
@@ -121,6 +123,7 @@ function sortearDepoisDeOutro(s: ReturnType<typeof sorteio>): RespostasParciais 
       maiorCorridaKm,
       etapa: s.um([null, 1, 3, 5, 7, 9, 10]),
       ...(pausou ? { pausa: { dias: 15, km: daPausa, voltouEtapa: false } } : {}),
+      ...(!objetivo && longo),
       ...(objetivo && { ...objetivo, maiorNaVoltaKm: maiorMarcada(marcadas, HOJE, feito) }),
     },
   };
@@ -173,7 +176,7 @@ describe('oráculo do QA', () => {
   );
 
   it(
-    `RN-15, 40, 41 e 46: ${PLANOS} planos depois de outro iguais aos calculados à parte (P-70)`,
+    `RN-15, 40, 41, 46 e 112 a 114: ${PLANOS} planos depois de outro iguais aos calculados à parte (P-70)`,
     () => comparar(sortearDepoisDeOutro, SEMENTE * 37),
     LIMITE_MS,
   );
@@ -215,14 +218,16 @@ describe('oráculo do QA', () => {
           });
           const completo = completas(novas, hoje);
           const plano = planoDe(completo);
-          const historico = { ...completo.historico!, ...doOraculo };
+          // A volta das leves sai do calendário (RN-114), e não do que o motor lembrou.
+          const longo = objetivo.distanciaKm > 10 && { objetivoLongo: objetivo };
+          const historico = { ...completo.historico!, ...doOraculo, ...longo };
           try {
             conferir(comDetalhe(plano), { ...completo, historico });
           } catch (erro) {
             throw new Error(`${contexto}: ${JSON.stringify(novas)}\n${String(erro)}`);
           }
           if (plano.semanas[0]!.tipo === 'recuperacao') recuperando += 1;
-          const ate = somarDias(completo.inicio, s.inteiro(1, 9));
+          const ate = somarDias(completo.inicio, s.inteiro(1, 12));
           const novo = abrirODia(iniciarPlano(estado, plano), em(hoje));
           estado = viver(novo, completo.inicio, ate, () => (s.chance(0.85) ? 'feito' : null));
           hoje = ate;

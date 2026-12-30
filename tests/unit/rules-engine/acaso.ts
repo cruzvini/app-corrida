@@ -55,6 +55,7 @@ import {
   passoMaximo,
   problemasDoTreino,
   sortearRespostas,
+  tetoDaLeve,
   tetoInicial,
 } from './invariantes';
 
@@ -132,6 +133,15 @@ export function problemasDoEstado(estado: Estado, hoje: DataISO): string[] {
     const forte = treinos?.find((t) => puxado(t) && t.tipo !== 'objetivo');
     if (ehDeRecuperacao(semana, plano.respostas) && forte)
       erros.push(`8: ${forte.tipo} em ${semana}`);
+  }
+  // RN-112: nas duas semanas da volta, a leve respeita o teto. Treino que a pessoa mudou de dia, não.
+  for (const { inicio: semana, etapa, leveKm, treinos } of plano.semanas) {
+    const teto = etapa === null ? tetoDaLeve(semana, plano.respostas) : Infinity;
+    const leves = (treinos ?? []).filter(({ tipo, antes }) => tipo === 'leve' && antes === null);
+    const deUma = plano.respostas.corridasPorSemana === 1 ? [] : leves;
+    if ([leveKm, ...deUma.map(({ distanciaKm }) => distanciaKm!)].some((km) => km > teto)) {
+      erros.push(`RN-112: leve acima de ${teto} km na semana de ${semana}`);
+    }
   }
   // P-73: todo treino que passou está à vista, na semana de hoje ou nas anteriores.
   const aVista = new Set(
@@ -322,11 +332,18 @@ export interface Resumo {
 }
 
 /** Vive `passos` ações e para no primeiro problema, com a história para reproduzir. */
-export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passos: number): Resumo {
+export function viverAoAcaso(
+  s: Sorteio,
+  inicial: Estado,
+  comeco: DataISO,
+  passos: number,
+  /** Os dias em que o app já tinha sido aberto. */
+  jaAbertos: readonly DataISO[] = [],
+): Resumo {
   let estado = inicial;
   let hoje = comeco;
   const historia: string[] = [];
-  const abertos = new Set([comeco]);
+  const abertos = new Set([...jaAbertos, comeco]);
   const acoes = new Map<string, number>();
   const falhar = (erros: string[]): Resumo => ({
     erros: erros.map((erro) => `${erro} | hoje ${hoje} | ${historia.slice(-6).join(' > ')}`),

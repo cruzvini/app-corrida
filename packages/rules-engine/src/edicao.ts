@@ -1,12 +1,12 @@
 // "Mudar o plano" (RN-46 e RN-78 a RN-81): as respostas que o app já sabe, o que cada troca faz com as
 // outras e se o plano continua ou recomeça. Nada aqui muda o estado: quem muda é replanejar.ts.
 import { comentados } from './comentarios';
-import { diasEntre, domingoDe, maiorData, somarDias } from './datas';
+import { diasEntre, maiorData, somarDias } from './datas';
 import { planoConcluido } from './estado';
 import { kmParaBaixo } from './numeros';
 import { DIA_A_DIA } from './parametros';
 import { pontoDePartida } from './partida';
-import { diasDeRecuperacao } from './recuperacao';
+import { diasDeRecuperacao, objetivoLongoRecente, segundaDaVolta } from './recuperacao';
 import { respostasComRitmo } from './ritmo';
 import {
   completarRespostas,
@@ -92,8 +92,7 @@ function maiorNaVolta(
   treinos: readonly Treino[],
   objetivo: NonNullable<Historico['objetivo']>,
 ): number {
-  const volta = somarDias(domingoDe(fimDaRecuperacao(objetivo)), 1);
-  return maiorCorrida(treinos, null, volta, { comPendentes: false });
+  return maiorCorrida(treinos, null, segundaDaVolta(objetivo), { comPendentes: false });
 }
 
 /** Dias desde a última corrida marcada em qualquer plano. */
@@ -137,6 +136,7 @@ function oQueOPlanoSabe(estado: Estado, { respostas, ...plano }: Plano, hoje: Da
 
   const pausou = faixaDaPausa(dias) === 2 && (emEtapas || daMarcada >= doSetup);
   const objetivo = objetivoRecente(treinos, hoje);
+  const objetivoLongo = objetivoLongoRecente(treinos, hoje);
   return {
     corridaKm: Math.max(daMarcada, doSetup),
     historico: {
@@ -145,6 +145,7 @@ function oQueOPlanoSabe(estado: Estado, { respostas, ...plano }: Plano, hoje: Da
         ? { pausa: { dias, km: emEtapas ? null : daMarcada, voltouEtapa: nova !== etapa } }
         : {}),
       ...(objetivo ? { objetivo, maiorNaVoltaKm: maiorNaVolta(treinos, objetivo) } : {}),
+      ...(objetivoLongo && !iguais(objetivoLongo, objetivo) ? { objetivoLongo } : {}),
       etapa: faixa === 3 ? null : nova,
     },
   };

@@ -156,14 +156,21 @@ function pontoDeContinuar(
   }
   if (proxima?.longaoKm != null) {
     return proxima.longaoKm < ponto.longaoKm
-      ? { ...ponto, longaoKm: proxima.longaoKm, leveKm: proxima.leveKm, comecaNele: true }
+      ? {
+          ...ponto,
+          longaoKm: proxima.longaoKm,
+          leveKm: proxima.leveSemTetoKm ?? proxima.leveKm,
+          leveComTetoKm: proxima.leveKm,
+          comecaNele: true,
+        }
       : ponto;
   }
   // Do polimento em diante não há carga para comparar: vale o limite da pausa.
   const { medida } = medirHoje(plano, todosOsTreinos(estado), estado.emCurso, hoje);
   const limite = limiteDaVolta(medida);
+  const leveKm = leveDoLongao(limite, nivel, null);
   return limite < ponto.longaoKm
-    ? { ...ponto, longaoKm: limite, leveKm: leveDoLongao(limite, nivel, null) }
+    ? { ...ponto, longaoKm: limite, leveKm, leveComTetoKm: leveKm }
     : ponto;
 }
 

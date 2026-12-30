@@ -380,12 +380,17 @@ export interface AjusteDaSemana {
 
 function comMedidas(
   semana: Semana,
-  medidas: Partial<Pick<Semana, 'etapa' | 'longaoKm' | 'leveKm' | 'tipo'>>,
+  medidas: Partial<Pick<Semana, 'etapa' | 'longaoKm' | 'leveKm' | 'leveSemTetoKm' | 'tipo'>>,
   respostas: Respostas,
 ): Semana {
   const nova = montarSemana(semana, { ...semana, ...medidas }, respostas);
+  // A leve sem o teto da volta não vale para outra leve.
+  const { leveSemTetoKm: deAntes, ...outras } = semana;
+  const daMesma = nova.leveKm === semana.leveKm ? deAntes : undefined;
+  const semTetoKm = medidas.leveSemTetoKm ?? daMesma ?? nova.leveKm;
   return {
-    ...semana,
+    ...outras,
+    ...(semTetoKm > nova.leveKm ? { leveSemTetoKm: semTetoKm } : {}),
     tipo: nova.tipo,
     etapa: nova.etapa,
     longaoKm: nova.longaoKm,
@@ -506,6 +511,7 @@ function ajustarEtapa({ plano, medida, emCurso, pausa }: Medicao, indice: number
     etapas: retomada ? [etapa, ...seguintes] : seguintes,
     longaoKm: CAMINHADA.longaoDepoisKm,
     leveKm: null,
+    leveComTetoKm: null,
     cargasSeguidas: 0,
     comecaNele: true,
   };
@@ -565,13 +571,16 @@ function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number):
   // Pode ter passado do limite só um longão que veio de outra semana.
   const longaoKm =
     baixa && semana.longaoKm !== null ? Math.min(semana.longaoKm, limite) : semana.longaoKm;
-  const leveKm = retomada
-    ? DIA_A_DIA.leveDaRetomadaKm
-    : baixa
-      ? Math.min(semana.leveKm, leveDoLongao(limite, respostas.nivel, null))
-      : semana.leveKm;
+  const alcanca = (km: number) =>
+    retomada
+      ? DIA_A_DIA.leveDaRetomadaKm
+      : baixa
+        ? Math.min(km, leveDoLongao(limite, respostas.nivel, null))
+        : km;
+  const leveKm = alcanca(semana.leveKm);
+  const leveSemTetoKm = alcanca(semana.leveSemTetoKm ?? semana.leveKm);
 
-  const nova = { ...comMedidas(semana, { longaoKm, leveKm }, respostas), retomada };
+  const nova = { ...comMedidas(semana, { longaoKm, leveKm, leveSemTetoKm }, respostas), retomada };
   const motivos: MotivoDoAjuste[] = [];
   if (retomada) motivos.push({ tipo: 'paradaLonga', dias: pausa.dias });
   else if (pausa.faixa > 0) {
@@ -598,7 +607,8 @@ function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number):
   const ponto: Ponto = {
     etapas: [],
     longaoKm: baixa ? limite : (longaoKm ?? daqui.longaoKm),
-    leveKm,
+    leveKm: leveSemTetoKm,
+    leveComTetoKm: leveKm,
     cargasSeguidas: retomada ? 0 : daqui.cargasSeguidas,
     // Sem data, o longão novo se repete antes de subir (RN-29).
     comecaNele: respostas.dataDoObjetivo === null,
@@ -646,7 +656,13 @@ export function continuarDe(
   }
   const leve = DIA_A_DIA.leveDaRetomadaKm;
   const retomada = deRetomada({ ...proxima, tipo: 'carga' }, respostas);
-  const daRetomada = { ...ponto, longaoKm: leve, leveKm: leve, cargasSeguidas: 1 };
+  const daRetomada = {
+    ...ponto,
+    longaoKm: leve,
+    leveKm: leve,
+    leveComTetoKm: leve,
+    cargasSeguidas: 1,
+  };
   return [
     retomada,
     ...reestruturar([...mantidas, retomada], respostas, hoje, daRetomada).slice(

@@ -97,6 +97,19 @@ export function ehDeRecuperacao(inicio: DataISO, { historico }: Respostas): bool
   return diasEntre(data, inicio) <= (distanciaKm <= 10 ? 7 : distanciaKm <= 30 ? 14 : 21);
 }
 
+/** RN-112: até onde vai a leve nas duas semanas depois da recuperação de um objetivo longo. */
+export function tetoDaLeve(inicio: DataISO, { historico, nivel }: Respostas): number {
+  const objetivo = [historico?.objetivoLongo, historico?.objetivo].find(
+    (feito) => feito !== undefined && feito.distanciaKm > 10,
+  );
+  if (!objetivo) return Infinity;
+  const prazo = somarDias(objetivo.data, objetivo.distanciaKm <= 30 ? 14 : 21);
+  const semanas = diasEntre(segundaDe(prazo), segundaDe(inicio)) / 7;
+  const doNivel = { naoPraticante: 5, iniciante: 5, intermediario: 8, avancado: 11 }[nivel];
+  if (semanas === 1) return 5;
+  return semanas === 2 ? paraBaixo((5 + doNivel) / 2) : Infinity;
+}
+
 /** Os problemas do conteúdo de um treino: item 6. */
 export function problemasDoTreino(treino: Treino): string[] {
   const erros: string[] = [];
@@ -156,6 +169,9 @@ export function problemasDoPlano(plano: Plano, semanas: readonly SemanaDetalhada
     const recuperando = ehDeRecuperacao(semana.inicio, respostas);
     if (recuperando !== (tipo === 'recuperacao') && !(recuperando && tipo === 'objetivo')) {
       erro(`RN-41: ${tipo}`);
+    }
+    if (semana.etapa === null && leveKm > tetoDaLeve(semana.inicio, respostas)) {
+      erro(`RN-112: leve de ${leveKm}`);
     }
     if (recuperando) {
       const forte = corridas.find(

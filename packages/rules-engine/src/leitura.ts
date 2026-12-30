@@ -4,6 +4,7 @@
 import { comentarioLimpo, registrosEmUso } from './comentarios';
 import { dataValida } from './datas';
 import { ATIVIDADES, GRUPOS, LIMITES, NIVEIS } from './parametros';
+import { lembrandoOObjetivo } from './recuperacao';
 import type {
   Ajuste,
   AtividadesPorSemana,
@@ -17,6 +18,7 @@ import type {
   Historico,
   MedidaDaSemana,
   MedidaDoPlano,
+  ObjetivoFeito,
   MotivoDoAjuste,
   Mudanca,
   Plano,
@@ -170,19 +172,22 @@ const tempoRecente = objeto<TempoRecente>({
   segundos,
 });
 
+const objetivoFeito = objeto<ObjetivoFeito>({ data, distanciaKm: km });
+
 const historico: Leitor<Historico> = comOpcionais(
   objeto<Pick<Historico, 'maiorCorridaKm' | 'etapa'>>({
     maiorCorridaKm: km,
     etapa: nulo(inteiro(1, 10)),
   }),
-  parcial<Pick<Historico, 'maiorNaVoltaKm' | 'pausa' | 'objetivo'>>({
+  parcial<Pick<Historico, 'maiorNaVoltaKm' | 'pausa' | 'objetivo' | 'objetivoLongo'>>({
     maiorNaVoltaKm: km,
     pausa: objeto<NonNullable<Historico['pausa']>>({
       dias: inteiro(0, 100_000),
       km: nulo(km),
       voltouEtapa: booleano,
     }),
-    objetivo: objeto<NonNullable<Historico['objetivo']>>({ data, distanciaKm: km }),
+    objetivo: objetivoFeito,
+    objetivoLongo: objetivoFeito,
   }),
 );
 
@@ -303,7 +308,7 @@ const treino = objeto<Treino>({
   passouPara: nulo(data),
 });
 
-const camposDaSemana = objeto<Omit<Semana, 'detalhadaEm'>>({
+const camposDaSemana = objeto<Omit<Semana, 'detalhadaEm' | 'leveSemTetoKm'>>({
   numero: inteiro(1, 10_000),
   inicio: data,
   fim: data,
@@ -320,8 +325,12 @@ const camposDaSemana = objeto<Omit<Semana, 'detalhadaEm'>>({
   retomada: booleano,
   limiteRecusadoKm: nulo(km),
 });
-const semana: Leitor<Semana> = comOpcionais(
+const semanaProposta: Leitor<Omit<Semana, 'detalhadaEm'>> = comOpcionais(
   camposDaSemana,
+  parcial<Pick<Semana, 'leveSemTetoKm'>>({ leveSemTetoKm: km }),
+);
+const semana: Leitor<Semana> = comOpcionais(
+  semanaProposta,
   parcial<Pick<Semana, 'detalhadaEm'>>({ detalhadaEm: data }),
 );
 
@@ -587,11 +596,17 @@ const camposDoEstado = objeto<Estado>({
 });
 const estado: Leitor<Estado> = (valor) => {
   const lido = camposDoEstado(valor);
-  return { ...lido, registros: registrosEmUso(lido) };
+  const { plano: doEstado, anteriores, retorno: volta } = lido;
+  return {
+    ...lido,
+    plano: doEstado && lembrandoOObjetivo(doEstado, anteriores),
+    retorno: volta && { ...volta, plano: lembrandoOObjetivo(volta.plano, anteriores) },
+    registros: registrosEmUso(lido),
+  };
 };
 
 /** Quando a semana ganhou treinos é o app que sabe, e não o provedor. */
-const proposta = objeto<PropostaDePlano>({ versao: umDe(1), semanas: lista(camposDaSemana) });
+const proposta = objeto<PropostaDePlano>({ versao: umDe(1), semanas: lista(semanaProposta) });
 
 // --- Migração ------------------------------------------------------------------------------------
 

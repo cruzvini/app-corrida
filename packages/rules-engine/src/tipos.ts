@@ -42,6 +42,11 @@ export interface TempoRecente {
   readonly segundos: number;
 }
 
+export interface ObjetivoFeito {
+  readonly data: DataISO;
+  readonly distanciaKm: number;
+}
+
 /** O que o plano atual já sabe da pessoa. Só existe em "Mudar o plano" (RN-46). */
 export interface Historico {
   /**
@@ -63,7 +68,12 @@ export interface Historico {
     readonly voltouEtapa: boolean;
   };
   /** Objetivo feito ou sem resposta há até 7, 14 ou 21 dias: abre a recuperação (RN-41). */
-  readonly objetivo?: { readonly data: DataISO; readonly distanciaKm: number };
+  readonly objetivo?: ObjetivoFeito;
+  /**
+   * O objetivo acima de 10 km de que as leves ainda voltam: vale por mais duas semanas depois da
+   * recuperação (RN-114). Ausente quando é o próprio `objetivo`.
+   */
+  readonly objetivoLongo?: ObjetivoFeito;
   /** Etapa de corrida e caminhada em que a pessoa está. 10 = já passou da última. */
   readonly etapa: number | null;
 }
@@ -412,6 +422,11 @@ export interface Semana {
   readonly longaoKm: number | null;
   /** Distância de cada corrida que não é o longão nem o objetivo. */
   readonly leveKm: number;
+  /**
+   * A leve que a semana teria sem o teto da volta: é dela que a carga continua (RN-113). Ausente
+   * quando o teto não a reduziu.
+   */
+  readonly leveSemTetoKm?: number;
   /** Quantas corridas, contando o objetivo. */
   readonly corridas: number;
   /** Previsto pela estrutura, contando o objetivo. */

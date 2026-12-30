@@ -4,7 +4,14 @@ import { alocar, type Alocacao, type DiaDaSemana } from './alocacao';
 import { montarCaminhada, montarCorrida, type Corrida } from './blocos';
 import { diaDaSemana, diasDe, diasEntre, domingoDe, segundaDe, somarDias } from './datas';
 import { diasDeCorrida, ehVespera, pertoDoObjetivo, proporcao, quadro, type Quadro } from './dias';
-import { ATIVIDADES, CORRIDA_MINIMA_KM, DIAS_DE_QUALIDADE, QUALIDADE, SEMANA } from './parametros';
+import {
+  ATIVIDADES,
+  CORRIDA_MINIMA_KM,
+  DIAS_DE_QUALIDADE,
+  OBJETIVO_LONGO_KM,
+  QUALIDADE,
+  SEMANA,
+} from './parametros';
 import { acabaNaCaminhada, qualidadesPorSemana } from './partida';
 import { emRecuperacao } from './recuperacao';
 import type {
@@ -45,7 +52,7 @@ export function ehCorrida(tipo: TipoDeTreino): boolean {
  * objetivo longo, contam de quando os longões voltam, porque a recuperação não é adaptação (P-140).
  */
 function semanasSemForte(semanas: readonly Semana[], { historico }: Respostas): number {
-  const veioDeLongo = (historico?.objetivo?.distanciaKm ?? 0) > QUALIDADE.objetivoLongoKm;
+  const veioDeLongo = (historico?.objetivo?.distanciaKm ?? 0) > OBJETIVO_LONGO_KM;
   const recuperando = semanas.filter(({ tipo }) => tipo === 'recuperacao').length;
   return QUALIDADE.semanasSem + (veioDeLongo ? recuperando : 0);
 }
