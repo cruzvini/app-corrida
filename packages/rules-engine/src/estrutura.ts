@@ -27,7 +27,7 @@ import {
   semanasPorEtapa,
 } from './partida';
 import { picoDeCompletar, picoDoPlano } from './pico';
-import { emRecuperacao, leveComTeto } from './recuperacao';
+import { antesDaVolta, emRecuperacao, leveComTeto } from './recuperacao';
 import type { DataISO, Fase, Nivel, Respostas, Semana } from './tipos';
 
 /** Onde a pessoa está na sequência, para o plano continuar dali. */
@@ -230,11 +230,16 @@ function semanaDePolimento(
   };
 }
 
-/** RN-112: a semana com o teto da volta das leves, se ele a alcança. */
+/**
+ * RN-112: a semana com o teto da volta das leves, se ele a alcança. Antes da volta, a leve é a da
+ * recuperação, e vale o que tem (RN-122 e RN-123).
+ */
 function naVolta(carga: Carga, inicio: DataISO, respostas: Respostas): Carga {
-  return carga.etapa === null
-    ? comLeve(carga, leveComTeto(carga.leveKm, inicio, respostas))
-    : carga;
+  if (carga.etapa !== null) return carga;
+  if (antesDaVolta(inicio, respostas)) {
+    return { ...carga, leveKm: Math.min(carga.leveKm, RECUPERACAO.leveMaximaKm) };
+  }
+  return comLeve(carga, leveComTeto(carga.leveKm, inicio, respostas));
 }
 
 /** A mesma semana com a leve menor, guardando a que ela teria (RN-113). */

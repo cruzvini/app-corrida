@@ -66,6 +66,23 @@ function objetivoDaVolta({ objetivo, objetivoLongo }: Historico): ObjetivoFeito 
   return objetivoLongo ?? longo;
 }
 
+type ComHistorico = { readonly historico: Historico | null };
+
+/** RN-123: o dia vem antes da segunda-feira em que os longões voltam? */
+export function antesDaVolta(dia: DataISO, { historico }: ComHistorico): boolean {
+  const objetivo = historico && objetivoDaVolta(historico);
+  return objetivo != null && dia < segundaDaVolta(objetivo);
+}
+
+/** RN-65 e RN-123: a semana vem antes da terceira da volta, em que os treinos fortes voltam? */
+export function antesDosFortes(inicioDaSemana: DataISO, { historico }: ComHistorico): boolean {
+  const objetivo = historico && objetivoDaVolta(historico);
+  return (
+    objetivo != null &&
+    inicioDaSemana < somarDias(segundaDaVolta(objetivo), 7 * VOLTA_DAS_LEVES.length)
+  );
+}
+
 /**
  * RN-112: a leve com o teto da semana do calendário. A primeira da volta fica nos 5 km da
  * recuperação; a segunda, no meio entre eles e a leve que teria.
@@ -73,7 +90,7 @@ function objetivoDaVolta({ objetivo, objetivoLongo }: Historico): ObjetivoFeito 
 export function leveComTeto(
   leveKm: number,
   inicioDaSemana: DataISO,
-  { historico }: { readonly historico: Historico | null },
+  { historico }: ComHistorico,
 ): number {
   const objetivo = historico && objetivoDaVolta(historico);
   const base = RECUPERACAO.leveMaximaKm;

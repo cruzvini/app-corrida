@@ -218,17 +218,25 @@ function recupera(inicio: DataISO, { historico }: Respostas): boolean {
   return historico?.objetivo !== undefined && noPrazoDeRecuperacao(historico.objetivo, inicio);
 }
 
+/** A segunda-feira em que os longões voltam, depois de um objetivo acima de 10 km. */
+function primeiraDaVolta({ historico }: Respostas): number | null {
+  const objetivo = [historico?.objetivoLongo, historico?.objetivo].find(
+    (feito) => feito !== undefined && feito.distanciaKm > 10,
+  );
+  if (!objetivo) return null;
+  const prazo = numeroDoDia(objetivo.data) + prazoDeRecuperacao(objetivo.distanciaKm);
+  return segunda(prazo) + 7;
+}
+
 /**
  * RN-112 e RN-114: o teto da leve numa semana do calendário. A 1ª da volta começa na primeira segunda
  * depois do prazo da recuperação de um objetivo acima de 10 km.
  */
-function comTetoDaVolta(leveKm: number, dia: number, { historico }: Respostas): number {
-  const objetivo = [historico?.objetivoLongo, historico?.objetivo].find(
-    (feito) => feito !== undefined && feito.distanciaKm > 10,
-  );
-  if (!objetivo) return leveKm;
-  const prazo = numeroDoDia(objetivo.data) + prazoDeRecuperacao(objetivo.distanciaKm);
-  const primeira = segunda(prazo) + 7;
+function comTetoDaVolta(leveKm: number, dia: number, respostas: Respostas): number {
+  const primeira = primeiraDaVolta(respostas);
+  if (primeira === null) return leveKm;
+  // RN-123: os dias entre o fim do prazo e a volta são de recuperação.
+  if (dia < primeira) return Math.min(leveKm, 5);
   if (segunda(dia) === primeira) return Math.min(leveKm, 5);
   if (segunda(dia) === primeira + 7) return Math.min(leveKm, paraBaixo((5 + leveKm) / 2));
   return leveKm;
@@ -440,6 +448,9 @@ export function qualidadesEsperadas(
   const deLongo = (respostas.historico?.objetivo?.distanciaKm ?? 0) > 10;
   const recuperando = semanas.filter(({ tipo }) => tipo === 'recuperacao').length;
   const semForte = deLongo ? recuperando + 2 : 2;
+  // RN-123: e nunca antes da 3ª semana da volta, a do calendário.
+  const volta = primeiraDaVolta(respostas);
+  if (volta !== null && numeroDoDia(semana.inicio) < volta + 14) return [];
   if (corridasPorSemana < 3 || indice < semForte || semana.etapa !== null) return [];
   if (recupera(semana.inicio, respostas)) return [];
   const melhorar = objetivo === 'melhorarTempo';
