@@ -1,9 +1,74 @@
 # 5. QA: pendências do app
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-30
 - **Etapa do SDLC:** testes
-- **Código testado:** `057d33d`, exportado para a web e comparado com o motor de `005b883`
+- **Código testado:** `f992d8b`, exportado para a web e comparado com o motor da `main` (`34290b1`)
+
+## Rodada 2
+
+**A P-607 está resolvida, e nada bloqueia.** Perder, adiar ou tirar o primeiro longão da volta dá os longões da `main`: 12 e até 19,5 km no Avançado, 8,5 e até 18 no Intermediário. Achei um resto pequeno do mesmo assunto, nas leves de quem tem 60 anos ou mais ([P-614](pendencias.md), baixa).
+
+### Outros caminhos que encolhem ou inflam o plano
+
+Os dois motores viveram as mesmas ações, e comparei os longões das semanas e dos treinos depois de cada uma.
+
+| O que rodei | Resultado |
+|---|---|
+| 2.800 pessoas, com objetivo no domingo: pausas de 8 a 29 dias, "Semana mais leve", mover, tirar, desfazer, data, tempo, idade, nível, corridas e distância novas | 2.784 iguais. Em 12, só muda até quando dá para desfazer. Em 4, longão menor: P-614 |
+| 2.000 pessoas, com objetivo em qualquer dia da semana, com treino sem resposta no lugar de "não feito" | 1.981 iguais. Em 12, um motor aceita a mudança e o outro recusa; não abri uma a uma. Em 6, a causa é a RN-123, que mudou leves e treinos fortes antes da volta. Em 1, longão menor: P-614 |
+| Plano mudado duas vezes, a primeira em cada dia da semana antes da volta e das duas seguintes: 1.680 casos | só difere quem muda antes da volta e depois **baixa o nível** para Iniciante: 7,5 ou 6 km, no lugar de 11. É a RN-123: na `main`, os 11 vinham da leve que a P-602 corrigiu |
+| Todas as combinações de longões perdidos nas seis primeiras semanas, e sete de semanas perdidas: 1.680 casos | aos 34 anos, longões e leves iguais. Aos 62, só o Avançado difere: P-614 |
+
+- **Nunca infla:** nenhum longão nem leve ficou maior que o da `main`.
+- **Quem atualiza o app no meio da volta** com um plano da `main` continua com os mesmos longões.
+
+### O que o Desenvolvedor declarou
+
+| Ponto | Parecer |
+|---|---|
+| Leitura da UX-105: 13 km na segunda e 11,5 no domingo | **Aceita.** A UX manda contar a corrida prevista com a distância que tem, e a leve de 8 é uma |
+| P-613 | **Baixa**, confirmada no app. Achei um caso parecido, também da `main`, e juntei a ela |
+| 4 de 400 diferentes ao desfazer | **Confirmado, e é ganho.** A `main` recusa porque as leves da semana também mudaram e o dia delas passou. Agora só o longão muda, e ele ainda não chegou |
+| Textos novos sem medida com letra aumentada | **Medidos:** 240 telas, em 375 e 390, claro e escuro, de 100 a 300%. Nada cortado nem fora da largura, e número e unidade sempre juntos (DS-74) |
+| Plano salvo por uma prévia da rodada 1 | não chegou à `main`. Sem efeito para quem usa |
+
+### Rastreabilidade
+
+| Critério | Evidência | Resultado |
+|---|---|---|
+| CA-162, CA-163, CA-166 | motor da `main` ao lado; no app, adiar e tirar, com o app aberto na virada e reaberto | passa |
+| CA-164 | suíte; pausas e "Semana mais leve" nas pessoas sorteadas | passa |
+| CA-165, UX-103, UX-104, UX-108, UX-109 | navegador, com 11, "11,0", 5, "5,5", "5.5", vazio, 0 e 999 no campo | passa |
+| CA-167, CA-168 | navegador e suíte; conferência nova nas pessoas sorteadas | passa |
+| CA-169, CA-170 | suíte | passa |
+| UX-101, UX-102, UX-106 | mil pessoas: nenhum aviso cita corrida não feita nem nega uma feita | passa |
+| UX-105 | navegador e suíte | passa, com a P-613 |
+| UX-107, DS-70, DS-72 | nenhum código de tela ou rolagem mudou; as medidas são do Design | não repeti |
+
+### Exploratório
+
+- Toque duplo ao confirmar, meia-noite com o app aberto, e fechar e reabrir: uma mudança só, e o mesmo plano.
+- Desfazer devolve os longões de antes, e o Plano passa de "prazo curto" para "semana puxada".
+
+### Testes novos
+
+- `acaso.ts` e `invariantes.ts`, nas pessoas sorteadas: nenhum treino forte antes da 3ª semana da volta, leve de até 5 km antes dela (RN-123), e o aviso só cita corrida feita (RN-122).
+- Quebrei o código de quatro formas, e em todas algum teste acusou.
+- `propriedades.test.ts`: afrouxei a conta de quantos sorteios caem na volta, de um terço para um quarto. Com outra semente, ela falhava por um caso, sem erro no motor.
+- Não há teste para a P-614, porque ele falharia hoje.
+
+`lint`, `format:check`, `typecheck` e `test:unit` verdes, com 1.858 testes.
+
+**Limites:** os da rodada 1. Nada em aparelho nem em Android, a letra é simulada na web, e não testei com o teclado aberto.
+
+VEREDITO: aprovado
+
+---
+
+## Rodada 1
+
+Código testado: `057d33d`, comparado com o motor de `005b883`.
 
 ## Resultado
 

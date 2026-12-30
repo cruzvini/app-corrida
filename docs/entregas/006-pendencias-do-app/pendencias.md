@@ -6,18 +6,19 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 |----|--------|------------|-------------|------------|---------|--------|
 | P-600 | 1 | UX | Desenvolvedor | Baixa | Rolagens automáticas que já existiam não consultam "Reduzir Movimento" | Aberta, para depois da entrega. O Hoje já consulta; faltam detalhe, folhas e setup |
 | P-601 | 1 | Design | UX | Baixa | "Não vou fazer", no Hoje, sempre passa por uma folha e deixa uma confirmação no alto; a seção 4 da UX descreve um toque direto | Aberta, texto corrigido na rodada 2: seção 4 da `2-ux.md` e ADR 0277 descrevem o que o app faz. Fecha no fim da rodada |
-| P-602 | 1 | Desenvolvedor | Produto | Baixa | Plano novo que começa entre o fim do prazo da recuperação e a segunda-feira da volta tem leves de 11 km antes das de 5, e treino forte já na 2ª semana | Aberta, decidida na rodada 2: leve de até 5 km nesses dias e treino forte só na 3ª semana da volta (RN-123). Código e testes prontos (CA-167 e CA-168). Fecha no fim da rodada |
-| P-603 | 1 | Desenvolvedor | Produto | Baixa | Mover uma leve à mão para uma semana da volta leva a distância dela, acima do teto | Aberta, decidida na rodada 2: exceção aceita, sem código (RN-114, CA-169). Fecha no fim da rodada |
-| P-604 | 1 | Desenvolvedor | Produto | Baixa | Os números da CA-145 e da tabela por nível valem para um prazo folgado; com a data sugerida, a 2ª e a 3ª semanas têm mais longão | Aberta, texto corrigido na rodada 2: a tabela e a CA-145 dizem o prazo. Fecha no fim da rodada |
+| P-602 | 1 | Desenvolvedor | Produto | Baixa | Plano novo que começa entre o fim do prazo da recuperação e a segunda-feira da volta tem leves de 11 km antes das de 5, e treino forte já na 2ª semana | Aberta, decidida na rodada 2: leve de até 5 km nesses dias e treino forte só na 3ª semana da volta (RN-123). Código e testes prontos (CA-167 e CA-168). Conferida pelo QA. Fecha no fim da rodada |
+| P-603 | 1 | Desenvolvedor | Produto | Baixa | Mover uma leve à mão para uma semana da volta leva a distância dela, acima do teto | Aberta, decidida na rodada 2: exceção aceita, sem código (RN-114, CA-169). Conferida pelo QA. Fecha no fim da rodada |
+| P-604 | 1 | Desenvolvedor | Produto | Baixa | Os números da CA-145 e da tabela por nível valem para um prazo folgado; com a data sugerida, a 2ª e a 3ª semanas têm mais longão | Aberta, texto corrigido na rodada 2: a tabela e a CA-145 dizem o prazo. Conferida pelo QA. Fecha no fim da rodada |
 | P-605 | 1 | Desenvolvedor | Desenvolvedor | Baixa | Três sequências sorteadas, em 1.500, quebram a prévia ou a coerência do motor. Já acontecia na `main` | Aberta, para depois da entrega. Baixa confirmada pelo QA: nenhum treino a fazer sai errado |
 | P-606 | 1 | Desenvolvedor | Design | Baixa | Em 390, "Corrida e caminhada" não feita abre linha própria com letra de 127 a 129% (34 min) e de 125 a 129% (40 min); o `3-design.md` e o ADR 0278 dizem que não abre | Aberta, medida corrigida na rodada 2: seção 2 do `3-design.md` e ADR 0278. Nada muda no app. Fecha no fim da rodada |
-| P-607 | 1 | QA | Produto, depois Desenvolvedor | **Média** | Depois de um objetivo acima de 30 km, quem perde ou adia o primeiro longão da volta fica com longões de 5,5 km, e o plano de 42,2 km não passa de 8,5. Na `main`, 12 e 19,5 (RN-112 e RN-113) | Aberta, decidida na rodada 2: no limite do longão, a leve conta sem o teto (RN-122, CA-162 a CA-166). Textos na `2-ux.md`, rodada 2 (UX-101 a UX-106, UX-108 e UX-109). Código e testes prontos, com os longões iguais aos da `main`. Fecha no fim da rodada |
+| P-607 | 1 | QA | Produto, depois Desenvolvedor | **Média** | Depois de um objetivo acima de 30 km, quem perde ou adia o primeiro longão da volta fica com longões de 5,5 km, e o plano de 42,2 km não passa de 8,5. Na `main`, 12 e 19,5 (RN-112 e RN-113) | Aberta, decidida na rodada 2: no limite do longão, a leve conta sem o teto (RN-122, CA-162 a CA-166). Textos na `2-ux.md`, rodada 2 (UX-101 a UX-106, UX-108 e UX-109). Código e testes prontos, com os longões iguais aos da `main`. Conferida pelo QA. Fecha no fim da rodada |
 | P-608 | 1 | QA | Design | Baixa | Com letra acima de 200%, "Não feito" pode ficar fora da vista depois de "Não vou fazer" (CA-160) | Aberta, decidida na rodada 2: limite aceito, sem código. "Não feito" garantido até 215%, e a confirmação até 300% (DS-70). Fecha no fim da rodada |
 | P-609 | 1 | QA | Desenvolvedor | Baixa | No dia do objetivo, já feito, "Mudar o plano" diz que o plano continua, e a prévia recusa por plano concluído (RN-80). Igual na `main` | Aberta, para depois da entrega |
-| P-610 | 1 | Segurança | Desenvolvedor | Baixa | A proposta de um provedor traz `leveSemTetoKm` sem conferência com a leve da semana. Hoje não é explorável: o único provedor é o local | Aberta, entra na rodada 2: a proposta é recusada fora dos limites (RN-124, CA-170). Código e testes prontos. Fecha no fim da rodada |
+| P-610 | 1 | Segurança | Desenvolvedor | Baixa | A proposta de um provedor traz `leveSemTetoKm` sem conferência com a leve da semana. Hoje não é explorável: o único provedor é o local | Aberta, entra na rodada 2: a proposta é recusada fora dos limites (RN-124, CA-170). Código e testes prontos. Conferida pelo QA. Fecha no fim da rodada |
 | P-611 | 2 | UX | UX | Baixa | O aviso de salto do longão (RK-7) diz "maior que qualquer corrida das 4 semanas antes dele", mas a conta deixa o objetivo de fora | Aberta, para depois da entrega. Já existia |
-| P-612 | 2 | Design | UX | Baixa | Ao recomeçar o plano, a prévia dirá "o primeiro longão é de 11 km, a partir do que você já corre" a quem correu 5 (RN-122) | Aberta, texto decidido na rodada 2: `2-ux.md`, "Prévia de recomeçar o plano" (UX-108 e UX-109). Código e testes prontos. Fecha no fim da rodada |
+| P-612 | 2 | Design | UX | Baixa | Ao recomeçar o plano, a prévia dirá "o primeiro longão é de 11 km, a partir do que você já corre" a quem correu 5 (RN-122) | Aberta, texto decidido na rodada 2: `2-ux.md`, "Prévia de recomeçar o plano" (UX-108 e UX-109). Código e testes prontos. Conferida pelo QA. Fecha no fim da rodada |
 | P-613 | 2 | Desenvolvedor | UX | Baixa | Depois de desfazer o ajuste, a diferença do salto do longão (RK-7) não aparece em nenhuma tela; e, com dois longões, a frase do segundo diz "qualquer corrida" sem contar o primeiro | Aberta, para depois da entrega. Já era assim antes da RN-122 |
+| P-614 | 2 | QA | Desenvolvedor | Baixa | Avançado de 60 anos ou mais que perde os dois primeiros longões da volta de 21,1 km fica com leves até 2 km menores que as da `main` até o objetivo (RN-113). Os longões são iguais | Aberta, para depois da entrega. Errava mais na rodada 1 |
 
 ## Detalhes
 
@@ -163,6 +164,25 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - O domingo, de 19,5 km, é comparado com as leves de 8 previstas antes dele. O longão de segunda, de 18, também passa do limite recusado e fica fora da conta. Sem ele, "maior que qualquer corrida" fica impreciso; com ele, a diferença seria de 1,5 km.
 - Esperado: UX dizer se a diferença deve aparecer depois de desfazer, e o que a segunda frase conta.
 - Por que é baixa: o risco aparece como "semana puxada", e a prévia de mudar o longão de dia já disse os 13 km.
+- **Conferido pelo QA:** no app, os 13 km na prévia e só "semana puxada" depois de desfazer. **Severidade: baixa.** Um caso parecido, igual na `main`: depois de desfazer o ajuste de uma pausa, a diferença é sobre o limite, e não sobre uma corrida. Um longão de 12,5 km sai como "4 km maior" para quem correu 12,5 vinte dias antes. Vale resolver junto. Achado no motor; não vi a frase numa tela.
+
+### P-614: as leves depois de perder dois longões, com 60 anos ou mais
+
+- Passos: Avançado, 62 anos, 5 corridas, 21,1 km no domingo 13/06/2027, tudo feito. No dia seguinte, plano novo de 42,2 km com a data sugerida. Marcar como "não feito" os longões de 04/07 e 11/07 e fazer o resto.
+
+  | A partir de 28/06 | Leves, por semana | Km das semanas de 12/07 a 09/08 |
+  |---|---|---|
+  | `main` | 11, 11, 8, **8,5, 9, 7, 9,5, 10** | 44, 47, 50, 37,5 e 53 |
+  | rodada 1 | 5, 8, 5,5, 6, 6, 4,5, 6,5, 7 | 30,5, 33, 33,5, 24,5 e 36 |
+  | agora | 5, 8, 6, **6,5, 7, 5,5, 7,5, 8** | 36, 39, 42, 31,5 e 45 |
+
+- Os longões são os da `main`: 12, 13, 14, 9,5 e 15 km. A diferença nas leves vai até o objetivo.
+- Esperado (RN-113): "O teto não atrasa o resto. O passo de 0,5 km por semana conta da leve sem o teto."
+- Causa: a partir dos 60 anos, a 3ª semana da volta é de descarga. A leve dela sai da leve com teto (8 km), como a RN-113 manda, mas a semana não guarda a que teria sem ele. Se o longão da descarga também baixa, o plano continua dali: `ajustarLongao` (`virada.ts`) usa `semana.leveSemTetoKm ?? semana.leveKm`, que é 6, e não 8,5.
+- Também acontece, com 21,1 ou 42,2 km, a quem não faz nada na 2ª e na 3ª semanas: até 1,5 km.
+- Em casos raros, passa para os longões, porque a leve menor vira a maior corrida dos 28 dias. Aconteceu em 2 de 252 combinações de longões perdidos, ao perder os seis primeiros (9,5 km no lugar de 10 ou menos), e em 4 de 2.800 pessoas sorteadas. Nestas, 3 perderam 0,5 km, e uma ficou com até 9,5 km, no lugar de 18,5, depois de duas paradas e de mais um longão perdido. Em outra rodada, de 2.000, trocar o número de corridas fez o plano partir de 7,5 km, no lugar de 9.
+- Por que é baixa: exige Avançado ou Intermediário de 60 anos ou mais e dois longões perdidos seguidos, ou uma parada na volta. Erra para o lado leve, e os longões quase sempre são os certos.
+- Sugestão: a descarga e o polimento depois de uma semana com teto guardarem também a leve que teriam sem ele.
 
 <!--
 ### P-01: título
