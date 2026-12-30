@@ -5,16 +5,17 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | ID | Rodada | Aberta por | Responsável | Severidade | O que é | Estado |
 |----|--------|------------|-------------|------------|---------|--------|
 | P-600 | 1 | UX | Desenvolvedor | Baixa | Rolagens automáticas que já existiam não consultam "Reduzir Movimento" | Aberta, para depois da entrega. O Hoje já consulta; faltam detalhe, folhas e setup |
-| P-601 | 1 | Design | UX | Baixa | "Não vou fazer", no Hoje, sempre passa por uma folha e deixa uma confirmação no alto; a seção 4 da UX descreve um toque direto | Aberta, com a solução do Design no código. Falta ajustar as tabelas da `2-ux.md` |
+| P-601 | 1 | Design | UX | Baixa | "Não vou fazer", no Hoje, sempre passa por uma folha e deixa uma confirmação no alto; a seção 4 da UX descreve um toque direto | Aberta, texto corrigido na rodada 2: seção 4 da `2-ux.md` e ADR 0277 descrevem o que o app faz. Fecha no fim da rodada |
 | P-602 | 1 | Desenvolvedor | Produto | Baixa | Plano novo que começa entre o fim do prazo da recuperação e a segunda-feira da volta tem leves de 11 km antes das de 5, e treino forte já na 2ª semana | Aberta, decidida na rodada 2: leve de até 5 km nesses dias e treino forte só na 3ª semana da volta (RN-123). Falta o código |
 | P-603 | 1 | Desenvolvedor | Produto | Baixa | Mover uma leve à mão para uma semana da volta leva a distância dela, acima do teto | Aberta, decidida na rodada 2: exceção aceita, sem código (RN-114, CA-169). Fecha no fim da rodada |
 | P-604 | 1 | Desenvolvedor | Produto | Baixa | Os números da CA-145 e da tabela por nível valem para um prazo folgado; com a data sugerida, a 2ª e a 3ª semanas têm mais longão | Aberta, texto corrigido na rodada 2: a tabela e a CA-145 dizem o prazo. Fecha no fim da rodada |
 | P-605 | 1 | Desenvolvedor | Desenvolvedor | Baixa | Três sequências sorteadas, em 1.500, quebram a prévia ou a coerência do motor. Já acontecia na `main` | Aberta, para depois da entrega. Baixa confirmada pelo QA: nenhum treino a fazer sai errado |
 | P-606 | 1 | Desenvolvedor | Design | Baixa | Em 390, "Corrida e caminhada" não feita abre linha própria com letra de 127 a 129% (34 min) e de 125 a 129% (40 min); o `3-design.md` e o ADR 0278 dizem que não abre | Aberta. Baixa confirmada pelo QA. Falta corrigir a medida nos dois; nada a mudar no app |
-| P-607 | 1 | QA | Produto, depois Desenvolvedor | **Média** | Depois de um objetivo acima de 30 km, quem perde ou adia o primeiro longão da volta fica com longões de 5,5 km, e o plano de 42,2 km não passa de 8,5. Na `main`, 12 e 19,5 (RN-112 e RN-113) | Aberta, decidida na rodada 2: no limite do longão, a leve conta sem o teto (RN-122, CA-162 a CA-166). Faltam os textos de UX e o código |
+| P-607 | 1 | QA | Produto, depois Desenvolvedor | **Média** | Depois de um objetivo acima de 30 km, quem perde ou adia o primeiro longão da volta fica com longões de 5,5 km, e o plano de 42,2 km não passa de 8,5. Na `main`, 12 e 19,5 (RN-112 e RN-113) | Aberta, decidida na rodada 2: no limite do longão, a leve conta sem o teto (RN-122, CA-162 a CA-166). Textos prontos na `2-ux.md`, rodada 2 (UX-101 a UX-106). Falta o código |
 | P-608 | 1 | QA | Design | Baixa | Com letra acima de 200%, "Não feito" pode ficar fora da vista depois de "Não vou fazer" (CA-160) | Aberta |
 | P-609 | 1 | QA | Desenvolvedor | Baixa | No dia do objetivo, já feito, "Mudar o plano" diz que o plano continua, e a prévia recusa por plano concluído (RN-80). Igual na `main` | Aberta, para depois da entrega |
 | P-610 | 1 | Segurança | Desenvolvedor | Baixa | A proposta de um provedor traz `leveSemTetoKm` sem conferência com a leve da semana. Hoje não é explorável: o único provedor é o local | Aberta, entra na rodada 2: a proposta é recusada fora dos limites (RN-124, CA-170). Falta o código |
+| P-611 | 2 | UX | UX | Baixa | O aviso de salto do longão (RK-7) diz "maior que qualquer corrida das 4 semanas antes dele", mas a conta deixa o objetivo de fora | Aberta, para depois da entrega. Já existia |
 
 ## Detalhes
 
@@ -133,6 +134,13 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - Correção proposta: recusar como incoerente a semana com `leveSemTetoKm` menor que `leveKm`, com teste. Pode ir junto do que Produto já deixou para esse provedor: conferir a RN-112 na proposta.
 - Deixa de ser aceitável no primeiro provedor de IA ou de rede.
 - **Rodada 2 (Produto):** com a RN-122, a leve sem o teto passa a limitar o longão, e um valor alto demais o liberaria. Por isso a RN-124 confere os dois lados: nem menor que a leve da semana, nem maior que o máximo do nível.
+
+### P-611: "qualquer corrida" no RK-7
+
+- Caminho no código: `servePara` (`conflitos.ts`) ignora o treino do objetivo, como manda a RN-15, e `fraseDaSemanaPuxada` (`riscos.ts`) diz "qualquer corrida".
+- Obtido, pela leitura do código: com um objetivo de 21,1 km feito nas 4 semanas antes do longão, a frase diz que um longão de 18 km é maior que qualquer corrida. Não reproduzi no app.
+- Esperado: a frase dizer ", sem contar o objetivo" quando houver um nesse prazo, como a nota de "Mudar o plano" já faz.
+- Por que é baixa: o aviso aparece quando deve, e só a frase fica imprecisa.
 
 <!--
 ### P-01: título

@@ -17,7 +17,7 @@ Depois de um objetivo acima de 10 km, o plano tem 2 ou 3 semanas só de leves de
 - **Longões, dias, datas sugeridas e semanas sem treino forte não mudam.**
 - As duas semanas são **do calendário**: mudar o plano no meio delas não tira nem recomeça o teto.
 - O passo de 0,5 km por semana conta da leve sem o teto. Descarga e polimento usam a leve que a semana teve.
-- **O teto não conta contra o longão.** Onde uma regra usa a maior corrida dos últimos 28 dias, a leve segurada pelo teto vale pela distância que teria sem ele. Os textos continuam citando a distância real.
+- **O teto não conta contra o longão.** Onde uma regra usa a maior corrida dos últimos 28 dias, a leve segurada pelo teto vale pela distância que teria sem ele. Os textos continuam citando a distância real. Em "Mudar o plano", o número que vem dessa conta aparece como "plano a partir de 11 km", e não como "corrida mais longa".
 - **Os dias entre o fim da recuperação e a segunda-feira da volta** seguem a recuperação em plano que começa neles: leve de até 5 km. O treino forte só vem na terceira semana da volta.
 - **O teto limita o que o app prescreve.** A pessoa ainda pode levar uma leve maior de outra semana para uma destas.
 - **Plano já salvo não muda sozinho.** A regra vale para as semanas calculadas depois da atualização.

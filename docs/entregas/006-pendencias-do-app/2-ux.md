@@ -1,11 +1,86 @@
 # 2. UX: pendências do app
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-30
 - **Etapa do SDLC:** design (experiência)
 - **Base:** `2-ux.md` das entregas [001](../001-meu-plano-no-celular/2-ux.md) a [005](../005-feito-no-alto/2-ux.md). O que não aparece aqui continua valendo. Regras em [`1-produto.md`](1-produto.md).
 
 **Como ler:** texto entre aspas é o texto exato da interface, e o que está entre `{}` varia. Conferi pelo código e não abri o app.
+
+## Rodada 2
+
+1. **Longão menor na volta (RN-122):** o aviso diz que falta um longão marcado, sem citar os 5 nem os 11 km.
+2. **"Mudar o plano":** a linha passa a dizer "plano a partir de 11 km", e a nota conta a maior corrida de verdade, 5 km.
+3. **Aviso de salto do longão (RK-7):** a frase não muda. Muda a conta por trás dela.
+4. **P-601:** a seção 4 agora descreve o que o app faz. Nada muda no código.
+
+A RN-123, a RN-124 e a P-603 não pedem texto novo: a nota do início, "… só com treinos leves", é verdadeira nos dias antes da volta, e a distância da leve trocada já aparece antes de confirmar. Não pesquisei de novo, porque são textos de uma regra só do app.
+
+### Aviso e registro de longão menor
+
+O texto novo vale quando **a maior corrida real não explica o limite**, ou seja, quando ele veio de uma leve contada sem o teto. Nos outros casos, vale o de hoje. Só a segunda frase muda: títulos e botões ficam.
+
+| Longões que baixaram | Título | Texto |
+|---|---|---|
+| Um | "O longão de {domingo} ficou menor" | "Passou de {18} para {12} km. Você não marcou nenhum longão desse tamanho nas últimas 4 semanas, então ele volta por uma distância menor." |
+| Dois | "Os longões de {hoje} e {domingo} ficaram menores" | "O de {hoje} passou de {18} para {12} km, e o de {domingo}, de {19,5} para {12} km. Você não marcou nenhum longão desse tamanho nas últimas 4 semanas, então eles voltam por distâncias menores." |
+| Um, depois do motivo da pausa | "Semana para voltar aos poucos" | "Faz {7} dias desde a sua última corrida. Esta semana fica sem treino forte. O longão de {domingo} passou de {18} para {12} km. Você não marcou nenhum longão desse tamanho…" |
+
+- **Por que "marcou":** é o que o app sabe. Quem correu e esqueceu de marcar entende o que houve. Vale para longão adiado, tirado ou "não feito".
+- **Sem "um salto grande aumenta o risco de lesão":** ao lado de um longão de 12 km para quem correu 5, a frase daria a entender que 12 é seguro.
+- **Prazo curto e treinos sem resposta** continuam somando as frases deles no fim.
+- **Volta de 14 a 27 dias** não muda: "…e o longão, em {7,5} km" não cita a maior corrida.
+- **Registro:** o mesmo texto, com a data. Registro antigo continua como foi escrito.
+
+### Corrida mais longa, em "Mudar o plano"
+
+Vale quando o número preenchido veio de uma leve contada sem o teto **e** é maior que a maior corrida marcada. Vale também no resumo de um plano novo e na linha "Sua corrida hoje" de "O que muda".
+
+| Onde | Texto |
+|---|---|
+| Linha "Sua corrida hoje" | "{Avançado}, plano a partir de {11} km, {34} anos", no lugar de "corrida mais longa de {11} km" |
+| Nota embaixo dela | "Sem contar o último objetivo, a maior que você marcou nas últimas 4 semanas foi de {5} km. As leves ficam menores depois dele, e o plano parte de {11} km, sem essa redução. Para partir de menos, corrija." |
+| A mesma, com 14 a 27 dias sem correr | "Sem contar o último objetivo, a maior que você marcou nas últimas 4 semanas foi de {5} km. As leves ficam menores depois dele. O plano parte de {7,5} km: não conta essa redução, mas desconta os {15} dias sem correr. Se correu nesse tempo ou quer partir de menos, corrija." |
+| Ajuda do campo, em "Como você corre hoje?" | a mesma nota, enquanto o campo tiver o número preenchido |
+
+- **Era** "corrida mais longa de {11} km" (001). Diria que a pessoa correu 11 km, e a nota embaixo a desmentiria.
+- **Corrigiu o número:** linha, nota e ajuda voltam às de hoje. Com 5, a nota é "É a maior que você marcou nas últimas 4 semanas…", que é verdade.
+- **"Corri e não marquei"** abre o campo vazio, com a ajuda dela, como hoje.
+- O rótulo do campo não muda: é a pergunta que a pessoa responde se corrigir.
+
+### Aviso de salto do longão (RK-7)
+
+- "O longão de {domingo} fica {13} km maior que qualquer corrida das 4 semanas antes dele." continua igual.
+- Dentro do limite da RN-122, não aparece.
+- **Desfazer o ajuste traz o aviso, e a diferença é sobre a corrida real:** 18 km contra 5 dão 13, e não os 6 que sobram do limite de 12. Corrida ainda prevista antes dele conta, como hoje, com a distância que tem.
+- Com dois longões, cada um tem a sua frase, sob um título só, como hoje.
+
+### "Não vou fazer" no treino do topo (P-601)
+
+As duas tabelas da seção 4 e o ADR [0277](../../decisions/0277-quem-marca-ve-a-resposta.md) foram corrigidos no lugar. **Se a confirmação e "Não feito" não couberem juntos, fica a confirmação:** ela diz o que aconteceu e tem o "Desfazer". Isso orienta a P-608, que é do Design.
+
+### Critérios novos para o QA
+
+| # | Critério |
+|---|---|
+| UX-101 | No cenário da CA-162, o aviso e o registro usam o texto novo, com um e com dois longões, e não citam 5 nem 11 km como a maior corrida |
+| UX-102 | Se a maior corrida real explica o limite, o aviso é o de antes, palavra por palavra |
+| UX-103 | Na CA-165, a linha diz "plano a partir de 11 km", e a nota e a ajuda do campo dizem que a maior marcada foi de 5. Ao trocar 11 por 5, voltam os textos de hoje |
+| UX-104 | Com 15 dias sem correr na volta, a nota da pausa nunca diz que o plano parte de mais do que a maior marcada sem explicar por quê |
+| UX-105 | Depois de desfazer o ajuste de 18 para 12, o RK-7 diz 13 km. Sem desfazer, não aparece |
+| UX-106 | Depois da CA-165, se um longão do plano novo baixar, o aviso não diz que a maior corrida foi de 11 km |
+| UX-107 | "Não vou fazer" termina com a confirmação inteira à vista e, até 200%, com "Não feito" também |
+
+### Para as próximas etapas da rodada 2
+
+- **Design:** P-606 e P-608. Nenhum componente novo. Confira a nota mais longa embaixo do campo com letra grande.
+- **Desenvolvedor:**
+  - o motivo do longão menor precisa guardar qual texto usar, e registro salvo sem isso abre com o de hoje;
+  - o número de que o plano parte também entra na conta da maior corrida, nas 4 primeiras semanas do plano. Se veio da RN-122, não pode sair num texto como corrida feita (UX-106);
+  - `limiteRecusadoKm` hoje serve de base para a diferença do RK-7 (UX-105).
+- **Depois desta entrega:** P-611, baixa. O RK-7 diz "qualquer corrida" e não conta o objetivo.
+
+---
 
 ## Resultado
 
@@ -13,7 +88,7 @@
 2. **Mudança desfeita:** embaixo da frase, no Plano, fica só "Desfeita hoje às 9:10".
 3. **Quem marca rolando vê a resposta:** a tela sobe só o necessário para mostrar o nome do treino com o "Feito". ADR [0277](../../decisions/0277-quem-marca-ve-a-resposta.md).
 4. **Longão que saiu da semana** some da linha, sem texto no lugar.
-5. **Volta do volume:** nenhuma tela nem texto novo.
+5. **Volta do volume:** nenhuma tela nova. Os textos da RN-122 estão na rodada 2.
 
 ## Pesquisa e o que ela mudou
 
@@ -128,21 +203,21 @@ A linha própria abre no toque, antes de a linha do treino encher.
 
 | Situação | O que acontece |
 |---|---|
-| "Feito" ou "Não feito" inteiro à vista | a tela não se mexe |
-| Fora da vista, ou cortado | a tela rola **só o necessário** para mostrar o nome do treino e a situação, inteiros |
+| "Marcar como feito", com "Feito" inteiro à vista | a tela não se mexe |
+| "Marcar como feito", com "Feito" fora da vista ou cortado | a tela rola **só o necessário** para mostrar o nome do treino e a situação, inteiros |
+| "Não vou fazer", que sempre passa por uma folha ("Tirar este treino" ou "Seguir sem esse treino") | vai ao alto, onde estão a confirmação e o "Desfazer". Se "Não feito" não couber, desce só o que falta, com a confirmação inteira à vista (rodada 2, P-601) |
 | Desmarcar, "Voltar para o plano" ou abrir o app com o treino feito | a tela não se mexe |
 | Resposta em outra linha: segunda atividade do dia ou treino sem resposta | a tela não se mexe, porque a resposta já aparece na linha tocada |
-| Resposta pela folha "Dá para encaixar…" | continua indo ao alto, onde está a confirmação, se houver |
 
-**Por que parar no nome, e não no alto da tela:** a pessoa vê a resposta e continua vendo a linha cheia e, se couber, "Na semana: …". Data e "Semana 1" não respondem ao toque dela.
+**Por que "Marcar como feito" para no nome, e não no alto da tela:** a pessoa vê a resposta e continua vendo a linha cheia e, se couber, "Na semana: …". Data e "Semana 1" não respondem ao toque dela.
 
 ### Sequência
 
-| Momento | "Marcar como feito" | "Não vou fazer" |
+| Momento | "Marcar como feito" | "Não vou fazer", ao confirmar na folha |
 |---|---|---|
-| Toque | vibra, o leitor de tela diz "Feito", e a linha enche. **A tela fica parada** | vibra, e o leitor de tela diz "Não feito" |
-| Depois | a linha acaba de encher, o "Feito" entra, e a tela rola | "Não feito" entra, e a tela rola em seguida |
-| Movimento reduzido | a tela muda de posição sem percurso, quando o "Feito" entra | igual |
+| Toque | vibra, o leitor de tela diz "Feito", e a linha enche. **A tela fica parada** | a folha fecha, e o leitor de tela diz a confirmação: "Pronto. {Treino} de hoje saiu do plano." |
+| Depois | a linha acaba de encher, o "Feito" entra, e a tela rola | a tela vai ao lugar enquanto a folha desce, com a confirmação, o "Desfazer" e "Não feito" |
+| Movimento reduzido | a tela muda de posição sem percurso, quando o "Feito" entra | muda de posição sem percurso |
 
 - **Rolar só depois de encher:** a linha enchendo é a primeira resposta, e está onde a pessoa olha.
 - **A conta é feita depois de a tela se rearrumar.** Marcar pode tirar o aviso de volta do alto, e tudo sobe.

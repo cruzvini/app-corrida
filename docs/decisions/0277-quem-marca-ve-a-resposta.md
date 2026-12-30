@@ -13,6 +13,7 @@ Com o "Feito" no alto do treino, quem rola o Hoje para achar "Marcar como feito"
 
 - Se "Feito" ou "Não feito" do treino do topo entra fora da vista, a tela rola **só o necessário** para mostrar o nome do treino e a situação.
 - Se já está à vista, ou ao desmarcar, a tela não se mexe.
+- **"Não vou fazer" é exceção:** passa sempre por uma folha e deixa no alto uma confirmação com "Desfazer". A tela vai ao alto e, se "Não feito" não couber, desce só o que falta. Se os dois não couberem juntos, fica a confirmação (P-601 da entrega 006).
 - No "Feito", ela rola **depois** que a linha enche. Se a pessoa rolar ou desmarcar antes, não rola.
 - Com movimento reduzido, muda de posição sem percurso.
 
