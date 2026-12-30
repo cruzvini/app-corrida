@@ -1,0 +1,90 @@
+# Da primeira abertura ao plano pronto, e as três abas com o conteúdo dele (ADR 0273).
+# Os toques usam o testID. O texto só confere que a resposta do setup chegou à aba.
+appId: host.exp.exponent
+name: Montar um plano e ver as três abas
+---
+- runFlow: comum/abrir-app-limpo.yaml
+
+# Setup: completar 10 km, iniciante, 34 anos, com a semana e as datas sugeridas.
+- tapOn:
+    id: objetivo-completar
+- tapOn:
+    id: distanciaKm-10
+- tapOn:
+    id: seguir
+- assertVisible:
+    id: passo-corrida
+- tapOn:
+    id: nivel-iniciante
+- tapOn:
+    id: corrida-mais-longa
+- inputText: '5'
+- scrollUntilVisible:
+    element:
+      id: idade
+- tapOn:
+    id: idade
+- inputText: '34'
+- tapOn:
+    id: seguir
+- assertVisible:
+    id: passo-semana
+- tapOn:
+    id: seguir
+- assertVisible:
+    id: passo-datas
+- tapOn:
+    id: seguir
+- assertVisible:
+    id: passo-resumo
+- tapOn:
+    id: montar
+
+# O plano aparece no Hoje.
+- extendedWaitUntil:
+    visible:
+      id: tela-hoje
+    timeout: 30000
+- assertVisible:
+    id: aba-hoje
+    selected: true
+- takeScreenshot: hoje
+- scrollUntilVisible:
+    element:
+      id: plano-pronto
+
+# Plano: o objetivo do setup e as semanas.
+- tapOn:
+    id: aba-plano
+- assertVisible:
+    id: tela-plano
+# Os 10 km ficam acima do botão. O childOf não serve: no Android, o React Native põe os filhos de
+# uma View simples ao lado dela, e não dentro.
+- assertVisible:
+    text: '10'
+    above:
+      id: mudar-o-plano
+- takeScreenshot: plano
+- scrollUntilVisible:
+    element:
+      id: grafico-de-volume
+
+# Hoje de novo: o plano continua lá.
+- tapOn:
+    id: aba-hoje
+- assertVisible:
+    id: tela-hoje
+- assertVisible:
+    id: faixa
+
+# Perfil: os dados do setup.
+- tapOn:
+    id: aba-perfil
+- assertVisible:
+    id: tela-perfil
+- assertVisible: 'Nível: Iniciante'
+# O ponto é o espaço que não quebra linha, entre o número e a unidade.
+- assertVisible: 'Idade: 34.anos'
+- assertVisible:
+    id: perfil-tempo-recente
+- takeScreenshot: perfil

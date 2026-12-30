@@ -201,14 +201,23 @@ describe('detalhe', () => {
   test('pendente: as três respostas; feito: desmarcar; não feito que passou: marcar', async () => {
     const { repositorio } = await abrirApp(as7('2027-01-21'), { inicial: naQuarta });
     await tocar('dia-2027-01-20');
-    expect(textoDe('tela-detalhe')).toContain('Sem resposta');
+    // Na barra que não rola (UX-86), e no leitor de tela junto do nome (UX-89).
+    const titulo = (nome: string) => screen.queryByRole('header', { name: nome });
+    expect(textoDe('situacao-semResposta')).toBe('Sem resposta');
+    expect(titulo('Progressivo, sem resposta')).not.toBeNull();
     expect(existe('acao-outroDia')).toBe(true);
     await tocar('acao-fiz');
-    expect(textoDe('campo-de-feito')).toBe('Feito');
+    expect(textoDe('situacao-feito')).toBe('Feito');
+    expect(titulo('Progressivo, feito')).not.toBeNull();
+    // "Feito" é situação, e não botão (RN-109).
+    await tocar('situacao-feito');
+    expect(existe('acao-desmarcar')).toBe(true);
     await tocar('acao-desmarcar');
+    expect(textoDe('situacao-semResposta')).toBe('Sem resposta');
     await tocar('acao-naoFiz');
     await tocarEm('Seguir sem esse treino');
     expect(textoDe('tela-detalhe')).toContain('Tudo bem. Não precisa compensar.');
+    expect(textoDe('tela-detalhe').match(/Não feito/g)).toHaveLength(1);
     await tocar('acao-marcar');
     expect(corridaDe(repositorio.guardado()!, QUARTA).situacao).toBe('feito');
   });

@@ -3,7 +3,8 @@
 import type { Atividade } from '../tipos';
 import { caminhoArredondado, n, type Ponto } from './geometria';
 
-export const ALTURA_DA_ATIVIDADE = 80;
+/** O traço acaba em 74. O resto, no feito, é a área cheia, que fecha o topo (ADR 0274). */
+export const ALTURA_DA_ATIVIDADE = 86;
 export const TRACO_DA_ATIVIDADE = 8;
 
 const MEIO = 40;

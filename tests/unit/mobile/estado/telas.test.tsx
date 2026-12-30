@@ -121,8 +121,10 @@ describe('Hoje', () => {
   test('feito: a semana e o próximo treino', async () => {
     const inicial = await comPlano(PLANO_B, '2027-01-06');
     const feito = cardDe(viver(inicial, '2027-01-06', '2027-01-06'), '2027-01-06');
-    // Os blocos ficam: a tela só os troca pelo campo de feito quando a linha acaba de encher.
-    expect(feito).toMatchObject({ situacao: 'feito', apoio: null });
+    // Os blocos ficam: a tela só os troca quando a linha acaba de encher. A estimativa também, mas só
+    // para guardar o espaço dela (RN-107).
+    expect(feito).toMatchObject({ situacao: 'feito' });
+    expect(comum(feito.apoio)).toBe(comum(cardDe(inicial, '2027-01-06').apoio));
     expect(feito.blocos).toHaveLength(3);
     expect(comum(feito.texto)).toBe('Na semana: 1 de 3 corridas, 5 de 15 km.');
     expect(comum(feito.proximo)).toBe('Próximo treino: sexta, leve 5 km');
@@ -394,7 +396,7 @@ describe('Detalhe', () => {
     expect(comum(hoje.subtitulo)).toBe('Quarta, 6 jan. Semana 1 de 10, fase de base');
     expect(hoje).toMatchObject({
       titulo: 'Leve',
-      nomeDaSituacao: 'Previsto',
+      rotuloDoTitulo: 'Leve, previsto',
       apoioDaSituacao: null,
       acoes: ['marcar', 'mudar'],
       nota: null,
@@ -412,15 +414,21 @@ describe('Detalhe', () => {
     const pendente = detalhe('2027-01-07');
     expect(pendente).toMatchObject({
       situacao: 'semResposta',
-      nomeDaSituacao: 'Sem resposta',
+      rotuloDoTitulo: 'Leve, sem resposta',
       acoes: ['fiz', 'naoFiz', 'outroDia'],
     });
     expect(detalhe('2027-02-20').acoes).toEqual(['fiz', 'naoFiz']);
 
     const feito = certo(motor.marcarFeito(estado, id, contexto('2027-01-06')));
-    expect(detalhe('2027-01-06', feito)).toMatchObject({ acoes: ['desmarcar'], marca: 'feito' });
+    expect(detalhe('2027-01-06', feito)).toMatchObject({
+      acoes: ['desmarcar'],
+      rotuloDoTitulo: 'Leve, feito',
+    });
     const naoFeito = certo(motor.marcarNaoFeito(estado, id, contexto('2027-01-07')));
-    expect(detalhe('2027-01-07', naoFeito).acoes).toEqual(['marcar', 'desmarcar']);
+    expect(detalhe('2027-01-07', naoFeito)).toMatchObject({
+      acoes: ['marcar', 'desmarcar'],
+      rotuloDoTitulo: 'Leve, não feito',
+    });
     expect(montarDetalhe(estado, contexto('2027-01-06'), 'nao-existe')).toBeNull();
   });
 
