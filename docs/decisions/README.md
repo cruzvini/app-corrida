@@ -281,6 +281,8 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0273 | [O primeiro E2E monta um plano e passa pelas três abas](0273-e2e-monta-o-plano-e-passa-pelas-abas.md) | Aceita |
 | 0274 | [A situação do treino fica no alto, à direita, e a linha cheia fecha o topo](0274-situacao-no-alto-do-treino.md) | Aceita |
 | 0275 | [Depois de um objetivo longo, as corridas leves voltam em duas semanas](0275-leves-voltam-em-duas-semanas.md) | Aceita |
+| 0276 | [Antes de confirmar, o app fala no presente, e a mudança desfeita diz só que foi desfeita](0276-antes-de-confirmar-no-presente.md) | Aceita |
+| 0277 | [No Hoje, quem responde com a tela rolada vê a resposta](0277-quem-marca-ve-a-resposta.md) | Aceita |
 
 ## Como criar um novo ADR
 
