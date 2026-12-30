@@ -252,7 +252,7 @@ describe('a data', () => {
     expect(risco).toContain('Prazo curto para 21,1 km');
     const [, aceitar] = risco.match(/\| (21,1 km até [^|]+?)(?: \||$)/)!;
     await tocarEm(aceitar!);
-    expect(textoDe('data-do-objetivo')).toMatch(/Antes era .* \| Voltar para/);
+    expect(textoDe('data-do-objetivo')).toMatch(/A do seu plano é .* \| Voltar para/);
     expect(existe('risco-RK-1-prazoCurto')).toBe(false);
     await tocar('seguir');
     expect(textoDe('tela-o-que-muda')).toMatch(/Data \| Domingo, .* \| Domingo/);
@@ -300,7 +300,7 @@ describe('a data', () => {
     await tocar('data-do-objetivo-acao');
     await escolherNoCalendario(2027, 4, 11);
     await tocar('usar-data');
-    expect(textoDe('data-do-objetivo')).toContain('Antes era 14 mar.');
+    expect(textoDe('data-do-objetivo')).toContain('A do seu plano é 14 mar.');
     expect(linhaDoEfeito()).toBe('O plano continua de onde está.');
     await tocar('seguir');
     expect(textoDe('tela-o-que-muda')).toContain(
@@ -500,7 +500,7 @@ describe('outras portas', () => {
     await tocar('seguir');
     const previa = textoDe('tela-o-que-muda');
     expect(previa).toContain('O plano novo começa segunda, 4 jan');
-    expect(previa).toContain('O plano ainda não tinha começado.');
+    expect(previa).toContain('O plano ainda não começou.');
     expect(previa).not.toContain('Semanas anteriores');
     expect(textoDe('confirmar')).toBe('Confirmar o plano novo');
   });

@@ -34,7 +34,7 @@ import {
   textoDaRecusa,
   textoDoNaoFeito,
   textoDoPlanoPronto,
-  tituloDaMudanca,
+  tituloDaPreviaDaMudanca,
   tituloDosPendentes,
   treinoComDia,
   treinosDoLado,
@@ -48,44 +48,61 @@ const leve = resumo('leve', 5);
 
 describe('frases das mudanças', () => {
   const RITMO = { tipo: 'mudarRitmo', tempo: null, meta: null, data: null } as const;
-  const casos: readonly [Descricao, string, string][] = [
+  const casos: readonly [Descricao, string, string, string][] = [
     [
       { tipo: 'mover', treino: limiar, de: HOJE, para: SEXTA },
       'Limiar 8 km foi de hoje para sexta.',
+      'Limiar 8 km vai de hoje para sexta',
       'Mudar para sexta',
     ],
     [
       { tipo: 'trocar', treino: resumo('longao', 9), com: leve, de: SEXTA, para: '2027-01-07' },
       'Longão 9 km e leve 5 km trocaram de dia.',
+      'Longão 9 km e leve 5 km trocam de dia',
       'Mudar para amanhã',
     ],
     [
       { tipo: 'tirar', treino: leve, data: SEXTA },
       'Leve 5 km de sexta saiu do plano.',
+      'Leve 5 km de sexta sai do plano',
       'Tirar este treino',
     ],
     [
       { tipo: 'encaixar', treino: limiar, de: HOJE, para: SEXTA, noLugarDe: leve },
       'Limiar 8 km passou de hoje para sexta, no lugar de leve 5 km.',
+      'Limiar 8 km passa de hoje para sexta, no lugar de leve 5 km',
       'Passar para sexta',
     ],
-    [{ tipo: 'semanaMaisLeve', semana: 3 }, 'A semana 3 ficou mais leve.', 'Deixar mais leve'],
+    [
+      { tipo: 'semanaMaisLeve', semana: 3 },
+      'A semana 3 ficou mais leve.',
+      'A semana 3 fica mais leve',
+      'Deixar mais leve',
+    ],
     [
       { tipo: 'mudarData', de: '2027-01-10', para: '2027-01-17' },
       'O objetivo passou para 17 jan.',
+      'O objetivo passa para 17 jan',
       'Mudar para 17 jan',
     ],
     [
       { ...RITMO, tempo: { de: null, para: { distanciaKm: 5, segundos: 1680 } } },
       'O tempo recente agora é 5 km em 28:00.',
+      'O tempo recente passa a ser 5 km em 28:00',
       'Usar este tempo',
     ],
     [
       { ...RITMO, tempo: { de: { distanciaKm: 5, segundos: 1680 }, para: null } },
       'O tempo recente saiu do plano.',
+      'O tempo recente sai do plano',
       'Tirar o tempo',
     ],
-    [{ ...RITMO, meta: { de: 3410, para: 3340 } }, 'A meta agora é 55:40.', 'Usar esta meta'],
+    [
+      { ...RITMO, meta: { de: 3410, para: 3340 } },
+      'A meta agora é 55:40.',
+      'A meta passa a ser 55:40',
+      'Usar esta meta',
+    ],
     [
       {
         ...RITMO,
@@ -93,6 +110,7 @@ describe('frases das mudanças', () => {
         data: { de: '2027-01-10', para: '2027-01-17' },
       },
       'A meta agora é 55:40. O objetivo passou para 17 jan.',
+      'A meta passa a ser 55:40. O objetivo passa para 17 jan',
       'Confirmar as mudanças',
     ],
     [
@@ -104,6 +122,7 @@ describe('frases das mudanças', () => {
         metaSegundos: null,
       },
       'Plano novo: 10 km até 28 mar.',
+      'Plano novo: 10 km até 28 mar',
       'Confirmar o plano novo',
     ],
     [
@@ -115,18 +134,21 @@ describe('frases das mudanças', () => {
         metaSegundos: null,
       },
       'Plano novo, sem data final.',
+      'Plano novo, sem data final',
       'Confirmar o plano novo',
     ],
     [
       { tipo: 'ajusteDaSemana', motivos: [{ tipo: 'etapaRepetida', feitas: 1, total: 3 }] },
       'Esta semana repete a anterior.',
+      'Esta semana repete a anterior',
       'Confirmar o plano novo',
     ],
   ];
 
-  test.each(casos)('%j', (descricao, frase, botao) => {
+  // CA-157: antes de confirmar, no presente; depois, no passado.
+  test.each(casos)('%j', (descricao, frase, titulo, botao) => {
     expect(comum(fraseDaMudanca(descricao, HOJE))).toBe(frase);
-    expect(comum(tituloDaMudanca(descricao, HOJE))).toBe(frase.slice(0, -1));
+    expect(comum(tituloDaPreviaDaMudanca(descricao, HOJE))).toBe(titulo);
     expect(comum(botaoDaMudanca(descricao, HOJE))).toBe(botao);
   });
 

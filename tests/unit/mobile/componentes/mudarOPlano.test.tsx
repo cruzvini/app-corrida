@@ -45,7 +45,7 @@ describe('LinhaDeMudanca', () => {
     expect(screen.getByText('Completar 10 km')).toHaveStyle({ textDecorationLine: 'line-through' });
     expect(
       screen.getByRole('button', {
-        name: 'Objetivo, mudou. Agora: 10 km em menos tempo. Antes: Completar 10 km',
+        name: 'Objetivo, vai mudar. Depois: 10 km em menos tempo. Antes: Completar 10 km',
       }),
     ).toBeOnTheScreen();
   });
@@ -86,7 +86,7 @@ it.each([
       testID="data"
       rotulo="Data do objetivo"
       valor="Domingo, 18 abr"
-      nota="Antes era 11 abr."
+      nota="A do seu plano é 11 abr."
       link={{ rotulo: 'Voltar para 11 abr', aoTocar: voltar }}
       acao={{
         rotulo: 'Trocar',

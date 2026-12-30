@@ -1,5 +1,6 @@
-// O que mudou no plano, em frases (2-ux.md, "Mudar treino" e "Frases das mudanças"). As mesmas
-// frases servem ao antes e depois, à confirmação no Hoje, ao detalhe e ao registro.
+// O que muda e o que mudou no plano, em frases (2-ux.md, "Mudar treino" e "Frases das mudanças"). Cada
+// tipo de mudança tem duas: no presente, antes de confirmar, e no passado, na confirmação, no detalhe e
+// no registro (ADR 0276).
 import type {
   Ajuste,
   DataISO,
@@ -31,6 +32,7 @@ export const diaDoRegistro =
   (data) =>
     dataCompleta(data, hoje);
 
+/** Depois de confirmar: "Leve 5 km foi de sexta para sábado." */
 export function fraseDaMudanca(
   descricao: Descricao,
   hoje: DataISO,
@@ -78,9 +80,49 @@ function fraseDoRitmo(
     .join(' ');
 }
 
-/** Título da folha: a frase, sem o ponto. */
-export function tituloDaMudanca(descricao: Descricao, hoje: DataISO): string {
-  return fraseDaMudanca(descricao, hoje).replace(/\.$/, '');
+/** Antes de confirmar, no título da folha: "Leve 5 km vai de sexta para sábado" (RN-118). */
+export function tituloDaPreviaDaMudanca(descricao: Descricao, hoje: DataISO): string {
+  const dia = diaDeAgora(hoje);
+  switch (descricao.tipo) {
+    case 'mover':
+      return `${nomeDoTreino(descricao.treino)} vai de ${dia(descricao.de)} para ${dia(descricao.para)}`;
+    case 'trocar':
+      return `${nomeDoTreino(descricao.treino)} e ${treinoNaFrase(descricao.com)} trocam de dia`;
+    case 'tirar':
+      return `${nomeDoTreino(descricao.treino)} de ${dia(descricao.data)} sai do plano`;
+    case 'encaixar':
+      return `${nomeDoTreino(descricao.treino)} passa de ${dia(descricao.de)} para ${dia(descricao.para)}, no lugar de ${treinoNaFrase(descricao.noLugarDe)}`;
+    case 'semanaMaisLeve':
+      return `A semana${NBSP}${descricao.semana} fica mais leve`;
+    case 'mudarData':
+      return objetivoPassaPara(descricao.para, hoje);
+    case 'mudarRitmo':
+      return ritmoAntesDeConfirmar(descricao, hoje);
+    // Estas duas não dizem que algo já aconteceu, ou o app já fez: a frase é uma só.
+    case 'planoNovo':
+    case 'ajusteDaSemana':
+      return fraseDaMudanca(descricao, hoje).replace(/\.$/, '');
+  }
+}
+
+const objetivoPassaPara = (data: DataISO, hoje: DataISO) =>
+  `O objetivo passa para ${dataCurta(data, hoje)}`;
+
+/** "O tempo recente passa a ser 5 km em 28:00. A meta passa a ser 55:40" */
+function ritmoAntesDeConfirmar(
+  { tempo: tempoNovo, meta, data }: Extract<Descricao, { tipo: 'mudarRitmo' }>,
+  hoje: DataISO,
+): string {
+  return [
+    tempoNovo &&
+      (tempoNovo.para
+        ? `O tempo recente passa a ser ${tempoEmTexto(tempoNovo.para)}`
+        : 'O tempo recente sai do plano'),
+    meta && `A meta passa a ser ${tempo(meta.para)}`,
+    data && objetivoPassaPara(data.para, hoje),
+  ]
+    .filter(Boolean)
+    .join('. ');
 }
 
 /** O que o plano fez sozinho para a mudança caber (RN-42.3). */
@@ -287,7 +329,7 @@ export function apoioDoRitmo(
 
 /** Embaixo de "Maior longão", só quando a causa é o ritmo, que mudou o teto dele em horas (RN-68). */
 export function notaDoLongaoComRitmo(temTempo: boolean): string {
-  return `O longão tem um limite de horas, e agora ele usa o ${temTempo ? 'seu ritmo' : 'ritmo do seu nível'}.`;
+  return `O longão tem um limite de horas, que passa a usar o ${temTempo ? 'seu ritmo' : 'ritmo do seu nível'}.`;
 }
 
 // --- Folhas --------------------------------------------------------------------------------------

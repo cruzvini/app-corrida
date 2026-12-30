@@ -244,7 +244,7 @@ describe('riscos e resumo', () => {
     const completar = motor.editarRespostas(estado, respostas, { objetivo: 'completar' }, dia);
     const objetivo = linhaDe(estado, dia, completar, 'objetivo')!;
     expect(objetivo.rotuloDeAcessibilidade).toBe(
-      'Objetivo, mudou. Agora: completar 10 quilômetros. Antes: 10 quilômetros em menos tempo',
+      'Objetivo, vai mudar. Depois: completar 10 quilômetros. Antes: 10 quilômetros em menos tempo',
     );
     expect(montarMudarOPlano(motor.estadoInicial(), contexto(HOJE), edicaoDe({}))).toBeNull();
   });

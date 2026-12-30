@@ -80,7 +80,7 @@ describe('Folha', () => {
     await fireEvent.press(screen.getByText('Fazer hoje'));
     expect(escolher).toHaveBeenCalledTimes(1);
     // Outro passo da mesma folha também acabou de aparecer.
-    await screen.rerender(comBotao('Limiar 8 km foi de hoje para sexta'));
+    await screen.rerender(comBotao('Limiar 8 km vai de hoje para sexta'));
     await fireEvent.press(screen.getByText('Fazer hoje'));
     expect(escolher).toHaveBeenCalledTimes(1);
     await passar(TOQUE_DUPLO_MS);

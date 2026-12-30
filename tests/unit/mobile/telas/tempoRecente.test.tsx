@@ -450,7 +450,7 @@ describe('com o plano em andamento', () => {
     await tocar('seguir');
     const previa = textoDe('tela-o-que-muda');
     expect(previa).toContain('Maior longão | 26 km | 27,5 km');
-    expect(previa).toContain('O longão tem um limite de horas, e agora ele usa o seu ritmo.');
+    expect(previa).toContain('O longão tem um limite de horas, que passa a usar o seu ritmo.');
     expect(previa).not.toContain('não mudam');
     await tocar('confirmar');
     // O treino que trouxe a pessoa continua lá.

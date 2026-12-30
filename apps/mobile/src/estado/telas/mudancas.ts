@@ -76,7 +76,7 @@ export interface FolhaDaPrevia {
   readonly notaDoLongao: string | null;
   /** Plano novo logo depois de um objetivo: quantas semanas são leves, e por quê (RN-41). */
   readonly recuperacao: string | null;
-  /** "Limiar 8 km foi de quarta para sexta". */
+  /** "Limiar 8 km vai de quarta para sexta": ainda não aconteceu (RN-118). */
   readonly titulo: string;
   /** Uma frase por ajuste que o plano fez para caber. */
   readonly ajustes: readonly string[];
@@ -183,7 +183,7 @@ export function montarPrevia(estado: Estado, previa: Previa): FolhaDaPrevia {
     pausa: ehDataNova ? notaDaPausa(estado, hoje) : null,
     notaDoLongao,
     recuperacao: recuperacao && textos.notaDaRecuperacao(recuperacao),
-    titulo: textos.tituloDaMudanca(descricao, hoje),
+    titulo: textos.tituloDaPreviaDaMudanca(descricao, hoje),
     ajustes: previa.ajustes.map((ajuste) => textos.fraseDoAjuste(ajuste, dia)),
     dias: mudaOPlano
       ? porSemana(queMudam, hoje)

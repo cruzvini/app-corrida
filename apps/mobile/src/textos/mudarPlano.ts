@@ -127,7 +127,7 @@ export function apoioDoRecomeco(
     readonly jaCaminhava: boolean;
   },
 ): string {
-  if (antesDoInicio) return 'O plano ainda não tinha começado.';
+  if (antesDoInicio) return 'O plano ainda não começou.';
   const contagem = 'A contagem volta para a semana 1';
   const parte =
     diasParado !== null
@@ -209,7 +209,7 @@ export function linhaDaResposta(
   }
 }
 
-/** "Objetivo, mudou. Agora: 10 quilômetros em menos tempo. Antes: completar 10 quilômetros." */
+/** "Objetivo, vai mudar. Depois: 10 quilômetros em menos tempo. Antes: completar 10 quilômetros." */
 export function linhaFalada({
   rotulo,
   valor,
@@ -224,7 +224,7 @@ export function linhaFalada({
   const linha =
     antes === null
       ? `${rotulo}, ${minuscula(valor)}`
-      : `${rotulo}, mudou. Agora: ${minuscula(valor)}. Antes: ${minuscula(antes)}`;
+      : `${rotulo}, vai mudar. Depois: ${minuscula(valor)}. Antes: ${minuscula(antes)}`;
   return falar(nota ? `${linha}. ${nota}` : linha);
 }
 
@@ -236,13 +236,13 @@ export function notaDaData(data: DataNaEdicao, hoje: DataISO): string | null {
     case 'doPlano':
       return OBJETIVO_NO_PLANO.daDoPlano;
     case 'trocada':
-      return data.antes === null ? null : `Antes era ${dataCurta(data.antes, hoje)}.`;
+      return data.antes === null ? null : `A do seu plano é ${dataCurta(data.antes, hoje)}.`;
     case 'naoCabe': {
       const porque =
         data.motivo === 'antesDoInicio'
           ? 'antes do começo do plano novo'
           : 'a mais de 52 semanas do começo';
-      return `${dataCurta(data.antes, hoje)}, a data de antes, ficou ${porque}. Esta é a sugerida.`;
+      return `${dataCurta(data.antes, hoje)}, a data que o seu plano tem, fica ${porque}. Esta é a sugerida.`;
     }
     case 'faltaDistancia':
       return OBJETIVO_NO_PLANO.dataSemDistancia;

@@ -52,7 +52,7 @@ describe('fazer em outro dia', () => {
     expect(textoDe('folha-de-mudanca')).toMatch(/Esta semana .* Semana que vem/);
     await tocar('para-2027-01-22');
     const folha = textoDe('folha-de-mudanca');
-    expect(folha).toContain('Progressivo 5,5 km e leve 5,5 km trocaram de dia');
+    expect(folha).toContain('Progressivo 5,5 km e leve 5,5 km trocam de dia');
     expect(folha).toContain('Inferiores vai para hoje, para não pesar antes do progressivo.');
     expect(repositorio.guardado()!.mudancas).toEqual([]);
     await tocarEm('Mudar para sexta');
