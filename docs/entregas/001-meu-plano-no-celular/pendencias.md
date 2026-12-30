@@ -75,11 +75,11 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-133 | 2 | qa | ux | baixa | O aviso do RK-7 diz "O longão" sem dizer qual, quando há dois na semana | fechada (rodada 3): o aviso diz o dia; conferida pelo QA |
 | P-134 | 2 | qa | desenvolvedor | baixa | "Maior longão: 14 km, sem mudança" conta semanas que já passaram sem a pessoa correr (RN-46) | adiada na rodada 3 |
 | P-135 | 3 | desenvolvedor | produto | baixa | Começando do zero, quem muda a idade na segunda em que os longões voltam recebe 4 km, e quem não muda, 6 (RN-15 e RN-41) | leitura literal adotada, sem mudar código; a confirmar depois da entrega |
-| P-140 | 3 | qa | produto | baixa | Na semana em que os longões voltam depois da maratona, ou de qualquer objetivo acima de 10 km, o Avançado já recebe dois treinos fortes e passa de 25 para 62 km (RN-25 e RN-41) | aberta, a primeira regra da próxima entrega: é o que a regra diz. Severidade confirmada pelo Tech Lead |
-| P-141 | 3 | qa | desenvolvedor | baixa | No Plano, "16 km, longão de 8 km" numa semana em que o longão baixou para 5,5 km, ou saiu dela | aberta, para depois da entrega |
-| P-142 | 3 | qa | ux | baixa | Mudança desfeita aparece no fim do Plano como se valesse, sem "Desfeita" (RN-49) | aberta, para depois da entrega |
-| P-150 | 3 | tech-lead | ux | baixa | O antes e depois fala no passado antes de a pessoa confirmar: "Leve 5 km foi de sexta para sábado", em cima do botão "Mudar para sábado" (RN-42.2) | aberta, para depois da entrega |
-| P-151 | 3 | tech-lead | desenvolvedor | baixa | `replanejar.ts` tem 1.022 linhas com as quatro mudanças, a data e o plano novo num arquivo só | aberta: dividir antes de acrescentar outra mudança |
+| P-140 | 3 | qa | produto | baixa | Na semana em que os longões voltam depois da maratona, ou de qualquer objetivo acima de 10 km, o Avançado já recebe dois treinos fortes e passa de 25 para 62 km (RN-25 e RN-41) | corrigida na entrega [006](../006-pendencias-do-app/4-desenvolvimento.md): as leves voltam em duas semanas (RN-112, ADR 0275). Os treinos fortes já esperavam desde a 002 (ADR 0247) |
+| P-141 | 3 | qa | desenvolvedor | baixa | No Plano, "16 km, longão de 8 km" numa semana em que o longão baixou para 5,5 km, ou saiu dela | corrigida na entrega [006](../006-pendencias-do-app/4-desenvolvimento.md): a linha diz o longão que está na semana (RN-116) |
+| P-142 | 3 | qa | ux | baixa | Mudança desfeita aparece no fim do Plano como se valesse, sem "Desfeita" (RN-49) | corrigida na entrega [006](../006-pendencias-do-app/4-desenvolvimento.md): embaixo da frase, "Desfeita hoje às 9:10" (RN-117) |
+| P-150 | 3 | tech-lead | ux | baixa | O antes e depois fala no passado antes de a pessoa confirmar: "Leve 5 km foi de sexta para sábado", em cima do botão "Mudar para sábado" (RN-42.2) | corrigida na entrega [006](../006-pendencias-do-app/4-desenvolvimento.md): antes de confirmar, o presente (RN-118, ADR 0276) |
+| P-151 | 3 | tech-lead | desenvolvedor | baixa | `replanejar.ts` tem 1.022 linhas com as quatro mudanças, a data e o plano novo num arquivo só | corrigida na entrega [006](../006-pendencias-do-app/4-desenvolvimento.md): dividido por assunto, sem mudar comportamento (RN-121) |
 
 ## Detalhes
 

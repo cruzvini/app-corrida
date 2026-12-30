@@ -4,12 +4,13 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 
 | ID | Rodada | Aberta por | Responsável | Severidade | O que é | Estado |
 |----|--------|------------|-------------|------------|---------|--------|
-| P-600 | 1 | UX | Desenvolvedor | Baixa | Rolagens automáticas que já existiam não consultam "Reduzir Movimento" | Aberta, para depois da entrega |
-| P-601 | 1 | Design | UX | Baixa | "Não vou fazer", no Hoje, sempre passa por uma folha e deixa uma confirmação no alto; a seção 4 da UX descreve um toque direto | Aberta, com solução nesta entrega |
+| P-600 | 1 | UX | Desenvolvedor | Baixa | Rolagens automáticas que já existiam não consultam "Reduzir Movimento" | Aberta, para depois da entrega. O Hoje já consulta; faltam detalhe, folhas e setup |
+| P-601 | 1 | Design | UX | Baixa | "Não vou fazer", no Hoje, sempre passa por uma folha e deixa uma confirmação no alto; a seção 4 da UX descreve um toque direto | Aberta, com a solução do Design no código. Falta ajustar as tabelas da `2-ux.md` |
 | P-602 | 1 | Desenvolvedor | Produto | Baixa | Plano novo que começa entre o fim do prazo da recuperação e a segunda-feira da volta tem leves de 11 km antes das de 5, e treino forte já na 2ª semana | Aberta, com a regra literal nesta entrega |
 | P-603 | 1 | Desenvolvedor | Produto | Baixa | Mover uma leve à mão para uma semana da volta leva a distância dela, acima do teto | Aberta, com a regra literal nesta entrega |
 | P-604 | 1 | Desenvolvedor | Produto | Baixa | Os números da CA-145 e da tabela por nível valem para um prazo folgado; com a data sugerida, a 2ª e a 3ª semanas têm mais longão | Aberta. A regra está certa; falta dizer a condição |
 | P-605 | 1 | Desenvolvedor | Desenvolvedor | Baixa | Três sequências sorteadas, em 1.500, quebram a prévia ou a coerência do motor. Já acontecia na `main` | Aberta, para depois da entrega |
+| P-606 | 1 | Desenvolvedor | Design | Baixa | Em 390, "Corrida e caminhada" de 34 min não feita abre linha própria com letra de 127 a 129%; o `3-design.md` e o ADR 0278 dizem que não abre | Aberta. Falta corrigir a medida nos dois; nada a mudar no app |
 
 ## Detalhes
 
@@ -58,6 +59,12 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
   - `i = 227`: mudar o tempo recente é recusado como incoerente;
   - `i = 1222`: a prévia de data nova não mostra um dia que muda (RN-42.2).
 - Todas vêm depois de mover ou tirar treinos na mesma semana. O teste do repositório usa outras sementes e passa.
+
+### P-606: a linha própria em 390
+
+- Medido na web, em 390, com 34 min e 3,3 km, que o Plano A gera. Espaço entre o número e o sinal: 7,9 a 126%, 6,8 a 127% e 4,6 a 129%. A 130%, "Não feito" vai para o espaço da duração.
+- Esperado, pela tabela da seção 2 do `3-design.md`: "nunca". Com 35 e 38 min, a tabela está certa.
+- Por que é baixa: nada fica cortado, a RN-119 aceita a linha própria, e nenhum tamanho de letra do iPhone cai na faixa. A DS-72, a 123,5%, passa.
 
 <!--
 ### P-01: título
