@@ -97,17 +97,23 @@ export function ehDeRecuperacao(inicio: DataISO, { historico }: Respostas): bool
   return diasEntre(data, inicio) <= (distanciaKm <= 10 ? 7 : distanciaKm <= 30 ? 14 : 21);
 }
 
-/** RN-112: até onde vai a leve nas duas semanas depois da recuperação de um objetivo longo. */
-export function tetoDaLeve(inicio: DataISO, { historico, nivel }: Respostas): number {
+/** RN-114: a semana da volta em que o dia cai, até 0 antes dela. Nula sem objetivo longo. */
+export function semanaDaVolta(dia: DataISO, { historico }: Respostas): number | null {
   const objetivo = [historico?.objetivoLongo, historico?.objetivo].find(
     (feito) => feito !== undefined && feito.distanciaKm > 10,
   );
-  if (!objetivo) return Infinity;
+  if (!objetivo) return null;
   const prazo = somarDias(objetivo.data, objetivo.distanciaKm <= 30 ? 14 : 21);
-  const semanas = diasEntre(segundaDe(prazo), segundaDe(inicio)) / 7;
-  const doNivel = { naoPraticante: 5, iniciante: 5, intermediario: 8, avancado: 11 }[nivel];
-  if (semanas === 1) return 5;
-  return semanas === 2 ? paraBaixo((5 + doNivel) / 2) : Infinity;
+  return diasEntre(segundaDe(prazo), segundaDe(dia)) / 7;
+}
+
+/** RN-112 e RN-123: até onde vai a leve antes da volta e nas duas primeiras semanas dela. */
+export function tetoDaLeve(inicio: DataISO, respostas: Respostas): number {
+  const semanas = semanaDaVolta(inicio, respostas);
+  if (semanas === null) return Infinity;
+  const doNivel = { naoPraticante: 5, iniciante: 5, intermediario: 8, avancado: 11 };
+  if (semanas <= 1) return 5;
+  return semanas === 2 ? paraBaixo((5 + doNivel[respostas.nivel]) / 2) : Infinity;
 }
 
 /** Os problemas do conteúdo de um treino: item 6. */

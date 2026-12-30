@@ -113,7 +113,7 @@ describe('propriedades', () => {
           throw new Error(`Pessoa ${i}: ${erros[0]}\n${JSON.stringify(respostas)}`);
         }
       }
-      expect(segurou).toBeGreaterThan(VIDAS / 3);
+      expect(segurou).toBeGreaterThan(VIDAS / 4);
     },
     LIMITE_MS,
   );

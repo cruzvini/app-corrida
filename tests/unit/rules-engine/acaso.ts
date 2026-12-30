@@ -28,6 +28,7 @@ import {
   mudarRespostas,
   opcoesDeDia,
   oQueRegistrar,
+  parteDeLeveSemTeto,
   pausaDeHoje,
   pedidoDeRitmo,
   prever,
@@ -41,6 +42,7 @@ import {
   voltarParaOPlano,
   type DataISO,
   type Estado,
+  type MotivoDoAjuste,
   type Pedido,
   type Previa,
   type RespostasParciais,
@@ -55,6 +57,7 @@ import {
   longaoInicial,
   passoMaximo,
   problemasDoTreino,
+  semanaDaVolta,
   sortearRespostas,
   tetoDaLeve,
   tetoInicial,
@@ -81,6 +84,31 @@ const daSemanaDeHoje = ({ plano }: Estado, hoje: DataISO): Treino[] =>
 const PERNA = ['inferiores', 'ciclismo', 'funcional', 'esporteComBola'];
 const LEVES = ['leve', 'corridaECaminhada'];
 const puxado = (treino: Treino) => ehCorrida(treino) && !LEVES.includes(treino.tipo);
+
+type LongaoMenor = Extract<MotivoDoAjuste, { tipo: 'longaoMenor' }>;
+
+/**
+ * RN-122: o aviso só cita corrida que a pessoa fez, ou de que o plano partiu, e só diz que não há longão
+ * desse tamanho quando não há mesmo.
+ */
+function corridaQueNaoFoiFeita(
+  estado: Estado,
+  { paraKm, maiorCorridaKm, pelaLeveSemTeto }: LongaoMenor,
+  virada: DataISO,
+): string[] {
+  const { respostas } = estado.plano!;
+  const feitas = treinosDe(estado).filter(({ data, situacao, tipo }) => {
+    const dias = diasEntre(data, virada);
+    if (dias < 1 || dias > 28 || tipo === 'objetivo') return false;
+    return situacao === 'feito' || (situacao === 'previsto' && dias <= 7);
+  });
+  const maior = Math.max(0, ...feitas.map(({ distanciaKm }) => distanciaKm ?? 0));
+  if (pelaLeveSemTeto && maior >= paraKm) return [`RN-122: nega a corrida de ${maior} km`];
+  const partiu = diasEntre(respostas.inicio, virada) < 28 && !parteDeLeveSemTeto(respostas);
+  return maiorCorridaKm > maior && !partiu
+    ? [`RN-122: aviso cita ${maiorCorridaKm} km, e a maior foi de ${maior}`]
+    : [];
+}
 
 /** O que nenhum estado pode ter, por mais que se mexa nele. */
 export function problemasDoEstado(estado: Estado, hoje: DataISO): string[] {
@@ -135,7 +163,14 @@ export function problemasDoEstado(estado: Estado, hoje: DataISO): string[] {
     if (ehDeRecuperacao(semana, plano.respostas) && forte)
       erros.push(`8: ${forte.tipo} em ${semana}`);
   }
-  // RN-112: nas duas semanas da volta, a leve respeita o teto. Treino que a pessoa mudou de dia, não.
+  // RN-123: nenhum treino forte antes da 3ª semana da volta, a não ser o que a pessoa mudou de dia.
+  for (const { data, tipo, antes } of doPlano) {
+    const daVolta = semanaDaVolta(data, plano.respostas);
+    if (daVolta !== null && daVolta < 3 && QUALIDADE.includes(tipo) && antes === null) {
+      erros.push(`RN-123: ${tipo} em ${data}, antes da 3ª semana da volta`);
+    }
+  }
+  // RN-112: até o fim da 2ª semana da volta, a leve respeita o teto. Treino que a pessoa mudou de dia, não.
   for (const { inicio: semana, etapa, leveKm, treinos } of plano.semanas) {
     const teto = etapa === null ? tetoDaLeve(semana, plano.respostas) : Infinity;
     const leves = (treinos ?? []).filter(({ tipo, antes }) => tipo === 'leve' && antes === null);
@@ -174,6 +209,7 @@ export function problemasDoEstado(estado: Estado, hoje: DataISO): string[] {
       ({ data, distanciaKm }) => data === motivo.data && distanciaKm === motivo.paraKm,
     );
     if (!certo) erros.push(`RN-39: aviso cita ${motivo.paraKm} km em ${motivo.data}`);
+    erros.push(...corridaQueNaoFoiFeita(estado, motivo, estado.emCurso!.virada));
   }
   return erros;
 }
