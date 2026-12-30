@@ -1,4 +1,4 @@
-// Em que linha do Hoje a situação do treino cabe (ADR 0274). O nome nunca encolhe nem muda de linha:
+// Em que linha do Hoje a situação do treino cabe (ADRs 0274 e 0278). O nome nunca encolhe nem muda de linha:
 // quem procura outro lugar é ela.
 import { situacaoDoTreino } from '../../tema/medidas';
 
@@ -26,8 +26,8 @@ export type Linhas = Readonly<Partial<Record<NomeDaVaga, Linha>>>;
 const ARREDONDAMENTO = 0.5;
 
 /**
- * O primeiro lugar livre. `propria` é uma linha só dela, embaixo de tudo; nulo, enquanto o nome não
- * foi medido.
+ * O primeiro lugar livre. `propria` é uma linha só dela, embaixo de tudo, para quando nenhum outro
+ * serve; nulo, enquanto o nome não foi medido.
  */
 export function escolherVaga(
   { nome, medida, duracao }: Linhas,
@@ -35,12 +35,12 @@ export function escolherVaga(
   daSituacao: number,
 ): NomeDaVaga | 'propria' | null {
   if (!nome) return null;
-  const { depoisDaSeta, depoisDoTexto } = situacaoDoTreino;
-  const cabe = ({ x, width, comSeta }: Linha) =>
-    x + width + (comSeta ? depoisDaSeta : depoisDoTexto) + daSituacao <= largura + ARREDONDAMENTO;
+  const { depoisDaSeta, depoisDoNome, depoisDaMedida } = situacaoDoTreino;
+  const cabe = ({ x, width }: Linha, folga: number) =>
+    x + width + folga + daSituacao <= largura + ARREDONDAMENTO;
 
-  if (cabe(nome)) return 'nome';
-  if (medida && cabe(medida)) return 'medida';
+  if (cabe(nome, nome.comSeta ? depoisDaSeta : depoisDoNome)) return 'nome';
+  if (medida && cabe(medida, depoisDaMedida)) return 'medida';
   // Na mesma linha do número, a duração não é outro lugar. Embaixo, a linha inteira está vazia.
   if (medida && duracao && duracao.y >= medida.y + medida.height) return 'duracao';
   return 'propria';

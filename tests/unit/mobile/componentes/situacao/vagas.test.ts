@@ -34,11 +34,15 @@ describe('escolherVaga', () => {
     expect(escolherVaga(linhas, LARGURA, NAO_FEITO)).toBe(naoFeito);
   });
 
-  it('pede 8 depois da seta e 12 depois de um texto (DS-62)', () => {
+  it('pede 8 depois da seta e do número, e 12 depois de um nome sem seta (DS-71)', () => {
     expect(escolherVaga({ nome: nome(FEITO + 8) }, LARGURA, FEITO)).toBe('nome');
     expect(escolherVaga({ nome: nome(FEITO + 7) }, LARGURA, FEITO)).toBe('propria');
     expect(escolherVaga({ nome: linha(FEITO + 12) }, LARGURA, FEITO)).toBe('nome');
     expect(escolherVaga({ nome: linha(FEITO + 11) }, LARGURA, FEITO)).toBe('propria');
+    const comMedida = (livre: number) =>
+      escolherVaga({ nome: nome(0), medida: linha(livre) }, LARGURA, NAO_FEITO);
+    expect(comMedida(NAO_FEITO + 8)).toBe('medida');
+    expect(comMedida(NAO_FEITO + 7)).toBe('propria');
   });
 
   it('no nome que quebra, conta de onde a última palavra começa', () => {
@@ -82,7 +86,7 @@ describe('escolherVaga', () => {
             };
             const caberia = {
               nome: livreNoNome >= daSituacao + 8,
-              medida: livreNaMedida >= daSituacao + 12,
+              medida: livreNaMedida >= daSituacao + 8,
               duracao: comDuracao,
               propria: true,
             };

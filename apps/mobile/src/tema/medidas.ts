@@ -282,9 +282,11 @@ export const situacaoDoTreino = {
   /** Do centro do sinal à linha de base da palavra: metade da letra maiúscula. */
   centroDoSinal: 9,
   vao: espaco[1],
-  /** Do que está escrito na linha até ela. Sem a seta, precisa ser mais que um espaço da letra. */
+  /** Do que está escrito na linha até ela. Depois de um nome, precisa ser mais que um espaço da letra. */
   depoisDaSeta: espaco[2],
-  depoisDoTexto: espaco[3],
+  depoisDoNome: espaco[3],
+  /** Do número com unidade, ou de "Hoje não tem corrida." (ADR 0278). */
+  depoisDaMedida: espaco[2],
   /** "Sem resposta", com um ponto de sobra para a diferença entre aparelhos. */
   maisLarga: 153,
 } as const;
