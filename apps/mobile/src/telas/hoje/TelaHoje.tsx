@@ -1,15 +1,7 @@
 // O Hoje: o que fazer agora, o que mudou, o que ficou sem resposta e os dias em volta.
 import { useFocusEffect, useNavigation } from 'expo-router';
-import {
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ComponentRef,
-  type RefObject,
-} from 'react';
-import { StyleSheet, View, type ScrollView } from 'react-native';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { StyleSheet, View } from 'react-native';
 
 import {
   BlocoDeAviso,
@@ -44,6 +36,7 @@ import { useNavegar } from '../navegacao';
 import { FolhaDoDia } from './FolhaDoDia';
 import { DiaDeDescanso, OutraDoDia, PlanoConcluido, PlanoPorComecar, TreinoDeHoje } from './partes';
 import { TreinosSemResposta } from './Pendentes';
+import { useAteAResposta } from './useAteAResposta';
 
 export function TelaHoje() {
   const { estado, contexto, respondidos } = useRetrato();
@@ -61,9 +54,16 @@ function Hoje({ tela }: { tela: Conteudo }) {
   const confirmacao = useConfirmacao();
   const { recado, dizer, marcar, desmarcar, marcarNaoFeito, voltarParaOPlano } = useMarcar();
   const { pedir: pedirParaDesfazer, dialogo } = useDesfazer(dizer);
-  const rolagem = useRef<ComponentRef<typeof ScrollView>>(null);
-  const irParaOAlto = () => rolagem.current?.scrollTo({ y: 0, animated: true });
-  const folha = useFolhaDeMudanca({ aoConcluir: irParaOAlto });
+  const { refDaRolagem, refDoInicio, refDaConfirmacao, doTreino, irParaOAlto, esperar, desistir } =
+    useAteAResposta();
+  const { principal, volta, mudou, pendentes, outras, faixa, planoPronto } = tela;
+  const folha = useFolhaDeMudanca({
+    aoConcluir: () => {
+      // `principal` é o de antes de confirmar.
+      if (virouNaoFeito(principal, acoes.lerRetrato())) esperar('naoFeito');
+      else irParaOAlto();
+    },
+  });
   const [dia, setDia] = useState<{ data: string | null; aberta: boolean }>({
     data: null,
     aberta: false,
@@ -76,8 +76,9 @@ function Hoje({ tela }: { tela: Conteudo }) {
       () => () => {
         sairDaTela();
         dizer(null);
+        desistir();
       },
-      [sairDaTela, dizer],
+      [sairDaTela, dizer, desistir],
     ),
   );
 
@@ -108,7 +109,6 @@ function Hoje({ tela }: { tela: Conteudo }) {
     irParaOAlto();
   });
 
-  const { principal, volta, mudou, pendentes, outras, faixa, planoPronto } = tela;
   const temAvisoNoTopo = confirmacao !== null || recado !== null || volta !== null;
   const semRotulo = principal.tipo === 'concluido';
   const semResposta = pendentes && (
@@ -126,18 +126,19 @@ function Hoje({ tela }: { tela: Conteudo }) {
       <Tela
         testID="tela-hoje"
         comTopo
-        refDaRolagem={rolagem}
+        refDaRolagem={refDaRolagem}
+        aoRolarComODedo={desistir}
         topo={<AvisoDeErro />}
         {...(faixa ? { respiroNoFim: medidas.faixa.acimaDaBarra } : null)}
       >
-        <Topo>
+        <Topo ref={refDoInicio} testID="alto-do-hoje">
           {!semRotulo && (
             <Margem style={estilos.cabecalho}>
               <DataESemana data={tela.data} semana={tela.rotulo ?? undefined} />
             </Margem>
           )}
           {temAvisoNoTopo && (
-            <Margem style={estilos.avisoNoTopo}>
+            <Margem ref={refDaConfirmacao} testID="aviso-no-topo" style={estilos.avisoNoTopo}>
               {confirmacao || recado ? (
                 <AvisoNoTopo
                   confirmacao={confirmacao}
@@ -160,8 +161,12 @@ function Hoje({ tela }: { tela: Conteudo }) {
           {principal.tipo === 'treino' && (
             <TreinoDeHoje
               card={principal}
+              posicao={doTreino}
               aoAbrir={() => abrirTreino(principal.id)}
-              aoMarcar={() => marcar(principal.id)}
+              aoMarcar={() => {
+                esperar('feito');
+                marcar(principal.id);
+              }}
               aoDesmarcar={() => desmarcar(principal.id)}
               aoMudar={() => folha.abrir({ tipo: 'mudarTreino', id: principal.id })}
               aoVoltarParaOPlano={() => voltarParaOPlano(principal.id)}
@@ -234,6 +239,16 @@ function Hoje({ tela }: { tela: Conteudo }) {
       {dialogo}
     </>
   );
+}
+
+/** O treino do topo era o previsto e continua ali, agora como "Não feito". */
+function virouNaoFeito(
+  antes: Conteudo['principal'],
+  { estado, contexto }: ReturnType<typeof useRetrato>,
+): boolean {
+  if (antes.tipo !== 'treino' || antes.situacao !== 'previsto') return false;
+  const agora = montarHoje(estado, contexto)?.principal;
+  return agora?.tipo === 'treino' && agora.id === antes.id && agora.situacao === 'naoFeito';
 }
 
 type PropsDaFaixa = {
