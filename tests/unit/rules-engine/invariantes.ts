@@ -173,6 +173,12 @@ export function problemasDoPlano(plano: Plano, semanas: readonly SemanaDetalhada
     if (semana.etapa === null && leveKm > tetoDaLeve(semana.inicio, respostas)) {
       erro(`RN-112: leve de ${leveKm}`);
     }
+    // RN-113: descanso não tem leve maior que a da semana anterior, se foi o teto que a segurou.
+    const daAnterior = semanas.find((outra) => outra.numero === numero - 1);
+    const descansa = tipo === 'descarga' || tipo === 'polimento' || tipo === 'objetivo';
+    if (descansa && semana.etapa === null && daAnterior?.leveSemTetoKm !== undefined) {
+      if (leveKm > Math.max(5, daAnterior.leveKm)) erro(`RN-113: leve de ${leveKm} no descanso`);
+    }
     if (recuperando) {
       const forte = corridas.find(
         (treino) =>

@@ -9,6 +9,7 @@ import {
   abrirODia,
   avisosDoSetup,
   desfazer,
+  diasDe,
   iniciarPlano,
   lerEstado,
   marcarNaoFeito,
@@ -348,6 +349,48 @@ describe('as duas semanas são do calendário (RN-114)', () => {
       }
     },
   );
+
+  // O objetivo pode cair em qualquer dia, e a volta atravessa a virada do ano ou o 29 de fevereiro.
+  it.each([
+    '2027-06-14', // uma semana qualquer
+    '2027-12-06', // a virada do ano
+    '2028-02-07', // o ano bissexto
+  ])('CA-148 e RN-114: objetivo em cada dia da semana de %s', (segunda) => {
+    for (const data of diasDe(segunda, somarDias(segunda, 6))) {
+      const inicio = somarDias(data, -56);
+      const longo = { ...BASE, nivel: 'avancado', distanciaKm: 42.2, corridaMaisLongaKm: 18 };
+      const primeiro = comecar({
+        ...longo,
+        ...{ corridasPorSemana: 5, inicio, dataDoObjetivo: data },
+      } as RespostasParciais);
+      const noDiaSeguinte = somarDias(data, 1);
+      const feito = viver(primeiro, inicio, noDiaSeguinte);
+      const volta = somarDias(segundaDe(somarDias(data, 21)), 7);
+      const respostas = mudarRespostas(respostasParaMudar(feito, noDiaSeguinte)!, {
+        inicio: noDiaSeguinte,
+        dataDoObjetivo: somarDias(volta, 167),
+      });
+      let estado = iniciarPlano(feito, planoDe(completas(respostas, noDiaSeguinte)));
+      let ontem = noDiaSeguinte;
+      for (const hoje of diasDe(volta, somarDias(volta, 13))) {
+        estado = viver(estado, ontem, hoje);
+        ontem = hoje;
+        const { plano } = mudar(estado, planoNovo(estado, { idade: 40 }, hoje), hoje);
+        // Quem já não tem corrida longa nos 28 dias parte de menos: o teto só não pode ser passado.
+        const daVez = plano!.semanas.filter(({ inicio: dia }) => dia >= segundaDe(hoje));
+        for (const { inicio: dia, leveKm, leveSemTetoKm } of daVez) {
+          const teto = dia < somarDias(volta, 7) ? 5 : dia < somarDias(volta, 14) ? 8 : 11;
+          expect([data, hoje, dia, leveKm <= teto]).toEqual([data, hoje, dia, true]);
+          if (teto === 11) expect(leveSemTetoKm).toBeUndefined();
+        }
+        // O treino forte espera duas semanas também em quem muda o plano na volta (RN-65).
+        const cedo = plano!.semanas
+          .flatMap(({ treinos }) => treinos ?? [])
+          .filter((t) => t.data < somarDias(volta, 14) && /limiar|progressivo/.test(t.tipo));
+        expect(cedo).toEqual([]);
+      }
+    }
+  });
 
   it('CA-148: mudar de novo, já com o plano da volta, continua respeitando o teto', () => {
     const hoje = '2027-04-28';

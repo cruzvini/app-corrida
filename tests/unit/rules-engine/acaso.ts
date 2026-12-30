@@ -21,6 +21,7 @@ import {
   iniciarPlano,
   lerEstado,
   limitesParaMudarAData,
+  longaoDaSemana,
   marcarFeito,
   marcarNaoFeito,
   momentoDoPlano,
@@ -141,6 +142,19 @@ export function problemasDoEstado(estado: Estado, hoje: DataISO): string[] {
     const deUma = plano.respostas.corridasPorSemana === 1 ? [] : leves;
     if ([leveKm, ...deUma.map(({ distanciaKm }) => distanciaKm!)].some((km) => km > teto)) {
       erros.push(`RN-112: leve acima de ${teto} km na semana de ${semana}`);
+    }
+  }
+  // RN-116: o longão escrito é o maior que está na semana. Com 1 corrida por semana, é ela.
+  for (const semana of plano.semanas) {
+    if (!semana.treinos || semana.etapa !== null) continue;
+    const soUma = plano.respostas.corridasPorSemana === 1 && semana.longaoKm !== null;
+    const km = semana.treinos
+      .filter(({ situacao }) => situacao !== 'naoFeito')
+      .filter(({ tipo }) => tipo === 'longao' || (soUma && tipo === 'leve'))
+      .map(({ distanciaKm }) => distanciaKm!);
+    const escrito = longaoDaSemana(plano, semana);
+    if (escrito !== (km.length > 0 ? Math.max(...km) : null)) {
+      erros.push(`RN-116: longão de ${escrito} na semana de ${semana.inicio}, e nela há ${km}`);
     }
   }
   // P-73: todo treino que passou está à vista, na semana de hoje ou nas anteriores.
