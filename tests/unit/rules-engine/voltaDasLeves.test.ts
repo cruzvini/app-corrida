@@ -286,12 +286,13 @@ describe('o teto não atrasa o resto (RN-113)', () => {
     expect(segunda).toMatchObject({ longaoKm: 13.5, leveKm: 8, leveSemTetoKm: 9 });
     expect(terceira).toMatchObject({ longaoKm: 14.5, leveKm: 9.5 });
 
-    // Sem o longão da primeira, a maior corrida feita é de 5 km, e tudo baixa.
+    // Sem o longão da primeira, o limite conta a leve pelos 11 km que ela teria (RN-122), e a segunda
+    // semana fica com 8: a virada não refaz o teto.
     const semLongao = viver(naVolta, '2027-04-26', '2027-05-03', ({ tipo }) =>
       tipo === 'longao' ? 'naoFeito' : 'feito',
     );
     const semana = semanaEm(semLongao.plano!, '2027-05-03');
-    expect(semana).toMatchObject({ longaoKm: 5.5, leveKm: 3.5 });
+    expect(semana).toMatchObject({ longaoKm: 12, leveKm: 8 });
     expect(semana).not.toHaveProperty('leveSemTetoKm');
   });
 });

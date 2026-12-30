@@ -6,15 +6,17 @@ import { diasDe, diasEntre, domingoDe, segundaDe, somarDias } from './datas';
 import { passoMaximo } from './estrutura';
 import { km, metros } from './numeros';
 import { DIA_A_DIA } from './parametros';
-import { pontoDePartida } from './partida';
+import { partidaReal, pontoDePartida } from './partida';
 import { cabeDiaLivre, diasParaAlocar, ehPuxado, ehQualidade } from './semana';
 import {
   ativo,
+  distanciaQueLimita,
   ehDeCorrida,
   iguais,
   mudarTreino,
   podeMudar,
   resumoDe,
+  semTeto,
   treinosDoPlano,
 } from './treinos';
 import type { Ajuste, DataISO, Plano, Risco, TipoDeAtividade, TipoDeTreino, Treino } from './tipos';
@@ -69,6 +71,7 @@ function longoesAcimaDoPasso(
     servePara(treino, hoje),
   );
   const partida = pontoDePartida(respostas);
+  const partidaFeitaKm = partidaReal(respostas);
   return semanas.flatMap(({ treinos, replanejada, limiteRecusadoKm }) => {
     if (!replanejada && limiteRecusadoKm === null) return [];
     return (treinos ?? []).flatMap((longao): RiscoDeReplanejar[] => {
@@ -80,15 +83,43 @@ function longoesAcimaDoPasso(
       const doInicio =
         partida.etapa === null &&
         diasEntre(respostas.inicio, longao.data) < DIA_A_DIA.janelaDaMaiorCorrida;
-      const maior = Math.max(
-        doInicio ? partida.longaoKm : 0,
+      /** A maior de verdade e a que limita, com a leve da volta contada sem o teto (RN-122). */
+      const maiorDe = (corridasAntes: readonly Treino[]) => {
         // Quem vem da caminhada chega ao primeiro longão pela última etapa.
-        partida.etapa === null ? 0 : partida.longaoKm,
-        ...naJanela.map(({ etapa, distanciaKm }) => (etapa === null ? (distanciaKm ?? 0) : 0)),
-      );
-      const limite = Math.min(passoMaximo(maior), limiteRecusadoKm ?? Infinity);
+        const base = partida.etapa === null ? 0 : partida.longaoKm;
+        const continuas = corridasAntes.filter(({ etapa }) => etapa === null);
+        return {
+          feitaKm: Math.max(
+            base,
+            doInicio ? partidaFeitaKm : 0,
+            ...continuas.map(({ distanciaKm }) => distanciaKm!),
+          ),
+          queLimitaKm: Math.max(
+            base,
+            doInicio ? partida.longaoKm : 0,
+            ...continuas.map(distanciaQueLimita),
+          ),
+        };
+      };
+      const maior = maiorDe(naJanela);
+      const limite = Math.min(passoMaximo(maior.queLimitaKm), limiteRecusadoKm ?? Infinity);
       if (longao.distanciaKm! <= limite) return [];
-      const referencia = limiteRecusadoKm !== null && limiteRecusadoKm <= limite ? limite : maior;
+      // Outro longão que também passa do limite recusado não explica este.
+      const semRecusados = maiorDe(
+        naJanela.filter(
+          ({ tipo, situacao, distanciaKm }) =>
+            tipo !== 'longao' || situacao === 'feito' || distanciaKm! <= limite,
+        ),
+      );
+      const pelaLeveSemTeto =
+        semRecusados.queLimitaKm > semRecusados.feitaKm &&
+        passoMaximo(semRecusados.feitaKm) < limite;
+      const recusado = limiteRecusadoKm !== null && limiteRecusadoKm <= limite;
+      const referencia = !recusado
+        ? maior.feitaKm
+        : pelaLeveSemTeto
+          ? semRecusados.feitaKm
+          : limite;
       return [
         {
           codigo: 'RK-7',
@@ -132,7 +163,10 @@ function virarLeve(treino: Treino, plano: Plano): Treino {
     { tipo: 'leve', distanciaKm: treino.distanciaKm!, volumeKm: 0 },
     plano.respostas,
   );
-  return mudarTreino(treino, leve);
+  return mudarTreino(treino, {
+    ...leve,
+    ...semTeto(treino.distanciaSemTetoKm, treino.distanciaKm!),
+  });
 }
 
 /** Outro dia da mesma semana para a perna, sem conflito e sem gastar o único dia livre. */

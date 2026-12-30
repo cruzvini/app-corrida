@@ -8,7 +8,7 @@ import { estruturarAte, estruturarPlano, type Ponto, pontoDepoisDe } from './est
 import { somarKm } from './numeros';
 import { etapasAPartirDe, leveDoLongao } from './partida';
 import { riscoDePrazo, riscosDoPlano } from './riscos';
-import { detalharSemana } from './semana';
+import { detalharSemana, semTetoNaSemana } from './semana';
 import { nao, type Resposta, sim, type Simulacao } from './simulacao';
 import {
   ehDeCorrida,
@@ -39,7 +39,10 @@ export function leveNoLugarDoObjetivo(
   if (treino.tipo !== 'objetivo') return treino;
   const leve =
     semana.etapa === null
-      ? montarCorrida({ tipo: 'leve', distanciaKm: semana.leveKm, volumeKm: 0 }, respostas)
+      ? {
+          ...montarCorrida({ tipo: 'leve', distanciaKm: semana.leveKm, volumeKm: 0 }, respostas),
+          ...semTetoNaSemana({ tipo: 'leve', distanciaKm: semana.leveKm }, semana),
+        }
       : montarCaminhada(semana.etapa);
   return mudarTreino(treino, leve);
 }

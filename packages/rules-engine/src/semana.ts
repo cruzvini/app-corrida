@@ -14,6 +14,7 @@ import {
 } from './parametros';
 import { acabaNaCaminhada, qualidadesPorSemana } from './partida';
 import { antesDosFortes, emRecuperacao } from './recuperacao';
+import { semTeto } from './treinos';
 import type {
   AtividadesPorSemana,
   DataISO,
@@ -343,13 +344,22 @@ export function novoTreino(
   };
 }
 
+/** RN-122: o que a leve desta semana teria sem o teto da volta. Longão e objetivo não têm teto. */
+export function semTetoNaSemana(
+  { tipo, distanciaKm }: Pick<Treino, 'tipo' | 'distanciaKm'>,
+  { leveKm, leveSemTetoKm }: Semana,
+): Pick<Treino, 'distanciaSemTetoKm'> {
+  const daLeve = tipo !== 'longao' && tipo !== 'objetivo' && distanciaKm === leveKm;
+  return daLeve ? semTeto(leveSemTetoKm, leveKm) : {};
+}
+
 /** O conteúdo de uma corrida da semana, pelo tipo. */
 export function conteudoDaCorrida(
   { tipo, data }: CorridaNoDia,
   semana: Semana,
   semanas: readonly Semana[],
   respostas: Respostas,
-): Corrida {
+): Corrida & Pick<Treino, 'distanciaSemTetoKm'> {
   if (tipo === 'corridaECaminhada') return montarCaminhada(semana.etapa!);
   const { volumeKm } = semana;
   if (tipo === 'objetivo') {
@@ -364,15 +374,12 @@ export function conteudoDaCorrida(
   }
   const unica = respostas.corridasPorSemana === 1 ? semana.longaoKm : null;
   const naVespera = ehVespera(data, respostas.dataDoObjetivo);
-  return montarCorrida(
-    {
-      tipo,
-      distanciaKm: naVespera ? CORRIDA_MINIMA_KM : (unica ?? semana.leveKm),
-      volumeKm,
-      polimento: semana.tipo === 'polimento',
-    },
-    respostas,
-  );
+  const distanciaKm = naVespera ? CORRIDA_MINIMA_KM : (unica ?? semana.leveKm);
+  const polimento = semana.tipo === 'polimento';
+  return {
+    ...montarCorrida({ tipo, distanciaKm, volumeKm, polimento }, respostas),
+    ...semTetoNaSemana({ tipo, distanciaKm }, semana),
+  };
 }
 
 /**

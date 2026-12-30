@@ -16,6 +16,7 @@ export {
   validarResposta,
   validarSetup,
 } from './setup';
+export { parteDeLeveSemTeto } from './partida';
 export { recuperacaoDoPlano, recuperacaoInicial } from './recuperacao';
 export { avisosDoSetup } from './riscos';
 export { ATIVIDADES, GRUPOS, LIMITES, NIVEIS } from './parametros';

@@ -27,6 +27,7 @@ import {
   indiceDaSemana,
   todosOsTreinos,
   treinosDoPlano,
+  trocarSemTeto,
 } from './treinos';
 import type {
   Contexto,
@@ -139,6 +140,15 @@ function passaDaRecusa(
   );
 }
 
+/**
+ * O ajuste pode ter mudado só a distância sem o teto da leve, que não aparece como mudança (RN-122).
+ */
+function comOSemTetoDe(guardado: Treino, atual: Treino): Treino {
+  return guardado.distanciaKm === atual.distanciaKm
+    ? trocarSemTeto(atual, guardado.distanciaSemTetoKm)
+    : atual;
+}
+
 /** Refaz a conta da semana em curso a partir do plano sem o ajuste. */
 function reavaliar(estado: Estado, contexto: Contexto): Estado {
   const { hoje, agora } = contexto;
@@ -149,12 +159,11 @@ function reavaliar(estado: Estado, contexto: Contexto): Estado {
   const anterior = ajusteEmVigor(estado, estado.emCurso);
   const mexidos = new Set(anterior?.treinos);
   const semAjuste = anterior
-    ? restaurar(estado, estado.retorno!, (guardado, atual) =>
+    ? restaurar(estado, estado.retorno!, (guardado, atual) => {
         // Dia passado e treino marcado ficam como estão (RN-42.1).
-        mexidos.has(atual.id) && atual.data >= hoje && atual.situacao === 'previsto'
-          ? guardado
-          : atual,
-      )
+        if (atual.data < hoje || atual.situacao !== 'previsto') return atual;
+        return mexidos.has(atual.id) ? guardado : comOSemTetoDe(guardado, atual);
+      })
     : plano;
   const base = prepararSemanas(semAjuste, hoje);
 

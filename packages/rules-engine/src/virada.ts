@@ -1,6 +1,12 @@
 // O que o plano muda sozinho quando a semana vira ou a pessoa volta de uma pausa (RN-39 e RN-40).
 // A conta parte sempre do plano sem o ajuste, então responder a um pendente a refaz por inteiro.
-import { acabaModerado, corridaSeguidaDaEtapaKm, montarCaminhada, montarCorrida } from './blocos';
+import {
+  acabaModerado,
+  corridaSeguidaDaEtapaKm,
+  montarCaminhada,
+  montarCorrida,
+  type PedidoDeCorrida,
+} from './blocos';
 import { diasEntre, segundaDe } from './datas';
 import {
   distanciaDaEtapaKm,
@@ -13,17 +19,19 @@ import {
 } from './estrutura';
 import { kmParaBaixo } from './numeros';
 import { CORRIDA_MINIMA_KM, DIA_A_DIA, ETAPAS, CAMINHADA } from './parametros';
-import { leveDoLongao, pontoDePartida, semanasPorEtapa } from './partida';
+import { leveDoLongao, partidaReal, pontoDePartida, semanasPorEtapa } from './partida';
 import { riscoDePrazo, riscosDoPlano } from './riscos';
 import { conteudoDaCorrida, detalharSemana, ehQualidade, type Qualidade } from './semana';
 import {
   acompanhaASemana,
   ativo,
+  distanciaQueLimita,
   ehDeCorrida,
   iguais,
   indiceDaSemana,
   mudarTreino,
   podeMudar,
+  semTeto,
   treinosDoPlano,
 } from './treinos';
 import type {
@@ -99,28 +107,37 @@ function contaComoFeita({ data, situacao }: Treino, virada: DataISO): boolean {
   return situacao === 'previsto' && diasEntre(data, virada) <= DIA_A_DIA.pendenteRecente;
 }
 
+export interface MaiorCorrida {
+  /** A que a pessoa correu. É a que os textos citam. */
+  readonly feitaKm: number;
+  /** Com a leve da volta contada sem o teto. É a que as regras usam (RN-122). */
+  readonly queLimitaKm: number;
+}
+
 /** RN-39: a maior corrida das 4 semanas antes de `dia`. A do objetivo é exceção, e não base (RN-15). */
 export function maiorCorrida(
   treinos: readonly Treino[],
   respostas: Respostas | null,
   dia: DataISO,
   { comPendentes }: { comPendentes: boolean },
-): number {
+): MaiorCorrida {
   const janela = DIA_A_DIA.janelaDaMaiorCorrida;
-  let maior = 0;
+  let [feitaKm, queLimitaKm] = [0, 0];
   for (const treino of treinos) {
     const dias = diasEntre(treino.data, dia);
     if (dias <= 0 || dias > janela || !ehDeCorrida(treino)) continue;
     if (treino.tipo === 'objetivo') continue;
     if (comPendentes ? !contaComoFeita(treino, dia) : treino.situacao !== 'feito') continue;
-    const km = treino.etapa === null ? treino.distanciaKm! : corridaSeguidaDaEtapaKm(treino.etapa);
-    maior = Math.max(maior, km);
+    const daEtapa = treino.etapa === null ? null : corridaSeguidaDaEtapaKm(treino.etapa);
+    feitaKm = Math.max(feitaKm, daEtapa ?? treino.distanciaKm!);
+    queLimitaKm = Math.max(queLimitaKm, daEtapa ?? distanciaQueLimita(treino));
   }
   if (respostas && diasEntre(respostas.inicio, dia) < janela) {
     const partida = pontoDePartida(respostas);
-    if (partida.etapa === null) maior = Math.max(maior, partida.longaoKm);
+    feitaKm = Math.max(feitaKm, partidaReal(respostas));
+    if (partida.etapa === null) queLimitaKm = Math.max(queLimitaKm, partida.longaoKm);
   }
-  return maior;
+  return { feitaKm, queLimitaKm };
 }
 
 // --- Etapas da corrida e caminhada ---------------------------------------------------------------
@@ -185,6 +202,8 @@ export function etapaAtual(
 interface Limites {
   readonly longaoKm: number;
   readonly leveKm: number;
+  /** O mesmo para a distância que a leve teria sem o teto da volta (RN-122). */
+  readonly leveSemTetoKm: number;
   readonly semQualidade: boolean;
   /** Depois de 28 dias parada, tudo vira leve (RN-40). */
   readonly soLeves: boolean;
@@ -194,7 +213,7 @@ function aliviarTreino(
   treino: Treino,
   semana: Semana,
   respostas: Respostas,
-  { longaoKm, leveKm, semQualidade, soLeves }: Limites,
+  { longaoKm, leveKm, leveSemTetoKm, semQualidade, soLeves }: Limites,
 ): Treino {
   if (semana.etapa !== null) {
     const jaCabe = treino.etapa !== null && treino.etapa <= semana.etapa;
@@ -206,22 +225,26 @@ function aliviarTreino(
   const tipo =
     soLeves || (semQualidade && ehQualidade(treino.tipo)) ? 'leve' : (treino.tipo as Qualidade);
   const comFinal = acabaModerado(treino);
-  if (distanciaKm === treino.distanciaKm && tipo === treino.tipo && !(semQualidade && comFinal)) {
+  const semTetoKm = treino.distanciaSemTetoKm && Math.min(treino.distanciaSemTetoKm, leveSemTetoKm);
+  if (
+    semTetoKm === treino.distanciaSemTetoKm &&
+    distanciaKm === treino.distanciaKm &&
+    tipo === treino.tipo &&
+    !(semQualidade && comFinal)
+  ) {
     return treino;
   }
-  return mudarTreino(
-    treino,
-    montarCorrida(
-      {
-        tipo,
-        distanciaKm,
-        volumeKm: semana.volumeKm,
-        finalModerado: comFinal && !semQualidade,
-        polimento: semana.tipo === 'polimento',
-      },
-      respostas,
-    ),
-  );
+  const corrida: PedidoDeCorrida = {
+    tipo,
+    distanciaKm,
+    volumeKm: semana.volumeKm,
+    finalModerado: comFinal && !semQualidade,
+    polimento: semana.tipo === 'polimento',
+  };
+  return mudarTreino(treino, {
+    ...montarCorrida(corrida, respostas),
+    ...semTeto(semTetoKm, distanciaKm),
+  });
 }
 
 function aliviarSemana(
@@ -427,11 +450,15 @@ export function medirSemana(
   { faixa, referencia }: Pausa,
 ): MedidaDaSemana {
   const { respostas } = plano;
+  const { feitaKm, queLimitaKm } = maiorCorrida(treinos, respostas, virada, { comPendentes: true });
   return {
     faixa,
-    maiorCorridaKm: maiorCorrida(treinos, respostas, virada, { comPendentes: true }),
+    maiorCorridaKm: feitaKm,
+    ...(queLimitaKm > feitaKm ? { maiorSemTetoKm: queLimitaKm } : {}),
     maiorAntesDaPausaKm:
-      faixa === 2 ? maiorCorrida(treinos, respostas, referencia!, { comPendentes: false }) : null,
+      faixa === 2
+        ? maiorCorrida(treinos, respostas, referencia!, { comPendentes: false }).queLimitaKm
+        : null,
     // Duas semanas sem nenhuma corrida marcada: pendente deixa de valer como feito (P-03).
     etapa: etapaAtual(plano, virada, { comPendentes: faixa < 2 }),
   };
@@ -440,6 +467,7 @@ export function medirSemana(
 const SEM_LIMITES: Limites = {
   longaoKm: Infinity,
   leveKm: Infinity,
+  leveSemTetoKm: Infinity,
   semQualidade: false,
   soLeves: false,
 };
@@ -544,9 +572,18 @@ export function limiteDaVolta({ maiorAntesDaPausaKm }: MedidaDaSemana): number {
     : Math.max(CORRIDA_MINIMA_KM, kmParaBaixo(maiorAntesDaPausaKm * DIA_A_DIA.longaoDaVolta));
 }
 
+/** A maior que conta nas regras. */
+function maiorQueLimita({ maiorCorridaKm, maiorSemTetoKm }: MedidaDaSemana): number {
+  return maiorSemTetoKm ?? maiorCorridaKm;
+}
+
+function umPassoAcima(corridaKm: number): number {
+  return Math.max(CORRIDA_MINIMA_KM, passoMaximo(corridaKm));
+}
+
 /** RN-39: até 10% ou 0,5 km acima da maior feita. A primeira semana do plano ainda não virou. */
-function limiteDaVirada({ maiorCorridaKm }: MedidaDaSemana, indice: number): number {
-  return indice > 0 ? Math.max(CORRIDA_MINIMA_KM, passoMaximo(maiorCorridaKm)) : Infinity;
+function limiteDaVirada(medida: MedidaDaSemana, indice: number): number {
+  return indice > 0 ? umPassoAcima(maiorQueLimita(medida)) : Infinity;
 }
 
 function limiteDoLongao(medida: MedidaDaSemana, indice: number): number {
@@ -557,7 +594,7 @@ function limiteDoLongao(medida: MedidaDaSemana, indice: number): number {
 function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number): Efeito | null {
   const { respostas, semanas } = plano;
   const semana = semanas[indice]!;
-  const maior = medida.maiorCorridaKm;
+  const { maiorCorridaKm } = medida;
   const retomada = pausa.faixa === 3;
 
   const daVirada = limiteDaVirada(medida, indice);
@@ -593,13 +630,15 @@ function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number):
     });
   }
   if (!retomada && daVirada < daVolta) {
+    const pelaLeveSemTeto = umPassoAcima(maiorCorridaKm) < limite;
     motivos.push(
       ...acima.map(({ data, distanciaKm }) => ({
         tipo: 'longaoMenor' as const,
         data,
         deKm: distanciaKm!,
         paraKm: limite,
-        maiorCorridaKm: maior,
+        maiorCorridaKm,
+        ...(pelaLeveSemTeto ? { pelaLeveSemTeto } : {}),
       })),
     );
   }
@@ -618,6 +657,7 @@ function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number):
     limites: {
       longaoKm: baixa ? limite : Infinity,
       leveKm: baixa || retomada ? leveKm : Infinity,
+      leveSemTetoKm: baixa || retomada ? leveSemTetoKm : Infinity,
       semQualidade: pausa.faixa > 0,
       soLeves: retomada,
     },
@@ -625,7 +665,7 @@ function ajustarLongao({ plano, medida, pausa, hoje }: Medicao, indice: number):
     motivos,
     longaoKm: baixa ? limite : null,
     etapa: null,
-    alcancadoKm: baixa ? limite : (longaoKm ?? maior),
+    alcancadoKm: baixa ? limite : (longaoKm ?? maiorQueLimita(medida)),
   };
 }
 
@@ -768,6 +808,7 @@ export function treinoDentroDosLimites(
   return aliviarTreino(treino, semana, plano.respostas, {
     longaoKm: soLeves ? DIA_A_DIA.leveDaRetomadaKm : limiteDoLongao(medida, indice),
     leveKm: soLeves ? DIA_A_DIA.leveDaRetomadaKm : Infinity,
+    leveSemTetoKm: soLeves ? DIA_A_DIA.leveDaRetomadaKm : Infinity,
     semQualidade: pausa.faixa > 0,
     soLeves,
   });

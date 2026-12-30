@@ -26,7 +26,21 @@ type DadosDaEtapa = Pick<Respostas, 'nivel' | 'corridaMaisLongaKm' | 'historico'
 /** A corrida de que o plano parte, antes dos limites. Quem não corre só tem a marcada no app. */
 function corridaDePartida({ nivel, corridaMaisLongaKm, historico }: DadosDaEtapa): number {
   if (nivel !== 'naoPraticante') return corridaMaisLongaKm ?? 0;
-  return historico?.pausa?.km ?? historico?.maiorCorridaKm ?? 0;
+  return historico?.pausa?.km ?? historico?.maiorSemTetoKm ?? historico?.maiorCorridaKm ?? 0;
+}
+
+/**
+ * RN-122: o plano parte de uma leve contada sem o teto da volta, e de mais do que a maior marcada?
+ * Então o número não é uma corrida que a pessoa fez, e nenhum texto pode dizer que é. Corrigido à
+ * mão, deixa de ser.
+ */
+export function parteDeLeveSemTeto(dados: DadosDaEtapa): boolean {
+  const { nivel, corridaMaisLongaKm, historico } = dados;
+  if (!historico) return false;
+  if (nivel === 'naoPraticante') return corridaDePartida(dados) > historico.maiorCorridaKm;
+  return (
+    historico.partidaSemTetoKm !== undefined && historico.partidaSemTetoKm === corridaMaisLongaKm
+  );
 }
 
 function correPoucoDemais(dados: DadosDaEtapa): boolean {
@@ -52,7 +66,9 @@ export function etapaDaPartida(dados: DadosDaEtapa): number | null {
 export function tetoDaPartida(respostas: DadosDaPartida): number {
   const { nivel, distanciaKm, historico } = respostas;
   const { max } = LONGAO_INICIAL_KM[nivel];
-  const marcada = kmParaBaixo(historico?.maiorNaVoltaKm ?? historico?.maiorCorridaKm ?? 0);
+  const marcada = kmParaBaixo(
+    historico?.maiorNaVoltaKm ?? historico?.maiorSemTetoKm ?? historico?.maiorCorridaKm ?? 0,
+  );
   if (marcada <= max) return max;
   const pico = distanciaKm === null ? SEM_OBJETIVO.tetoKm[nivel] : picoDoPlano(respostas);
   return Math.max(max, Math.min(marcada, pico));
@@ -73,6 +89,18 @@ export function pontoDePartida(respostas: DadosDaPartida): Partida {
     etapa,
     longaoKm: limitar(kmParaBaixo(corridaDePartida(respostas)), min, tetoDaPartida(respostas)),
   };
+}
+
+/**
+ * O longão de que o plano parte como corrida feita, para os textos: se veio de uma leve sem o teto,
+ * no máximo a maior marcada (RN-122). Zero na corrida e caminhada.
+ */
+export function partidaReal(respostas: DadosDaPartida): number {
+  const { etapa, longaoKm } = pontoDePartida(respostas);
+  if (etapa !== null) return 0;
+  return parteDeLeveSemTeto(respostas)
+    ? Math.min(longaoKm, respostas.historico!.maiorCorridaKm)
+    : longaoKm;
 }
 
 /** RN-15 e RN-16: a corrida leve acompanha o longão, sem subir mais de 0,5 km por vez. */

@@ -179,7 +179,9 @@ const historico: Leitor<Historico> = comOpcionais(
     maiorCorridaKm: km,
     etapa: nulo(inteiro(1, 10)),
   }),
-  parcial<Pick<Historico, 'maiorNaVoltaKm' | 'pausa' | 'objetivo' | 'objetivoLongo'>>({
+  parcial<Omit<Historico, 'maiorCorridaKm' | 'etapa'>>({
+    maiorSemTetoKm: km,
+    partidaSemTetoKm: km,
     maiorNaVoltaKm: km,
     pausa: objeto<NonNullable<Historico['pausa']>>({
       dias: inteiro(0, 100_000),
@@ -298,7 +300,7 @@ const camposDoResumo: Campos<ResumoDoTreino> = {
 };
 const resumo = objeto<ResumoDoTreino>(camposDoResumo);
 
-const treino = objeto<Treino>({
+const treinoProposto: Leitor<Treino> = objeto<Omit<Treino, 'distanciaSemTetoKm'>>({
   ...camposDoResumo,
   data,
   etapa,
@@ -308,7 +310,12 @@ const treino = objeto<Treino>({
   passouPara: nulo(data),
 });
 
-const camposDaSemana = objeto<Omit<Semana, 'detalhadaEm' | 'leveSemTetoKm'>>({
+const treino: Leitor<Treino> = comOpcionais(
+  treinoProposto,
+  parcial<Pick<Treino, 'distanciaSemTetoKm'>>({ distanciaSemTetoKm: km }),
+);
+
+const camposDaSemana: Campos<Omit<Semana, 'detalhadaEm' | 'leveSemTetoKm'>> = {
   numero: inteiro(1, 10_000),
   inicio: data,
   fim: data,
@@ -324,14 +331,15 @@ const camposDaSemana = objeto<Omit<Semana, 'detalhadaEm' | 'leveSemTetoKm'>>({
   maisLeve: booleano,
   retomada: booleano,
   limiteRecusadoKm: nulo(km),
-});
+};
+/** O que o app põe sozinho num treino ou numa semana não entra pela proposta. */
 const semanaProposta: Leitor<Omit<Semana, 'detalhadaEm'>> = comOpcionais(
-  camposDaSemana,
+  objeto({ ...camposDaSemana, treinos: nulo(lista(treinoProposto)) }),
   parcial<Pick<Semana, 'leveSemTetoKm'>>({ leveSemTetoKm: km }),
 );
 const semana: Leitor<Semana> = comOpcionais(
-  semanaProposta,
-  parcial<Pick<Semana, 'detalhadaEm'>>({ detalhadaEm: data }),
+  objeto(camposDaSemana),
+  parcial<Pick<Semana, 'leveSemTetoKm' | 'detalhadaEm'>>({ leveSemTetoKm: km, detalhadaEm: data }),
 );
 
 const risco = variante<'motivo', Risco>('motivo', {
@@ -442,6 +450,7 @@ const ajuste = variante<'tipo', Ajuste>('tipo', {
   }),
 });
 
+type LongaoMenor = Extract<MotivoDoAjuste, { tipo: 'longaoMenor' }>;
 const motivo = variante<'tipo', MotivoDoAjuste>('tipo', {
   paradaLonga: objeto({ tipo: umDe('paradaLonga'), dias: inteiro(0, 100_000) }),
   voltaAosPoucos: objeto({
@@ -450,13 +459,10 @@ const motivo = variante<'tipo', MotivoDoAjuste>('tipo', {
     longaoKm: nulo(km),
     etapa: novo(etapa, null),
   }),
-  longaoMenor: objeto({
-    tipo: umDe('longaoMenor'),
-    data,
-    deKm: km,
-    paraKm: km,
-    maiorCorridaKm: km,
-  }),
+  longaoMenor: comOpcionais(
+    objeto({ tipo: umDe('longaoMenor'), data, deKm: km, paraKm: km, maiorCorridaKm: km }),
+    parcial<Pick<LongaoMenor, 'pelaLeveSemTeto'>>({ pelaLeveSemTeto: booleano }),
+  ),
   etapaRepetida: objeto({
     tipo: umDe('etapaRepetida'),
     feitas: inteiro(0, 100),
@@ -530,12 +536,15 @@ const emCurso = objeto<SemanaEmCurso>({
   virada: data,
   volta: nulo(data),
   medida: nulo(
-    objeto<MedidaDaSemana>({
-      faixa: inteiro(0, 3),
-      maiorCorridaKm: km,
-      maiorAntesDaPausaKm: nulo(km),
-      etapa: nulo(inteiro(1, 10)),
-    }),
+    comOpcionais(
+      objeto<Omit<MedidaDaSemana, 'maiorSemTetoKm'>>({
+        faixa: inteiro(0, 3),
+        maiorCorridaKm: km,
+        maiorAntesDaPausaKm: nulo(km),
+        etapa: nulo(inteiro(1, 10)),
+      }),
+      parcial<Pick<MedidaDaSemana, 'maiorSemTetoKm'>>({ maiorSemTetoKm: km }),
+    ),
   ),
   recusado: nulo(
     objeto<NonNullable<SemanaEmCurso['recusado']>>({

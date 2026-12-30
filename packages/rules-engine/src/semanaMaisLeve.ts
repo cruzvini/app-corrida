@@ -3,7 +3,7 @@ import { montarCaminhada, montarCorrida } from './blocos';
 import { kmParaBaixo, paraBaixo } from './numeros';
 import { CORRIDA_MINIMA_KM, ETAPAS, REPLANEJAR } from './parametros';
 import { nao, planoAtivo, type Resposta, sim, type Simulacao } from './simulacao';
-import { ehDeCorrida, indiceDaSemana, mudarTreino, podeMudar } from './treinos';
+import { ehDeCorrida, indiceDaSemana, mudarTreino, podeMudar, semTeto } from './treinos';
 import type { DataISO, Estado, MotivoDeRecusa, Plano, Respostas, Treino } from './tipos';
 
 /**
@@ -29,13 +29,17 @@ function maisLeve(treino: Treino, respostas: Respostas): Treino {
     if (principal!.vezes < ETAPAS[0]!.vezes) return treino;
     return mudarTreino(treino, montarCaminhada(1, paraBaixo(principal!.vezes * fracao)));
   }
-  const distanciaKm = Math.min(
-    treino.distanciaKm!,
-    Math.max(CORRIDA_MINIMA_KM, kmParaBaixo(treino.distanciaKm! * fracao)),
-  );
+  const reduzir = (km: number) =>
+    Math.min(km, Math.max(CORRIDA_MINIMA_KM, kmParaBaixo(km * fracao)));
+  const distanciaKm = reduzir(treino.distanciaKm!);
+  // Só o teto da volta é ignorado no limite do longão: esta redução conta (RN-122).
+  const semTetoKm = treino.distanciaSemTetoKm && reduzir(treino.distanciaSemTetoKm);
   const tipo = treino.tipo === 'longao' ? 'longao' : 'leve';
   if (distanciaKm === treino.distanciaKm && tipo === treino.tipo) return treino;
-  return mudarTreino(treino, montarCorrida({ tipo, distanciaKm, volumeKm: 0 }, respostas));
+  return mudarTreino(treino, {
+    ...montarCorrida({ tipo, distanciaKm, volumeKm: 0 }, respostas),
+    ...semTeto(semTetoKm, distanciaKm),
+  });
 }
 
 export function semanaMaisLeve(plano: Plano, hoje: DataISO): Resposta<Simulacao> {

@@ -55,6 +55,16 @@ export interface Historico {
    */
   readonly maiorCorridaKm: number;
   /**
+   * A mesma medida, com a leve que o teto da volta segurou valendo pela distância que teria sem ele
+   * (RN-122). É a que as regras usam; os textos citam `maiorCorridaKm`. Ausente quando são iguais.
+   */
+  readonly maiorSemTetoKm?: number;
+  /**
+   * O número preenchido em "Mudar o plano", se veio dessa leve e passa da maior marcada. Só vale
+   * enquanto `corridaMaisLongaKm` for ele: ver `parteDeLeveSemTeto`.
+   */
+  readonly partidaSemTetoKm?: number;
+  /**
    * Com `objetivo`: a mesma medida, nos 28 dias antes da segunda-feira em que os longões voltam. É
    * ela que levanta o teto (RN-15). Ausente em quem gravou o plano antes da regra.
    */
@@ -382,6 +392,11 @@ export interface Treino extends ResumoDoTreino {
   readonly data: DataISO;
   /** Prevista. Estimada na corrida e caminhada, nula em outra atividade. */
   readonly distanciaKm: number | null;
+  /**
+   * A distância que a leve teria sem o teto da volta: é por ela que o limite do longão a conta
+   * (RN-122). Ausente quando o teto não a segurou.
+   */
+  readonly distanciaSemTetoKm?: number;
   /** Estimada, menos na corrida e caminhada. Nula em outra atividade. */
   readonly duracaoMin: number | null;
   /** Etapa da RN-22, só na corrida e caminhada. */
@@ -508,7 +523,10 @@ export type MotivoDoAjuste =
       readonly data: DataISO;
       readonly deKm: number;
       readonly paraKm: number;
+      /** A que a pessoa correu de verdade. */
       readonly maiorCorridaKm: number;
+      /** O limite veio de uma leve contada sem o teto: `maiorCorridaKm` não o explica (RN-122). */
+      readonly pelaLeveSemTeto?: boolean;
     }
   | { readonly tipo: 'etapaRepetida'; readonly feitas: number; readonly total: number }
   /** Vem junto de outro motivo: o RK-1 surgiu. */
@@ -881,7 +899,9 @@ export interface MedidaDaSemana {
   /** Pausa: 0 nenhuma, 1 de 7 dias, 2 de 14, 3 de 28 ou mais. */
   readonly faixa: number;
   readonly maiorCorridaKm: number;
-  /** Só na faixa 2: a maior corrida marcada como feita. */
+  /** Com a leve da volta contada sem o teto: é a que limita o longão (RN-122). Ausente se igual. */
+  readonly maiorSemTetoKm?: number;
+  /** Só na faixa 2: a maior corrida marcada como feita, também sem o teto. */
   readonly maiorAntesDaPausaKm: number | null;
   readonly etapa: number | null;
 }

@@ -7,7 +7,7 @@ import { ehDeEntrada, pertoDoObjetivo } from './dias';
 import { passoMaximo } from './estrutura';
 import { metros } from './numeros';
 import { paceAceito } from './pace';
-import { ATIVIDADES, SEMANA } from './parametros';
+import { ATIVIDADES, LEVE, SEMANA } from './parametros';
 import { pontoDePartida, tetoDaPartida } from './partida';
 import { ehPuxado, ehQualidade } from './semana';
 import { agrupar, ativo, ehDeCorrida, iguais } from './treinos';
@@ -203,6 +203,21 @@ function partidaErrada({ semanas, respostas }: Plano, jaAcabou: JaAcabou): Incoe
     if (longaoKm !== null || puxado) falhas.push({ item: 8, semana: numero, data: inicio });
   }
   return falhas;
+}
+
+/**
+ * RN-124: a leve sem o teto da volta limita o longão, então a de uma proposta não pode ser menor que a
+ * leve da semana nem maior que a do nível. Plano salvo não passa por aqui, e abre como está (RN-115).
+ */
+export function leveSemTetoErrada(
+  semanas: readonly Semana[],
+  { nivel }: Pick<Respostas, 'nivel'>,
+): boolean {
+  return semanas.some(
+    ({ leveKm, leveSemTetoKm }) =>
+      leveSemTetoKm !== undefined &&
+      (leveSemTetoKm < leveKm || leveSemTetoKm > LEVE.maximoKm[nivel]),
+  );
 }
 
 /**
