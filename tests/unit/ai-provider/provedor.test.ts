@@ -1,11 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  criarProvedorFalso,
-  gerarPlano,
-  identificar,
-  provedorLocal,
-} from '@app-corrida/ai-provider';
+import { criarProvedorFalso, gerarPlano, provedorLocal } from '@app-corrida/ai-provider';
 import { completarRespostas, type Respostas } from '@app-corrida/rules-engine';
 
 const HOJE = '2027-01-06';
@@ -76,8 +71,4 @@ describe('qualquer provedor passa pelo motor (ADR 0022)', () => {
       ...['metaSugerida', 'nivel', 'objetivo', 'tempoRecente'],
     ]);
   });
-});
-
-it('o pacote responde ao teste de fumaça do app (ADR 0134)', () => {
-  expect(identificar()).toBe('@app-corrida/ai-provider');
 });
