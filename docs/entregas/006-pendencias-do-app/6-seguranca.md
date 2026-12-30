@@ -1,11 +1,59 @@
 # 6. Segurança: pendências do app
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-30
 - **Etapa do SDLC:** segurança
-- **Código analisado:** `34290b1..33a700c`, 15 commits, nenhum enviado ao GitHub
+- **Código analisado:** rodada 2, `84a902a..2b9a21d`, 11 commits; rodada 1, `34290b1..33a700c`, 15 commits
 
-## Resultado
+## Rodada 2
+
+**Nenhuma vulnerabilidade, e nada nos commits impede o push.** Não achei segredo nem dado pessoal real. A P-610 está corrigida. Abri a P-615, baixa: outros números da proposta continuam sem conferência, e ela também não é explorável hoje.
+
+### O que vai para o repositório público
+
+| Item | Resultado | Prova |
+|---|---|---|
+| Segredo | passa | Gitleaks 8.30.1, com o hash da CI: nada nos 11 commits, nem de `origin/main` até `2b9a21d`. Busca por padrão no texto de cada um dos 11 também |
+| `textos-da-rodada-2.png` | passa | Uma versão só. Vista inteira: telas do app com o cenário de teste (Avançado, 34 anos, 12 de julho), sem nome, e-mail ou comentário. O arquivo só tem a imagem, sem texto, EXIF nem data |
+| Docs e testes | passa | Todas as datas completas acrescentadas são de 2027. Sem e-mail, endereço de rede ou caminho de computador |
+| Autor e mensagens | passa | Só endereço `noreply` |
+
+### Dados novos
+
+| Campo | Onde fica | Para que serve |
+|---|---|---|
+| `distanciaSemTetoKm` | treino do plano salvo | limite do longão (RN-122) |
+| `maiorSemTetoKm` | histórico das respostas e medida da semana | o mesmo limite, na virada e em "Mudar o plano" |
+| `partidaSemTetoKm` | histórico das respostas | não dizer que a pessoa correu o que não correu |
+| `pelaLeveSemTeto` | motivo do ajuste | escolher a frase do aviso |
+
+Todos têm uso e são calculados pelo motor: a pessoa não informa nada a mais. Ficam dentro do estado que o app já salvava, então o modelo de ameaças da rodada 1 e a exclusão não mudam.
+
+### O que foi verificado no app
+
+| Área | Resultado | Prova |
+|---|---|---|
+| P-610 (RN-124) | corrigida | O teste da CA-170 passa: 0, 4,5, 11,5 e 1.000 km recusados numa leve de 5. Nos quatro níveis, -1, texto, nulo, NaN e 1 bilhão também são recusados |
+| `distanciaSemTetoKm` vinda do provedor | passa | É descartada na leitura e recalculada pela semana. Com 1.000 em todos os treinos, o plano sai igual ao normal |
+| Leitura do que está salvo | passa | Estraguei 3.000 cópias de cinco estados, só nos campos novos e em `leveSemTetoKm`. 1.485 recusadas e 1.515 abertas, nenhuma com valor fora do formato. As abertas aguentaram 11 dias de uso, data nova e semana mais leve, sem travar, e nenhum treino passou de 21 km |
+| Valor absurdo, mas no formato | passa | Em 10 das 1.515, o plano novo foi recusado porque a corrida mais longa saiu da faixa aceita. É a validação funcionando |
+| Log, erro, URL, rede, permissões e CI | passa | Nada novo no diff |
+| Dependências | passa | `package.json` e lock não mudaram. `npm audit --omit=dev`: os mesmos 27 avisos (1 crítico, 3 altos), na [P-96 da 001](../001-meu-plano-no-celular/pendencias.md) |
+
+### P-615 (baixa): a leve e o volume da proposta não são conferidos
+
+A RN-124 confere só a leve sem o teto. Nas semanas ainda sem treinos, a proposta pode trazer `leveKm: 1000`: o motor aceita, e, quando a semana chega, o app monta **leves de 1.000 km**. Medido no Iniciante, no Intermediário e no Avançado. Já era assim antes desta entrega.
+
+**Não é explorável hoje**, pelo mesmo motivo da P-610: o único provedor é o local, sem rede. O risco é aceito até existir um provedor de IA ou de rede. Caminho e correção em [`pendencias.md`](pendencias.md).
+
+P-611 a P-614 não têm efeito em segurança.
+
+### Não verificado
+
+- iPhone, Android e Expo Go de verdade.
+- Os commits feitos depois de `2b9a21d`: este parecer e os do Tech Lead. A CI só os confere depois do push; antes dele, vale repetir a busca de segredo.
+
+## Resultado da rodada 1
 
 **Nenhuma vulnerabilidade, e nada nos 15 commits impede o push.** Não achei segredo nem dado pessoal real, nem no estado final nem nas versões do meio. Abri uma pendência baixa, a P-610, que só passa a importar quando um provedor de fora propuser planos.
 

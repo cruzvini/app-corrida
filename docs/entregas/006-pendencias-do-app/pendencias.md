@@ -14,11 +14,12 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-607 | 1 | QA | Produto, depois Desenvolvedor | **Média** | Depois de um objetivo acima de 30 km, quem perde ou adia o primeiro longão da volta fica com longões de 5,5 km, e o plano de 42,2 km não passa de 8,5. Na `main`, 12 e 19,5 (RN-112 e RN-113) | Aberta, decidida na rodada 2: no limite do longão, a leve conta sem o teto (RN-122, CA-162 a CA-166). Textos na `2-ux.md`, rodada 2 (UX-101 a UX-106, UX-108 e UX-109). Código e testes prontos, com os longões iguais aos da `main`. Conferida pelo QA. Fecha no fim da rodada |
 | P-608 | 1 | QA | Design | Baixa | Com letra acima de 200%, "Não feito" pode ficar fora da vista depois de "Não vou fazer" (CA-160) | Aberta, decidida na rodada 2: limite aceito, sem código. "Não feito" garantido até 215%, e a confirmação até 300% (DS-70). Fecha no fim da rodada |
 | P-609 | 1 | QA | Desenvolvedor | Baixa | No dia do objetivo, já feito, "Mudar o plano" diz que o plano continua, e a prévia recusa por plano concluído (RN-80). Igual na `main` | Aberta, para depois da entrega |
-| P-610 | 1 | Segurança | Desenvolvedor | Baixa | A proposta de um provedor traz `leveSemTetoKm` sem conferência com a leve da semana. Hoje não é explorável: o único provedor é o local | Aberta, entra na rodada 2: a proposta é recusada fora dos limites (RN-124, CA-170). Código e testes prontos. Conferida pelo QA. Fecha no fim da rodada |
+| P-610 | 1 | Segurança | Desenvolvedor | Baixa | A proposta de um provedor traz `leveSemTetoKm` sem conferência com a leve da semana. Hoje não é explorável: o único provedor é o local | Aberta, entra na rodada 2: a proposta é recusada fora dos limites (RN-124, CA-170). Código e testes prontos. Conferida pelo QA e por Segurança. Fecha no fim da rodada |
 | P-611 | 2 | UX | UX | Baixa | O aviso de salto do longão (RK-7) diz "maior que qualquer corrida das 4 semanas antes dele", mas a conta deixa o objetivo de fora | Aberta, para depois da entrega. Já existia |
 | P-612 | 2 | Design | UX | Baixa | Ao recomeçar o plano, a prévia dirá "o primeiro longão é de 11 km, a partir do que você já corre" a quem correu 5 (RN-122) | Aberta, texto decidido na rodada 2: `2-ux.md`, "Prévia de recomeçar o plano" (UX-108 e UX-109). Código e testes prontos. Conferida pelo QA. Fecha no fim da rodada |
 | P-613 | 2 | Desenvolvedor | UX | Baixa | Depois de desfazer o ajuste, a diferença do salto do longão (RK-7) não aparece em nenhuma tela; e, com dois longões, a frase do segundo diz "qualquer corrida" sem contar o primeiro | Aberta, para depois da entrega. Já era assim antes da RN-122 |
 | P-614 | 2 | QA | Desenvolvedor | Baixa | Avançado de 60 anos ou mais que perde os dois primeiros longões da volta de 21,1 km fica com leves até 2 km menores que as da `main` até o objetivo (RN-113). Os longões são iguais | Aberta, para depois da entrega. Errava mais na rodada 1 |
+| P-615 | 2 | Segurança | Produto, depois Desenvolvedor | Baixa | A proposta de um provedor traz `leveKm` e `volumeKm` sem conferência nas semanas ainda sem treinos: com `leveKm: 1000`, o app monta leves de 1.000 km. Hoje não é explorável: o único provedor é o local | Aberta, para depois da entrega. Já existia. Resolver antes do primeiro provedor de IA ou de rede |
 
 ## Detalhes
 
@@ -183,6 +184,17 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - Em casos raros, passa para os longões, porque a leve menor vira a maior corrida dos 28 dias. Aconteceu em 2 de 252 combinações de longões perdidos, ao perder os seis primeiros (9,5 km no lugar de 10 ou menos), e em 4 de 2.800 pessoas sorteadas. Nestas, 3 perderam 0,5 km, e uma ficou com até 9,5 km, no lugar de 18,5, depois de duas paradas e de mais um longão perdido. Em outra rodada, de 2.000, trocar o número de corridas fez o plano partir de 7,5 km, no lugar de 9.
 - Por que é baixa: exige Avançado ou Intermediário de 60 anos ou mais e dois longões perdidos seguidos, ou uma parada na volta. Erra para o lado leve, e os longões quase sempre são os certos.
 - Sugestão: a descarga e o polimento depois de uma semana com teto guardarem também a leve que teriam sem ele.
+
+### P-615: `leveKm` e `volumeKm` da proposta não são conferidos
+
+- Caminho: `lerProposta` (`leitura.ts`) aceita de 0 a 1.000; `incoerencias` (`coerencia.ts`) só olha os treinos já montados, e não os números da semana; `conteudoDaCorrida` (`semana.ts`) monta a leve com `leveKm` quando a semana chega.
+- Passos: Iniciante, 21,1 km, 4 corridas, proposta com as duas primeiras semanas certas e `leveKm: 1000` nas outras. Abrir o app todos os dias.
+- Obtido: a proposta é aceita, e da 3ª semana em diante há leves de 1.000 km, com longão de 3,5. O mesmo no Intermediário e no Avançado. No Não praticante, a etapa define o treino, e nada muda. Com `leveKm: 0`, os longões e as leves encolhem.
+- `volumeKm: 1000` também é aceito, e não mudou a distância de nenhum treino no teste.
+- Caso menor: `leveSemTetoKm` no máximo do nível é aceito também fora da volta. Quem perde os longões deixa de ter o limite da RN-39, até o que o plano já previa: 5 km no lugar de 3, no Iniciante.
+- Esperado: requisito permanente 7, resposta de provedor validada antes do uso.
+- Por que é baixa: não há provedor de fora, e o provedor local não gera esses números. Com um provedor de IA, a severidade sobe, porque a distância errada chega à pessoa como treino.
+- Correção proposta: Produto estender a RN-124 a toda semana da proposta: leve maior que zero e até o máximo do nível, nunca acima do longão; volume compatível com as corridas; e leve sem o teto só nas semanas da volta. Desenvolvedor aplica em `montarPlano`, sem conferir plano salvo (RN-115), com teste.
 
 <!--
 ### P-01: título
