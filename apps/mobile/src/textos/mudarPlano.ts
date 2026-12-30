@@ -120,11 +120,14 @@ export function apoioDoRecomeco(
   {
     diasParado,
     jaCaminhava,
+    parteDoQueCorre = true,
   }: {
     /** 28 dias ou mais sem correr, e a pessoa não disse outra corrida. Senão, nulo. */
     readonly diasParado: number | null;
     /** O plano de agora já está na corrida e caminhada. */
     readonly jaCaminhava: boolean;
+    /** Falso se o número veio de uma leve contada sem o teto da volta (RN-122). */
+    readonly parteDoQueCorre?: boolean;
   },
 ): string {
   if (antesDoInicio) return 'O plano ainda não começou.';
@@ -133,7 +136,7 @@ export function apoioDoRecomeco(
     diasParado !== null
       ? `${contagem}, com treinos leves, porque faz ${contar(diasParado, 'dia')} que você não corre.`
       : parteDe.longaoKm !== null
-        ? `${contagem}, mas você não volta do zero: o primeiro longão é de ${distancia(parteDe.longaoKm)}, a partir do que você já corre.`
+        ? `${contagem}, mas você não volta do zero: o primeiro longão é de ${distancia(parteDe.longaoKm)}${parteDoQueCorre ? ', a partir do que você já corre' : ''}.`
         : jaCaminhava
           ? `${contagem}, mas você não volta do zero: segue da etapa em que está.`
           : `${contagem}, com corrida e caminhada.`;

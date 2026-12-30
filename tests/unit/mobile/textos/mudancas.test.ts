@@ -414,6 +414,27 @@ describe('avisos do Hoje', () => {
     );
   });
 
+  test('UX-101 e UX-102: o texto novo só vale para o limite que veio de uma leve sem o teto', () => {
+    const daLeve = { ...longaoMenor, deKm: 18, paraKm: 12, maiorCorridaKm: 5 };
+    const nenhum = 'Você não marcou nenhum longão desse tamanho nas últimas 4 semanas';
+    expect(aviso([{ ...daLeve, pelaLeveSemTeto: true }]).texto).toBe(
+      `Passou de 18 para 12 km. ${nenhum}, então ele volta por uma distância menor.`,
+    );
+    // Depois do motivo da pausa, a frase diz qual longão é.
+    const comPausa = aviso([
+      { tipo: 'voltaAosPoucos', dias: 7, longaoKm: null, etapa: null },
+      { ...daLeve, pelaLeveSemTeto: true },
+    ]);
+    expect(comPausa).toMatchObject({
+      titulo: 'Semana para voltar aos poucos',
+      texto: `Faz 7 dias desde a sua última corrida. Esta semana fica sem treino forte. O longão de domingo passou de 18 para 12 km. ${nenhum}, então ele volta por uma distância menor.`,
+    });
+    // Registro salvo antes da regra não diz de onde veio, e abre com o texto que tinha.
+    expect(aviso([daLeve]).texto).toContain(
+      'A sua maior corrida das últimas 4 semanas foi de 5 km',
+    );
+  });
+
   test('longão menor, com prazo curto junto', () => {
     const juntos = aviso([{ tipo: 'prazoCurto', data: '2027-03-14' }, longaoMenor], {
       temPendentes: true,

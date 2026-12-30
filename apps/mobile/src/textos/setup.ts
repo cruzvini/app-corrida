@@ -2,6 +2,7 @@
 import {
   ATIVIDADES,
   diaDaSemana,
+  parteDeLeveSemTeto,
   somarDias,
   type AtividadesPorSemana,
   type CampoDoSetup,
@@ -192,6 +193,20 @@ export function notaDoPrimeiroLongao(
   return `${primeiro} Correr ${vez} uma vez não é o mesmo que correr ${vez} toda semana.`;
 }
 
+/**
+ * O número veio de uma leve contada sem o teto da volta: a nota conta a maior de verdade e por que o
+ * plano parte de mais (RN-122). Nula sem corrida marcada para citar.
+ */
+function notaDaLeveSemTeto(informadaKm: number, historico: Historico): string | null {
+  const { maiorCorridaKm, pausa } = historico;
+  if (maiorCorridaKm === 0) return null;
+  const maior = `Sem contar o último objetivo, a maior que você marcou nas últimas 4${NBSP}semanas foi de ${distancia(maiorCorridaKm)}. As leves ficam menores depois dele`;
+  const parte = `plano parte de ${distancia(informadaKm)}`;
+  return pausa?.km === informadaKm
+    ? `${maior}. O ${parte}: não conta essa redução, mas desconta os ${contar(pausa.dias, 'dia')} sem correr. Se correu nesse tempo ou quer partir de menos, corrija.`
+    : `${maior}, e o ${parte}, sem essa redução. Para partir de menos, corrija.`;
+}
+
 /** Embaixo de "Sua corrida hoje", no resumo e em "Mudar o plano" (RN-15, RN-40 e RN-46). */
 export function notaDaCorrida({
   informadaKm,
@@ -199,6 +214,7 @@ export function notaDaCorrida({
   historico,
   marcada,
   comObjetivoFeito,
+  semTeto = false,
   depoisDaRecuperacao = false,
 }: {
   informadaKm: number | null;
@@ -208,6 +224,8 @@ export function notaDaCorrida({
   marcada: boolean;
   /** O objetivo foi feito nas últimas 4 semanas, e não conta como a maior. */
   comObjetivoFeito: boolean;
+  /** O número veio de uma leve contada sem o teto da volta (RN-122). */
+  semTeto?: boolean;
   /** O plano começa pela recuperação de um objetivo acima de 10 km. */
   depoisDaRecuperacao?: boolean;
 }): string | null {
@@ -217,6 +235,9 @@ export function notaDaCorrida({
     partes.push(
       `Faz ${contar(pausa.dias, 'dia')} que você não corre. Por isso o plano volta uma etapa.`,
     );
+  } else if (semTeto) {
+    const nota = notaDaLeveSemTeto(informadaKm!, historico!);
+    if (nota) partes.push(nota);
   } else if (pausa?.km != null && informadaKm === pausa.km) {
     partes.push(
       `A sua maior corrida marcada foi de ${distancia(historico!.maiorCorridaKm)}, mas faz ${contar(pausa.dias, 'dia')} que você não corre. Por isso o plano parte de ${distancia(pausa.km)}. Se correu nesse tempo, corrija.`,
@@ -263,17 +284,23 @@ export function objetivoEmTexto({
   return `${distancia(distanciaKm)} em ${metaSegundos === null ? 'menos tempo' : tempo(metaSegundos)}`;
 }
 
-/** "Iniciante, corrida mais longa de 5 km, 34 anos". */
-export function corridaDeHoje({
-  nivel,
-  corridaMaisLongaKm,
-  idade,
-}: Pick<Respostas, 'nivel' | 'corridaMaisLongaKm' | 'idade'>): string {
+/**
+ * "Iniciante, corrida mais longa de 5 km, 34 anos". Ou "plano a partir de 11 km", se a pessoa não
+ * correu o número (RN-122).
+ */
+export function corridaDeHoje(
+  respostas: Pick<Respostas, 'nivel' | 'corridaMaisLongaKm' | 'idade'> &
+    Partial<Pick<Respostas, 'historico'>>,
+): string {
+  const { nivel, corridaMaisLongaKm, idade, historico = null } = respostas;
+  const oQue = parteDeLeveSemTeto({ nivel, corridaMaisLongaKm, historico })
+    ? 'plano a partir de'
+    : 'corrida mais longa de';
   const partes = [NOME_DO_NIVEL[nivel]];
   if (corridaMaisLongaKm !== null) {
     partes.push(
       corridaMaisLongaKm > 0
-        ? `corrida mais longa de ${distancia(corridaMaisLongaKm)}`
+        ? `${oQue} ${distancia(corridaMaisLongaKm)}`
         : `sem corrida nas últimas 4${NBSP}semanas`,
     );
   }

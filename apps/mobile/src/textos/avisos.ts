@@ -97,6 +97,14 @@ function fraseDosLongoes(
     `${comeco} ${deParaKm(primeiro)}`,
     ...outros.map((outro) => `e o de ${dia(outro.data)}, ${deParaKm(outro)}`),
   ].join(', ');
+  // Os 5 km que a pessoa correu não explicam os 12, e os 11 da conta ela não correu (RN-122).
+  if (primeiro.pelaLeveSemTeto) {
+    const eles =
+      outros.length === 0
+        ? 'ele volta por uma distância menor'
+        : 'eles voltam por distâncias menores';
+    return `${passaram}. Você não marcou nenhum longão desse tamanho nas últimas 4${NBSP}semanas, então ${eles}.`;
+  }
   return `${passaram}. A sua maior corrida das últimas 4${NBSP}semanas foi de ${distancia(primeiro.maiorCorridaKm)}, e um salto grande aumenta o risco de lesão.`;
 }
 
