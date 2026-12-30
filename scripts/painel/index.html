@@ -1,0 +1,184 @@
+<meta name="dash-one-writer" />
+<meta name="dash-form" content="dashboard" />
+<link rel="stylesheet" href="fontes.css" />
+<link rel="stylesheet" href="painel.css" />
+
+<div class="lr" lang="pt-BR">
+  <header class="lr-topo">
+    <div class="lr-largura">
+      <div class="lr-cabeca">
+        <h1 class="lr-h1" id="titulo">Live Run</h1>
+        <div class="lr-acoes">
+          <button type="button" class="lr-botao lr-botao-escuro lr-atualizar">Atualizar</button>
+          <a class="lr-botao" href="https://trello.com/b/CTSU0zLf">Abrir o Trello</a>
+        </div>
+      </div>
+      <p class="lr-frase" id="agora">
+        O projeto está na etapa
+        <b data-draw="valor" data-source="resumo" data-field="etapa" data-row="0">—</b> de
+        <b data-draw="valor" data-source="resumo" data-field="etapas" data-row="0">—</b>,
+        <b data-draw="valor" data-source="resumo" data-field="etapa_nome" data-row="0">—</b
+        ><span class="lr-com-cards" hidden
+          >, com
+          <b data-draw="valor" data-source="resumo" data-field="etapa_feitos" data-row="0">—</b> de
+          <b data-draw="valor" data-source="resumo" data-field="etapa_cards" data-row="0">—</b>
+          cards prontos</span
+        >.
+      </p>
+      <div class="lr-percurso">
+        <div class="lr-pista-caixa" id="pista" data-embeddable>
+          <div class="lr-pista dash-skeleton" data-draw="pista" data-source="etapas"></div>
+          <div class="lr-centro">
+            <p class="lr-centro-numero">
+              <span data-draw="valor" data-source="resumo" data-field="etapas_feitas" data-row="0"
+                >—</span
+              >
+              de
+              <span data-draw="valor" data-source="resumo" data-field="etapas" data-row="0">—</span>
+            </p>
+            <p class="lr-centro-nome">etapas concluídas</p>
+          </div>
+        </div>
+        <ol
+          class="lr-etapas dash-skeleton"
+          id="etapas"
+          data-draw="etapas"
+          data-source="etapas"
+          aria-label="Etapas do projeto"
+        ></ol>
+      </div>
+    </div>
+  </header>
+
+  <section class="lr-atencao" id="atencao" hidden>
+    <div class="lr-largura lr-atencao-grade">
+      <h2 class="lr-h2">Pede atenção</h2>
+      <ul class="lr-avisos" data-draw="avisos" data-source="atencao"></ul>
+    </div>
+  </section>
+
+  <main class="lr-largura lr-corpo">
+    <section id="board">
+      <div class="lr-barra">
+        <h2 class="lr-h2">Board</h2>
+        <input
+          class="lr-busca"
+          id="busca"
+          type="search"
+          placeholder="Buscar card"
+          aria-label="Buscar card por nome, número ou descrição"
+        />
+        <div
+          class="lr-filtros"
+          role="group"
+          aria-label="Filtrar por etiqueta"
+          data-draw="etiquetas"
+          data-source="cards"
+        ></div>
+      </div>
+      <div class="lr-colunas">
+        <section class="lr-coluna" id="em-andamento">
+          <h3 class="lr-h3">
+            Em andamento
+            <span class="lr-conta" data-draw="conta" data-lista="Em andamento"></span>
+          </h3>
+          <div
+            class="lr-cards dash-skeleton"
+            data-draw="coluna"
+            data-lista="Em andamento"
+            data-source="cards"
+          ></div>
+        </section>
+        <section class="lr-coluna" id="revisao">
+          <h3 class="lr-h3">
+            Revisão <span class="lr-conta" data-draw="conta" data-lista="Revisão"></span>
+          </h3>
+          <div
+            class="lr-cards dash-skeleton"
+            data-draw="coluna"
+            data-lista="Revisão"
+            data-source="cards"
+          ></div>
+        </section>
+        <section class="lr-coluna" id="backlog">
+          <h3 class="lr-h3">
+            Backlog <span class="lr-conta" data-draw="conta" data-lista="Backlog"></span>
+          </h3>
+          <div
+            class="lr-cards dash-skeleton"
+            data-draw="coluna"
+            data-lista="Backlog"
+            data-source="cards"
+          ></div>
+        </section>
+        <section class="lr-coluna" id="concluido">
+          <h3 class="lr-h3">
+            Concluído <span class="lr-conta" data-draw="conta" data-lista="Concluído"></span>
+          </h3>
+          <div
+            class="lr-cards dash-skeleton"
+            data-draw="coluna"
+            data-lista="Concluído"
+            data-source="cards concluidos"
+          ></div>
+        </section>
+        <section class="lr-coluna lr-outras" id="outras-listas" hidden>
+          <h3 class="lr-h3">Outras listas</h3>
+          <div class="lr-cards" data-draw="coluna" data-lista="*" data-source="cards"></div>
+        </section>
+      </div>
+    </section>
+
+    <div class="lr-dupla">
+      <section id="ritmo">
+        <h2 class="lr-h2">Ritmo</h2>
+        <dl class="lr-numeros">
+          <div>
+            <dt>concluídos</dt>
+            <dd data-draw="valor" data-source="resumo" data-field="concluidos" data-row="0">—</dd>
+          </div>
+          <div>
+            <dt>nos últimos 7 dias</dt>
+            <dd data-draw="valor" data-source="resumo" data-field="ultimos_7" data-row="0">—</dd>
+          </div>
+          <div>
+            <dt>nos 7 dias anteriores</dt>
+            <dd data-draw="valor" data-source="resumo" data-field="anteriores_7" data-row="0">—</dd>
+          </div>
+          <div>
+            <dt>em aberto</dt>
+            <dd data-draw="valor" data-source="resumo" data-field="abertos" data-row="0">—</dd>
+          </div>
+        </dl>
+        <div id="semanas" data-embeddable>
+          <h3 class="lr-h3">Cards concluídos por semana</h3>
+          <div class="lr-grafico dash-skeleton" data-draw="semanas" data-source="semanas"></div>
+        </div>
+        <details class="lr-tabela">
+          <summary>Ver em tabela</summary>
+          <table data-source="semanas" data-row-key="semana">
+            <thead>
+              <tr>
+                <th data-field="semana">Semana de</th>
+                <th data-field="cards">Cards</th>
+                <th data-field="titulos">Quais</th>
+              </tr>
+            </thead>
+            <tbody data-draw="tabela"></tbody>
+          </table>
+        </details>
+      </section>
+
+      <section id="novidades">
+        <h2 class="lr-h2">O que mudou</h2>
+        <div class="lr-feed dash-skeleton" data-draw="feed" data-source="feed"></div>
+        <button type="button" class="lr-botao lr-botao-claro lr-mais-feed" hidden>
+          Mostrar mais
+        </button>
+      </section>
+    </div>
+  </main>
+</div>
+
+<script src="dados.js"></script>
+<script src="painel.js"></script>

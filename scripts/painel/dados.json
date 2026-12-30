@@ -1,0 +1,50 @@
+{
+  "dash/meta": { "title": "Painel do Live Run", "lang": "pt-BR" },
+  "datasets/cards": {
+    "title": "Cards do board",
+    "description": "Todos os cards abertos do board App corrida live run, por lista.",
+    "link": "https://trello.com/b/CTSU0zLf/app-corrida-live-run",
+    "source": {
+      "kind": "call",
+      "connector": "Trello",
+      "tool": "trelloReadCard",
+      "args": {
+        "action": "list_by_board",
+        "boardIdOrUrl": "https://trello.com/b/CTSU0zLf",
+        "limit": 50
+      }
+    }
+  },
+  "datasets/movimentos": {
+    "title": "Passagens entre listas",
+    "description": "Quando cada card mudou de lista no board.",
+    "link": "https://trello.com/b/CTSU0zLf/app-corrida-live-run",
+    "source": {
+      "kind": "call",
+      "connector": "Trello",
+      "tool": "trelloReadBoard",
+      "args": {
+        "action": "list_activity",
+        "boardId": "https://trello.com/b/CTSU0zLf",
+        "type": ["MOVE_CARD"],
+        "limit": 100
+      }
+    }
+  },
+  "datasets/novidades": {
+    "title": "Novidades do board",
+    "description": "Cards criados, movidos e comentados, do mais novo ao mais antigo.",
+    "link": "https://trello.com/b/CTSU0zLf/app-corrida-live-run",
+    "source": {
+      "kind": "call",
+      "connector": "Trello",
+      "tool": "trelloReadBoard",
+      "args": {
+        "action": "list_activity",
+        "boardId": "https://trello.com/b/CTSU0zLf",
+        "type": ["CREATE_CARD", "MOVE_CARD", "COMMENT"],
+        "limit": 60
+      }
+    }
+  }
+}
