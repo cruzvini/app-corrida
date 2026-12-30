@@ -20,7 +20,7 @@ Os dois motores viveram as mesmas ações, e comparei os longões das semanas e 
 | Plano mudado duas vezes, a primeira em cada dia da semana antes da volta e das duas seguintes: 1.680 casos | só difere quem muda antes da volta e depois **baixa o nível** para Iniciante: 7,5 ou 6 km, no lugar de 11. É a RN-123: na `main`, os 11 vinham da leve que a P-602 corrigiu |
 | Todas as combinações de longões perdidos nas seis primeiras semanas, e sete de semanas perdidas: 1.680 casos | aos 34 anos, longões e leves iguais. Aos 62, só o Avançado difere: P-614 |
 
-- **Nunca infla:** nenhum longão nem leve ficou maior que o da `main`.
+- **Não infla:** com as mesmas mudanças, nenhum longão nem leve ficou maior que o da `main`. Em um dos 6 casos da RN-123, "Desfazer" pegou outra mudança em cada motor, e os planos ficaram com datas diferentes.
 - **Quem atualiza o app no meio da volta** com um plano da `main` continua com os mesmos longões.
 
 ### O que o Desenvolvedor declarou
@@ -42,7 +42,7 @@ Os dois motores viveram as mesmas ações, e comparei os longões das semanas e 
 | CA-165, UX-103, UX-104, UX-108, UX-109 | navegador, com 11, "11,0", 5, "5,5", "5.5", vazio, 0 e 999 no campo | passa |
 | CA-167, CA-168 | navegador e suíte; conferência nova nas pessoas sorteadas | passa |
 | CA-169, CA-170 | suíte | passa |
-| UX-101, UX-102, UX-106 | mil pessoas: nenhum aviso cita corrida não feita nem nega uma feita | passa |
+| UX-101, UX-102, UX-106 | mil pessoas: nenhum aviso cita a leve sem o teto como corrida feita nem nega uma feita. Só 25 deles eram do texto novo | passa |
 | UX-105 | navegador e suíte | passa, com a P-613 |
 | UX-107, DS-70, DS-72 | nenhum código de tela ou rolagem mudou; as medidas são do Design | não repeti |
 
