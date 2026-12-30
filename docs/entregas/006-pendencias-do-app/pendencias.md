@@ -14,6 +14,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-607 | 1 | QA | Produto, depois Desenvolvedor | **Média** | Depois de um objetivo acima de 30 km, quem perde ou adia o primeiro longão da volta fica com longões de 5,5 km, e o plano de 42,2 km não passa de 8,5. Na `main`, 12 e 19,5 (RN-112 e RN-113) | Aberta |
 | P-608 | 1 | QA | Design | Baixa | Com letra acima de 200%, "Não feito" pode ficar fora da vista depois de "Não vou fazer" (CA-160) | Aberta |
 | P-609 | 1 | QA | Desenvolvedor | Baixa | No dia do objetivo, já feito, "Mudar o plano" diz que o plano continua, e a prévia recusa por plano concluído (RN-80). Igual na `main` | Aberta, para depois da entrega |
+| P-610 | 1 | Segurança | Desenvolvedor | Baixa | A proposta de um provedor traz `leveSemTetoKm` sem conferência com a leve da semana. Hoje não é explorável: o único provedor é o local | Aberta. Risco aceito até existir provedor de IA ou de rede |
 
 ## Detalhes
 
@@ -120,6 +121,16 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - Obtido: a edição diz que o plano continua, e a prévia recusa com `planoConcluido`. Nada muda no plano.
 - Esperado (RN-80): a edição e a prévia dizem o mesmo.
 - Achado no motor; não abri a tela. É igual na `main`.
+
+### P-610: `leveSemTetoKm` da proposta não é conferida
+
+- Caminho: `lerProposta` (`leitura.ts`) aceita de 0 a 1.000; `montarPlano` (`plano.ts`) e `incoerencias` (`coerencia.ts`) não olham o campo; `pontoDepoisDe` (`estrutura.ts`) e `pontoDeContinuar` (`mudarData.ts`) continuam a carga a partir dele.
+- Passos: Avançado, 5 corridas, 42,2 km em 10/10/2027, proposta com `leveSemTetoKm: 0` em todas as semanas. Em 21/04, mudar a data para 17/10.
+- Obtido: a proposta é aceita. Depois da mudança, as leves são de 0,5, 1 e 1,5 km, no lugar de 11.
+- Esperado: requisito permanente 7, resposta de provedor validada antes do uso.
+- Por que é baixa: não há provedor de fora, o erro é para o lado leve e aparece na prévia. Valor alto não passa da leve normal.
+- Correção proposta: recusar como incoerente a semana com `leveSemTetoKm` menor que `leveKm`, com teste. Pode ir junto do que Produto já deixou para esse provedor: conferir a RN-112 na proposta.
+- Deixa de ser aceitável no primeiro provedor de IA ou de rede.
 
 <!--
 ### P-01: título
