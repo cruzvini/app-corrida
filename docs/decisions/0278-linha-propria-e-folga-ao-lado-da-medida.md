@@ -19,6 +19,7 @@ Descartado: **reservar o espaço no treino previsto**, que mudaria a tela de tod
 
 ## Consequências
 
-- Em 390 e 393, "Não feito" cabe sem linha própria nas durações que o plano gera hoje.
-- Em 375 e 360, a linha própria continua em algumas letras entre 111 e 130%, inclusive 123,5%, que é um tamanho do iPhone.
+- Em 390 e 393, a linha própria quase some: aparece só entre 125 e 129% de letra, nos treinos de 34 e 40 min. Nenhum tamanho de letra do iPhone cai aí.
+- Em 375, ela continua entre 117 e 129%, inclusive 123,5%, que é um tamanho do iPhone. Em 360, entre 111 e 126%.
+- As faixas valem para as nove combinações de duração e distância que o app gera em "Corrida e caminhada".
 - Na outra atividade, a linha própria começa no mesmo tamanho de letra ou um pouco depois.

@@ -1,6 +1,6 @@
 # 3. Design: pendências do app
 
-- **Rodada:** 1
+- **Rodada:** 2
 - **Data:** 2026-12-30
 - **Etapa do SDLC:** design (interface)
 - **Base:** `3-design.md` das entregas [001](../001-meu-plano-no-celular/3-design.md) a [005](../005-feito-no-alto/3-design.md). O que não aparece aqui continua valendo. Regras em [`1-produto.md`](1-produto.md), textos e fluxo em [`2-ux.md`](2-ux.md).
@@ -9,13 +9,91 @@
 
 ![Rolagem ao marcar, título da prévia e mudança desfeita](antes-e-depois.png)
 
+## Rodada 2
+
+![Os textos novos na tela, em 375, com letra padrão](textos-da-rodada-2.png)
+
+1. **P-606: a tabela estava errada, e o app está certo.** Em 390 e 393, a linha própria também aparece, em poucos tamanhos de letra. Corrigi a seção 2, a DS-72 e o ADR [0278](../../decisions/0278-linha-propria-e-folga-ao-lado-da-medida.md).
+2. **P-608: limite aceito, sem código.** A confirmação fica, e "Não feito" pode ficar abaixo dela. A garantia sobe de 200 para **215%**, que inclui um tamanho real do iPhone.
+3. **Os textos novos cabem onde vão aparecer**, sem corte e sem componente novo.
+4. **Achei uma frase que a RN-122 torna falsa** ([P-612](pendencias.md), baixa, da UX). Convém resolver antes do Desenvolvedor.
+
+Nenhum token, cor ou componente muda. Não pesquisei de novo: são medidas do que já está desenhado.
+
+### P-606: por que a tabela errou
+
+Na rodada 1, medi quatro durações, e o app gera **nove** combinações de duração e distância em "Corrida e caminhada", uma por etapa. São as mesmas com 2 a 5 corridas e objetivo de 5, 10 ou 21,1 km. Medi as nove, de 1 em 1%, abrindo a tela de novo a cada medida. Os números batem com os do Desenvolvedor e os do QA.
+
+- Em 390, nenhum tamanho de letra do iPhone cai na faixa: ele pula de 123,5 para 135,3%. Em 375, 123,5% cai.
+- **Por que não mudar o app:** nada fica cortado, e a linha própria já é o último recurso. Uma folga menor colaria o sinal na unidade.
+
+### P-608: "Não feito" com letra muito grande
+
+Medi 15 treinos (8 corridas e as 7 outras atividades), pelo caminho do app, já sem a área segura.
+
+| Letra | 375 × 667 | 390 × 844 |
+|---|---|---|
+| 200 e **214,3%** | os 15 com "Não feito" inteiro | os 15 |
+| 235% | 12 | os 15 |
+| **264,3%** | 6 | os 15 |
+| 300% | 3 | 12 |
+
+Em negrito, tamanhos do iPhone. **A confirmação e o "Desfazer" aparecem inteiros em todos.**
+
+- A confirmação chega a ocupar quase a tela toda, e ela já diz "saiu do plano". "Não feito" repete a informação e está a uma rolagem.
+- Descartado: **encurtar ou limitar a letra da confirmação**, que tira o tamanho de quem mais precisa dele; e **pôr "Não feito" antes do nome** só nesse caso, que muda o lugar da situação.
+- Acima de 300%, a web não simula. O iPhone vai até 357%, e ali o "Desfazer" pode pedir rolagem.
+
+### Os textos novos na tela
+
+Troquei os textos no app exportado, nos lugares onde vão aparecer. Altura em pt, a 100% de letra em 375:
+
+| Onde | Hoje | Com o texto novo |
+|---|---|---|
+| Aviso de um longão, com o prazo curto | 226 | 226 |
+| Aviso de dois longões, com o prazo curto | – | 292 |
+| Aviso da pausa, no alto | 268 | 289: o treino desce 21 |
+| Linha "Sua corrida hoje" com a nota | 131 | 194, ou 215 com a nota da pausa |
+| Do número ao fim da ajuda, no campo | – | 161, com 6 linhas de ajuda; 259 a 135% |
+
+- Conferi também a 135, 200 e 300%, em 375 e 390: tudo quebra em mais linhas, e nada passa da largura. "O que muda", só em 375 e até 200%, no escuro.
+- "Avançado, plano a partir de 11 km, 34 anos" ocupa duas linhas na tela única e uma em "O que muda", onde a frase de hoje ocupa duas.
+- **Estilos, os de hoje:** nota em `apoio` (15), ajuda em `legenda`, as duas em `textoSecundario`. A nota longa não ganha fundo, ícone nem destaque: o número é o que a pessoa procura.
+- **Aviso de longão menor não vira risco:** continua no bloco neutro, sem amarelo.
+
+| Par, calculado | Claro | Escuro | Mínimo |
+|---|---|---|---|
+| Texto do aviso: `texto` na `superficie` | 14,0 | 14,0 | 4,5 |
+| Aviso da pausa: `sobreTopo` na `superficieNoTopo` | 11,4 | 11,4 | 4,5 |
+| Nota: `textoSecundario` no `fundo` | 6,4 | 8,6 | 4,5 |
+| Ajuda do campo: `textoSecundario` na `superficie` | 5,6 | 6,9 | 4,5 |
+
+### Critérios da rodada 2
+
+| # | Critério |
+|---|---|
+| DS-70 (muda) | "Não vou fazer", por qualquer botão da folha: em 375 e 390, **até 215%**, a confirmação e "Não feito" aparecem inteiros. De 215 a 300%, a confirmação com "Desfazer" aparece inteira |
+| DS-72 (muda) | A 111,8, 123,5 e 135,3%, "Corrida e caminhada" não feita não abre linha própria em 390 nem em 393. Entre 125 e 129%, pode abrir, sem nada cortado |
+| DS-74 | Os textos da RN-122 aparecem inteiros em 375 e 390, até 300%, com número e unidade na mesma linha |
+
+### Para as próximas etapas da rodada 2
+
+- **UX:** P-612. A minha sugestão só tira o fim da frase.
+- **Desenvolvedor:** nenhum trabalho visual. P-606 e P-608 não pedem código.
+- **QA:** ao medir a linha própria na web, reabra a tela em cada largura. Mudar o tamanho da janela com ela aberta deixa medidas velhas e dá resultado errado.
+- **No iPhone:** no campo da corrida mais longa, com o teclado aberto e letra maior, dá para ler a ajuda rolando?
+
+**Limites:** nada em aparelho. Os textos foram postos por cima do app de hoje, porque o código da RN-122 ainda não existe. Não medi com o teclado aberto.
+
+---
+
 ## Resultado
 
 Montei a mudança numa cópia do app, fora do repositório, com o motor real, e medi na web.
 
 1. **A tela para com o nome a 8 do alto.** É o espaço que já existe entre a data e o nome, então nenhum pedaço de texto cortado sobra em cima.
 2. **"Não vou fazer" continua indo ao alto.** Ele sempre passa por uma folha e deixa uma confirmação com "Desfazer" lá. Com letra a 200% em 375, a resposta não aparecia, e agora aparece (P-601).
-3. **P-502: folga menor ao lado do número.** Resolve em 390 e 393. Em 375 e 360, a linha própria continua em alguns tamanhos de letra. ADR [0278](../../decisions/0278-linha-propria-e-folga-ao-lado-da-medida.md).
+3. **P-502: folga menor ao lado do número.** Resolve em 390 e 393 nos tamanhos de letra do iPhone. Em 375 e 360, a linha própria continua em alguns deles (corrigido na rodada 2). ADR [0278](../../decisions/0278-linha-propria-e-folga-ao-lado-da-medida.md).
 4. **"Desfeita hoje às 9:10" ganha a cor do texto**, e não o cinza: é ela que corrige a frase de cima.
 5. **Os títulos no presente ocupam as mesmas linhas de hoje.**
 
@@ -97,17 +175,16 @@ A peça não muda. Os lugares são os da seção 4 da UX.
 
 ### Quando "Não feito" abre a linha própria em "Corrida e caminhada"
 
-Medido de 1 em 1%, nas durações que o motor gera para o Plano A (34, 35, 38 e 40 min). É a faixa mais larga entre elas.
+Corrigido na rodada 2 (P-606). Medido de 1 em 1% (em 402 e 430, de 2 em 2%), nas nove combinações que o app gera. A coluna "Folga de 12" é da rodada 1, com quatro delas.
 
-| Largura | Folga de 12 | Folga de 8 |
-|---|---|---|
-| 360 | 110 a 129% | 111 a 129% |
-| 375 | 115 a 129% | 117 a 129% |
-| 390 | 129% | **nunca** |
-| 393 | nunca | nunca |
-| 402 e 430 | nunca | nunca |
+| Largura | Folga de 12 | Folga de 8 | Com quais durações |
+|---|---|---|---|
+| 360 | 110 a 129% | 111 a 126% | todas, cada uma numa parte da faixa |
+| 375 | 115 a 129% | 117 a 129% | todas, cada uma numa parte da faixa |
+| 390 | 129% | **125 a 129%** | 40 min; com 34 min, só de 127 a 129% |
+| 393 | nunca | **128 e 129%** | 40 min |
+| 402 e 430 | nunca | nunca | – |
 
-- Com outras durações e distâncias, 390 e 393 ainda podem abrir a linha: numa combinação inventada, de 40 min e 4 km, abre de 125 a 129%.
 - **Corrige a medida do QA na 005:** em 375, o caso também acontece a 123,5%, um tamanho do iPhone, com 35 ou 38 min e cerca de 4 km.
 - "Feito" nunca abre a linha em corrida (CA-159).
 - Na outra atividade, medi "Superiores" e "Ciclismo" de 4 em 4%: a linha própria começa no mesmo tamanho de letra ou um pouco depois.
@@ -157,9 +234,9 @@ Sem mudança visual. "16 km" sozinho usa o mesmo estilo de "16 km, longão de 5,
 |---|---|
 | DS-68 | Depois de "Marcar como feito" com a resposta fora da vista, o alto da primeira linha do nome fica a 8 do começo da parte que rola, com 1 de tolerância. Nenhum texto aparece cortado acima dele |
 | DS-69 | A rolagem começa quando a linha acaba de encher, e não no toque. Há uma rolagem só |
-| DS-70 | "Não vou fazer", por qualquer botão da folha: a tela para no alto. Em 375 a 200%, a confirmação e "Não feito" aparecem inteiros |
+| DS-70 | "Não vou fazer", por qualquer botão da folha: a tela para no alto. Em 375 a 200%, a confirmação e "Não feito" aparecem inteiros (vale a da rodada 2) |
 | DS-71 | Entre o sinal e o vizinho há pelo menos 8 depois da seta, do número ou de "Hoje não tem corrida.", e 12 depois de nome sem seta (muda a DS-62) |
-| DS-72 | Em 390, com letra a 123,5%, "Corrida e caminhada" não feita não abre linha própria nas durações do Plano A |
+| DS-72 | Em 390, com letra a 123,5%, "Corrida e caminhada" não feita não abre linha própria nas durações do Plano A (vale a da rodada 2) |
 | DS-73 | No fim do Plano, "Desfeita …" usa `texto`, e "Você mudou, …" usa `textoSecundario`, nos dois temas |
 
 ## Validar no iPhone

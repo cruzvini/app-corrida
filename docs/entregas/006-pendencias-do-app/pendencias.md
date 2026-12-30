@@ -10,12 +10,13 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-603 | 1 | Desenvolvedor | Produto | Baixa | Mover uma leve à mão para uma semana da volta leva a distância dela, acima do teto | Aberta, decidida na rodada 2: exceção aceita, sem código (RN-114, CA-169). Fecha no fim da rodada |
 | P-604 | 1 | Desenvolvedor | Produto | Baixa | Os números da CA-145 e da tabela por nível valem para um prazo folgado; com a data sugerida, a 2ª e a 3ª semanas têm mais longão | Aberta, texto corrigido na rodada 2: a tabela e a CA-145 dizem o prazo. Fecha no fim da rodada |
 | P-605 | 1 | Desenvolvedor | Desenvolvedor | Baixa | Três sequências sorteadas, em 1.500, quebram a prévia ou a coerência do motor. Já acontecia na `main` | Aberta, para depois da entrega. Baixa confirmada pelo QA: nenhum treino a fazer sai errado |
-| P-606 | 1 | Desenvolvedor | Design | Baixa | Em 390, "Corrida e caminhada" não feita abre linha própria com letra de 127 a 129% (34 min) e de 125 a 129% (40 min); o `3-design.md` e o ADR 0278 dizem que não abre | Aberta. Baixa confirmada pelo QA. Falta corrigir a medida nos dois; nada a mudar no app |
+| P-606 | 1 | Desenvolvedor | Design | Baixa | Em 390, "Corrida e caminhada" não feita abre linha própria com letra de 127 a 129% (34 min) e de 125 a 129% (40 min); o `3-design.md` e o ADR 0278 dizem que não abre | Aberta, medida corrigida na rodada 2: seção 2 do `3-design.md` e ADR 0278. Nada muda no app. Fecha no fim da rodada |
 | P-607 | 1 | QA | Produto, depois Desenvolvedor | **Média** | Depois de um objetivo acima de 30 km, quem perde ou adia o primeiro longão da volta fica com longões de 5,5 km, e o plano de 42,2 km não passa de 8,5. Na `main`, 12 e 19,5 (RN-112 e RN-113) | Aberta, decidida na rodada 2: no limite do longão, a leve conta sem o teto (RN-122, CA-162 a CA-166). Textos prontos na `2-ux.md`, rodada 2 (UX-101 a UX-106). Falta o código |
-| P-608 | 1 | QA | Design | Baixa | Com letra acima de 200%, "Não feito" pode ficar fora da vista depois de "Não vou fazer" (CA-160) | Aberta |
+| P-608 | 1 | QA | Design | Baixa | Com letra acima de 200%, "Não feito" pode ficar fora da vista depois de "Não vou fazer" (CA-160) | Aberta, decidida na rodada 2: limite aceito, sem código. "Não feito" garantido até 215%, e a confirmação até 300% (DS-70). Fecha no fim da rodada |
 | P-609 | 1 | QA | Desenvolvedor | Baixa | No dia do objetivo, já feito, "Mudar o plano" diz que o plano continua, e a prévia recusa por plano concluído (RN-80). Igual na `main` | Aberta, para depois da entrega |
 | P-610 | 1 | Segurança | Desenvolvedor | Baixa | A proposta de um provedor traz `leveSemTetoKm` sem conferência com a leve da semana. Hoje não é explorável: o único provedor é o local | Aberta, entra na rodada 2: a proposta é recusada fora dos limites (RN-124, CA-170). Falta o código |
 | P-611 | 2 | UX | UX | Baixa | O aviso de salto do longão (RK-7) diz "maior que qualquer corrida das 4 semanas antes dele", mas a conta deixa o objetivo de fora | Aberta, para depois da entrega. Já existia |
+| P-612 | 2 | Design | UX | Baixa | Ao recomeçar o plano, a prévia dirá "o primeiro longão é de 11 km, a partir do que você já corre" a quem correu 5 (RN-122) | Aberta. Falta o texto, de preferência antes do código da RN-122 |
 
 ## Detalhes
 
@@ -87,6 +88,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - Esperado, pela tabela da seção 2 do `3-design.md`: "nunca". Com 35 e 38 min, a tabela está certa.
 - **O QA achou outro caso:** 40 min e 4,3 km, de 125 a 129%. O Design o trata como combinação inventada, mas é a do Plano A em 09/02/2027.
 - Por que é baixa: nada fica cortado, a RN-119 aceita a linha própria, e nenhum tamanho de letra do iPhone cai na faixa. A DS-72, a 123,5%, passa.
+- **Rodada 2 (Design):** medi as nove combinações que o app gera. Em 390, 125 a 129% com 40 min e 127 a 129% com 34. Em 393, também aparece, a 128 e 129% com 40 min. Corrigido no `3-design.md` e no ADR 0278.
 
 ### P-607: um longão perdido na volta encolhe o plano inteiro
 
@@ -116,6 +118,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - Obtido: em 375, a confirmação para a 8 do alto, e "Não feito" fica cortado ou abaixo da parte visível. A 235%, só na outra atividade; a 276%, também em corrida. Em 390, só a 300%, em "Corrida e caminhada" e "Ioga ou pilates".
 - Esperado: a CA-160 pede a situação à vista, sem dizer o tamanho da letra. A DS-70 só promete até 200%, e ali passa.
 - Por que é baixa: a confirmação, à vista, já diz que o treino saiu do plano.
+- **Rodada 2 (Design):** aceito. A UX decidiu que, se os dois não cabem, fica a confirmação. Medido em 15 treinos: até 214,3%, um tamanho do iPhone, "Não feito" aparece sempre. A 264,3%, o seguinte, falta em 9 dos 15 em 375 e em nenhum em 390. A confirmação e o "Desfazer" aparecem inteiros até 300%.
 
 ### P-609: data nova no dia do objetivo já feito
 
@@ -141,6 +144,15 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - Obtido, pela leitura do código: com um objetivo de 21,1 km feito nas 4 semanas antes do longão, a frase diz que um longão de 18 km é maior que qualquer corrida. Não reproduzi no app.
 - Esperado: a frase dizer ", sem contar o objetivo" quando houver um nesse prazo, como a nota de "Mudar o plano" já faz.
 - Por que é baixa: o aviso aparece quando deve, e só a frase fica imprecisa.
+
+### P-612: "a partir do que você já corre"
+
+- Caminho: "Mudar o plano", trocar a idade, "Ver o que muda", no cenário da CA-165. No código, `apoioDoRecomeco` (`textos/mudarPlano.ts`).
+- Hoje, no app: "…mas você não volta do zero: o primeiro longão é de 5 km, a partir do que você já corre."
+- Com a RN-122, o número passa a 11 km, e a pessoa correu 5 nas últimas 4 semanas. Na mesma tela, "Sua corrida hoje" dirá "plano a partir de 11 km".
+- Esperado (RN-122): o app não diz que a pessoa correu o que não correu. Este lugar não está entre os três da regra nem na `2-ux.md`.
+- Sugestão: quando o número vem da RN-122, a frase terminar em "o primeiro longão é de 11 km."
+- Por que é baixa: a frase não cita a maior corrida, e a nota do campo já terá explicado o número.
 
 <!--
 ### P-01: título
