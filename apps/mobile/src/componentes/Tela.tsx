@@ -81,17 +81,20 @@ type PropsDaNavegacao = {
   voltar?: Acao;
   /** Texto à direita: "2 de 5". */
   direita?: string;
+  /** No detalhe, a situação do treino. Com letra grande, desce para uma segunda linha. */
+  situacao?: ReactNode;
 };
 
-export function NavegacaoDoTopo({ voltar, direita }: PropsDaNavegacao) {
+export function NavegacaoDoTopo({ voltar, direita, situacao }: PropsDaNavegacao) {
   return (
-    <View style={estilos.navegacao}>
+    <View style={[estilos.navegacao, situacao != null && estilos.comSituacao]}>
       <View>{voltar && <Voltar {...voltar} />}</View>
       {direita && (
         <Texto estilo="apoio" cor="textoSecundario">
           {direita}
         </Texto>
       )}
+      {situacao}
     </View>
   );
 }
@@ -137,5 +140,6 @@ const estilos = StyleSheet.create({
     justifyContent: 'space-between',
     gap: espaco[3],
   },
+  comSituacao: { flexWrap: 'wrap', alignContent: 'center', rowGap: 0 },
   rodape: { paddingHorizontal: margemDaTela, paddingTop: espaco[3], gap: espaco[2] },
 });

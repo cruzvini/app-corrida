@@ -11,6 +11,7 @@ import {
   BlocoNoDetalhe,
   Botao,
   CampoDoPlano,
+  ComSituacao,
   CampoDeNumero,
   CampoDeTempo,
   Contador,
@@ -43,16 +44,18 @@ import {
   Raias,
   Rodape,
   SilhuetaDoPlano,
+  SituacaoNaBarra,
   Tela,
   Texto,
   TituloComSeta,
   Topo,
   TreinoNoTopo,
+  useSituacaoMostrada,
   type Atividade,
   type Situacao,
 } from '../componentes';
 import { espaco, medidas, useTheme } from '../tema';
-import { DIALOGOS, PASSO_CORRIDA, PASSO_OBJETIVO, PERFIL } from '../textos';
+import { DIALOGOS, NOMES_DAS_SITUACOES, PASSO_CORRIDA, PASSO_OBJETIVO, PERFIL } from '../textos';
 import { ROTULOS_DAS_RAIAS } from '../textos/nomesCurtos';
 import { pecasDaEntrega003 } from './daEntrega003';
 import * as ex from './exemplos';
@@ -201,27 +204,43 @@ function Hoje({
   sobre,
 }: PropsDoHoje) {
   const [situacao, setSituacao] = useState(inicial);
+  const { mostrada, animar, aoEncher } = useSituacaoMostrada('peca', situacao);
   return (
     <View style={estilos.tudo}>
       <Tela testID="peca" comTopo respiroNoFim={10}>
         <TreinoNoTopo
           trechos={corrida.trechos}
           situacao={situacao}
+          mostrada={mostrada}
+          aoEncher={aoEncher}
           cabeca={
             <Margem style={{ paddingTop: 6 }}>
               <DataESemana data="Segunda, 1 mar" semana="Semana 9 de 14, fase específica" />
               {aviso && <View style={{ marginVertical: espaco[3] }}>{aviso}</View>}
-              <View style={{ marginTop: aviso ? 0 : 8, marginBottom: 4 }}>
+              {!aviso && <View style={{ height: espaco[2] }} />}
+              <ComSituacao
+                situacao={situacao}
+                mostrada={mostrada}
+                animar={animar}
+                nomes={NOMES_DAS_SITUACOES}
+              >
                 <TituloComSeta titulo={tipo} />
-              </View>
-              <Medida numero={numero} unidade={unidade} apoio={apoio} />
+                <Medida
+                  numero={numero}
+                  unidade={unidade}
+                  apoio={apoio}
+                  soOEspacoDoApoio={situacao !== 'previsto'}
+                />
+              </ComSituacao>
             </Margem>
           }
           feito={
             <Margem style={{ paddingTop: 18 }}>
-              <Texto>Na semana: 2 de 4 corridas, 12 de 29 km.</Texto>
-              <Texto cor="textoSecundario">Próximo treino: sexta, leve 6 km.</Texto>
-              <View style={{ marginTop: 14 }}>
+              <View style={{ gap: espaco[2] }}>
+                <Texto>Na semana: 2 de 4 corridas, 12 de 29 km.</Texto>
+                <Texto>Próximo treino: sexta, leve 6 km</Texto>
+              </View>
+              <View style={{ marginTop: espaco[4] }}>
                 <Botao
                   rotulo="Desmarcar"
                   variante="secundario"
@@ -233,11 +252,7 @@ function Hoje({
           }
         >
           {situacao === 'naoFeito' ? (
-            <Margem style={{ paddingTop: 14, gap: espaco[2] }}>
-              <View style={estilos.situacao}>
-                <Icone nome="naoFeito" tamanho={28} />
-                <Texto estilo="secao">Não feito</Texto>
-              </View>
+            <Margem style={{ paddingTop: 18, gap: espaco[2] }}>
               <Texto>Tudo bem. O próximo é sexta, leve 6 km.</Texto>
               <View style={{ marginTop: 6 }}>
                 <Botao
@@ -702,6 +717,7 @@ function OutraAtividade({
   atividade?: Atividade;
 }) {
   const [situacao, setSituacao] = useState(inicial);
+  const { mostrada, animar, aoEncher } = useSituacaoMostrada('peca', situacao);
   return (
     <View style={estilos.tudo}>
       <Tela testID="peca" comTopo respiroNoFim={10}>
@@ -709,10 +725,19 @@ function OutraAtividade({
           trechos={[]}
           situacao={situacao}
           atividade={atividade}
+          mostrada={mostrada}
+          aoEncher={aoEncher}
           cabeca={
             <Margem style={{ paddingTop: 6 }}>
               <DataESemana data="Segunda, 1 mar" semana="Semana 9 de 14, fase específica" />
-              <NomeDaAtividade nome={nome} apoio="Hoje não tem corrida." />
+              <ComSituacao
+                situacao={situacao}
+                mostrada={mostrada}
+                animar={animar}
+                nomes={NOMES_DAS_SITUACOES}
+              >
+                <NomeDaAtividade nome={nome} apoio="Hoje não tem corrida." />
+              </ComSituacao>
             </Margem>
           }
           feito={
@@ -770,24 +795,26 @@ type PropsDoDetalhe = {
   falhou?: boolean;
 };
 
-const NOME_DA_SITUACAO = {
-  previsto: 'Previsto',
-  naoFeito: 'Não feito',
-  semResposta: 'Sem resposta',
-} as const;
-
 function Detalhe({
   corrida = ex.limiar,
   situacao: inicial = 'previsto',
   falhou = false,
 }: PropsDoDetalhe) {
   const [situacao, setSituacao] = useState(inicial);
+  const { mostrada, animar, aoEncher } = useSituacaoMostrada('peca', situacao);
   const semZona = corrida === ex.antigo;
   return (
     <Tela
       testID="peca"
       comTopo
-      topo={<NavegacaoDoTopo voltar={{ rotulo: 'Hoje', aoTocar: nada }} />}
+      topo={
+        <NavegacaoDoTopo
+          voltar={{ rotulo: 'Hoje', aoTocar: nada }}
+          situacao={
+            <SituacaoNaBarra situacao={mostrada} nomes={NOMES_DAS_SITUACOES} animar={animar} />
+          }
+        />
+      }
       rodape={
         <Rodape>
           {situacao === 'feito' ? (
@@ -805,6 +832,8 @@ function Detalhe({
       <TreinoNoTopo
         trechos={corrida.trechos}
         situacao={situacao}
+        mostrada={mostrada}
+        aoEncher={aoEncher}
         raias={ROTULOS_DAS_RAIAS}
         cabeca={
           <Margem style={{ paddingTop: 6 }}>
@@ -815,9 +844,6 @@ function Detalhe({
               <Texto estilo="apoio" cor="textoSecundario">
                 Quarta, 24 fev. Semana 8 de 10, fase específica
               </Texto>
-              {situacao !== 'feito' && (
-                <Texto estilo="apoioForte">{NOME_DA_SITUACAO[situacao]}</Texto>
-              )}
             </View>
             <View style={{ height: 12 }} />
             <Medida numero="7,5" unidade="km" apoio="cerca de 52 min" />
@@ -1321,6 +1347,7 @@ function Situacoes() {
           <TreinoNoTopo
             trechos={ex.intervalado.trechos}
             situacao={situacao}
+            mostrada={situacao}
             raias={ROTULOS_DAS_RAIAS}
             cabeca={null}
           />
@@ -1328,7 +1355,12 @@ function Situacoes() {
       ))}
       {SITUACOES.map((situacao) => (
         <View key={situacao} style={{ marginBottom: 14 }}>
-          <TreinoNoTopo trechos={ex.limiar.trechos} situacao={situacao} cabeca={null} />
+          <TreinoNoTopo
+            trechos={ex.limiar.trechos}
+            situacao={situacao}
+            mostrada={situacao}
+            cabeca={null}
+          />
         </View>
       ))}
     </Tela>
@@ -1353,10 +1385,18 @@ function DaAtividade({ situacao }: { situacao: Situacao }) {
           <TreinoNoTopo
             trechos={[]}
             situacao={situacao}
+            mostrada={situacao}
             atividade={atividade}
             cabeca={
               <Margem>
-                <NomeDaAtividade nome={nome} />
+                <ComSituacao
+                  situacao={situacao}
+                  mostrada={situacao}
+                  animar={false}
+                  nomes={NOMES_DAS_SITUACOES}
+                >
+                  <NomeDaAtividade nome={nome} />
+                </ComSituacao>
               </Margem>
             }
           />
@@ -1576,7 +1616,6 @@ export const pecas = {
 
 const estilos = StyleSheet.create({
   tudo: { flex: 1 },
-  situacao: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   marca: {
     height: medidas.navegacao.alturaDaMarca,
     paddingHorizontal: medidas.margemDaTela,

@@ -2,16 +2,11 @@
 import type { ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
 
-import {
-  ALTURA_NATURAL,
-  espaco,
-  medidas,
-  tipografia,
-  useEscalaDaLetra,
-  type NomeDoEstilo,
-} from '../tema';
+import { espaco, medidas, useEscalaDaLetra, type NomeDoEstilo } from '../tema';
+import { FORA_DO_LEITOR } from './acessibilidade';
 import { Icone } from './Icone';
-import { aumentoMaximoDo, Texto } from './Texto';
+import { LinhaComVaga } from './situacao/ComSituacao';
+import { sobraAbaixoDaBase, Texto } from './Texto';
 import type { MedidaCurta } from './tipos';
 
 type Props = {
@@ -19,9 +14,11 @@ type Props = {
   unidade: string;
   /** Duração estimada, na base do número. Se não couber, desce para baixo dele. */
   apoio?: string | undefined;
+  /** Depois da resposta, a estimativa some, e o espaço dela fica: a linha do treino não sobe. */
+  soOEspacoDoApoio?: boolean;
 };
 
-export function Medida({ numero, unidade, apoio }: Props) {
+export function Medida({ numero, unidade, apoio, soOEspacoDoApoio = false }: Props) {
   const { escala, grande } = useEscalaDaLetra();
   return (
     // A unidade, o apoio e a vírgula passam da base do número; a linha do treino começa depois deles.
@@ -35,20 +32,26 @@ export function Medida({ numero, unidade, apoio }: Props) {
         },
       ]}
     >
-      <View style={estilos.numero}>
+      <LinhaComVaga vaga="medida" ateABase={0} style={estilos.numero}>
         <NaBase estilo="heroi">
           <Texto estilo="heroi">{numero}</Texto>
         </NaBase>
         <NaBase estilo="heroiUnidade">
           <Texto estilo="heroiUnidade">{unidade}</Texto>
         </NaBase>
-      </View>
+      </LinhaComVaga>
       {apoio && (
-        <NaBase estilo="apoio">
-          <Texto estilo="apoio" cor="textoSecundario">
-            {apoio}
-          </Texto>
-        </NaBase>
+        <LinhaComVaga
+          vaga="duracao"
+          ateABase={sobraAbaixoDaBase('apoio', escala)}
+          style={{ marginBottom: -sobraAbaixoDaBase('apoio', escala) }}
+        >
+          <View {...(soOEspacoDoApoio ? { ...FORA_DO_LEITOR, style: estilos.soOEspaco } : null)}>
+            <Texto estilo="apoio" cor="textoSecundario">
+              {apoio}
+            </Texto>
+          </View>
+        </LinhaComVaga>
       )}
     </View>
   );
@@ -63,22 +66,21 @@ function NaBase({ estilo, children }: { estilo: NomeDoEstilo; children: ReactNod
   return <View style={{ marginBottom: -sobraAbaixoDaBase(estilo, escala) }}>{children}</View>;
 }
 
-export function sobraAbaixoDaBase(estilo: NomeDoEstilo, escala: number): number {
-  const { fontSize, lineHeight } = tipografia[estilo];
-  const abaixoDaBase = fontSize * (ALTURA_NATURAL - 1);
-  const folga = (lineHeight - fontSize * ALTURA_NATURAL) / 2;
-  return (abaixoDaBase + folga) * Math.min(escala, aumentoMaximoDo(estilo) ?? Infinity);
-}
-
 /** Tipo do treino com a seta de quem abre o detalhe. */
 export function TituloComSeta({ titulo, seta = true }: { titulo: string; seta?: boolean }) {
+  const { escala } = useEscalaDaLetra();
   return (
-    <View style={estilos.titulo}>
+    <LinhaComVaga
+      vaga="nome"
+      ateABase={sobraAbaixoDaBase('tipo', escala)}
+      comSeta={seta}
+      style={estilos.titulo}
+    >
       <Texto estilo="tipo" style={estilos.textoDoTitulo}>
         {titulo}
       </Texto>
       {seta && <Icone nome="avancar" tamanho={medidas.lista.seta} cor="textoSecundario" />}
-    </View>
+    </LinhaComVaga>
   );
 }
 
@@ -95,6 +97,7 @@ export function NomeDaAtividade({
   seta?: boolean;
   apoio?: string | undefined;
 }) {
+  const { escala } = useEscalaDaLetra();
   const palavras = nome.split(' ');
   const ultima = palavras.pop();
   return (
@@ -106,16 +109,29 @@ export function NomeDaAtividade({
           </Texto>
         ))}
         {/* A seta não vai sozinha para a linha de baixo. */}
-        <View style={estilos.comSeta}>
+        <LinhaComVaga
+          vaga="nome"
+          ateABase={sobraAbaixoDaBase('grandeCompacto', escala)}
+          comSeta={seta}
+          style={estilos.comSeta}
+        >
           <Texto estilo="grandeCompacto" style={estilos.textoDoTitulo}>
             {ultima}
           </Texto>
           {seta && (
             <Icone nome="avancar" tamanho={medidas.nomeDaAtividade.seta} cor="textoSecundario" />
           )}
-        </View>
+        </LinhaComVaga>
       </View>
-      {apoio && <Texto cor="textoSecundario">{apoio}</Texto>}
+      {apoio && (
+        <LinhaComVaga
+          vaga="medida"
+          ateABase={sobraAbaixoDaBase('texto', escala)}
+          style={estilos.soOTexto}
+        >
+          <Texto cor="textoSecundario">{apoio}</Texto>
+        </LinhaComVaga>
+      )}
     </View>
   );
 }
@@ -165,7 +181,14 @@ const estilos = StyleSheet.create({
   },
   medidaEmpilhada: { flexDirection: 'column', alignItems: 'flex-start' },
   numero: { flexDirection: 'row', alignItems: 'flex-end', gap: espaco[2] },
-  titulo: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  soOTexto: { alignSelf: 'flex-start', maxWidth: '100%' },
+  titulo: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    alignSelf: 'flex-start',
+    maxWidth: '100%',
+    gap: 6,
+  },
   textoDoTitulo: { flexShrink: 1 },
   daAtividade: { marginTop: medidas.nomeDaAtividade.acima, gap: espaco[1] },
   palavras: {
@@ -179,5 +202,6 @@ const estilos = StyleSheet.create({
     gap: medidas.nomeDaAtividade.vaoDaSeta,
     maxWidth: '100%',
   },
+  soOEspaco: { opacity: 0 },
   curta: { flexDirection: 'row', alignItems: 'flex-end' },
 });

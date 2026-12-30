@@ -5,6 +5,7 @@ import { Pressable, StyleSheet, View } from 'react-native';
 import {
   Botao,
   CampoDoPlano,
+  ComSituacao,
   FORA_DO_LEITOR,
   Icone,
   LinhaComAcoes,
@@ -21,6 +22,7 @@ import {
   TituloComSeta,
   Topo,
   TreinoNoTopo,
+  useSituacaoMostrada,
   type Trecho,
 } from '../../componentes';
 import type {
@@ -33,7 +35,7 @@ import type {
   RegistroDaTela,
 } from '../../estado';
 import { espaco, medidas } from '../../tema';
-import { BOTOES, falar, HOJE, NOME_DA_SITUACAO } from '../../textos';
+import { BOTOES, falar, HOJE, NOME_DA_SITUACAO, NOMES_DAS_SITUACOES } from '../../textos';
 
 const SEM_TRECHOS: readonly Trecho[] = [];
 
@@ -95,6 +97,7 @@ export function TreinoDeHoje({
 }: PropsDoTreino) {
   const { titulo, medida, atividade, apoio, trechos, blocos, nota, objetivo, situacao, registro } =
     card;
+  const { mostrada, animar, aoEncher } = useSituacaoMostrada(card.id, situacao);
   return (
     <View testID={`treino-de-hoje-${situacao}`}>
       <TreinoNoTopo
@@ -103,12 +106,14 @@ export function TreinoDeHoje({
         trechos={trechos}
         atividade={atividade ?? undefined}
         situacao={situacao}
+        mostrada={mostrada}
+        aoEncher={aoEncher}
         aoTocar={aoAbrir}
         feito={
           <Margem style={estilos.feito}>
-            <View testID="depois-de-feito">
+            <View testID="depois-de-feito" style={estilos.textosDoFeito}>
               {card.texto && <Texto>{card.texto}</Texto>}
-              {card.proximo && <Texto cor="textoSecundario">{card.proximo}</Texto>}
+              {card.proximo && <Texto>{card.proximo}</Texto>}
             </View>
             <RegistroComBotoes registro={registro} aoRegistrar={aoRegistrar} testID="treino">
               <Botao
@@ -130,23 +135,30 @@ export function TreinoDeHoje({
             onPress={aoAbrir}
             style={({ pressed }) => [estilos.cabeca, pressed && estilos.pressionado]}
           >
-            {medida ? (
-              <>
-                <TituloComSeta titulo={titulo} seta={card.comSeta} />
-                <Medida {...medida} apoio={apoio ?? undefined} />
-              </>
-            ) : (
-              <NomeDaAtividade nome={titulo} apoio={apoio ?? undefined} />
-            )}
+            <ComSituacao
+              situacao={situacao}
+              mostrada={mostrada}
+              animar={animar}
+              nomes={NOMES_DAS_SITUACOES}
+            >
+              {medida ? (
+                <>
+                  <TituloComSeta titulo={titulo} seta={card.comSeta} />
+                  <Medida
+                    {...medida}
+                    apoio={apoio ?? undefined}
+                    soOEspacoDoApoio={situacao !== 'previsto'}
+                  />
+                </>
+              ) : (
+                <NomeDaAtividade nome={titulo} apoio={apoio ?? undefined} />
+              )}
+            </ComSituacao>
           </Pressable>
         }
       >
         {situacao === 'naoFeito' ? (
           <Margem style={estilos.naoFeito}>
-            <View style={estilos.situacao}>
-              <Icone nome="naoFeito" tamanho={espaco[6]} />
-              <Texto estilo="secao">{NOME_DA_SITUACAO.naoFeito}</Texto>
-            </View>
             {card.texto && <Texto>{card.texto}</Texto>}
             <RegistroComBotoes registro={registro} aoRegistrar={aoRegistrar} testID="treino">
               {card.podeVoltar && (
@@ -358,9 +370,11 @@ export function PlanoConcluido({
 }
 
 const estilos = StyleSheet.create({
-  cabeca: { paddingHorizontal: medidas.margemDaTela, gap: espaco[1] },
+  cabeca: { paddingHorizontal: medidas.margemDaTela },
   pressionado: { opacity: 0.6 },
-  feito: { paddingTop: 18 },
+  feito: { paddingTop: medidas.linhaDoTreino.acimaDoTexto },
+  /** Com os 10 dos botões, dá 16 do texto até eles. */
+  textosDoFeito: { gap: espaco[2], marginBottom: 6 },
   registro: { marginTop: espaco[2] },
   botoesDoRegistro: { flexDirection: 'row', flexWrap: 'wrap', gap: 10, marginTop: 10 },
   outra: { marginTop: 10 },
@@ -369,8 +383,7 @@ const estilos = StyleSheet.create({
   depoisDoIcone: { marginLeft: medidas.lista.icone + medidas.lista.vao },
   corpo: { paddingTop: espaco[2] },
   acoes: { marginTop: 10 },
-  naoFeito: { paddingTop: 14, gap: espaco[2] },
-  situacao: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  naoFeito: { paddingTop: medidas.linhaDoTreino.acimaDoTexto, gap: espaco[2] },
   grande: { marginTop: 78, marginBottom: medidas.linhaDoTreino.acimaDoChao },
   grandeComAviso: { marginTop: espaco[3] },
   tituloComSobre: { gap: 6 },

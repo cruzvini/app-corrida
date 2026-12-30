@@ -5,9 +5,8 @@ import { Platform, StyleSheet, TextInput, View, type TextInputProps } from 'reac
 import { espaco, medidas, tipografia, useEscalaDaLetra, useTheme } from '../tema';
 import { FORA_DO_LEITOR } from './acessibilidade';
 import { limparNumero, limparTempo, mostrarTempo } from './entradaDeNumero';
-import { sobraAbaixoDaBase } from './Medida';
 import { MensagemDeErro } from './MensagemDeErro';
-import { aumentoMaximoDo, letraDo, Texto } from './Texto';
+import { aumentoMaximoDo, letraDo, sobraAbaixoDaBase, Texto } from './Texto';
 
 /** O campo aceita `focus()`, para o erro de validação levar a pessoa até ele. */
 export type RefDoCampo = Ref<ComponentRef<typeof TextInput>>;

@@ -247,9 +247,9 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0239 | [Setup em cinco passos, com o objetivo primeiro](0239-setup-em-cinco-passos-com-o-objetivo-primeiro.md) | Aceita (revisada pelo ADR 0248) |
 | 0240 | [Marcar e mudar o treino onde ele aparece](0240-marcar-e-mudar-o-treino-onde-ele-aparece.md) | Aceita (revisada pelos ADRs 0252 e 0262) |
 | 0241 | [Plano em uma tela só, com a semana atual primeiro](0241-plano-em-uma-tela-com-a-semana-primeiro.md) | Aceita (revisada pelo ADR 0261) |
-| 0242 | [A linha do treino como identidade, com contorno para o previsto e cor cheia para o feito](0242-a-linha-do-treino.md) | Aceita (revisada pelos ADRs 0251, 0252, 0253 e 0265) |
+| 0242 | [A linha do treino como identidade, com contorno para o previsto e cor cheia para o feito](0242-a-linha-do-treino.md) | Aceita (revisada pelos ADRs 0251, 0252, 0253, 0265 e 0274) |
 | 0243 | [Azul-pista como única cor e Barlow no lugar da DM Sans](0243-azul-pista-e-barlow.md) | Aceita (revisada pelo ADR 0251) |
-| 0244 | [Telas sem card, com borda a borda e componentes redesenhados](0244-telas-sem-card-e-componentes-novos.md) | Aceita (revisada pelos ADRs 0251 e 0264) |
+| 0244 | [Telas sem card, com borda a borda e componentes redesenhados](0244-telas-sem-card-e-componentes-novos.md) | Aceita (revisada pelos ADRs 0251, 0264 e 0274) |
 | 0245 | [Motor com estado serializável, prévia antes de aplicar e geração por peças](0245-motor-com-estado-serializavel-e-previa.md) | Aceita |
 | 0246 | [Recuperação depois do objetivo e volta dos longões pelo teto do nível](0246-recuperacao-e-volta-dos-longoes.md) | Aceita |
 | 0247 | [Blocos em toda corrida, com cinco esforços e zona cardíaca](0247-blocos-em-toda-corrida-com-zona.md) | Aceita |
@@ -269,8 +269,8 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0261 | [Mudar o plano com uma entrada só, e a prévia que diz se continua ou recomeça](0261-mudar-o-plano-em-uma-entrada.md) | Aceita |
 | 0262 | [Registro do treino numa folha só, que nunca abre sozinha](0262-registro-numa-folha-que-nao-abre-sozinha.md) | Aceita |
 | 0263 | [Faixa que anda por semana com setas, e marca junto do número do dia](0263-faixa-que-anda-e-marca-junto-do-numero.md) | Aceita (revisada pelo ADR 0269) |
-| 0264 | [Verde só no sinal de feito, e amarelo sempre como fundo de alerta](0264-verde-no-sinal-e-amarelo-como-fundo.md) | Aceita |
-| 0265 | [No dia sem corrida, a linha do treino desenha a atividade, e a faixa usa o ícone](0265-a-linha-desenha-a-outra-atividade.md) | Aceita (revisada pelo ADR 0269) |
+| 0264 | [Verde só no sinal de feito, e amarelo sempre como fundo de alerta](0264-verde-no-sinal-e-amarelo-como-fundo.md) | Aceita (revisada pelo ADR 0274) |
+| 0265 | [No dia sem corrida, a linha do treino desenha a atividade, e a faixa usa o ícone](0265-a-linha-desenha-a-outra-atividade.md) | Aceita (revisada pelos ADRs 0269 e 0274) |
 | 0266 | [A semana guarda o dia em que ganhou treinos](0266-a-semana-guarda-quando-ganhou-treinos.md) | Aceita |
 | 0267 | [CI com cinco checks agora, e o E2E com o card dele](0267-ci-com-cinco-checks-e-e2e-depois.md) | Aceita |
 | 0268 | [Board do projeto no Trello](0268-board-no-trello.md) | Aceita |
@@ -278,6 +278,7 @@ Cada decisão relevante é registrada aqui antes de ser implementada, no formato
 | 0270 | [Só o merge pede a aprovação do usuário](0270-so-o-merge-pede-aprovacao.md) | Aceita |
 | 0271 | [Leitura enxuta no começo da sessão](0271-leitura-enxuta-no-comeco-da-sessao.md) | Aceita |
 | 0273 | [O primeiro E2E monta um plano e passa pelas três abas](0273-e2e-monta-o-plano-e-passa-pelas-abas.md) | Aceita |
+| 0274 | [A situação do treino fica no alto, à direita, e a linha cheia fecha o topo](0274-situacao-no-alto-do-treino.md) | Aceita |
 
 ## Como criar um novo ADR
 
