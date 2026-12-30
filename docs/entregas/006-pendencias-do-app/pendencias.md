@@ -6,11 +6,14 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 |----|--------|------------|-------------|------------|---------|--------|
 | P-600 | 1 | UX | Desenvolvedor | Baixa | Rolagens automáticas que já existiam não consultam "Reduzir Movimento" | Aberta, para depois da entrega. O Hoje já consulta; faltam detalhe, folhas e setup |
 | P-601 | 1 | Design | UX | Baixa | "Não vou fazer", no Hoje, sempre passa por uma folha e deixa uma confirmação no alto; a seção 4 da UX descreve um toque direto | Aberta, com a solução do Design no código. Falta ajustar as tabelas da `2-ux.md` |
-| P-602 | 1 | Desenvolvedor | Produto | Baixa | Plano novo que começa entre o fim do prazo da recuperação e a segunda-feira da volta tem leves de 11 km antes das de 5, e treino forte já na 2ª semana | Aberta, com a regra literal nesta entrega |
-| P-603 | 1 | Desenvolvedor | Produto | Baixa | Mover uma leve à mão para uma semana da volta leva a distância dela, acima do teto | Aberta, com a regra literal nesta entrega |
-| P-604 | 1 | Desenvolvedor | Produto | Baixa | Os números da CA-145 e da tabela por nível valem para um prazo folgado; com a data sugerida, a 2ª e a 3ª semanas têm mais longão | Aberta. A regra está certa; falta dizer a condição |
-| P-605 | 1 | Desenvolvedor | Desenvolvedor | Baixa | Três sequências sorteadas, em 1.500, quebram a prévia ou a coerência do motor. Já acontecia na `main` | Aberta, para depois da entrega |
-| P-606 | 1 | Desenvolvedor | Design | Baixa | Em 390, "Corrida e caminhada" de 34 min não feita abre linha própria com letra de 127 a 129%; o `3-design.md` e o ADR 0278 dizem que não abre | Aberta. Falta corrigir a medida nos dois; nada a mudar no app |
+| P-602 | 1 | Desenvolvedor | Produto | Baixa | Plano novo que começa entre o fim do prazo da recuperação e a segunda-feira da volta tem leves de 11 km antes das de 5, e treino forte já na 2ª semana | Aberta. Baixa confirmada pelo QA, com medição. Os treinos fortes contrariam a RN-65; entra na rodada 2 |
+| P-603 | 1 | Desenvolvedor | Produto | Baixa | Mover uma leve à mão para uma semana da volta leva a distância dela, acima do teto | Aberta. Baixa confirmada pelo QA: soma de 1,5 a 3 km na semana |
+| P-604 | 1 | Desenvolvedor | Produto | Baixa | Os números da CA-145 e da tabela por nível valem para um prazo folgado; com a data sugerida, a 2ª e a 3ª semanas têm mais longão | Aberta. Baixa confirmada pelo QA: só falta dizer a condição |
+| P-605 | 1 | Desenvolvedor | Desenvolvedor | Baixa | Três sequências sorteadas, em 1.500, quebram a prévia ou a coerência do motor. Já acontecia na `main` | Aberta, para depois da entrega. Baixa confirmada pelo QA: nenhum treino a fazer sai errado |
+| P-606 | 1 | Desenvolvedor | Design | Baixa | Em 390, "Corrida e caminhada" não feita abre linha própria com letra de 127 a 129% (34 min) e de 125 a 129% (40 min); o `3-design.md` e o ADR 0278 dizem que não abre | Aberta. Baixa confirmada pelo QA. Falta corrigir a medida nos dois; nada a mudar no app |
+| P-607 | 1 | QA | Produto, depois Desenvolvedor | **Média** | Depois de um objetivo acima de 30 km, quem perde ou adia o primeiro longão da volta fica com longões de 5,5 km, e o plano de 42,2 km não passa de 8,5. Na `main`, 12 e 19,5 (RN-112 e RN-113) | Aberta |
+| P-608 | 1 | QA | Design | Baixa | Com letra acima de 200%, "Não feito" pode ficar fora da vista depois de "Não vou fazer" (CA-160) | Aberta |
+| P-609 | 1 | QA | Desenvolvedor | Baixa | No dia do objetivo, já feito, "Mudar o plano" diz que o plano continua, e a prévia recusa por plano concluído (RN-80). Igual na `main` | Aberta, para depois da entrega |
 
 ## Detalhes
 
@@ -37,6 +40,18 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - Avançado, 5 corridas, plano novo na quinta 22/04. Obtido: quinta a domingo com três leves de **11 km**; depois, semanas de 38 km (leves de 5), 50 km (leves de 8) e 63,5 km. A semana de 50 km já tem progressivo e limiar, porque a RN-65 conta as duas semanas desde o começo do plano.
 - Antes da regra, a semana de entrada já era assim, e a de forte também.
 - Sugestão: nesses dias, a leve ficar em 5 km, e o treino forte esperar a 3ª semana da volta também em plano que começa depois da recuperação.
+- **Medido pelo QA**, com quem fez o plano no dia seguinte ao objetivo e depois mudou a idade em cada dia:
+
+  | Objetivo em | Dias em que acontece | Leves acima de 5 km no vão (Avançado) |
+  |---|---|---|
+  | domingo | nenhum | 0 |
+  | sábado | 1, o domingo antes da volta | 1 |
+  | sexta, quinta, quarta, terça | 2, 3, 4 e 5 | até 1, 2, 3 e 4 |
+  | segunda | 6 | até 4 |
+
+- Exemplo de sábado: 42,2 km em 12/06/2027. No domingo 04/07, trocar a idade muda a leve do dia de 5 para 11 km, e a semana de 12/07 ganha progressivo e limiar. Quem não muda nada tem 5 km e nenhum treino forte. Conferido também no app: a prévia mostra "Leve 5 km" e "Leve 11 km".
+- Criar o plano só no vão, sem outro no meio, pesa menos: a pausa de 14 dias já reduz as leves de 11 para 8 km ou menos, em geral 5,5. Os treinos fortes adiantados continuam.
+- **Severidade: baixa.** É igual na `main`, dura de 1 a 6 dias por objetivo e aparece na prévia. Mas os treinos fortes não são leitura literal: a RN-65 manda contar de quando os longões voltam.
 - Não implementei porque a RN-112 fala em duas semanas, a RN-114 diz quando a primeira começa, e a RN-112 diz que a RN-65 não muda.
 
 ### P-603: leve movida à mão
@@ -44,11 +59,14 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 - Caminho: na sexta 07/05/2027, 2ª semana da volta, a leve de 11 km da segunda 10/05 pode ir para hoje, no lugar da leve de 8. Na 1ª semana, a de 8 pode entrar no lugar de uma de 5.
 - É escolha da pessoa, com a distância à vista, e a RN-114 só cita data, tempo e plano inteiro. Na semana de volta de uma pausa (RN-40), o motor recusa o equivalente.
 - Falta Produto dizer se a volta das leves deve recusar também.
+- **Medido pelo QA**, em todas as mudanças de dia possíveis entre semanas, da 2ª de recuperação ao fim da volta: passa do teto em 18 de 148 (3 corridas), 66 de 393 (Avançado, 5) e 77 de 404 (Intermediário, 5). Só acontece ao pôr a leve no lugar de outra, e soma 1,5 km (Intermediário) ou 3 km (Avançado) por troca.
+- **Severidade: baixa.** É escolha da pessoa, uma leve por vez, e o que entra numa semana sai da outra.
 
 ### P-604: a condição dos números da CA-145
 
 - Com o objetivo novo em cerca de 27 semanas (a medição do `pedido.md`), o motor dá exatamente 38, 50 e 63,5 km, com longões de 18, 18 e 19,5.
 - Com a data sugerida, de 16 semanas, o longão sobe toda semana: 38, **51,5** e **65** km, com longões de 18, 19,5 e 21. As leves são as mesmas: 5, 8 e 11.
+- **Conferido pelo QA:** os mesmos números. No Intermediário com 5 corridas, só a 3ª semana difere: 46 km, no lugar de 45. **Severidade: baixa**, é só texto.
 - A diferença vem da RN-19, que estica a progressão, e não da RN-112.
 
 ### P-605: falhas raras que já existiam
@@ -58,13 +76,50 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
   - `i = 220`: a prévia de tempo recente mostra um dia que não muda;
   - `i = 227`: mudar o tempo recente é recusado como incoerente;
   - `i = 1222`: a prévia de data nova não mostra um dia que muda (RN-42.2).
+- **Conferido pelo QA:** as mesmas três, em 1.500, nos dois motores. Nos casos 220 e 1222, o dia só difere num treino que a pessoa já tinha tirado: nada do que ela vai fazer muda sem aviso. No 227, o app diz "Não consegui fazer esta mudança. Tente outra.", e o plano fica como estava. **Severidade: baixa.**
 - Todas vêm depois de mover ou tirar treinos na mesma semana. O teste do repositório usa outras sementes e passa.
 
 ### P-606: a linha própria em 390
 
 - Medido na web, em 390, com 34 min e 3,3 km, que o Plano A gera. Espaço entre o número e o sinal: 7,9 a 126%, 6,8 a 127% e 4,6 a 129%. A 130%, "Não feito" vai para o espaço da duração.
 - Esperado, pela tabela da seção 2 do `3-design.md`: "nunca". Com 35 e 38 min, a tabela está certa.
+- **O QA achou outro caso:** 40 min e 4,3 km, de 125 a 129%. O Design o trata como combinação inventada, mas é a do Plano A em 09/02/2027.
 - Por que é baixa: nada fica cortado, a RN-119 aceita a linha própria, e nenhum tamanho de letra do iPhone cai na faixa. A DS-72, a 123,5%, passa.
+
+### P-607: um longão perdido na volta encolhe o plano inteiro
+
+- Passos: Avançado, 5 corridas, 42,2 km no domingo 13/06/2027, tudo feito. Na segunda, plano novo de 42,2 km com a data sugerida, 03/10. No domingo 11/07, passar o longão de 18 km para segunda.
+- Obtido, no app, na segunda 12/07: "Longão 5,5 km. Era longão 18 km." e "Os longões de hoje e domingo ficaram menores". Daí em diante: 5,5, 6, 4, 6,5, 7, 7,5, 5, 8 e 8,5 km.
+- O mesmo acontece ao marcar o longão como "não feito" ou ao tirá-lo.
+
+  | Depois de perder ou adiar o 1º longão | `main`: próximo longão e o maior até o objetivo | Agora |
+  |---|---|---|
+  | Avançado, 3 ou 5 corridas | 12 e 19,5 | **5,5 e 8,5** |
+  | Intermediário, 3 ou 5 corridas | 8,5 e 18 | **5,5 e 11** |
+  | Iniciante | 4,5 e 19,5 | igual |
+  | Sem perder nada, Avançado | 19,5 e 32 | igual |
+
+- Causa: a virada limita o longão pela maior corrida feita em 28 dias (RN-39). Antes, uma leve de 11 ou 8 km da 1ª semana segurava esse limite. Com o teto, todas têm 5.
+- A mesma causa em "Mudar o plano": com 42,2 km fora do domingo, trocar a idade entre o 29º dia depois do objetivo e o domingo da 1ª semana faz o primeiro longão ser de 5 km. Na `main`, 11.
+- Esperado: a RN-112 diz que longões não mudam, e a RN-113, que o teto não atrasa o resto. Mas a RN-113 também manda a virada partir do valor com teto. Produto precisa resolver o conflito.
+- Sugestão: enquanto a 1ª semana da volta estiver nos 28 dias, contar a leve **sem** o teto nesse limite. Volta ao comportamento da `main`.
+- Quem não cai nele: objetivo de até 30 km, Não praticante e Iniciante, longão feito ou sem resposta.
+- **Por que é média:** perder ou adiar um longão é comum, e o plano deixa de preparar para a distância. Não é alta porque erra para o lado leve, avisa que o prazo ficou curto e dá para desfazer.
+- O teste "RN-39: a virada só reduz a partir do valor com teto", em `voltaDasLeves.test.ts`, fixa o resultado de hoje e muda com a correção.
+
+### P-608: "Não feito" com letra acima de 200%
+
+- Passos: Hoje, "Mudar treino", "Não vou fazer" e confirmar, com letra a 235, 276 ou 300%.
+- Obtido: em 375, a confirmação para a 8 do alto, e "Não feito" fica cortado ou abaixo da parte visível. A 235%, só na outra atividade; a 276%, também em corrida. Em 390, só a 300%, em "Corrida e caminhada" e "Ioga ou pilates".
+- Esperado: a CA-160 pede a situação à vista, sem dizer o tamanho da letra. A DS-70 só promete até 200%, e ali passa.
+- Por que é baixa: a confirmação, à vista, já diz que o treino saiu do plano.
+
+### P-609: data nova no dia do objetivo já feito
+
+- Passos: 10 km em 14/02/2027. No próprio dia, marcar o objetivo como feito e trocar a data em "Mudar o plano".
+- Obtido: a edição diz que o plano continua, e a prévia recusa com `planoConcluido`. Nada muda no plano.
+- Esperado (RN-80): a edição e a prévia dizem o mesmo.
+- Achado no motor; não abri a tela. É igual na `main`.
 
 <!--
 ### P-01: título
