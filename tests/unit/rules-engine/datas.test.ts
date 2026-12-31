@@ -6,7 +6,6 @@ import {
   diasDe,
   diasEntre,
   domingoDe,
-  identificar,
   segundaDe,
   somarDias,
 } from '@app-corrida/rules-engine';
@@ -40,8 +39,4 @@ describe('datas sem fuso', () => {
   );
 
   it('aceita uma data que existe', () => expect(dataValida('2028-02-29')).toBe(true));
-});
-
-it('o pacote responde ao teste de fumaça do app (ADR 0134)', () => {
-  expect(identificar()).toBe('@app-corrida/rules-engine');
 });

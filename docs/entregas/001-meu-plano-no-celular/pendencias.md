@@ -33,7 +33,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-61 | 1 | desenvolvedor | ux | baixa | S4 não diz como voltar à data sugerida depois de trocar, nem como fica um início fora dos seis botões | fechada: leitura confirmada em 2-ux.md, S4 e S5 (rodada 2) |
 | P-62 | 1 | desenvolvedor | ux | baixa | A contagem do setup no plano novo não tem regra: ele pula dois passos | fechada: leitura confirmada em 2-ux.md, regras do Setup (rodada 2) |
 | P-63 | 1 | desenvolvedor | ux | baixa | "Mudar a data" sem data nova e os pontos de atenção em "Mudar o plano" não têm regra | fechada: leitura confirmada em 2-ux.md, Mudar a data e Mudar o plano (rodada 2) |
-| P-64 | 1 | desenvolvedor | desenvolvedor | baixa | `identificar()` e `NOME_DO_PACOTE` ficaram sem uso nos dois pacotes: o app já usa o motor de verdade (ADR 0134) | adiada na rodada 2, para um `chore`. Entra junto a constante sem uso `VOCE_NAO_MUDOU_NADA`, em `textos/mudancas.ts` |
+| P-64 | 1 | desenvolvedor | desenvolvedor | baixa | `identificar()` e `NOME_DO_PACOTE` ficaram sem uso nos dois pacotes: o app já usa o motor de verdade (ADR 0134) | **fechada** em 2026-12-30, num `chore`: as duas saíram dos pacotes, com os dois testes. `VOCE_NAO_MUDOU_NADA` já tinha saído na entrega 003 |
 | P-70 | 1 | qa | produto | alta | Depois de uma prova longa, o plano novo prescreve um longão do tamanho da prova toda semana: 42 km seis dias depois da maratona, sem aviso (RN-18, RN-41 e RN-46) | fechada: corrigida, conferida pelo QA (rodada 2); a parte que sobrou é a P-130 |
 | P-71 | 1 | qa | desenvolvedor | alta | Com dois longões na semana, a proteção do longão não vale: 13 km previstos onde o limite é 8,5, sem ajuste e sem aviso (RN-39 e CA-17) | fechada: corrigida, conferida pelo QA (rodada 2) |
 | P-72 | 1 | qa | desenvolvedor | média | "Mudar a data" diz "Esta semana: sem mudança" quando a semana muda inteira (RN-42.2) | fechada: corrigida, conferida pelo QA (rodada 2) |
@@ -55,7 +55,7 @@ Aberta por qualquer agente. Só fecha depois de passar por todas as etapas na ro
 | P-93 | 1 | seguranca | desenvolvedor | baixa | O mapa de rotas do Expo Router e a tela de rota inexistente, em inglês, vão no app de produção | fechada: corrigida, conferida por QA e Segurança (rodada 2) |
 | P-94 | 1 | seguranca | desenvolvedor | baixa | Com `expo start --tunnel`, quem souber o endereço executa código no app aberto e lê os dados. Falta avisar para não usar | fechada (rodada 3): avisos no `CLAUDE.md` e em 4-desenvolvimento.md, conferidos por QA e Segurança |
 | P-95 | 1 | seguranca | desenvolvedor | baixa | No Expo Go, o plano está preso ao computador que roda o servidor: em outro computador ele some da tela, continua no iPhone e "Apagar tudo" não o alcança | fechada (rodada 3): avisos no `CLAUDE.md` e em 4-desenvolvimento.md, conferidos por QA e Segurança |
-| P-96 | 1 | seguranca | desenvolvedor | baixa | `npm audit --omit=dev`: 38 avisos, 1 crítico, todos em ferramentas de build. Três têm atualização compatível | adiada na rodada 2, para um `chore` |
+| P-96 | 1 | seguranca | desenvolvedor | baixa | `npm audit --omit=dev`: 38 avisos, 1 crítico, todos em ferramentas de build. Três têm atualização compatível | **fechada** em 2026-12-30, num `chore`: as três foram atualizadas, e o crítico saiu. Sobram 24 avisos, sem atualização compatível |
 | P-97 | 1 | seguranca | desenvolvedor | baixa | Antes do primeiro app instalado: permissões do Android que ninguém usa, transferência entre aparelhos, identificadores e licença das fontes | licença da fonte corrigida, conferida por QA e Segurança (rodada 2); o resto adiado para antes do primeiro app instalado |
 | P-98 | 1 | seguranca | tech-lead | baixa | Agentes que leem a web e têm terminal não levam a regra contra instrução de página no próprio arquivo, e o "nada de push" é só texto | regra nos dois agentes conferida por Segurança (rodada 2); a trava para `git push` e a proteção da `main` dependem do usuário, com a recomendação em 7-tech-lead.md |
 | P-99 | 2 | ux | desenvolvedor | baixa | "O que muda" compara o plano antigo inteiro com o que falta do novo: "10 semanas" vira "2 semanas" com a mesma data | fechada: corrigida, conferida pelo QA (rodada 2) |
@@ -411,6 +411,7 @@ Nenhuma impede as próximas etapas: a "leitura adotada" é o que o Desenvolvedor
 
 - Os mesmos 38 avisos existiam antes da branch. Pelo mapa do pacote de iOS e de web, nenhuma biblioteca com aviso entra no app.
 - `npm audit fix` para num conflito de versões. Numa cópia, `npm update cross-spawn node-forge terser` passou e tirou o crítico (o do `cross-spawn` só vale no Windows): sobram 35. Os outros dependem de versão nova do Expo e do `react-native-svg`. Não usar `--force`: ele volta o Expo para o SDK 52.
+- Em 2026-12-30, com `npm update cross-spawn node-forge terser`: `cross-spawn` 7.0.6 → 7.1.2, `node-forge` 1.4.3 → 1.6.0 e `terser` 5.51.2 → 5.51.4. O `npm audit --omit=dev` foi de 27 avisos (1 crítico, 3 altos) para 24 (2 altos). Os que sobram vêm do Expo, do Jest e do `react-native-svg`, e o npm só oferece voltar a versão principal ou, no Jest, a anterior.
 
 ### P-97: antes do primeiro app instalado
 

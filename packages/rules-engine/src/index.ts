@@ -91,10 +91,3 @@ export {
   segundaDe,
   somarDias,
 } from './datas';
-
-export const NOME_DO_PACOTE = '@app-corrida/rules-engine';
-
-/** Fumaça do import sem build (ADR 0134). Sai quando o app usar o motor de verdade. */
-export function identificar(): string {
-  return NOME_DO_PACOTE;
-}
