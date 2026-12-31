@@ -363,7 +363,7 @@ export function Objetivo({ tempo = 'informado', risco = false }: PropsDoObjetivo
           testID="data"
           rotulo="Data do objetivo"
           valor={trocou ? 'Domingo, 18 abr' : 'Domingo, 11 abr'}
-          nota={trocou ? 'Antes era 11 abr.' : 'É a data que o seu plano já tem.'}
+          nota={trocou ? 'A do seu plano é 11 abr.' : 'É a data que o seu plano já tem.'}
           link={
             trocou ? { rotulo: 'Voltar para 11 abr', aoTocar: () => setTrocou(false) } : undefined
           }

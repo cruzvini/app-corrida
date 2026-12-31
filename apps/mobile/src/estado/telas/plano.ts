@@ -26,7 +26,7 @@ import {
 
 import type { Atividade, Marca } from '../../componentes/tipos';
 import * as textos from '../../textos';
-import { contaDaSemana, contaDaSemanaDoDia, treinosPorTempo } from './consultas';
+import { contaDaSemana, contaDaSemanaDoDia, previstoEmTexto, treinosPorTempo } from './consultas';
 import { atividadeDoTreino, marcaDoTreino } from './desenho';
 import { montarMudancas } from './mudancas';
 
@@ -115,7 +115,12 @@ export interface TelaPlano {
   /** No fim da lista. */
   readonly notas: readonly string[];
   /** A última mudança e quando, ou "Nenhuma mudança até agora." */
-  readonly mudancas: { readonly texto: string; readonly apoio: string | null };
+  readonly mudancas: {
+    readonly texto: string;
+    /** "Você mudou, hoje às 9:00" ou, se não vale mais, só "Desfeita hoje às 9:10" (RN-117). */
+    readonly apoio: string | null;
+    readonly desfeita: boolean;
+  };
 }
 
 // --- Dias ----------------------------------------------------------------------------------------
@@ -250,7 +255,7 @@ function semanaDaLista(
   return {
     chave,
     titulo: textos.tituloDaSemana(semana, lugar),
-    apoio: textos.previstoDaSemana(semana, contaDaSemana(semana), treinosPorTempo(plano, semana)),
+    apoio: previstoEmTexto(plano, semana),
     atual: lugar === 'atual',
     dias: null,
     naoAbre: false,
@@ -403,8 +408,12 @@ export function montarTelaDoPlano(estado: Estado, contexto: Contexto): TelaPlano
       ...textos.NOTAS_DA_LISTA,
     ],
     mudancas: ultima
-      ? { texto: ultima.frase, apoio: ultima.autoria }
-      : { texto: textos.SEM_MUDANCAS.noPlano, apoio: null },
+      ? {
+          texto: ultima.frase,
+          apoio: ultima.desfeita ?? ultima.autoria,
+          desfeita: ultima.desfeita !== null,
+        }
+      : { texto: textos.SEM_MUDANCAS.noPlano, apoio: null, desfeita: false },
   };
 }
 

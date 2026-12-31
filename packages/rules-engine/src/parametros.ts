@@ -137,6 +137,12 @@ export const RECUPERACAO = {
   leveMaximaKm: 5,
 } as const;
 
+/** RN-65 e RN-112: acima disto, os treinos fortes e as leves voltam aos poucos. */
+export const OBJETIVO_LONGO_KM = 10;
+
+/** RN-112: nas semanas logo depois da recuperação de um objetivo longo, que parte da leve volta. */
+export const VOLTA_DAS_LEVES = [0, 0.5] as const;
+
 /** RN-21. */
 export const FASES = {
   especifica: { fracao: 0.25, maximo: 6 },
@@ -204,8 +210,6 @@ export const SEMANA = {
 export const QUALIDADE = {
   /** Nas primeiras semanas do plano, só leve. */
   semanasSem: 2,
-  /** RN-65: depois de um objetivo acima disto, elas contam de quando os longões voltam. */
-  objetivoLongoKm: 10,
   minimoDeCorridas: 3,
   duasAPartirDe: 5,
   diasAntesDoObjetivo: 4,

@@ -27,7 +27,7 @@ import {
   semanasPorEtapa,
 } from './partida';
 import { picoDeCompletar, picoDoPlano } from './pico';
-import { emRecuperacao } from './recuperacao';
+import { antesDaVolta, emRecuperacao, leveComTeto } from './recuperacao';
 import type { DataISO, Fase, Nivel, Respostas, Semana } from './tipos';
 
 /** Onde a pessoa está na sequência, para o plano continuar dali. */
@@ -35,15 +35,17 @@ export interface Ponto {
   /** Etapas que faltam, uma por semana. */
   readonly etapas: readonly number[];
   readonly longaoKm: number;
-  /** Leve da última semana de carga. Nula no começo. */
+  /** Leve da última semana de carga, sem o teto da volta. Nula no começo. */
   readonly leveKm: number | null;
+  /** A mesma, como a semana a teve: é dela que saem a descarga e o polimento (RN-113). */
+  readonly leveComTetoKm: number | null;
   /** Semanas de carga desde a última descarga. */
   readonly cargasSeguidas: number;
   /** A próxima semana de carga usa `longaoKm`, em vez do passo seguinte. */
   readonly comecaNele: boolean;
 }
 
-type Carga = Pick<Semana, 'tipo' | 'etapa' | 'longaoKm' | 'leveKm'>;
+type Carga = Pick<Semana, 'tipo' | 'etapa' | 'longaoKm' | 'leveKm' | 'leveSemTetoKm'>;
 
 // --- Longão (RN-16, RN-18 e RN-19) ---------------------------------------------------------------
 
@@ -147,6 +149,7 @@ export function montarSemana(
     etapa: carga.etapa,
     longaoKm,
     leveKm: carga.leveKm,
+    ...(carga.leveSemTetoKm === undefined ? {} : { leveSemTetoKm: carga.leveSemTetoKm }),
     corridas: corridas.length + (temObjetivo ? 1 : 0),
     volumeKm: somarKm([
       longaoKm,
@@ -227,6 +230,33 @@ function semanaDePolimento(
   };
 }
 
+/**
+ * RN-112: a semana com o teto da volta das leves, se ele a alcança. Antes da volta, a leve é a da
+ * recuperação, e vale o que tem (RN-122 e RN-123).
+ */
+function naVolta(carga: Carga, inicio: DataISO, respostas: Respostas): Carga {
+  if (carga.etapa !== null) return carga;
+  if (antesDaVolta(inicio, respostas)) {
+    return { ...carga, leveKm: Math.min(carga.leveKm, RECUPERACAO.leveMaximaKm) };
+  }
+  return comLeve(carga, leveComTeto(carga.leveKm, inicio, respostas));
+}
+
+/** A mesma semana com a leve menor, guardando a que ela teria (RN-113). */
+function comLeve(carga: Carga, leveKm: number): Carga {
+  if (leveKm >= carga.leveKm) return carga;
+  return { ...carga, leveKm, leveSemTetoKm: carga.leveSemTetoKm ?? carga.leveKm };
+}
+
+/**
+ * RN-113: a semana de descanso não tem leve maior que a da anterior, se foi o teto que a segurou. Só
+ * acontece quando o polimento começa antes de qualquer carga.
+ */
+function semPassarDaAnterior(carga: Carga, anterior: Carga | undefined): Carga {
+  if (carga.etapa !== null || anterior?.leveSemTetoKm === undefined) return carga;
+  return comLeve(carga, Math.max(RECUPERACAO.leveMaximaKm, anterior.leveKm));
+}
+
 // --- Sequência -----------------------------------------------------------------------------------
 
 function pontoInicial(respostas: Respostas): Ponto {
@@ -235,6 +265,7 @@ function pontoInicial(respostas: Respostas): Ponto {
     etapas: etapa === null ? [] : etapasAPartirDe(etapa, respostas.corridasPorSemana),
     longaoKm,
     leveKm: null,
+    leveComTetoKm: null,
     cargasSeguidas: 0,
     comecaNele: true,
   };
@@ -270,18 +301,20 @@ export function pontoDepoisDe(semanas: readonly Semana[], respostas: Respostas):
   return {
     etapas: [],
     longaoKm: ultima.longaoKm!,
-    leveKm: ultima.leveKm,
+    leveKm: ultima.leveSemTetoKm ?? ultima.leveKm,
+    leveComTetoKm: ultima.leveKm,
     cargasSeguidas: semanas.length - 1 - antesDasCargas,
     comecaNele: false,
   };
 }
 
-/** As semanas antes do polimento: etapas, depois cargas e descargas. */
+/** As semanas antes do polimento, uma por início: etapas, depois cargas e descargas. */
 function sequencia(
-  quantas: number,
+  inicios: readonly DataISO[],
   ponto: Ponto,
   respostas: Respostas,
 ): { semanas: Carga[]; longaoKm: number; leveKm: number } {
+  const quantas = inicios.length;
   const ultimaEtapa = ETAPAS.length;
   const etapas = acabaNaCaminhada(respostas)
     ? distribuir(ponto.etapas.length > 0 ? ponto.etapas : [ultimaEtapa], quantas)
@@ -300,19 +333,21 @@ function sequencia(
     : distribuir(passos, cargas + 1).slice(1);
 
   let longaoKm = ponto.longaoKm;
-  let leveKm = ponto.leveKm;
+  let { leveKm, leveComTetoKm } = ponto;
+  const leveQueTeve = () => leveComTetoKm ?? leveDoLongao(longaoKm, respostas.nivel, null);
   for (const descarga of descargas) {
+    const inicio = inicios[semanas.length]!;
     if (descarga) {
-      semanas.push(
-        semanaDeDescarga(longaoKm, leveKm ?? leveDoLongao(longaoKm, respostas.nivel, null)),
-      );
+      semanas.push(naVolta(semanaDeDescarga(longaoKm, leveQueTeve()), inicio, respostas));
       continue;
     }
     longaoKm = longoes.shift() ?? longaoKm;
     leveKm = leveDoLongao(longaoKm, respostas.nivel, leveKm);
-    semanas.push({ tipo: 'carga', etapa: null, longaoKm, leveKm });
+    const carga = naVolta({ tipo: 'carga', etapa: null, longaoKm, leveKm }, inicio, respostas);
+    leveComTetoKm = carga.leveKm;
+    semanas.push(carga);
   }
-  return { semanas, longaoKm, leveKm: leveKm ?? leveDoLongao(longaoKm, respostas.nivel, null) };
+  return { semanas, longaoKm, leveKm: leveQueTeve() };
 }
 
 /** Polimento de quem ainda está caminhando: volta uma etapa (P-11). */
@@ -344,7 +379,8 @@ export function estruturarAte(
   const naRecuperacao = quadros.filter(({ inicio }) => emRecuperacao(inicio, respostas)).length;
   const recuperando = Math.min(naRecuperacao, antesDoPolimento);
   const comCarga = antesDoPolimento - recuperando;
-  const { semanas, longaoKm, leveKm } = sequencia(comCarga, ponto, respostas);
+  const inicios = quadros.slice(recuperando, antesDoPolimento).map(({ inicio }) => inicio);
+  const { semanas, longaoKm, leveKm } = sequencia(inicios, ponto, respostas);
   const etapaFinal = etapaDoPolimento(semanas, ponto);
 
   const cargas = [
@@ -357,7 +393,9 @@ export function estruturarAte(
       etapaFinal === null
         ? semanaDePolimento(faltam, polimento - 1, { longaoKm, leveKm })
         : semanaDeEtapa(faltam === 0 ? 'objetivo' : 'polimento', etapaFinal);
-    cargas.push(comRecuperacao(carga, quadros[i]!.inicio, ponto, respostas));
+    const { inicio } = quadros[i]!;
+    const daqui = naVolta(comRecuperacao(carga, inicio, ponto, respostas), inicio, respostas);
+    cargas.push(semPassarDaAnterior(daqui, cargas.at(-1) ?? antes.at(-1)));
   }
   if (polimento === 0) {
     const ultima = cargas.at(-1)!;
@@ -391,11 +429,10 @@ function proximaSemData(
   ponto: Ponto = pontoDepoisDe(semanas, respostas),
 ): Carga {
   if (ponto.etapas.length > 0) return semanaDeEtapa('carga', ponto.etapas[0]!);
-  const leveAnterior = ponto.leveKm;
   if (ponto.cargasSeguidas >= cicloDaDescarga(respostas.idade) - 1) {
     return semanaDeDescarga(
       ponto.longaoKm,
-      leveAnterior ?? leveDoLongao(ponto.longaoKm, respostas.nivel, null),
+      ponto.leveComTetoKm ?? leveDoLongao(ponto.longaoKm, respostas.nivel, null),
     );
   }
   const cargas = semanas.filter(({ tipo, etapa }) => tipo === 'carga' && etapa === null);
@@ -413,7 +450,7 @@ function proximaSemData(
     tipo: 'carga',
     etapa: null,
     longaoKm,
-    leveKm: leveDoLongao(longaoKm, respostas.nivel, leveAnterior),
+    leveKm: leveDoLongao(longaoKm, respostas.nivel, ponto.leveKm),
   };
 }
 
@@ -438,7 +475,8 @@ export function estenderSemData(
         ? semanaDeEntrada(respostas)
         : proximaSemData(lista, respostas, interrompido);
     if (!recuperando) interrompido = undefined;
-    lista.push(montarSemana(dias, { ...carga, fase: null }, respostas));
+    const daVolta = naVolta(carga, dias.inicio, respostas);
+    lista.push(montarSemana(dias, { ...daVolta, fase: null }, respostas));
   }
   return lista;
 }
@@ -458,18 +496,18 @@ export function estruturarPlano(respostas: Respostas): Semana[] {
 
   const daEntrada = semanaDeEntrada(respostas);
   const ponto = pontoInicial(respostas);
-  const entrada = comRecuperacao(daEntrada, inicio, ponto, respostas);
+  const comTeto = (carga: Carga) =>
+    naVolta(comRecuperacao(carga, inicio, ponto, respostas), inicio, respostas);
   if (quadros.length === 1) {
     const doObjetivo =
       daEntrada.etapa === null
         ? semanaDoObjetivo(daEntrada.leveKm)
         : semanaDeEtapa('objetivo', daEntrada.etapa);
-    const carga = comRecuperacao(doObjetivo, inicio, ponto, respostas);
     const fase = acabaNaCaminhada(respostas) ? 'base' : 'polimento';
-    return [montarSemana(quadros[0]!, { ...carga, fase }, respostas)];
+    return [montarSemana(quadros[0]!, { ...comTeto(doObjetivo), fase }, respostas)];
   }
   // A de entrada conta nas fases, então a dela sai da mesma conta.
-  const primeira = montarSemana(quadros[0]!, { ...entrada, fase: 'base' }, respostas);
+  const primeira = montarSemana(quadros[0]!, { ...comTeto(daEntrada), fase: 'base' }, respostas);
   return [primeira, ...estruturarAte(quadros.slice(1), ponto, [primeira], respostas)];
 }
 

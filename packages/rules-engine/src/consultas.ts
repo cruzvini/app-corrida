@@ -115,6 +115,23 @@ export function volumeDaSemana({ treinos, volumeKm, corridas }: Semana): VolumeD
 }
 
 /**
+ * RN-116: o longão que está na semana, para escrever ao lado do volume. Sem os dias, o previsto. Com
+ * eles, o maior dos que ela ainda tem, feito ou não; nulo se saiu dela ou ficou "não feito". Com 1
+ * corrida por semana, é ela.
+ */
+export function longaoDaSemana(
+  { respostas }: Pick<Plano, 'respostas'>,
+  { treinos, longaoKm }: Pick<Semana, 'treinos' | 'longaoKm'>,
+): number | null {
+  if (!treinos) return longaoKm;
+  const unica = respostas.corridasPorSemana === 1 && longaoKm !== null;
+  const longoes = treinos.filter(
+    (treino) => ativo(treino) && (treino.tipo === 'longao' || (unica && treino.tipo === 'leve')),
+  );
+  return longoes.length > 0 ? Math.max(...longoes.map(({ distanciaKm }) => distanciaKm!)) : null;
+}
+
+/**
  * Volume da semana do calendário, juntando o trecho do plano anterior quando a pessoa mudou de
  * plano no meio dela.
  */

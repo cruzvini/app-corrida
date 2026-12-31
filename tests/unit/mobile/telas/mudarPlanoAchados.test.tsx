@@ -354,7 +354,7 @@ describe('P-342: plano concluído não se muda (RN-80, CA-105, UX-65)', () => {
 
 describe('P-343: o motivo acompanha a data trocada (RN-78, CA-106, UX-66)', () => {
   const MOTIVO =
-    /14 mar, a data de antes, ficou antes do começo do plano novo\. Esta é a sugerida\./;
+    /14 mar, a data que o seu plano tem, fica antes do começo do plano novo\. Esta é a sugerida\./;
 
   test('trocando só as corridas: na tela única, na prévia e na tela do objetivo, a mesma frase', async () => {
     const hoje = '2027-03-14';
@@ -368,12 +368,12 @@ describe('P-343: o motivo acompanha a data trocada (RN-78, CA-106, UX-66)', () =
     await tocar('seguir');
     expect(textoDe('previa-Data')).toMatch(MOTIVO);
     expect(comum(screen.getByTestId('previa-Data').props['accessibilityLabel'])).toContain(
-      '14 de março, a data de antes, ficou antes do começo do plano novo.',
+      '14 de março, a data que o seu plano tem, fica antes do começo do plano novo.',
     );
     await tocar('mudar-outra-coisa');
     expect(textoDe('resposta-data')).toMatch(MOTIVO);
     expect(comum(screen.getByTestId('resposta-data').props['accessibilityLabel'])).toContain(
-      'ficou antes do começo do plano novo',
+      'fica antes do começo do plano novo',
     );
     await tocar('resposta-objetivo');
     expect(textoDe('data-do-objetivo')).toMatch(MOTIVO);
@@ -396,6 +396,8 @@ describe('P-343: o motivo acompanha a data trocada (RN-78, CA-106, UX-66)', () =
     await escolherData(2027, 1, 11);
     await tocarEm('Usar esta data');
     await tocar('voltar');
-    expect(textoDe('resposta-datas')).toMatch(/10 jan, a data de antes, ficou antes do começo/);
+    expect(textoDe('resposta-datas')).toMatch(
+      /10 jan, a data que o seu plano tem, fica antes do começo/,
+    );
   });
 });

@@ -1,12 +1,13 @@
 // Da proposta ao plano: confere, dá identidade e guarda o trecho vivido do plano anterior.
 import { alcancadoNoInicio } from './estrutura';
-import { incoerencias } from './coerencia';
+import { incoerencias, leveSemTetoErrada } from './coerencia';
 import { lerProposta } from './leitura';
 import { somarDias } from './datas';
 import { quadrosAte } from './dias';
 import { somarKm } from './numeros';
 import { faixaDePace } from './pace';
 import { riscoDePrazo, riscosDoPlano } from './riscos';
+import { semTetoNaSemana } from './semana';
 import { ehDeCorrida, treinosDoPlano } from './treinos';
 import type {
   Contexto,
@@ -36,7 +37,10 @@ export function comId(plano: Plano, id: string): Plano {
   };
 }
 
-/** Um provedor propõe a estrutura e os treinos, nunca o que a pessoa fez ou mudou. */
+/**
+ * Um provedor propõe a estrutura e os treinos, nunca o que a pessoa fez ou mudou. A distância sem o
+ * teto de cada treino sai da semana, que é conferida (RN-124).
+ */
 function semMarcas(semana: Semana): Semana {
   return {
     ...semana,
@@ -50,6 +54,7 @@ function semMarcas(semana: Semana): Semana {
         situacao: 'previsto',
         antes: null,
         passouPara: null,
+        ...semTetoNaSemana(treino, semana),
       })) ?? null,
   };
 }
@@ -80,9 +85,12 @@ export function montarPlano(
   const detalhada = semanas[0]?.treinos != null;
   // Sem zona, só o treino de antes da entrega 002, que nunca é proposta (RN-63 e RN-69).
   const semZona = treinosDoPlano(plano).some(({ blocos }) => blocos.some((b) => b.zona === null));
-  return detalhada && !semZona && incoerencias(plano).length === 0
-    ? { ok: true, valor: plano }
-    : { ok: false, erro: 'incoerente' };
+  const certa =
+    detalhada &&
+    !semZona &&
+    !leveSemTetoErrada(semanas, respostas) &&
+    incoerencias(plano).length === 0;
+  return certa ? { ok: true, valor: plano } : { ok: false, erro: 'incoerente' };
 }
 
 /** O que aconteceu antes de `corte`. Nulo quando o plano não chegou a começar. */

@@ -21,12 +21,14 @@ import {
   iniciarPlano,
   lerEstado,
   limitesParaMudarAData,
+  longaoDaSemana,
   marcarFeito,
   marcarNaoFeito,
   momentoDoPlano,
   mudarRespostas,
   opcoesDeDia,
   oQueRegistrar,
+  parteDeLeveSemTeto,
   pausaDeHoje,
   pedidoDeRitmo,
   prever,
@@ -40,6 +42,7 @@ import {
   voltarParaOPlano,
   type DataISO,
   type Estado,
+  type MotivoDoAjuste,
   type Pedido,
   type Previa,
   type RespostasParciais,
@@ -54,7 +57,9 @@ import {
   longaoInicial,
   passoMaximo,
   problemasDoTreino,
+  semanaDaVolta,
   sortearRespostas,
+  tetoDaLeve,
   tetoInicial,
 } from './invariantes';
 
@@ -79,6 +84,31 @@ const daSemanaDeHoje = ({ plano }: Estado, hoje: DataISO): Treino[] =>
 const PERNA = ['inferiores', 'ciclismo', 'funcional', 'esporteComBola'];
 const LEVES = ['leve', 'corridaECaminhada'];
 const puxado = (treino: Treino) => ehCorrida(treino) && !LEVES.includes(treino.tipo);
+
+type LongaoMenor = Extract<MotivoDoAjuste, { tipo: 'longaoMenor' }>;
+
+/**
+ * RN-122: o aviso só cita corrida que a pessoa fez, ou de que o plano partiu, e só diz que não há longão
+ * desse tamanho quando não há mesmo.
+ */
+function corridaQueNaoFoiFeita(
+  estado: Estado,
+  { paraKm, maiorCorridaKm, pelaLeveSemTeto }: LongaoMenor,
+  virada: DataISO,
+): string[] {
+  const { respostas } = estado.plano!;
+  const feitas = treinosDe(estado).filter(({ data, situacao, tipo }) => {
+    const dias = diasEntre(data, virada);
+    if (dias < 1 || dias > 28 || tipo === 'objetivo') return false;
+    return situacao === 'feito' || (situacao === 'previsto' && dias <= 7);
+  });
+  const maior = Math.max(0, ...feitas.map(({ distanciaKm }) => distanciaKm ?? 0));
+  if (pelaLeveSemTeto && maior >= paraKm) return [`RN-122: nega a corrida de ${maior} km`];
+  const partiu = diasEntre(respostas.inicio, virada) < 28 && !parteDeLeveSemTeto(respostas);
+  return maiorCorridaKm > maior && !partiu
+    ? [`RN-122: aviso cita ${maiorCorridaKm} km, e a maior foi de ${maior}`]
+    : [];
+}
 
 /** O que nenhum estado pode ter, por mais que se mexa nele. */
 export function problemasDoEstado(estado: Estado, hoje: DataISO): string[] {
@@ -133,6 +163,35 @@ export function problemasDoEstado(estado: Estado, hoje: DataISO): string[] {
     if (ehDeRecuperacao(semana, plano.respostas) && forte)
       erros.push(`8: ${forte.tipo} em ${semana}`);
   }
+  // RN-123: nenhum treino forte antes da 3ª semana da volta, a não ser o que a pessoa mudou de dia.
+  for (const { data, tipo, antes } of doPlano) {
+    const daVolta = semanaDaVolta(data, plano.respostas);
+    if (daVolta !== null && daVolta < 3 && QUALIDADE.includes(tipo) && antes === null) {
+      erros.push(`RN-123: ${tipo} em ${data}, antes da 3ª semana da volta`);
+    }
+  }
+  // RN-112: até o fim da 2ª semana da volta, a leve respeita o teto. Treino que a pessoa mudou de dia, não.
+  for (const { inicio: semana, etapa, leveKm, treinos } of plano.semanas) {
+    const teto = etapa === null ? tetoDaLeve(semana, plano.respostas) : Infinity;
+    const leves = (treinos ?? []).filter(({ tipo, antes }) => tipo === 'leve' && antes === null);
+    const deUma = plano.respostas.corridasPorSemana === 1 ? [] : leves;
+    if ([leveKm, ...deUma.map(({ distanciaKm }) => distanciaKm!)].some((km) => km > teto)) {
+      erros.push(`RN-112: leve acima de ${teto} km na semana de ${semana}`);
+    }
+  }
+  // RN-116: o longão escrito é o maior que está na semana. Com 1 corrida por semana, é ela.
+  for (const semana of plano.semanas) {
+    if (!semana.treinos || semana.etapa !== null) continue;
+    const soUma = plano.respostas.corridasPorSemana === 1 && semana.longaoKm !== null;
+    const km = semana.treinos
+      .filter(({ situacao }) => situacao !== 'naoFeito')
+      .filter(({ tipo }) => tipo === 'longao' || (soUma && tipo === 'leve'))
+      .map(({ distanciaKm }) => distanciaKm!);
+    const escrito = longaoDaSemana(plano, semana);
+    if (escrito !== (km.length > 0 ? Math.max(...km) : null)) {
+      erros.push(`RN-116: longão de ${escrito} na semana de ${semana.inicio}, e nela há ${km}`);
+    }
+  }
   // P-73: todo treino que passou está à vista, na semana de hoje ou nas anteriores.
   const aVista = new Set(
     semanasAnteriores(estado, hoje).flatMap(({ semanas }) =>
@@ -150,6 +209,7 @@ export function problemasDoEstado(estado: Estado, hoje: DataISO): string[] {
       ({ data, distanciaKm }) => data === motivo.data && distanciaKm === motivo.paraKm,
     );
     if (!certo) erros.push(`RN-39: aviso cita ${motivo.paraKm} km em ${motivo.data}`);
+    erros.push(...corridaQueNaoFoiFeita(estado, motivo, estado.emCurso!.virada));
   }
   return erros;
 }
@@ -322,11 +382,18 @@ export interface Resumo {
 }
 
 /** Vive `passos` ações e para no primeiro problema, com a história para reproduzir. */
-export function viverAoAcaso(s: Sorteio, inicial: Estado, comeco: DataISO, passos: number): Resumo {
+export function viverAoAcaso(
+  s: Sorteio,
+  inicial: Estado,
+  comeco: DataISO,
+  passos: number,
+  /** Os dias em que o app já tinha sido aberto. */
+  jaAbertos: readonly DataISO[] = [],
+): Resumo {
   let estado = inicial;
   let hoje = comeco;
   const historia: string[] = [];
-  const abertos = new Set([comeco]);
+  const abertos = new Set([...jaAbertos, comeco]);
   const acoes = new Map<string, number>();
   const falhar = (erros: string[]): Resumo => ({
     erros: erros.map((erro) => `${erro} | hoje ${hoje} | ${historia.slice(-6).join(' > ')}`),

@@ -218,6 +218,30 @@ function recupera(inicio: DataISO, { historico }: Respostas): boolean {
   return historico?.objetivo !== undefined && noPrazoDeRecuperacao(historico.objetivo, inicio);
 }
 
+/** A segunda-feira em que os longões voltam, depois de um objetivo acima de 10 km. */
+function primeiraDaVolta({ historico }: Respostas): number | null {
+  const objetivo = [historico?.objetivoLongo, historico?.objetivo].find(
+    (feito) => feito !== undefined && feito.distanciaKm > 10,
+  );
+  if (!objetivo) return null;
+  const prazo = numeroDoDia(objetivo.data) + prazoDeRecuperacao(objetivo.distanciaKm);
+  return segunda(prazo) + 7;
+}
+
+/**
+ * RN-112 e RN-114: o teto da leve numa semana do calendário. A 1ª da volta começa na primeira segunda
+ * depois do prazo da recuperação de um objetivo acima de 10 km.
+ */
+function comTetoDaVolta(leveKm: number, dia: number, respostas: Respostas): number {
+  const primeira = primeiraDaVolta(respostas);
+  if (primeira === null) return leveKm;
+  // RN-123: os dias entre o fim do prazo e a volta são de recuperação.
+  if (dia < primeira) return Math.min(leveKm, 5);
+  if (segunda(dia) === primeira) return Math.min(leveKm, 5);
+  if (segunda(dia) === primeira + 7) return Math.min(leveKm, paraBaixo((5 + leveKm) / 2));
+  return leveKm;
+}
+
 function pico(respostas: Respostas): number {
   const km = respostas.distanciaKm!;
   const minutos = km <= 30 ? 150 : 210;
@@ -287,7 +311,8 @@ export function estruturaEsperada(respostas: Respostas): SemanaEsperada[] {
   }
   let primeira = 0;
   if (diaDaSemana(inicio) > 0 && semanas.length > 1) {
-    Object.assign(semanas[0]!, { tipo: 'entrada', etapa, leveKm: leveDe(longaoInicial, nivel) });
+    const leveKm = comTetoDaVolta(leveDe(longaoInicial, nivel), inicio, respostas);
+    Object.assign(semanas[0]!, { tipo: 'entrada', etapa, leveKm });
     primeira = 1;
   }
 
@@ -325,17 +350,24 @@ export function estruturaEsperada(respostas: Respostas): SemanaEsperada[] {
     passosAte(longaoInicial, pico(respostas)),
     correndo.filter(({ tipo }) => tipo === 'carga').length,
   );
+  // RN-113: `ultima` é a que a semana teve; `semTeto`, a de onde a leve sobe 0,5 km.
   let ultima = { longaoKm: longaoInicial, leveKm: leveDe(longaoInicial, nivel) };
+  let semTeto = ultima.leveKm;
   let comecou = false;
   for (const semana of correndo) {
     if (semana.tipo === 'descarga') {
       semana.longaoKm = reduzir(ultima.longaoKm, 0.7);
-      semana.leveKm = Math.min(semana.longaoKm, reduzir(ultima.leveKm, 0.8));
+      const leveKm = Math.min(semana.longaoKm, reduzir(ultima.leveKm, 0.8));
+      semana.leveKm = comTetoDaVolta(leveKm, numeroDoDia(semana.inicio), respostas);
       continue;
     }
     const longaoKm = longoes.shift()!;
     const leve = leveDe(longaoKm, nivel);
-    ultima = { longaoKm, leveKm: comecou ? Math.min(leve, ultima.leveKm + 0.5) : leve };
+    semTeto = comecou ? Math.min(leve, semTeto + 0.5) : leve;
+    ultima = {
+      longaoKm,
+      leveKm: comTetoDaVolta(semTeto, numeroDoDia(semana.inicio), respostas),
+    };
     comecou = true;
     Object.assign(semana, ultima);
   }
@@ -343,6 +375,11 @@ export function estruturaEsperada(respostas: Respostas): SemanaEsperada[] {
   const noFim = semanas.slice(primeira + quantas);
   // P-11: quem ainda caminha volta uma etapa no polimento.
   const aindaCaminha = etapa !== null && correndo.length === 0;
+  // RN-113: depois de uma semana que o teto segurou, a de descanso não sobe.
+  const [entrada] = semanas;
+  const logoDepoisDaEntrada = quantas === 0 && primeira === 1 && entrada!.tipo === 'entrada';
+  const daEntrada = logoDepoisDaEntrada ? entrada!.leveKm : Infinity;
+  let maximo = daEntrada < leveDe(longaoInicial, nivel) ? daEntrada : Infinity;
   noFim.forEach((semana, i) => {
     const faltam = noFim.length - 1 - i;
     semana.tipo = faltam === 0 ? 'objetivo' : 'polimento';
@@ -362,6 +399,11 @@ export function estruturaEsperada(respostas: Respostas): SemanaEsperada[] {
       semana.longaoKm = reduzir(ultima.longaoKm, longao);
       semana.leveKm = Math.min(semana.longaoKm, reduzir(ultima.leveKm, leve));
     }
+    if (aindaCaminha) return;
+    const semRegra = semana.leveKm;
+    const doDia = comTetoDaVolta(semRegra, numeroDoDia(semana.inicio), respostas);
+    semana.leveKm = Math.min(doDia, maximo);
+    if (semana.leveKm < semRegra) maximo = semana.leveKm;
   });
   fases(semanas, primeira + quantas, etapa !== null);
   return semanas;
@@ -406,6 +448,9 @@ export function qualidadesEsperadas(
   const deLongo = (respostas.historico?.objetivo?.distanciaKm ?? 0) > 10;
   const recuperando = semanas.filter(({ tipo }) => tipo === 'recuperacao').length;
   const semForte = deLongo ? recuperando + 2 : 2;
+  // RN-123: e nunca antes da 3ª semana da volta, a do calendário.
+  const volta = primeiraDaVolta(respostas);
+  if (volta !== null && numeroDoDia(semana.inicio) < volta + 14) return [];
   if (corridasPorSemana < 3 || indice < semForte || semana.etapa !== null) return [];
   if (recupera(semana.inicio, respostas)) return [];
   const melhorar = objetivo === 'melhorarTempo';

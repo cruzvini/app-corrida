@@ -11,6 +11,7 @@ import {
   limitesDaData,
   limitesDoInicio,
   mudarRespostas,
+  parteDeLeveSemTeto,
   primeiroLongao,
   recuperacaoInicial,
   sugerirMeta,
@@ -229,6 +230,34 @@ function vemDeObjetivoLongo(respostas: RespostasParciais, hoje: DataISO): boolea
   return recuperacao !== null && recuperacao.distanciaKm > OBJETIVO_LONGO_KM;
 }
 
+/** O que diz de onde vem o número da corrida, com o que falta em nulo. */
+function daCorrida({
+  nivel = 'naoPraticante',
+  corridaMaisLongaKm,
+  historico,
+}: RespostasParciais): Pick<Respostas, 'nivel' | 'corridaMaisLongaKm' | 'historico'> {
+  return {
+    nivel,
+    corridaMaisLongaKm: corridaMaisLongaKm ?? null,
+    historico: historico ?? null,
+  };
+}
+
+/** O número preenchido veio de uma leve contada sem o teto da volta (RN-122)? A nota dele. */
+function notaDoNumeroSemTeto(respostas: RespostasParciais): string | null {
+  const { corridaMaisLongaKm, historico } = daCorrida(respostas);
+  return corridaMaisLongaKm !== null && parteDeLeveSemTeto(daCorrida(respostas))
+    ? textos.notaDaCorrida({
+        informadaKm: corridaMaisLongaKm,
+        primeiroKm: primeiroLongao(respostas),
+        historico,
+        marcada: false,
+        comObjetivoFeito: true,
+        semTeto: true,
+      })
+    : null;
+}
+
 /** Embaixo do campo. Se o número passa do teto, diz de quanto é o primeiro longão (RN-15). */
 export function ajudaDaMaisLonga(
   respostas: RespostasParciais,
@@ -236,6 +265,9 @@ export function ajudaDaMaisLonga(
   /** "Corri e não marquei", com semanas sem treinos para marcar. */
   semMarcar = false,
 ): string {
+  // "Corri e não marquei" abre o campo vazio, e o que se escreve ali é corrida feita.
+  const daLeve = semMarcar ? null : notaDoNumeroSemTeto(respostas);
+  if (daLeve !== null) return daLeve;
   return (
     textos.notaDoPrimeiroLongao(
       respostas.corridaMaisLongaKm,
@@ -359,7 +391,10 @@ export function notaDoPrazo(
     distanciaKm: respostas.distanciaKm!,
     corridasPorSemana: respostas.corridasPorSemana!,
     nivel: respostas.nivel!,
-    corridaMaisLongaKm: respostas.corridaMaisLongaKm ?? null,
+    // "Os 11 km de antes" só vale para corrida feita.
+    corridaMaisLongaKm: parteDeLeveSemTeto(daCorrida(respostas))
+      ? null
+      : (respostas.corridaMaisLongaKm ?? null),
     depoisDaRecuperacao: vemDeObjetivoLongo(respostas, hoje),
   });
 }
@@ -552,6 +587,7 @@ export function notaDaCorridaDe(
       informadaKm === historico?.maiorCorridaKm &&
       informadaKm !== plano?.respostas.corridaMaisLongaKm,
     comObjetivoFeito,
+    semTeto: informadaKm !== null && parteDeLeveSemTeto(daCorrida(respostas)),
     depoisDaRecuperacao: vemDeObjetivoLongo(respostas, hoje),
   });
 }

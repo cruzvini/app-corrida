@@ -31,6 +31,34 @@ export function ehDeCorrida({ tipo }: Pick<Treino, 'tipo'>): boolean {
   return ehCorrida(tipo);
 }
 
+/**
+ * RN-122: quanto uma corrida contínua vale onde uma regra usa a maior corrida. A leve que o teto da
+ * volta segurou vale pela distância que teria sem ele.
+ */
+export function distanciaQueLimita({
+  distanciaKm,
+  distanciaSemTetoKm,
+}: Pick<Treino, 'distanciaKm' | 'distanciaSemTetoKm'>): number {
+  return distanciaSemTetoKm ?? distanciaKm!;
+}
+
+/** O campo do treino, ou nada: só existe quando passa da distância dele (RN-122). */
+export function semTeto(
+  semTetoKm: number | undefined,
+  distanciaKm: number,
+): Pick<Treino, 'distanciaSemTetoKm'> {
+  return semTetoKm !== undefined && semTetoKm > distanciaKm
+    ? { distanciaSemTetoKm: semTetoKm }
+    : {};
+}
+
+/** O mesmo treino com outra distância sem o teto, ou sem ela. */
+export function trocarSemTeto(treino: Treino, semTetoKm: number | undefined): Treino {
+  const { distanciaSemTetoKm: deAntes, ...outros } = treino;
+  if (deAntes === semTetoKm) return treino;
+  return { ...outros, ...semTeto(semTetoKm, treino.distanciaKm ?? 0) };
+}
+
 /** Só treino previsto de hoje em diante pode mudar (RN-42.1). O objetivo muda pela data. */
 export function podeMudar(treino: Treino, hoje: DataISO): boolean {
   return treino.data >= hoje && treino.situacao === 'previsto' && treino.tipo !== 'objetivo';
@@ -44,13 +72,15 @@ export function acompanhaASemana(treino: Treino, hoje: DataISO): boolean {
 /**
  * Muda dia ou conteúdo e guarda como era. Voltar ao que era apaga a nota. Só na corrida e caminhada a
  * duração é a medida do treino; nas outras é estimada, e muda sozinha com o pace e os blocos (P-202).
+ * Conteúdo novo traz a sua distância sem o teto: a de antes não vale para ele (RN-122).
  */
 export function mudarTreino(
   treino: Treino,
-  mudanca: Partial<Corrida & Pick<Treino, 'data'>>,
+  mudanca: Partial<Corrida & Pick<Treino, 'data' | 'distanciaSemTetoKm'>>,
 ): Treino {
   const antes = treino.antes ?? { ...resumoDe(treino), data: treino.data };
-  const novo = { ...treino, ...mudanca };
+  const base = 'distanciaKm' in mudanca ? trocarSemTeto(treino, undefined) : treino;
+  const novo: Treino = { ...base, ...mudanca };
   const igual =
     antes.data === novo.data &&
     antes.tipo === novo.tipo &&
@@ -165,12 +195,13 @@ export function comparar(
     ) {
       continue;
     }
-    // A nota "antes" muda junto com o treino e não conta sozinha. Nem a medida do que foi tirado.
+    // A nota "antes" e a distância sem o teto mudam junto com o treino e não contam sozinhas. Nem a
+    // medida do que foi tirado.
     const essencia = ({ id, data: dia, situacao, ...treino }: Treino) => ({
       id,
       dia,
       situacao,
-      ...(situacao === 'naoFeito' ? {} : { ...treino, antes: null }),
+      ...(situacao === 'naoFeito' ? {} : { ...treino, antes: null, distanciaSemTetoKm: null }),
     });
     if (iguais(deAntes.map(essencia), deDepois.map(essencia))) continue;
     mudadas.push(data);

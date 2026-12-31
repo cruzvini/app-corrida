@@ -92,7 +92,7 @@ export function LinhaDeMudanca({
   );
 }
 
-/** "Objetivo, mudou. Agora: 10 km em menos tempo. Antes: Completar 10 km." */
+/** "Objetivo, vai mudar. Depois: 10 km em menos tempo. Antes: Completar 10 km." */
 function fraseDaLinha({
   rotulo,
   valor,
@@ -100,7 +100,7 @@ function fraseDaLinha({
   nota,
 }: Pick<PropsDaMudanca, 'rotulo' | 'valor' | 'antes' | 'nota'>): string {
   const linha = antes
-    ? `${rotulo ? `${rotulo}, mudou. ` : ''}Agora: ${valor}. Antes: ${antes}`
+    ? `${rotulo ? `${rotulo}, vai mudar. ` : ''}Depois: ${valor}. Antes: ${antes}`
     : [rotulo, valor].filter(Boolean).join(', ');
   return nota ? `${linha}. ${nota}` : linha;
 }

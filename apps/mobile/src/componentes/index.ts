@@ -41,7 +41,7 @@ export { Progresso } from './Progresso';
 export { RodapeDoEfeito } from './RodapeDoEfeito';
 export { Calendario } from './SeletorDeData';
 export { Margem, NavegacaoDoTopo, Rodape, Tela, Voltar } from './Tela';
-export { ComSituacao } from './situacao/ComSituacao';
+export { ComSituacao, type PosicaoDaSituacao } from './situacao/ComSituacao';
 export { SituacaoNaBarra, type NomesDasSituacoes } from './situacao/SituacaoDoTreino';
 export { useSituacaoMostrada } from './situacao/useSituacaoMostrada';
 export { Texto } from './Texto';

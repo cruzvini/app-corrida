@@ -97,6 +97,17 @@ describe('no Hoje', () => {
     expect(noTopo).not.toBe(tracoDe(screen.getByTestId('icone-naoFeito', OCULTOS)));
   });
 
+  it('P-502: na corrida, "Não feito" que não cabe em lugar nenhum abre uma linha só dele', async () => {
+    await render(<Cabeca situacao="naoFeito" />);
+    await medir('vaga-nome', 330);
+    await medir('vaga-medida', 330);
+    await medir('situacao-escondida', 110);
+    expect(screen.getByTestId('situacao-do-treino', OCULTOS)).toBeOnTheScreen();
+    expect(naLinha('nome')).toBeNull();
+    expect(naLinha('medida')).toBeNull();
+    expect(naLinha('duracao')).toBeNull();
+  });
+
   it('o lugar é escolhido no toque, e "Feito" só aparece depois da linha', async () => {
     await render(<Cabeca atividade situacao="feito" mostrada="previsto" />);
     await medir('vaga-nome', 330);

@@ -1,9 +1,18 @@
 // A situação na linha do nome do treino, no Hoje. Cada linha do nome e da medida se mede, e ela entra
-// na primeira em que couber (ADR 0274).
-import { createContext, useCallback, useContext, useEffect, useState, type ReactNode } from 'react';
+// na primeira em que couber (ADRs 0274 e 0278).
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+  type Ref,
+} from 'react';
 import { StyleSheet, useWindowDimensions, View, type ViewProps } from 'react-native';
 
 import { espaco, margemDaTela, useEscalaDaLetra } from '../../tema';
+import type { AlvoDeFoco } from '../acessibilidade';
 import { sobraAbaixoDaBase } from '../Texto';
 import type { Situacao } from '../tipos';
 import { SituacaoDoTreino, type NomesDasSituacoes } from './SituacaoDoTreino';
@@ -14,22 +23,29 @@ type Vagas = {
   readonly escolhida: NomeDaVaga | 'propria' | null;
   readonly largura: number;
   readonly situacao: ReactNode;
+  readonly refDoNome: Ref<AlvoDeFoco> | undefined;
 };
 
 const ContextoDasVagas = createContext<Vagas | null>(null);
+
+/** Para a `View` com o nome inteiro, da primeira à última linha: é até ela que a tela rola (ADR 0277). */
+export function useRefDoNome() {
+  return useContext(ContextoDasVagas)?.refDoNome;
+}
 
 type PropsDaLinha = Pick<ViewProps, 'style' | 'children'> & {
   vaga: NomeDaVaga;
   /** Do fim da linha até a linha de base do texto dela. */
   ateABase: number;
   comSeta?: boolean;
+  ref?: Ref<AlvoDeFoco> | undefined;
 };
 
 /**
  * Uma linha que pode receber a situação à direita. Precisa ter a largura do que está escrito, e não a
  * da tela. Fora do `ComSituacao`, é uma `View` comum.
  */
-export function LinhaComVaga({ vaga, ateABase, comSeta, style, children }: PropsDaLinha) {
+export function LinhaComVaga({ vaga, ateABase, comSeta, ref, style, children }: PropsDaLinha) {
   const vagas = useContext(ContextoDasVagas);
   const { escala } = useEscalaDaLetra();
   const [x, setX] = useState(0);
@@ -37,6 +53,7 @@ export function LinhaComVaga({ vaga, ateABase, comSeta, style, children }: Props
   useEffect(() => () => medir?.(vaga, undefined), [medir, vaga]);
   return (
     <View
+      ref={ref}
       testID={`vaga-${vaga}`}
       style={style}
       {...(medir
@@ -74,10 +91,19 @@ type Props = {
   mostrada: Situacao;
   animar: boolean;
   nomes: NomesDasSituacoes;
+  /** Para quem precisa levar a tela até ela. */
+  posicao?: PosicaoDaSituacao | undefined;
   children: ReactNode;
 };
 
-export function ComSituacao({ situacao, mostrada, animar, nomes, children }: Props) {
+export type PosicaoDaSituacao = {
+  readonly refDoNome: Ref<AlvoDeFoco>;
+  readonly refDaSituacao: Ref<AlvoDeFoco>;
+  /** A situação apareceu, já no lugar dela; nulo quando sai. */
+  readonly aoMostrar: (situacao: Situacao | null) => void;
+};
+
+export function ComSituacao({ situacao, mostrada, animar, nomes, posicao, children }: Props) {
   const largura = useWindowDimensions().width - 2 * margemDaTela;
   const [linhas, setLinhas] = useState<Linhas>({});
   const [medida, setMedida] = useState<{ de: Situacao; largura: number } | null>(null);
@@ -91,9 +117,13 @@ export function ComSituacao({ situacao, mostrada, animar, nomes, children }: Pro
   const daVez = mostrada === 'previsto' ? situacao : mostrada;
   const escolhida = medida?.de === daVez ? escolherVaga(linhas, largura, medida.largura) : null;
   const visivel = mostrada !== 'previsto' && escolhida !== null;
+  const aoMostrar = posicao?.aoMostrar;
+  const naTela = visivel ? daVez : null;
+  useEffect(() => aoMostrar?.(naTela), [aoMostrar, naTela]);
   // No previsto, quem fala é o botão: não há o que escrever.
   const peca = daVez !== 'previsto' && (
     <View
+      ref={posicao?.refDaSituacao}
       testID={visivel ? 'situacao-do-treino' : 'situacao-escondida'}
       style={!visivel && estilos.escondida}
       onLayout={({ nativeEvent: { layout } }) => setMedida({ de: daVez, largura: layout.width })}
@@ -108,7 +138,9 @@ export function ComSituacao({ situacao, mostrada, animar, nomes, children }: Pro
   );
 
   return (
-    <ContextoDasVagas.Provider value={{ medir, escolhida, largura, situacao: peca }}>
+    <ContextoDasVagas.Provider
+      value={{ medir, escolhida, largura, situacao: peca, refDoNome: posicao?.refDoNome }}
+    >
       <View style={estilos.linhas}>
         {children}
         {escolhida === 'propria' && <View style={estilos.propria}>{peca}</View>}

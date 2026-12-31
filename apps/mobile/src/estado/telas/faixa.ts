@@ -19,7 +19,7 @@ import type {
   SemanaDaFaixa,
 } from '../../componentes/tipos';
 import * as textos from '../../textos';
-import { contaDaSemana, treinosPorTempo } from './consultas';
+import { contaDaSemana, previstoEmTexto } from './consultas';
 import { atividadeDoTreino, marcaDoTreino } from './desenho';
 
 /** O dia sem o toque: um treino abre o detalhe; dois ou mais, a folha do dia; nenhum não é tocável. */
@@ -104,13 +104,12 @@ function montarSemanaDaFaixa(
   const deQual =
     doPlano &&
     [estado.plano, ...estado.anteriores].find((candidato) => candidato?.semanas.includes(doPlano));
-  const conta = doPlano && contaDaSemana(doPlano);
   // O que passou se mede pelo que foi feito; o que vem, pelo previsto.
   const volume =
-    deQual && conta && doPlano
+    deQual && doPlano
       ? domingo < hoje
-        ? textos.progressoDaSemana(conta)
-        : textos.previstoDaSemana(doPlano, conta, treinosPorTempo(deQual, doPlano))
+        ? textos.progressoDaSemana(contaDaSemana(doPlano))
+        : previstoEmTexto(deQual, doPlano)
       : null;
   const doObjetivo = objetivo && textos.objetivoNaFaixa(objetivo, hoje);
   const nota = semDias && textos.SEMANA_SEM_DIAS[semDias];

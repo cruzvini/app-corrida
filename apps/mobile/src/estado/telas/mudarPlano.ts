@@ -6,6 +6,7 @@ import {
   efeitoDaEdicao,
   limitesNaEdicao,
   paraEditar,
+  parteDeLeveSemTeto,
   pausaDeHoje,
   respostasParaMudar,
   type CampoDoSetup,
@@ -435,5 +436,6 @@ function apoioDoRecomeco(
   return textos.apoioDoRecomeco(efeito, hoje, {
     diasParado: parou ? dias : null,
     jaCaminhava: caminhaAgora(estado, hoje),
+    parteDoQueCorre: !parteDeLeveSemTeto(efeito.depois),
   });
 }

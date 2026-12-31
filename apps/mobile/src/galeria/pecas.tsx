@@ -1035,7 +1035,7 @@ function Antes({ comRisco = false }: { comRisco?: boolean }) {
         <Folha
           aberta={aberta}
           aoFechar={() => setAberta(false)}
-          titulo="Intervalado 7 km e leve 7 km trocaram de dia"
+          titulo="Intervalado 7 km e leve 7 km trocam de dia"
           voltar={{ rotulo: 'Voltar', aoTocar: nada }}
           rodape={
             <>
@@ -1267,6 +1267,35 @@ function Plano2() {
       </Tela>
       <Abas atual={0} dia={24} />
     </View>
+  );
+}
+
+/** O fim do Plano: a última mudança, valendo e desfeita (RN-117), e as semanas sem o longão (RN-116). */
+function UltimaMudanca() {
+  return (
+    <Tela testID="peca">
+      <View style={{ height: espaco[4] }} />
+      <LinhaDeLista
+        peso="leve"
+        nome="A semana 2 ficou mais leve."
+        apoio="Você mudou, hoje às 9:00"
+        seta="avancar"
+        aoTocar={nada}
+      />
+      <LinhaDeLista
+        peso="leve"
+        nome="A semana 2 ficou mais leve."
+        apoio="Desfeita hoje às 9:10"
+        corDoApoio="texto"
+        seta="avancar"
+        aoTocar={nada}
+      />
+      <View style={{ height: espaco[4] }} />
+      <ListaComDivisorias>
+        <LinhaDeLista peso="leve" nome="Semana 9, 1 a 7 mar" apoio="16 km" />
+        <LinhaDeLista peso="leve" nome="Semana 10, 8 a 14 mar" apoio="16 km, longão de 5,5 km" />
+      </ListaComDivisorias>
+    </Tela>
   );
 }
 
@@ -1579,6 +1608,17 @@ export const pecas = {
       blocos={BLOCOS.caminhada}
     />
   ),
+  caminhadaNaoFeita: () => (
+    <Hoje
+      tipo="Corrida e caminhada"
+      numero="38"
+      unidade="min"
+      apoio="cerca de 4 km"
+      corrida={ex.caminhada}
+      blocos={BLOCOS.caminhada}
+      situacao="naoFeito"
+    />
+  ),
   descanso: Descanso,
   outra: () => <OutraAtividade />,
   outraFeita: () => <OutraAtividade situacao="feito" />,
@@ -1599,6 +1639,7 @@ export const pecas = {
   concluido: Concluido,
   plano: Plano,
   plano2: Plano2,
+  ultimaMudanca: UltimaMudanca,
   perfil: Perfil,
   // Sem par no protótipo: estados e extremos.
   risco: () => <Antes comRisco />,

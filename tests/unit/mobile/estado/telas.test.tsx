@@ -512,7 +512,11 @@ describe('Plano', () => {
       'Semana 3, 18 a 24 jan, esta semana',
       'Semana 4, 25 a 31 jan',
     ]);
-    expect(tela.mudancas).toEqual({ texto: 'Nenhuma mudança até agora.', apoio: null });
+    expect(tela.mudancas).toEqual({
+      texto: 'Nenhuma mudança até agora.',
+      apoio: null,
+      desfeita: false,
+    });
   });
 
   test('corrida e caminhada conta em treinos e minutos', async () => {
@@ -727,7 +731,7 @@ describe('Mudar treino', () => {
     } as const;
     const previa = certo(motor.prever(estado, pedido, contexto(HOJE)));
     const folha = montarPrevia(estado, previa);
-    expect(comum(folha.titulo)).toBe('Progressivo 5,5 km e leve 5,5 km trocaram de dia');
+    expect(comum(folha.titulo)).toBe('Progressivo 5,5 km e leve 5,5 km trocam de dia');
     expect(folha.botao).toBe('Mudar para sexta');
     expect(folha.nadaMais).toBeNull();
     expect(

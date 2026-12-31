@@ -176,6 +176,7 @@ function Plano({ tela }: { tela: Conteudo }) {
             peso="leve"
             nome={mudancas.texto}
             apoio={mudancas.apoio ?? undefined}
+            corDoApoio={mudancas.desfeita ? 'texto' : 'textoSecundario'}
             seta="avancar"
             aoTocar={() => navegar.abrirMudancas('plano')}
           />

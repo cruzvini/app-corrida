@@ -23,6 +23,7 @@ import {
   Topo,
   TreinoNoTopo,
   useSituacaoMostrada,
+  type PosicaoDaSituacao,
   type Trecho,
 } from '../../componentes';
 import type {
@@ -41,6 +42,8 @@ const SEM_TRECHOS: readonly Trecho[] = [];
 
 type PropsDoTreino = {
   card: CardDoTreino;
+  /** Para a tela rolar até a resposta. */
+  posicao: PosicaoDaSituacao;
   aoAbrir: () => void;
   aoMarcar: () => void;
   aoDesmarcar: () => void;
@@ -88,6 +91,7 @@ function RegistroComBotoes({ registro, aoRegistrar, testID, children }: PropsDoR
 
 export function TreinoDeHoje({
   card,
+  posicao,
   aoAbrir,
   aoMarcar,
   aoDesmarcar,
@@ -140,6 +144,7 @@ export function TreinoDeHoje({
               mostrada={mostrada}
               animar={animar}
               nomes={NOMES_DAS_SITUACOES}
+              posicao={posicao}
             >
               {medida ? (
                 <>

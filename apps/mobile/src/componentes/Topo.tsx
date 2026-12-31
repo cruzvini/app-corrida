@@ -2,10 +2,11 @@
 // do treino, igual nos dois temas (ADR 0251). O que está dentro já sai nas cores que valem sobre ele.
 import { useIsFocused } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
-import type { ReactNode } from 'react';
+import type { ReactNode, Ref } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { espaco, useTheme } from '../tema';
+import type { AlvoDeFoco } from './acessibilidade';
 import { ContextoDaSuperficie } from './superficie';
 import { Texto } from './Texto';
 
@@ -13,15 +14,17 @@ export function Topo({
   children,
   /** Respiro embaixo, quando o topo não termina na linha do treino: 18 no Plano. */
   respiro = 0,
+  ref,
   testID,
 }: {
   children: ReactNode;
   respiro?: number;
+  ref?: Ref<AlvoDeFoco>;
   testID?: string;
 }) {
   const { cores } = useTheme();
   return (
-    <View testID={testID} style={{ backgroundColor: cores.topo, paddingBottom: respiro }}>
+    <View ref={ref} testID={testID} style={{ backgroundColor: cores.topo, paddingBottom: respiro }}>
       <ContextoDaSuperficie value="topo">{children}</ContextoDaSuperficie>
     </View>
   );

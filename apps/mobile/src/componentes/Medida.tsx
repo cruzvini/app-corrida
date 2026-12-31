@@ -5,7 +5,7 @@ import { StyleSheet, View } from 'react-native';
 import { espaco, medidas, useEscalaDaLetra, type NomeDoEstilo } from '../tema';
 import { FORA_DO_LEITOR } from './acessibilidade';
 import { Icone } from './Icone';
-import { LinhaComVaga } from './situacao/ComSituacao';
+import { LinhaComVaga, useRefDoNome } from './situacao/ComSituacao';
 import { sobraAbaixoDaBase, Texto } from './Texto';
 import type { MedidaCurta } from './tipos';
 
@@ -69,8 +69,10 @@ function NaBase({ estilo, children }: { estilo: NomeDoEstilo; children: ReactNod
 /** Tipo do treino com a seta de quem abre o detalhe. */
 export function TituloComSeta({ titulo, seta = true }: { titulo: string; seta?: boolean }) {
   const { escala } = useEscalaDaLetra();
+  const refDoNome = useRefDoNome();
   return (
     <LinhaComVaga
+      ref={refDoNome}
       vaga="nome"
       ateABase={sobraAbaixoDaBase('tipo', escala)}
       comSeta={seta}
@@ -98,11 +100,12 @@ export function NomeDaAtividade({
   apoio?: string | undefined;
 }) {
   const { escala } = useEscalaDaLetra();
+  const refDoNome = useRefDoNome();
   const palavras = nome.split(' ');
   const ultima = palavras.pop();
   return (
     <View style={estilos.daAtividade}>
-      <View style={estilos.palavras}>
+      <View ref={refDoNome} style={estilos.palavras}>
         {palavras.map((palavra, i) => (
           <Texto key={i} estilo="grandeCompacto">
             {palavra}

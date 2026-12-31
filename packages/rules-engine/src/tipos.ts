@@ -42,6 +42,11 @@ export interface TempoRecente {
   readonly segundos: number;
 }
 
+export interface ObjetivoFeito {
+  readonly data: DataISO;
+  readonly distanciaKm: number;
+}
+
 /** O que o plano atual já sabe da pessoa. Só existe em "Mudar o plano" (RN-46). */
 export interface Historico {
   /**
@@ -49,6 +54,16 @@ export interface Historico {
    * teto da RN-15 até o pico do plano novo, a não ser que haja `maiorNaVoltaKm`.
    */
   readonly maiorCorridaKm: number;
+  /**
+   * A mesma medida, com a leve que o teto da volta segurou valendo pela distância que teria sem ele
+   * (RN-122). É a que as regras usam; os textos citam `maiorCorridaKm`. Ausente quando são iguais.
+   */
+  readonly maiorSemTetoKm?: number;
+  /**
+   * O número preenchido em "Mudar o plano", se veio dessa leve e passa da maior marcada. Só vale
+   * enquanto `corridaMaisLongaKm` for ele: ver `parteDeLeveSemTeto`.
+   */
+  readonly partidaSemTetoKm?: number;
   /**
    * Com `objetivo`: a mesma medida, nos 28 dias antes da segunda-feira em que os longões voltam. É
    * ela que levanta o teto (RN-15). Ausente em quem gravou o plano antes da regra.
@@ -63,7 +78,12 @@ export interface Historico {
     readonly voltouEtapa: boolean;
   };
   /** Objetivo feito ou sem resposta há até 7, 14 ou 21 dias: abre a recuperação (RN-41). */
-  readonly objetivo?: { readonly data: DataISO; readonly distanciaKm: number };
+  readonly objetivo?: ObjetivoFeito;
+  /**
+   * O objetivo acima de 10 km de que as leves ainda voltam: vale por mais duas semanas depois da
+   * recuperação (RN-114). Ausente quando é o próprio `objetivo`.
+   */
+  readonly objetivoLongo?: ObjetivoFeito;
   /** Etapa de corrida e caminhada em que a pessoa está. 10 = já passou da última. */
   readonly etapa: number | null;
 }
@@ -372,6 +392,11 @@ export interface Treino extends ResumoDoTreino {
   readonly data: DataISO;
   /** Prevista. Estimada na corrida e caminhada, nula em outra atividade. */
   readonly distanciaKm: number | null;
+  /**
+   * A distância que a leve teria sem o teto da volta: é por ela que o limite do longão a conta
+   * (RN-122). Ausente quando o teto não a segurou.
+   */
+  readonly distanciaSemTetoKm?: number;
   /** Estimada, menos na corrida e caminhada. Nula em outra atividade. */
   readonly duracaoMin: number | null;
   /** Etapa da RN-22, só na corrida e caminhada. */
@@ -412,6 +437,11 @@ export interface Semana {
   readonly longaoKm: number | null;
   /** Distância de cada corrida que não é o longão nem o objetivo. */
   readonly leveKm: number;
+  /**
+   * A leve que a semana teria sem o teto da volta: é dela que a carga continua (RN-113). Ausente
+   * quando o teto não a reduziu.
+   */
+  readonly leveSemTetoKm?: number;
   /** Quantas corridas, contando o objetivo. */
   readonly corridas: number;
   /** Previsto pela estrutura, contando o objetivo. */
@@ -493,7 +523,10 @@ export type MotivoDoAjuste =
       readonly data: DataISO;
       readonly deKm: number;
       readonly paraKm: number;
+      /** A que a pessoa correu de verdade. */
       readonly maiorCorridaKm: number;
+      /** O limite veio de uma leve contada sem o teto: `maiorCorridaKm` não o explica (RN-122). */
+      readonly pelaLeveSemTeto?: boolean;
     }
   | { readonly tipo: 'etapaRepetida'; readonly feitas: number; readonly total: number }
   /** Vem junto de outro motivo: o RK-1 surgiu. */
@@ -866,7 +899,9 @@ export interface MedidaDaSemana {
   /** Pausa: 0 nenhuma, 1 de 7 dias, 2 de 14, 3 de 28 ou mais. */
   readonly faixa: number;
   readonly maiorCorridaKm: number;
-  /** Só na faixa 2: a maior corrida marcada como feita. */
+  /** Com a leve da volta contada sem o teto: é a que limita o longão (RN-122). Ausente se igual. */
+  readonly maiorSemTetoKm?: number;
+  /** Só na faixa 2: a maior corrida marcada como feita, também sem o teto. */
   readonly maiorAntesDaPausaKm: number | null;
   readonly etapa: number | null;
 }

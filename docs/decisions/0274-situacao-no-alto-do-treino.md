@@ -1,6 +1,6 @@
 # ADR 0274: A situação do treino fica no alto, à direita, e a linha cheia fecha o topo
 
-- **Status:** Aceita
+- **Status:** Aceita (revisada pelo ADR 0278)
 - **Data:** 2026-12-27
 - **Etapa do SDLC:** design (interface)
 - **Revisa:** [ADR 0242](0242-a-linha-do-treino.md) (a cor que desce para o campo com "Feito"), [ADR 0244](0244-telas-sem-card-e-componentes-novos.md) (campo de feito de borda a borda), [ADR 0264](0264-verde-no-sinal-e-amarelo-como-fundo.md) (só o lugar do "Feito") e [ADR 0265](0265-a-linha-desenha-a-outra-atividade.md) (altura do desenho)

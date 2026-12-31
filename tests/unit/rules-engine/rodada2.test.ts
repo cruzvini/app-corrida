@@ -117,8 +117,9 @@ describe('P-70: ponto de partida e recuperação (RN-15, RN-41 e CA-34)', () => 
       ['recuperacao', null, 5],
       ['recuperacao', null, 5],
       ['recuperacao', null, 5],
-      ['carga', 12, 8],
-      ['carga', 12, 8],
+      // RN-112: as leves voltam em duas semanas.
+      ['carga', 12, 5],
+      ['carga', 12, 6.5],
       ['carga', 12, 8],
       ['objetivo', null, 5.5],
     ]);
@@ -366,8 +367,8 @@ describe('P-70: ponto de partida e recuperação (RN-15, RN-41 e CA-34)', () => 
       ['recuperacao', null, 5],
       ['recuperacao', null, 5],
       // Os 30 km saem dos 28 dias antes de o longão voltar: vale o teto do nível (P-130).
-      ['carga', 12, 8],
-      ['carga', 12, 8],
+      ['carga', 12, 5],
+      ['carga', 12, 6.5],
     ]);
   });
 

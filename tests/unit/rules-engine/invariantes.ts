@@ -97,6 +97,25 @@ export function ehDeRecuperacao(inicio: DataISO, { historico }: Respostas): bool
   return diasEntre(data, inicio) <= (distanciaKm <= 10 ? 7 : distanciaKm <= 30 ? 14 : 21);
 }
 
+/** RN-114: a semana da volta em que o dia cai, até 0 antes dela. Nula sem objetivo longo. */
+export function semanaDaVolta(dia: DataISO, { historico }: Respostas): number | null {
+  const objetivo = [historico?.objetivoLongo, historico?.objetivo].find(
+    (feito) => feito !== undefined && feito.distanciaKm > 10,
+  );
+  if (!objetivo) return null;
+  const prazo = somarDias(objetivo.data, objetivo.distanciaKm <= 30 ? 14 : 21);
+  return diasEntre(segundaDe(prazo), segundaDe(dia)) / 7;
+}
+
+/** RN-112 e RN-123: até onde vai a leve antes da volta e nas duas primeiras semanas dela. */
+export function tetoDaLeve(inicio: DataISO, respostas: Respostas): number {
+  const semanas = semanaDaVolta(inicio, respostas);
+  if (semanas === null) return Infinity;
+  const doNivel = { naoPraticante: 5, iniciante: 5, intermediario: 8, avancado: 11 };
+  if (semanas <= 1) return 5;
+  return semanas === 2 ? paraBaixo((5 + doNivel[respostas.nivel]) / 2) : Infinity;
+}
+
 /** Os problemas do conteúdo de um treino: item 6. */
 export function problemasDoTreino(treino: Treino): string[] {
   const erros: string[] = [];
@@ -156,6 +175,15 @@ export function problemasDoPlano(plano: Plano, semanas: readonly SemanaDetalhada
     const recuperando = ehDeRecuperacao(semana.inicio, respostas);
     if (recuperando !== (tipo === 'recuperacao') && !(recuperando && tipo === 'objetivo')) {
       erro(`RN-41: ${tipo}`);
+    }
+    if (semana.etapa === null && leveKm > tetoDaLeve(semana.inicio, respostas)) {
+      erro(`RN-112: leve de ${leveKm}`);
+    }
+    // RN-113: descanso não tem leve maior que a da semana anterior, se foi o teto que a segurou.
+    const daAnterior = semanas.find((outra) => outra.numero === numero - 1);
+    const descansa = tipo === 'descarga' || tipo === 'polimento' || tipo === 'objetivo';
+    if (descansa && semana.etapa === null && daAnterior?.leveSemTetoKm !== undefined) {
+      if (leveKm > Math.max(5, daAnterior.leveKm)) erro(`RN-113: leve de ${leveKm} no descanso`);
     }
     if (recuperando) {
       const forte = corridas.find(

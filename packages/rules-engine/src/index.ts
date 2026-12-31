@@ -16,6 +16,7 @@ export {
   validarResposta,
   validarSetup,
 } from './setup';
+export { parteDeLeveSemTeto } from './partida';
 export { recuperacaoDoPlano, recuperacaoInicial } from './recuperacao';
 export { avisosDoSetup } from './riscos';
 export { ATIVIDADES, GRUPOS, LIMITES, NIVEIS } from './parametros';
@@ -48,13 +49,10 @@ export { lerEstado } from './leitura';
 export { oQueRegistrar, registroDoTreino, salvarRegistro, tamanhoDoComentario } from './registro';
 
 // Replanejar
-export {
-  aplicar,
-  opcoesDeDia,
-  prever,
-  recusaDaSemanaMaisLeve,
-  ritmoMudaOLongao,
-} from './replanejar';
+export { opcoesDeDia } from './opcoesDeDia';
+export { aplicar, prever } from './replanejar';
+export { recusaDaSemanaMaisLeve } from './semanaMaisLeve';
+export { ritmoMudaOLongao } from './simular';
 
 // Mudar o plano
 export {

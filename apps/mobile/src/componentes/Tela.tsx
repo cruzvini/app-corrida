@@ -1,10 +1,18 @@
 // Casca das telas: topo fixo, conteúdo que rola e rodapé fixo com as ações, com a área segura do
 // aparelho e o teclado resolvidos num lugar só.
 import type { ComponentRef, ReactNode, Ref } from 'react';
-import { KeyboardAvoidingView, ScrollView, StyleSheet, View, type ViewProps } from 'react-native';
+import {
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  View,
+  type ViewProps,
+} from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { espaco, margemDaTela, medidas, useTheme } from '../tema';
+import type { AlvoDeFoco } from './acessibilidade';
 import { Link } from './Botao';
 import { Divisoria } from './ListaComDivisorias';
 import { ContextoDaSuperficie } from './superficie';
@@ -27,6 +35,8 @@ type PropsDaTela = {
   respiroNoFim?: number;
   /** Para rolar até um campo com erro. */
   refDaRolagem?: Ref<ComponentRef<typeof ScrollView>>;
+  /** A pessoa começou a rolar. */
+  aoRolarComODedo?: () => void;
   testID?: string;
 };
 
@@ -37,6 +47,7 @@ export function Tela({
   comTopo = false,
   respiroNoFim = espaco[6],
   refDaRolagem,
+  aoRolarComODedo,
   testID,
 }: PropsDaTela) {
   const { cores } = useTheme();
@@ -58,6 +69,7 @@ export function Tela({
       </View>
       <ScrollView
         {...(refDaRolagem ? { ref: refDaRolagem } : null)}
+        {...(aoRolarComODedo ? rolarComODedo(aoRolarComODedo) : null)}
         style={estilos.tela}
         contentContainerStyle={[estilos.conteudo, { paddingBottom: respiroNoFim }]}
         keyboardShouldPersistTaps="handled"
@@ -71,8 +83,12 @@ export function Tela({
   );
 }
 
+/** A web não avisa que a rolagem começou: valem o dedo e a roda do mouse. */
+const rolarComODedo = (avisar: () => void) =>
+  Platform.OS === 'web' ? { onTouchMove: avisar, onWheel: avisar } : { onScrollBeginDrag: avisar };
+
 /** Conteúdo com a margem da tela. O que vai de borda a borda fica fora dela. */
-export function Margem({ style, ...props }: ViewProps) {
+export function Margem({ style, ...props }: ViewProps & { ref?: Ref<AlvoDeFoco> }) {
   return <View {...props} style={[estilos.margem, style]} />;
 }
 

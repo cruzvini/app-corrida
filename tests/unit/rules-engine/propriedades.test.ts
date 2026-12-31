@@ -3,8 +3,18 @@
 //   PLANOS=100000 VIDAS=3000 SEMENTE=7 npx jest --selectProjects unit:pacotes propriedades
 import { describe, expect, it } from '@jest/globals';
 
+import {
+  abrirODia,
+  diasDe,
+  iniciarPlano,
+  mudarRespostas,
+  respostasParaMudar,
+  somarDias,
+  type RespostasParciais,
+} from '@app-corrida/rules-engine';
+
 import { pararEMudar, viverAoAcaso } from './acaso';
-import { comDetalhe, comecar, completas, planoDe, sorteio } from './apoio';
+import { BASE, comDetalhe, comecar, completas, em, planoDe, sorteio, viver } from './apoio';
 import { problemasDoPlano, sortearHistorico, sortearRespostas } from './invariantes';
 
 const numero = (nome: string, padrao: number) => Number(process.env[nome] ?? padrao);
@@ -66,6 +76,44 @@ describe('propriedades', () => {
         }
       }
       expect(chegaram).toBeGreaterThan(VIDAS / 4);
+    },
+    LIMITE_MS,
+  );
+
+  it(
+    `RN-112 a RN-114: ${VIDAS} pessoas mexem ao acaso depois de um objetivo longo`,
+    () => {
+      const longe = { objetivo: 'completar', corridaMaisLongaKm: 12, dataDoObjetivo: '2027-03-07' };
+      const feitos = (['intermediario', 'avancado'] as const).flatMap((nivel) =>
+        [21.1, 42.2].map((distanciaKm) =>
+          viver(
+            comecar({ ...BASE, ...longe, nivel, distanciaKm } as RespostasParciais, HOJE),
+            HOJE,
+            '2027-03-08',
+          ),
+        ),
+      );
+      let segurou = 0;
+      for (let i = 0; i < VIDAS; i++) {
+        const s = sorteio(SEMENTE * 700_000 + i);
+        const feito = s.um(feitos);
+        const hoje = somarDias('2027-03-08', s.inteiro(0, 35));
+        const respostas = mudarRespostas(respostasParaMudar(feito, hoje)!, {
+          ...(s.chance(0.3) ? { objetivo: 'semObjetivo' } : { distanciaKm: s.um([5, 10, 21.1]) }),
+          idade: s.um([34, 62]),
+          corridasPorSemana: s.inteiro(1, 6),
+          inicio: hoje,
+          dataDoObjetivo: somarDias(hoje, s.inteiro(5, 150)),
+        });
+        const plano = planoDe(completas(respostas, hoje));
+        if (plano.semanas.some(({ leveSemTetoKm }) => leveSemTetoKm !== undefined)) segurou += 1;
+        const novo = abrirODia(iniciarPlano(feito, plano), em(hoje));
+        const { erros } = viverAoAcaso(s, novo, hoje, 25, diasDe(HOJE, '2027-03-08'));
+        if (erros.length > 0) {
+          throw new Error(`Pessoa ${i}: ${erros[0]}\n${JSON.stringify(respostas)}`);
+        }
+      }
+      expect(segurou).toBeGreaterThan(VIDAS / 4);
     },
     LIMITE_MS,
   );

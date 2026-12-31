@@ -4,9 +4,17 @@ import { alocar, type Alocacao, type DiaDaSemana } from './alocacao';
 import { montarCaminhada, montarCorrida, type Corrida } from './blocos';
 import { diaDaSemana, diasDe, diasEntre, domingoDe, segundaDe, somarDias } from './datas';
 import { diasDeCorrida, ehVespera, pertoDoObjetivo, proporcao, quadro, type Quadro } from './dias';
-import { ATIVIDADES, CORRIDA_MINIMA_KM, DIAS_DE_QUALIDADE, QUALIDADE, SEMANA } from './parametros';
+import {
+  ATIVIDADES,
+  CORRIDA_MINIMA_KM,
+  DIAS_DE_QUALIDADE,
+  OBJETIVO_LONGO_KM,
+  QUALIDADE,
+  SEMANA,
+} from './parametros';
 import { acabaNaCaminhada, qualidadesPorSemana } from './partida';
-import { emRecuperacao } from './recuperacao';
+import { antesDosFortes, emRecuperacao } from './recuperacao';
+import { semTeto } from './treinos';
 import type {
   AtividadesPorSemana,
   DataISO,
@@ -41,13 +49,17 @@ export function ehCorrida(tipo: TipoDeTreino): boolean {
 // --- Qualidade (RN-25 e RN-29) -------------------------------------------------------------------
 
 /**
- * RN-25 e RN-65: até que semana só há leves e longão. São as 2 primeiras do plano; depois de um
- * objetivo longo, contam de quando os longões voltam, porque a recuperação não é adaptação (P-140).
+ * RN-25 e RN-65: a semana só tem leves e longão? São as 2 primeiras do plano; depois de um objetivo
+ * longo, contam de quando os longões voltam, porque a recuperação não é adaptação (P-140). Vale o que
+ * acabar por último: o plano pode começar logo antes da volta (RN-123).
  */
-function semanasSemForte(semanas: readonly Semana[], { historico }: Respostas): number {
-  const veioDeLongo = (historico?.objetivo?.distanciaKm ?? 0) > QUALIDADE.objetivoLongoKm;
+function semForte(semana: Semana, semanas: readonly Semana[], respostas: Respostas): boolean {
+  const veioDeLongo = (respostas.historico?.objetivo?.distanciaKm ?? 0) > OBJETIVO_LONGO_KM;
   const recuperando = semanas.filter(({ tipo }) => tipo === 'recuperacao').length;
-  return QUALIDADE.semanasSem + (veioDeLongo ? recuperando : 0);
+  return (
+    semana.numero <= QUALIDADE.semanasSem + (veioDeLongo ? recuperando : 0) ||
+    antesDosFortes(semana.inicio, respostas)
+  );
 }
 
 function cargasAntes(semana: Semana, semanas: readonly Semana[], serve: (s: Semana) => boolean) {
@@ -69,8 +81,8 @@ export function qualidadesDaSemana(
   respostas: Respostas,
 ): Qualidade[] {
   const quantas = qualidadesPorSemana(respostas);
-  const semForte = semanasSemForte(semanas, respostas);
-  if (quantas === 0 || semana.numero <= semForte || semana.etapa !== null || semana.retomada) {
+  const semQualidade = (s: Semana) => semForte(s, semanas, respostas);
+  if (quantas === 0 || semQualidade(semana) || semana.etapa !== null || semana.retomada) {
     return [];
   }
   const { nivel, objetivo } = respostas;
@@ -84,7 +96,7 @@ export function qualidadesDaSemana(
   if (semana.tipo !== 'carga') return [];
 
   if (semana.fase === null) {
-    const ordem = cargasAntes(semana, semanas, (s) => s.numero > semForte);
+    const ordem = cargasAntes(semana, semanas, (s) => !semQualidade(s));
     return qualidadesSemData(ordem, quantas, comecando);
   }
   if (comecando) return semana.fase === 'base' ? [] : ['progressivo'];
@@ -332,13 +344,22 @@ export function novoTreino(
   };
 }
 
+/** RN-122: o que a leve desta semana teria sem o teto da volta. Longão e objetivo não têm teto. */
+export function semTetoNaSemana(
+  { tipo, distanciaKm }: Pick<Treino, 'tipo' | 'distanciaKm'>,
+  { leveKm, leveSemTetoKm }: Semana,
+): Pick<Treino, 'distanciaSemTetoKm'> {
+  const daLeve = tipo !== 'longao' && tipo !== 'objetivo' && distanciaKm === leveKm;
+  return daLeve ? semTeto(leveSemTetoKm, leveKm) : {};
+}
+
 /** O conteúdo de uma corrida da semana, pelo tipo. */
 export function conteudoDaCorrida(
   { tipo, data }: CorridaNoDia,
   semana: Semana,
   semanas: readonly Semana[],
   respostas: Respostas,
-): Corrida {
+): Corrida & Pick<Treino, 'distanciaSemTetoKm'> {
   if (tipo === 'corridaECaminhada') return montarCaminhada(semana.etapa!);
   const { volumeKm } = semana;
   if (tipo === 'objetivo') {
@@ -353,15 +374,12 @@ export function conteudoDaCorrida(
   }
   const unica = respostas.corridasPorSemana === 1 ? semana.longaoKm : null;
   const naVespera = ehVespera(data, respostas.dataDoObjetivo);
-  return montarCorrida(
-    {
-      tipo,
-      distanciaKm: naVespera ? CORRIDA_MINIMA_KM : (unica ?? semana.leveKm),
-      volumeKm,
-      polimento: semana.tipo === 'polimento',
-    },
-    respostas,
-  );
+  const distanciaKm = naVespera ? CORRIDA_MINIMA_KM : (unica ?? semana.leveKm);
+  const polimento = semana.tipo === 'polimento';
+  return {
+    ...montarCorrida({ tipo, distanciaKm, volumeKm, polimento }, respostas),
+    ...semTetoNaSemana({ tipo, distanciaKm }, semana),
+  };
 }
 
 /**

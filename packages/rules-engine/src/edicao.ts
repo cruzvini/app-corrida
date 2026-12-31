@@ -1,12 +1,12 @@
 // "Mudar o plano" (RN-46 e RN-78 a RN-81): as respostas que o app já sabe, o que cada troca faz com as
 // outras e se o plano continua ou recomeça. Nada aqui muda o estado: quem muda é replanejar.ts.
 import { comentados } from './comentarios';
-import { diasEntre, domingoDe, maiorData, somarDias } from './datas';
+import { diasEntre, maiorData, somarDias } from './datas';
 import { planoConcluido } from './estado';
 import { kmParaBaixo } from './numeros';
 import { DIA_A_DIA } from './parametros';
-import { pontoDePartida } from './partida';
-import { diasDeRecuperacao } from './recuperacao';
+import { parteDeLeveSemTeto, pontoDePartida } from './partida';
+import { diasDeRecuperacao, objetivoLongoRecente, segundaDaVolta } from './recuperacao';
 import { respostasComRitmo } from './ritmo';
 import {
   completarRespostas,
@@ -92,8 +92,8 @@ function maiorNaVolta(
   treinos: readonly Treino[],
   objetivo: NonNullable<Historico['objetivo']>,
 ): number {
-  const volta = somarDias(domingoDe(fimDaRecuperacao(objetivo)), 1);
-  return maiorCorrida(treinos, null, volta, { comPendentes: false });
+  const volta = segundaDaVolta(objetivo);
+  return maiorCorrida(treinos, null, volta, { comPendentes: false }).queLimitaKm;
 }
 
 /** Dias desde a última corrida marcada em qualquer plano. */
@@ -117,8 +117,10 @@ function oQueOPlanoSabe(estado: Estado, { respostas, ...plano }: Plano, hoje: Da
   const faixa = faixaDaPausa(diasSemCorrer(treinos, respostas.inicio, hoje, true));
   // O plano novo zera a pausa, mas a corrida marcada continua antiga: conta desde ela.
   const dias = diasSemMarcar(treinos, hoje);
-  const maiorCorridaKm = maiorCorrida(treinos, null, amanha, { comPendentes: false });
-  const daMarcada = depoisDaPausa(maiorCorridaKm, faixaDaPausa(dias));
+  const { feitaKm: maiorCorridaKm, queLimitaKm } = maiorCorrida(treinos, null, amanha, {
+    comPendentes: false,
+  });
+  const daMarcada = depoisDaPausa(queLimitaKm, faixaDaPausa(dias));
 
   const informada = respostas.corridaMaisLongaKm ?? 0;
   const { etapa: partiuDaEtapa, longaoKm } = pontoDePartida(respostas);
@@ -137,14 +139,22 @@ function oQueOPlanoSabe(estado: Estado, { respostas, ...plano }: Plano, hoje: Da
 
   const pausou = faixaDaPausa(dias) === 2 && (emEtapas || daMarcada >= doSetup);
   const objetivo = objetivoRecente(treinos, hoje);
+  const objetivoLongo = objetivoLongoRecente(treinos, hoje);
+  const corridaKm = Math.max(daMarcada, doSetup);
+  // O número que o plano já tinha pode ter vindo da mesma conta: aí também não foi corrida feita.
+  const informadaDeVerdade = parteDeLeveSemTeto(respostas) ? 0 : doSetup;
+  const veioDaLeve = corridaKm > Math.max(maiorCorridaKm, informadaDeVerdade);
   return {
-    corridaKm: Math.max(daMarcada, doSetup),
+    corridaKm,
     historico: {
       maiorCorridaKm,
+      ...(queLimitaKm > maiorCorridaKm ? { maiorSemTetoKm: queLimitaKm } : {}),
+      ...(veioDaLeve ? { partidaSemTetoKm: corridaKm } : {}),
       ...(pausou
         ? { pausa: { dias, km: emEtapas ? null : daMarcada, voltouEtapa: nova !== etapa } }
         : {}),
       ...(objetivo ? { objetivo, maiorNaVoltaKm: maiorNaVolta(treinos, objetivo) } : {}),
+      ...(objetivoLongo && !iguais(objetivoLongo, objetivo) ? { objetivoLongo } : {}),
       etapa: faixa === 3 ? null : nova,
     },
   };
@@ -457,9 +467,11 @@ export function efeitoNoPlano(
 ): EfeitoNoPlano {
   const { respostas } = estado.plano!;
   // A corrida mais longa vem das marcações: é com ela, e não com a do começo do plano, que se compara.
-  const corridaMaisLongaKm = respostasParaMudar(estado, hoje)!.corridaMaisLongaKm ?? null;
-  const antes: Respostas = { ...respostas, corridaMaisLongaKm };
-  const novas: Respostas = tipo === 'continua' ? { ...depois, corridaMaisLongaKm } : depois;
+  // De onde ela veio vai junto: a origem guardada no plano não vale para outro número (RN-122).
+  const { corridaMaisLongaKm = null, historico = null } = respostasParaMudar(estado, hoje)!;
+  const antes: Respostas = { ...respostas, corridaMaisLongaKm, historico };
+  const novas: Respostas =
+    tipo === 'continua' ? { ...depois, corridaMaisLongaKm, historico } : depois;
   const antesDoInicio = hoje < respostas.inicio;
   const campos = (Object.keys(COMPARADAS) as RespostaDoPlano[]).filter(
     (campo) => campo !== 'inicio' || antesDoInicio,

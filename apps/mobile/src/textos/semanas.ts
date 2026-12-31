@@ -127,17 +127,19 @@ function treinosPorTempo(
 
 const CONTANDO_O_OBJETIVO = 'contando o objetivo';
 
-/** O previsto de uma semana sem os dias: "27,5 km, longão de 9,5 km". */
+/** O previsto de uma semana: "27,5 km, longão de 9,5 km". */
 export function previstoDaSemana(
-  semana: Pick<Semana, 'tipo' | 'longaoKm'>,
+  semana: Pick<Semana, 'tipo'>,
   conta: Pick<ContaDaSemana, 'previstoKm' | 'corridas'>,
   /** Só na corrida e caminhada. */
   porTempo: TreinosPorTempo | null,
+  /** O que está na semana, e não o da estrutura do plano (RN-116). Nulo: a linha diz só o volume. */
+  longaoKm: number | null,
 ): string {
   if (porTempo) return treinosPorTempo(porTempo, conta);
   const partes = [distancia(conta.previstoKm)];
   if (semana.tipo === 'objetivo') partes.push(CONTANDO_O_OBJETIVO);
-  else if (semana.longaoKm !== null) partes.push(`longão de${NBSP}${distancia(semana.longaoKm)}`);
+  else if (longaoKm !== null) partes.push(`longão de${NBSP}${distancia(longaoKm)}`);
   if (ehDeRecuperacao(semana)) partes.push('de recuperação');
   return partes.join(', ');
 }
